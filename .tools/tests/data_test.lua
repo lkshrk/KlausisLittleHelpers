@@ -27,3 +27,10 @@ eq(S[248765].tier, "apprentice"); eq(S[248765].kind, "gathered"); eq(S[248769].t
 eq(S[248772].tier, "expert"); eq(S[248772].kind, "crafted"); eq(S[248779].tier, "elite"); eq(S[248775].kind, nil)
 local n = 0; for _ in pairs(S) do n = n + 1 end; eq(n, 15, "sealed crate count")
 eq(ns.Data.UnlabeledCrate.itemID, 248549); eq(ns.Data.UnlabeledCrate.labeled, false); eq(ns.Data.DeliveryReceipt, 262902)
+addon("Features/RepFinder/Data/Factions.lua")
+local F = ns.Data.RepFactions
+eq(#F, 8)
+eq(F[1].id, 2765); eq(F[2].id, 2747); eq(F[3].id, 2819)
+eq(F[4].id, 2799); eq(F[4].side, "Alliance"); eq(F[5].id, 2798); eq(F[5].side, "Horde")
+eq(F[6].id, 576); eq(F[7].id, 809); eq(F[8].id, 529)
+eq(F[8].notLive[2][1], 9033); eq(F[8].notLive[2][2], 9378)

@@ -1,0 +1,5 @@
+<Bindings>
+	<Binding name="KLH_TOGGLE_REPFINDER" category="BINDING_HEADER_KLH">
+		KLH.RunCommand("rep")
+	</Binding>
+</Bindings>

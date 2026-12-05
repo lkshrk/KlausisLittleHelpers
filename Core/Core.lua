@@ -75,6 +75,7 @@ ns.FEATURE_CLIENTS = {
     WritCratePlanner = "forever",
     SoulstoneReminder = "forever",
     LayerPrompt = "forever",
+    RepFinder = "forever",
     MinimapButton = "all",
     FarmTracker = "all",
 }
@@ -281,6 +282,8 @@ local function OnSlash(msg)
         ns.Print("Unknown command " .. name .. ". Known: " .. table.concat(commandOrder, ", ") .. ". /klh alone opens the options.")
     end
 end
+
+ns.RunCommand = OnSlash
 
 if _G.SlashCmdList then
     _G.SLASH_KLH1 = "/klh"

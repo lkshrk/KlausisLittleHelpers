@@ -1,0 +1,58 @@
+local _, ns = ...
+
+local L = ns.RepFinderLogic or {}
+ns.RepFinderLogic = L
+
+local OUTSIDE = { available = "available now", progress = "in progress", unavailable = "not available yet" }
+
+function L.Requirements(rec, ctx)
+    local out = {}
+    if type(rec.level) == "number" then
+        out[#out + 1] = { kind = "level", text = "Level " .. rec.level, met = ctx.level >= rec.level, need = rec.level }
+    end
+    if rec.minRep then
+        local id, value = rec.minRep[1], rec.minRep[2]
+        local label = L.StandingLabel(value)
+        out[#out + 1] = { kind = "reputation", text = label .. " with " .. (ctx.factionName(id) or ("Faction " .. id)),
+            met = ctx.standing(id) >= value, need = label }
+    end
+    for _, id in ipairs(rec.prereqs or {}) do
+        local name = ctx.questName(id) or ("Quest " .. id)
+        local info = ctx.outside and ctx.outside(id)
+        local state = info and info.state
+        local suffix = state and OUTSIDE[state] and (" (" .. OUTSIDE[state] .. ")") or ""
+        out[#out + 1] = { kind = "quest", text = "Complete " .. name .. suffix, met = false, need = name, questId = id,
+            outside = state, giver = info and info.giver, routable = state == "available" and info.giver ~= nil }
+    end
+    if rec.startItem then
+        out[#out + 1] = { kind = "item", text = "Have " .. tostring(rec.startItem.name), met = (rec.startItem.have or 0) > 0 }
+    end
+    if rec.state == "blocked" and not L.HasUnmet(out) then
+        local text = (rec.blockedText or ""):gsub("^Unavailable: ", "")
+        out[#out + 1] = { kind = "other", text = text ~= "" and text or "Not available yet", met = false }
+    end
+    return out
+end
+
+function L.HasUnmet(reqs)
+    for _, req in ipairs(reqs) do
+        if not req.met then return true end
+    end
+    return false
+end
+
+local REASONS = {
+    level = function(req) return "Needs level " .. req.need end,
+    reputation = function(req) return "Needs " .. req.need end,
+    quest = function(req) return "After " .. req.need end,
+    item = function() return "Starts from an item" end,
+    other = function(req) return req.text end,
+}
+
+function L.Reason(reqs, rec)
+    for _, req in ipairs(reqs) do
+        if not req.met then return REASONS[req.kind](req) end
+    end
+    if not rec.giver and not rec.startItem then return "Quest giver unknown" end
+    return nil
+end
