@@ -70,3 +70,6 @@ for faction, standings in pairs(rewards) do
         end
     end
 end
+local brazier = prices[529] and prices[529][22014]
+ok(brazier and brazier[1].kind == "money" and brazier[1].amount == 1333333 and brazier.quantity == 1,
+    "Hallowed Brazier has its undiscounted Forever vendor price")
