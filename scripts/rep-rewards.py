@@ -56,6 +56,14 @@ def discover_factions(text):
             raise ValueError('malformed faction table')
     raise ValueError('unclosed faction table')
 STANDINGS = {'friendly': 5, 'honored': 6, 'revered': 7, 'exalted': 8}
+# Placeholder rows without ItemSparse data in any Forever client build (wago.tools product wowf).
+NOT_IN_FOREVER = frozenset({
+    227813, 271907, 271921, 271922, 271924, 271925, 271926, 271928, 271929, 271930, 271932, 271933,
+    271934, 271936, 271937, 271938, 271948, 271949, 271950, 271951, 271953, 271954, 271956, 271957,
+    271959, 272063, 272076, 272077, 272078, 272079, 272080, 272081, 272082, 272083, 272084, 272085,
+    272086, 272087, 272088, 272089, 272090, 272091, 272092, 272093, 272094, 272099, 272100, 272101,
+    272102, 272103, 272104, 272106, 272107, 272108, 272957, 272958,
+})
 
 
 class RewardsParser(HTMLParser):
@@ -292,6 +300,10 @@ def merge_catalog(catalog, sources, stats=None, integrated=None):
         additions = {}
         for standing, items in sorted(standings.items()):
             for item in items:
+                if item in NOT_IN_FOREVER:
+                    if stats is not None:
+                        stats['excluded'] = stats.get('excluded', 0) + 1
+                    continue
                 if item in existing and existing[item] != standing:
                     raise ValueError('source conflicts with existing standing for item ' + str(item))
                 if item not in existing:
@@ -552,12 +564,12 @@ def main():
                     combined.setdefault(standing, []).append(item)
                     existing[item] = standing
         source_urls.append(url)
-    stats = {'added': 0, 'skipped': 0}
+    stats = {'added': 0, 'skipped': 0, 'excluded': 0}
     faction_stats = {}
     catalog_evidence(original)
     updated = original
     for faction, standings in sorted(sources.items()):
-        counts = {'added': 0, 'skipped': 0}
+        counts = {'added': 0, 'skipped': 0, 'excluded': 0}
         updated = merge_catalog_with_evidence(updated, {faction: standings}, counts, integrated, attribution=attribution)
         faction_stats[faction] = counts
         for key in stats:
@@ -589,13 +601,13 @@ def main():
             output.write(updated)
     elif not args.dry_run and updated != original:
         write_catalog(args.catalog, original, updated)
-    print('Added: {added}; conflicts: {conflicts}; skipped: {skipped}'.format(conflicts=len(conflicts), **stats))
+    print('Added: {added}; conflicts: {conflicts}; skipped: {skipped}; not in Forever: {excluded}'.format(conflicts=len(conflicts), **stats))
     for url in source_urls:
         print('Source: ' + url)
     for faction in sorted(args.faction or integrated):
         count = sum(map(len, sources.get(faction, {}).values()))
-        counts = faction_stats.get(faction, {'added': 0, 'skipped': 0})
-        print(f'{faction} {integrated[faction]}: added {counts["added"]}; unchanged {counts["skipped"]}; conflicts {sum(c["key"][0] == faction for c in conflicts)}; '
+        counts = faction_stats.get(faction, {'added': 0, 'skipped': 0, 'excluded': 0})
+        print(f'{faction} {integrated[faction]}: added {counts["added"]}; unchanged {counts["skipped"]}; not in Forever {counts["excluded"]}; conflicts {sum(c["key"][0] == faction for c in conflicts)}; '
               + f'{count} standing candidates; '
               + ('standing source missing; ' if not count else '')
               + 'purchase source not configured; coverage incomplete')

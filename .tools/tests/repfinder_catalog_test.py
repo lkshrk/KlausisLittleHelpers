@@ -26,6 +26,22 @@ class CatalogTest(unittest.TestCase):
         html = ''.join('<section aria-labelledby="standing-' + name + '"><h3 id="standing-' + name + '">' + name + '</h3><ul><li><a href="/en/forever/item/' + str(item) + '">x</a></li></ul></section>' for name, item in [('friendly', 5), ('honored', 6), ('revered', 10), ('exalted', 12)])
         self.assertEqual(module.parse_rewards(html), {5: [5], 6: [6], 7: [10], 8: [12]})
 
+    def test_items_missing_from_forever_are_never_added(self):
+        spec = importlib.util.spec_from_file_location('rewards', SCRIPT)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        self.assertIn(272078, module.NOT_IN_FOREVER)
+        catalog = 'ns.Data.RepRewards = {\n    [2798] = {\n        [5] = { 7 },\n    },\n}\n'
+        stats = {'added': 0, 'skipped': 0}
+        merged = module.merge_catalog(catalog, {2798: {6: [272078, 9]}}, stats)
+        self.assertNotIn('272078', merged)
+        self.assertIn('9', merged)
+        self.assertEqual(stats['added'], 1)
+        self.assertEqual(stats['excluded'], 1)
+        shipped = (SCRIPT.parents[1] / 'Features' / 'RepFinder' / 'Data' / 'Rewards.lua').read_text()
+        for item in module.NOT_IN_FOREVER:
+            self.assertNotRegex(shipped, r'\b' + str(item) + r'\b')
+
     def test_merge_new_integrated_faction(self):
         spec = importlib.util.spec_from_file_location('rewards', SCRIPT)
         module = importlib.util.module_from_spec(spec)
@@ -197,7 +213,7 @@ class UpdateCliTest(unittest.TestCase):
             wrapper = "import runpy,sys,urllib.request,io; urllib.request.urlopen=lambda *a,**k: io.BytesIO(" + repr(html.encode()) + "); sys.argv=" + repr([str(SCRIPT), '--source', 'forg', '--catalog', str(catalog), '--faction', '2799']) + "; runpy.run_path(" + repr(str(SCRIPT)) + ",run_name='__main__')"
             result = subprocess.run(['python3', '-I', '-c', wrapper], text=True, capture_output=True)
             self.assertEqual(result.returncode, 2, result.stderr)
-            self.assertIn('2799 Theramore Expeditionary Force: added 4; unchanged 0; conflicts 0;', result.stdout)
+            self.assertIn('2799 Theramore Expeditionary Force: added 4; unchanged 0; not in Forever 0; conflicts 0;', result.stdout)
             self.assertIn('[5] = { 9, 5 }', catalog.read_text())
             self.assertIn('local costs = { 123 }', catalog.read_text())
             self.assertIn('Added: 4', result.stdout)

@@ -10,7 +10,7 @@
 - Theramore Expeditionary Force: all listed entries by item and standing in [ForG Forever](https://forg.gg/en/forever/reputations/theramore-expeditionary-force). That page labels 271954 only by number; its [item page](https://forg.gg/en/forever/item/271954) identifies it as Theramore Shoulders. Its level ranges imply additional variants not individually enumerated in its table.
 - Darkspear Raiders: all listed entries by item and standing in [ForG Forever](https://forg.gg/en/forever/reputations/darkspear-raiders). Its level ranges imply additional variants not individually enumerated in its table.
 - Timbermaw Hold: entries by item and standing in the [Forever faction database](https://warcraftmaps.com/factions/timbermaw-hold), except 228982, whose [Forever item tooltip](https://www.wowhead.com/forever/item=228982/formula-enchant-shield-law-of-nature) states Revered. The [Defender item page](https://foreverchanges.pro/item/21326/defender-of-the-timbermaw) independently shows its Exalted gate.
-- Argent Dawn: all listed entries by item and standing in the [Forever faction database](https://warcraftmaps.com/factions/argent-dawn). Items 22014 and 227813 are a quest item and consumable, respectively; the source identifies no seller for 227813, 12698, 22704 or 22703. Their acquisition and current phase availability are unconfirmed. The [ForG table](https://forg.gg/en/forever/reputations/argent-dawn) also lists some entries but includes test items and duplicate-name variants requiring scrutiny.
+- Argent Dawn: all listed entries by item and standing in the [Forever faction database](https://warcraftmaps.com/factions/argent-dawn). Item 22014 is sold by the Argent quartermasters; the source identifies no seller for 12698, 22704 or 22703. Their acquisition and current phase availability are unconfirmed. The [ForG table](https://forg.gg/en/forever/reputations/argent-dawn) also lists some entries but includes test items and duplicate-name variants requiring scrutiny.
 
 ## Purchase costs
 
@@ -29,6 +29,10 @@ Run `python3 -I scripts/rep-rewards.py` to fetch the Knowledge Base and the two 
 For prices researched separately, prefer an explicitly sourced Forever vendor purchase price to a Classic purchase price; Classic is a fallback only when no Forever price is known. Record the provenance here, not in the player UI. Do not infer purchase prices from item sell prices, and do not apply a reputation discount to a price that is already discounted.
 
 Run `python3 -I .tools/tests/repfinder_catalog_test.py` for the offline parser tests; `scripts/test.sh` includes them.
+
+## Items not in Forever
+
+Items that have an Item row but no ItemSparse row (no name, level or reputation requirement) in any Forever client build on [wago.tools](https://wago.tools) (product `wowf`, builds 1.60.1.70245 to 1.60.1.71309) are not in the game and are left out of the catalog. The Forever Knowledge Base and the Forever WarcraftDB item pages have no entry for them either. This removed 227813 (Argent Dawn) and the Theramore and Darkspear entries that ForG and earlier WarcraftDB vendor lists still showed, including every Revered reward of both factions. `NOT_IN_FOREVER` in `scripts/rep-rewards.py` lists them; the updater skips and counts them as "not in Forever". Take an item off that list once a Forever build gives it ItemSparse data.
 
 ## Unverified and unknown
 
