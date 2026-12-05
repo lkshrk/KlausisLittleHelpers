@@ -1,0 +1,115 @@
+local _, ns = ...
+
+local RR = {}
+ns.RouteRows = RR
+
+function RR.StepText(step)
+    if step.kind == "flight" then return "Fly " .. step.from.name .. " to " .. step.to.name end
+    if step.kind == "boat" then return "Sail " .. step.from.name .. " to " .. step.to.name end
+    if step.kind == "hearth" then return "Hearth to " .. step.to.name end
+    if step.kind == "teleport" then return "Teleport to " .. step.to.name end
+    if step.kind == "entrance" then return "Enter via " .. step.from.name end
+end
+
+function RR.StepIcon(step)
+    if step.kind == "flight" then return { atlas = "flightmaster" } end
+    if step.kind == "boat" then return { atlas = "flightmasterferry" } end
+    if step.kind == "hearth" then return { item = 6948 } end
+    if step.kind == "teleport" and step.spellID then return { spell = step.spellID } end
+    if step.kind == "entrance" then return { atlas = step.from.raid and "raid" or "dungeon" } end
+end
+
+function RR.Count(n)
+    return n == 1 and "1 stop left" or ("%d stops left"):format(n)
+end
+
+function RR.ZoneInline(stopWidth, zoneWidth)
+    return stopWidth + 8 + zoneWidth <= 232
+end
+
+function RR.BlockHeight(steps, zoneOwnLine, quests, hintHeight)
+    return 4 + 18 * steps + 18 + (zoneOwnLine and 14 or 0) + 14 * quests
+        + (hintHeight > 0 and 2 + hintHeight or 0) + 4
+end
+
+function RR.WindowHeight(content, screenHeight)
+    local height, cap = 26 + 4 + content + 4 + 31, math.floor(screenHeight * 0.6)
+    return math.min(height, cap), height > cap
+end
+
+function RR.ScrollTo(top, bottom, offset, viewHeight)
+    if top < offset or bottom - top > viewHeight then return top end
+    if bottom > offset + viewHeight then return bottom - viewHeight end
+    return offset
+end
+
+local function questTitle(stop, k)
+    return stop.quests[k] or ("Quest " .. stop.questIds[k])
+end
+
+function RR.Tooltip(leg, opts)
+    local stop = leg.stop
+    local lines = { { left = leg.number .. ". " .. stop.name }, { left = stop.zone, grey = true } }
+    for k in ipairs(stop.questIds) do
+        lines[#lines + 1] = { left = (stop.pickup and "Pick up: " or "Turn in: ") .. questTitle(stop, k) }
+    end
+    if stop.hint then
+        lines[#lines + 1] = { left = " " }
+        lines[#lines + 1] = { left = stop.hint }
+    end
+    lines[#lines + 1] = { left = " " }
+    if opts.tomtom and not opts.paused then
+        lines[#lines + 1] = { left = "Click: point the TomTom arrow here.", green = true }
+    end
+    lines[#lines + 1] = { left = "Ctrl+click: skip this stop.", green = true }
+    return lines
+end
+
+function RR.View(legs, ctx)
+    local blocks, current = {}, nil
+    for _, leg in ipairs(legs) do
+        if not leg.done then
+            blocks[#blocks + 1] = { leg = leg }
+            if leg == ctx.arrowLeg then current = leg end
+        end
+    end
+    current = current or (blocks[1] and blocks[1].leg)
+    local view = { blocks = blocks, paused = ctx.paused }
+    local pickup = ctx.kind == "pickup"
+    view.refreshTip = pickup and "Route the quests you can pick up again." or "Route your turn-ins again."
+    if #blocks == 0 then
+        view.state = ctx.finished and "finished" or "empty"
+        if ctx.finished then
+            view.message = { title = "Route complete.", text = pickup and "Refresh routes the next quests you can pick up."
+                or "Refresh routes your next turn-ins." }
+        else
+            view.message = { text = ctx.emptyMessage or (pickup and "No quests to pick up." or "Nothing to turn in.") }
+        end
+        return view
+    end
+    view.state, view.count, view.stopTip = "active", RR.Count(#blocks), "Stop the route."
+    if ctx.paused then view.banner = "Paused until you leave the instance" end
+    for _, block in ipairs(blocks) do
+        local leg, stop = block.leg, block.leg.stop
+        block.current = leg == current
+        block.steps, block.quests = {}, {}
+        block.stop = { number = leg.number, name = stop.name, zone = stop.zone, pickup = stop.pickup }
+        local marked = false
+        for _, step in ipairs(leg.steps) do
+            local text = RR.StepText(step)
+            if text then
+                local row = { text = text, icon = RR.StepIcon(step), passed = step.passed }
+                if block.current and not marked and step.passed ~= true then row.mark, marked = true, true end
+                block.steps[#block.steps + 1] = row
+            end
+        end
+        if block.current then
+            block.hint = stop.hint
+            if not marked then block.stop.mark = true end
+        end
+        for k in ipairs(stop.questIds) do
+            block.quests[#block.quests + 1] = { title = questTitle(stop, k), level = stop.levels and stop.levels[k] or false }
+        end
+    end
+    return view
+end

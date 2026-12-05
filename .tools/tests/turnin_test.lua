@@ -1,4 +1,6 @@
-addon("Core/Core.lua"); addon("Modules/TurnInRouteGraph.lua"); addon("Modules/RouteDraw.lua"); addon("Modules/RouteWaypoints.lua"); addon("Modules/RoutePlanner.lua"); addon("Modules/TurnInRoute.lua")
+addon("Core/Core.lua")
+for _, f in ipairs(assert(loadfile(".tools/tests/routefiles.lua"))()) do addon(f) end
+addon("Features/TurnInRoute/TurnInRoute.lua")
 local T = ns.TurnInRoute
 local writs = {
     { writID = 1, itemID = 10, qty = 2, name = "A", npc = "Nia", mapID = 1446, x = 52.3, y = 26.9, questID = 100 },
@@ -17,4 +19,4 @@ eq(#T.ReadyWrits(writs, function(id) return noWrit[id] or 0 end, function() retu
 ok(T.WritQuestIds(writs)[300], "writ quests are skipped by the Quests source")
 local items = T.MenuItems({ { key = "quests", title = "Quests", order = 1 }, { key = "writs", title = "Writs", order = 2 } }, false)
 eq(items[1].text, "Plan all"); eq(items[2].text, "Quests"); eq(items[3].text, "Writs"); eq(items[4], nil)
-eq(T.MenuItems({}, true)[2].text, "Abort route")
+eq(T.MenuItems({}, true)[2].text, "Stop route")

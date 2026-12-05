@@ -1,0 +1,69 @@
+addon("Features/TurnInRoute/RouteRows.lua")
+local RR = ns.RouteRows
+eq(RR.View({}, { kind = "pickup", emptyMessage = "Index unavailable" }).message.text, "Index unavailable")
+local sw = { name = "Stormwind" }
+eq(RR.StepText({ kind = "flight", from = { name = "Ironforge" }, to = sw }), "Fly Ironforge to Stormwind")
+eq(RR.StepText({ kind = "entrance", from = { name = "Dire Maul entrance" }, to = sw }), "Enter via Dire Maul entrance")
+eq(RR.StepText({ kind = "ground", from = sw, to = sw }), nil)
+eq(RR.StepIcon({ kind = "boat", from = sw, to = sw }).atlas, "flightmasterferry")
+eq(RR.StepIcon({ kind = "teleport", from = sw, to = sw }), nil, "teleport without a spell is text-only")
+eq(RR.StepIcon({ kind = "entrance", from = { raid = true }, to = sw }).atlas, "raid")
+eq(RR.Count(1), "1 stop left"); eq(RR.Count(5), "5 stops left")
+eq(RR.ZoneInline(150, 74), true); eq(RR.ZoneInline(150, 75), false)
+eq(RR.BlockHeight(2, false, 1, 0), 4 + 36 + 18 + 14 + 4)
+eq(RR.BlockHeight(0, true, 2, 28), 4 + 18 + 14 + 28 + 2 + 28 + 4)
+eq(select(1, RR.WindowHeight(100, 1000)), 165); eq(select(2, RR.WindowHeight(100, 1000)), false)
+local h, s = RR.WindowHeight(900, 1000); eq(h, 600); eq(s, true)
+eq(RR.ScrollTo(300, 380, 0, 200), 180); eq(RR.ScrollTo(20, 60, 100, 200), 20); eq(RR.ScrollTo(50, 90, 0, 200), 0)
+
+local function Leg(n, steps, extra)
+    local stop = { name = "NPC" .. n, zone = "Zone", quests = { "Q" .. n }, questIds = { n }, levels = { 10 } }
+    for k, v in pairs(extra or {}) do stop[k] = v end
+    return { number = n, stop = stop, steps = steps or {}, transit = {} }
+end
+local fly = { kind = "flight", from = sw, to = sw }
+local enter = { kind = "entrance", from = { name = "Door" }, to = sw, passed = true }
+local a, b = Leg(1, { enter, fly }, { hint = "Needs the Crescent Key." }), Leg(3, {}, { pickup = true })
+local v = RR.View({ a, b }, { kind = "turnin", tomtom = true })
+eq(v.state, "active"); eq(v.count, "2 stops left"); eq(#v.blocks, 2); eq(v.blocks[1].current, true)
+eq(v.blocks[1].steps[1].passed, true); eq(v.blocks[1].steps[2].mark, true, "> on the first unpassed step")
+eq(v.blocks[1].stop.mark, nil); eq(v.blocks[1].hint, "Needs the Crescent Key.")
+eq(v.blocks[2].hint, nil, "hint only on the arrow's leg"); eq(v.blocks[2].stop.number, 3, "numbers keep gaps")
+fly.passed = true
+v = RR.View({ a, b }, { kind = "turnin" })
+eq(v.blocks[1].stop.mark, true, "> moves to the stop when every step is passed")
+local marks = 0
+for _, blk in ipairs(v.blocks) do
+    if blk.stop.mark then marks = marks + 1 end
+    for _, st in ipairs(blk.steps) do if st.mark then marks = marks + 1 end end
+end
+eq(marks, 1, "exactly one mark")
+v = RR.View({ a, b }, { arrowLeg = b, kind = "pickup" })
+eq(v.blocks[2].current, true); eq(v.blocks[2].stop.mark, true, "a leg without shown steps marks its stop")
+eq(v.blocks[1].hint, nil)
+a.done = true
+eq(RR.View({ a, b }, { arrowLeg = a }).blocks[1].leg, b, "a done arrow leg falls back to the first open leg")
+b.done = true
+v = RR.View({ a, b }, { finished = true, kind = "pickup" })
+eq(v.state, "finished"); eq(v.count, nil); eq(v.stopTip, nil); eq(v.message.title, "Route complete.")
+eq(v.message.text, "Refresh routes the next quests you can pick up."); eq(v.refreshTip, "Route the quests you can pick up again.")
+eq(RR.View({}, { kind = "turnin" }).message.text, "Nothing to turn in.")
+v = RR.View({ Leg(2) }, { paused = true, kind = "turnin" })
+eq(v.banner, "Paused until you leave the instance")
+local tip = RR.Tooltip(Leg(4, {}, { pickup = true, hint = "Inside." }), { tomtom = true, paused = false })
+eq(tip[1].left, "4. NPC4"); eq(tip[2].grey, true); eq(tip[3].left, "Pick up: Q4"); eq(tip[5].left, "Inside.")
+eq(tip[7].left, "Click: point the TomTom arrow here."); eq(tip[8].left, "Ctrl+click: skip this stop."); eq(tip[8].green, true)
+tip = RR.Tooltip(Leg(5), { tomtom = true, paused = true })
+eq(tip[3].left, "Turn in: Q5"); eq(tip[#tip].left, "Ctrl+click: skip this stop."); eq(tip[#tip - 1].left, " ", "no Click line while paused")
+local fallback = Leg(9, { { kind = "ground" } }, { quests = {}, levels = false })
+v = RR.View({ fallback }, { kind = "turnin" })
+eq(v.blocks[1].quests[1].title, "Quest 9")
+eq(v.blocks[1].quests[1].level, false)
+eq(#v.blocks[1].steps, 0)
+eq(v.blocks[1].stop.mark, true)
+eq(RR.Tooltip(fallback, {})[3].left, "Turn in: Quest 9")
+eq(RR.ScrollTo(100, 400, 150, 200), 100, "oversized block aligns its top")
+eq(RR.StepIcon({ kind = "teleport", spellID = 123 }).spell, 123)
+eq(RR.StepIcon({ kind = "hearth" }).item, 6948)
+eq(RR.StepIcon({ kind = "flight" }).atlas, "flightmaster")
+eq(RR.StepIcon({ kind = "entrance", from = {} }).atlas, "dungeon")

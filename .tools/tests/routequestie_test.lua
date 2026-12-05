@@ -7,9 +7,10 @@ local function Stub(values)
 end
 Stub({ KLH = false })
 
-addon("Core/Core.lua"); addon("Core/UI.lua"); addon("Modules/TurnInRouteGraph.lua")
+addon("Core/Core.lua"); addon("Core/UI.lua")
 ns.IS_FOREVER = true
-addon("Modules/RouteDraw.lua"); addon("Modules/RouteWaypoints.lua"); addon("Modules/RoutePlanner.lua"); addon("Modules/TurnInRoute.lua")
+for _, f in ipairs(assert(loadfile(".tools/tests/routefiles.lua"))()) do addon(f) end
+addon("Features/TurnInRoute/TurnInRoute.lua")
 local RP, T = ns.RoutePlanner, ns.TurnInRoute
 local printed = {}
 ns.Print = function(msg) printed[#printed + 1] = msg end
@@ -43,11 +44,11 @@ Stub({
     geterrorhandler = function() return function(e) error(e) end end,
     wipe = function(t) for k in pairs(t) do t[k] = nil end return t end,
 })
-ns.CreateListWindow = function() return { SetEntries = function() end } end
+ns.RouteWindow.Create = function() return { Render = function() end, Show = function() end, Hide = function() end } end
 
 ns.features.TurnInRoute.enable({})
 eq(#printed, 1, "one notice when Questie changed")
-eq(printed[1], "Turn-in Route: Questie changed (QuestieDB.IsComplete missing); route planning is off.")
+eq(printed[1], "Turn-in Route: Questie changed (QuestieDB.IsComplete missing); Turn-in Route is off.")
 eq(#RP.Sources(), 0, "no sources registered")
 
 local state = { [5] = true, [6] = 1, [7] = false, [8] = 0 }

@@ -1,4 +1,4 @@
-addon("Modules/TurnInRouteGraph.lua")
+addon("Features/TurnInRoute/TurnInRouteGraph.lua")
 local G = ns.RouteGraph
 local function near(a, b, msg)
     ok(math.abs(a - b) < 1e-9, (msg or "near") .. ": " .. tostring(a) .. " ~= " .. tostring(b))
@@ -57,6 +57,9 @@ eq(#steps, 2, "ground links merge")
 eq(steps[1].kind, "ground"); eq(steps[1].from, vs[1]); eq(steps[1].to, vs[3]); eq(steps[1].hops, nil)
 eq(steps[2].kind, "flight"); eq(steps[2].from, vs[3]); eq(steps[2].to, vs[4]); eq(steps[2].hops[2], 2)
 eq(#G.Steps(vs, prev, via, 1, 1), 0)
+
+local teleport = G.Steps({ {}, { spellID = 3561 }, {} }, { [2] = 1, [3] = 2 }, { [2] = "teleport", [3] = "ground" }, 1, 3)
+eq(teleport[1].spellID, 3561)
 
 local function brute(cost, n)
     local best = math.huge

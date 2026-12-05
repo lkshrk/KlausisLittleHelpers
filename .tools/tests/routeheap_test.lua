@@ -1,4 +1,4 @@
-addon("Modules/TurnInRouteGraph.lua")
+addon("Features/TurnInRoute/TurnInRouteGraph.lua")
 local G = ns.RouteGraph
 
 local function ScanDijkstra(vertices, edges, source)

@@ -1,8 +1,9 @@
 local charStore = {}
-addon("Core/Core.lua"); addon("Core/Options.lua"); addon("Modules/TurnInRouteGraph.lua")
+addon("Core/Core.lua"); addon("Core/Options.lua")
 ns.IS_FOREVER = true
-addon("Modules/RouteDraw.lua"); addon("Modules/RouteWaypoints.lua"); ns.CharData = function(key) charStore[key] = charStore[key] or {}; return charStore[key] end
-addon("Modules/RoutePlanner.lua"); addon("Modules/TurnInRoute.lua")
+ns.CharData = function(key) charStore[key] = charStore[key] or {}; return charStore[key] end
+for _, f in ipairs(assert(loadfile(".tools/tests/routefiles.lua"))()) do addon(f) end
+addon("Features/TurnInRoute/TurnInRoute.lua")
 local RP = ns.RoutePlanner
 
 local touched = {}
@@ -38,6 +39,9 @@ local TomTom = {
     waypoints = registry,
     DefaultCallbacks = function() return { distance = {} } end,
     SetCrazyArrow = function() log[#log + 1] = "arrow" end,
+    RegisterCallback = function() end,
+    IsCrazyArrowEmpty = function() return true end,
+    ClearCrazyArrowPoint = function() end,
 }
 local function Count(what)
     local n = 0
@@ -51,7 +55,7 @@ local frame = setmetatable({}, { __index = function() return function() end end 
 local bind = { name = "Inn Town", ready = true, count = 1, start = 0 }
 local now = 100
 Stub({
-    TomTom = TomTom, KLH_CharDB = {}, KLH = ns,
+    TomTom = TomTom, KLH_CharDB = {}, C_AddOns = { GetAddOnMetadata = function() return "v4.4.1-release" end }, KLH = ns, IsInInstance = function() return false end,
     WorldMapFrame = { IsShown = function() return false end, ScrollContainer = canvas, HookScript = function() end },
     C_Timer = { After = function(_, fn) timers[#timers + 1] = fn end },
     CreateFrame = function() return frame end,
@@ -79,13 +83,19 @@ Stub({
     C_TaxiMap = { GetTaxiNodesForMap = function() return {} end },
 })
 local hbd = Points(1000)
-ns.CreateListWindow = function()
-    return { SetEntries = function(_, list) entries = list end }
+local turnInRefresh = 0
+local winOpts, view, shown
+ns.RouteWindow.Create = function(o)
+    winOpts = o
+    return { Render = function(_, v) view = v; entries = v.blocks end, Show = function() shown = true end,
+        Hide = function() shown = false end, IsShown = function() return shown end }
 end
 local printed = {}
 ns.Print = function(msg) printed[#printed + 1] = msg end
 ns.Transports = {}
-RP.Init({ hbd = hbd, onRefresh = function() end })
+RP.Init({ hbd = hbd, onRefresh = function() turnInRefresh = turnInRefresh + 1 end })
+winOpts.onRefresh()
+eq(turnInRefresh, 1, "turn-in refresh calls the turn-in handler")
 eq(#timers, 1, "init schedules the restore")
 
 local function Point(kind, name, x, y)
@@ -129,17 +139,97 @@ local function Restore(route)
 end
 
 _G.TomTom = TomTom
+charStore = { turnInRoute = { route = OldRoute() } }
+RP.RegisterSource("restore-failed", { collect = function() error("unavailable") end })
+RP.PlanSources({ "restore-failed" }, {})
+timers[1]()
+eq(RP.Active(), true, "failed planning does not prevent delayed restore")
+RP.Abort()
+charStore = { turnInRoute = { route = OldRoute() } }
+RP.RegisterSource("restore-empty", { collect = function() return {} end })
+RP.PlanSources({ "restore-empty" }, {})
+eq(charStore.turnInRoute.route, nil, "successful empty request clears saved route")
+RP.Restore()
+eq(RP.Active(), false, "empty request cannot resurrect route on reload")
+local pendingRestore
+ns.ShortestPath = { Status = function() return "empty" end, Available = function() return true end, Order = function(_, _, done)
+    pendingRestore = done
+    return function() end
+end }
+_G.C_Map.GetBestMapForUnit = function() return 1 end
+_G.C_Map.GetPlayerMapPosition = function() return { GetXY = function() return 0.2, 0.3 end } end
+RP.RegisterSource("restore-pending", { collect = function() return {
+    { name = "New", mapID = 1, x = 0.5, y = 0.5, quests = { "New" }, questIds = { 9 } },
+} end })
+charStore = { turnInRoute = { route = OldRoute() } }
+local cancelRestore = RP.PlanSources({ "restore-pending" }, {}, function() end)
+timers[1]()
+eq(RP.Active(), false, "restore waits for pending planning")
+cancelRestore()
+eq(RP.Active(), true, "cancelled planning restores saved route")
+pendingRestore(nil)
+eq(entries[1].leg.stop.questIds[1], 1, "cancelled callback cannot replace restored route")
+RP.Abort()
+charStore = { turnInRoute = { route = OldRoute() } }
+RP.PlanSources({ "restore-pending" }, {}, function() end)
+timers[1]()
+pendingRestore(nil)
+eq(entries[1].leg.stop.questIds[1], 9, "successful pending replacement wins over restore")
+eq(charStore.turnInRoute.route.legs[1].stop.questIds[1], 9, "replacement is saved")
+RP.Abort()
+ns.ShortestPath = nil
+_G.C_Map.GetBestMapForUnit = function() return nil end
+charStore = { turnInRoute = { route = OldRoute() } }
+RP.Restore()
+local firstLeg, secondLeg = entries[1].leg, entries[2].leg
+winOpts.onSkip(firstLeg)
+winOpts.onSkip(secondLeg)
+eq(view.state, "finished", "completed route shows finished state")
+RP.PlanSources({ "restore-failed" }, {})
+eq(view.state, "finished", "failed collection retains finished state")
+RP.PlanSources({ "restore-empty" }, {})
+eq(view.state, "finished", "empty collection retains finished state")
+RP.Abort()
+
+local pickup = OldRoute()
+pickup.legs[1].stop.pickup = true
+pickup.faction = 576
+Restore(pickup)
+eq(ns.RouteState.Meta().kind, "pickup")
+eq(ns.RouteState.Meta().faction, 576, "saved route restores its faction")
+ns.RouteState.Save(false)
+eq(charStore.turnInRoute.route.faction, 576, "saved route retains its faction")
+eq(ns.RouteState.Meta().keys[1], "repfinder")
+eq(entries[1].leg.stop.levels[1], false)
+RP.Abort()
+local tele = OldRoute()
+tele.legs[1].steps[1].kind, tele.legs[1].steps[1].spellID = "teleport", 3561
+tele.legs[1].stop.entrance = Point("entrance", "Raid entrance", 0.3, 0.3)
+tele.legs[1].stop.entrance.raid = true
+ns.RouteState.SetMeta({ "turnin" }, "turnin")
+RP.Start({ start = tele.start, route = tele.legs }, { waypoints = false })
+eq(charStore.turnInRoute.route.legs[1].steps[1].spellID, 3561)
+eq(charStore.turnInRoute.route.kind, "turnin")
+local savedTeleport = charStore.turnInRoute.route
+eq(savedTeleport.legs[1].steps[3].from.raid, true, "saves synthetic raid entrance step")
+RP.Abort()
+Restore(savedTeleport)
+eq(entries[1].leg.steps[1].spellID, 3561)
+eq(entries[1].leg.steps[3].from.raid, true, "restores synthetic raid entrance step")
+eq(entries[1].leg.stop.entrance.raid, true)
+eq(ns.RouteState.Meta().keys[1], "turnin")
+RP.Abort()
 wipe(log)
 local route = OldRoute()
 eq(route.waypoints, nil, "old format has no waypoints field")
 Restore(route)
 eq(RP.Active(), true, "restored route is active")
 eq(#entries, 2, "both legs kept")
-eq(entries[1].data.number, 1); eq(entries[2].data.number, 2)
-eq(entries[1].data.steps[1].kind, "flight"); eq(entries[1].data.steps[1].hops[2], 20)
+eq(entries[1].leg.number, 1); eq(entries[2].leg.number, 2)
+eq(entries[1].leg.steps[1].kind, "flight"); eq(entries[1].leg.steps[1].hops[2], 20)
 eq(Count("add"), 3, "one flight and one stop for leg 1, only the stop for leg 2 (flight passed)")
-ok(entries[1].data.uid ~= nil and entries[2].data.uid ~= nil, "legs hold their stop waypoint")
-eq(#entries[1].data.transit, 1); eq(#entries[2].data.transit, 0)
+ok(entries[1].leg.uid ~= nil and entries[2].leg.uid ~= nil, "legs hold their stop waypoint")
+eq(#entries[1].leg.transit, 1); eq(#entries[2].leg.transit, 0)
 eq(charStore.turnInRoute.route.waypoints, true, "route re-saved with the waypoint flag")
 eq(#charStore.turnInRoute.route.legs, 2)
 RP.Abort()
@@ -158,14 +248,16 @@ _G.TomTom = setmetatable({}, { __index = function(_, k) log[#log + 1] = "touch:"
 Restore(OldRoute())
 eq(RP.Active(), true, "restores with a TomTom lacking AddWaypoint")
 eq(#entries, 2)
-eq(#log, 1, "only the AddWaypoint probe")
+ok(#log >= 1, "TomTom capability is probed")
+for _, item in ipairs(log) do eq(item, "touch:AddWaypoint", "no other TomTom method is touched") end
 eq(log[1], "touch:AddWaypoint")
 RP.Abort()
 _G.TomTom = TomTom
 
 completed = { [11] = true, [21] = true, [22] = true }
 route = OldRoute()
-route.legs[1].stop.quests, route.legs[1].stop.questIds = { "QA", "QB" }, { 10, 11 }
+route.legs[1].stop.quests, route.legs[1].stop.questIds = { "QA", "QB", "QF" }, { 10, 11, 12 }
+route.legs[1].stop.levels = { 10, false, 30 }
 route.legs[2].stop.quests, route.legs[2].stop.questIds = { "QC", "QD" }, { 21, 22 }
 route.legs[3] = {
     number = 3,
@@ -178,10 +270,12 @@ route.legs[3] = {
 }
 Restore(route)
 eq(#entries, 2, "fully turned-in stop is gone")
-local first, last = entries[1].data.stop, entries[2].data.stop
-eq(#first.questIds, 1); eq(first.questIds[1], 10); eq(#first.quests, 1); eq(first.quests[1], "QA")
+local first, last = entries[1].leg.stop, entries[2].leg.stop
+eq(#first.questIds, 2); eq(first.questIds[2], 12); eq(#first.quests, 2); eq(first.quests[2], "QF")
+eq(first.questIds[1], 10); eq(first.quests[1], "QA")
+eq(#first.levels, 2); eq(first.levels[1], 10); eq(first.levels[2], 30)
 eq(last.name, "Cy"); eq(last.questIds[1], 30, "id not flagged completed is kept")
-ok(not has(entries, nil, nil, function(e) return e.data.stop.name == "Bo" end), "second stop dropped")
+ok(not has(entries, nil, nil, function(e) return e.leg.stop.name == "Bo" end), "second stop dropped")
 eq(#charStore.turnInRoute.route.legs, 2)
 RP.Abort()
 completed = {}
@@ -195,7 +289,7 @@ RP.RegisterSource("x", {
 _G.TomTom = nil
 wipe(log)
 local message, started = RP.PlanSources({ "x" }, { waypoints = "replace" })
-ok(message:find("^Route:"), message); eq(started, true); eq(RP.Active(), true)
+eq(message, "Route to 1 turn-in, about 3 min."); eq(started, true); eq(RP.Active(), true)
 eq(#log, 0, "no TomTom call")
 eq(charStore.turnInRoute.route.waypoints, false)
 RP.Abort()
@@ -203,14 +297,65 @@ RP.Abort()
 _G.TomTom = TomTom
 wipe(log)
 message, started = RP.PlanSources({ "x" }, { waypoints = "replace" })
-ok(message:find("^TomTom route:"), message); eq(started, true); eq(RP.Active(), true)
+eq(message, "Route to 1 turn-in, about 3 min.", "the same message with TomTom"); eq(started, true); eq(RP.Active(), true)
 ok(Count("add") >= 1, "waypoint added")
 RP.Abort()
 wipe(log)
 message = RP.PlanSources({ "x" }, {})
-ok(message:find("^TomTom route:"), "waypoints default to add")
+eq(message, "Route to 1 turn-in, about 3 min."); ok(Count("add") >= 1, "waypoints default to add")
 RP.Abort()
-
+eq(type(winOpts.onRefresh), "function")
+eq(winOpts.onStop, RP.Abort)
+eq(type(winOpts.onSettings), "function")
+local refreshStops = { { name = "Giver", mapID = 1, x = 0.5, y = 0.5, quests = { "A" }, questIds = { 41 }, pickup = true } }
+RP.RegisterSource("refresh-pickup", { kind = "pickup", collect = function() return refreshStops end,
+    refresh = function() RP.PlanSources({ "refresh-pickup" }, {}) end })
+RP.PlanSources({ "refresh-pickup" }, {})
+ok(RP.Active(), "pickup route starts")
+local failedRefresh = false
+RP.RegisterSource("failed-pickup", { kind = "pickup", collect = function()
+    if failedRefresh then error("collect failed") end
+    return refreshStops
+end, refresh = function() RP.PlanSources({ "failed-pickup" }, {}) end })
+RP.PlanSources({ "failed-pickup" }, {})
+failedRefresh = true
+winOpts.onRefresh()
+ok(RP.Active(), "failed pickup refresh preserves old route")
+RP.RegisterSource("unknown-pickup", { kind = "pickup", collect = function() return {}, 1 end })
+RP.PlanSources({ "unknown-pickup" }, {})
+ok(RP.Active(), "unknown pickup replacement preserves old route")
+RP.PlanSources({ "refresh-pickup" }, {})
+refreshStops = {}
+winOpts.onRefresh()
+eq(RP.Active(), false, "successful empty pickup refresh clears old route")
+eq(view.state, "empty", "empty pickup refresh displays empty state")
+local pickupRefresh = 0
+RP.RegisterSource("empty-pickup-test", {
+    kind = "pickup", collect = function() return {} end,
+    refresh = function()
+        pickupRefresh = pickupRefresh + 1
+        RP.PlanSources({ "empty-pickup-test" }, {})
+    end,
+})
+RP.PlanSources({ "empty-pickup-test" }, {})
+eq(shown, true, "initial empty request opens the window")
+eq(view.message.text, "No quests to pick up.")
+winOpts.onRefresh()
+winOpts.onRefresh()
+eq(pickupRefresh, 2, "repeated empty pickup refreshes retain their source")
+eq(turnInRefresh, 1, "empty pickup refreshes do not route turn-ins")
+RP.RegisterSource("all-failed-test", { title = "Broken source", collect = function() error("unavailable") end })
+local failedMessage = RP.PlanSources({ "all-failed-test" }, {})
+eq(view.message.text, "Couldn't read quests from Broken source.", "failed collection displays the actual error")
+eq(failedMessage, "Couldn't read quests from Broken source.", "failed collection returns the actual error")
+RP.RegisterSource("empty-window-test", { collect = function() return {} end })
+RP.PlanSources({ "empty-window-test" }, {})
+eq(view.state, "empty", "empty route planning renders the empty state")
+eq(view.message.text, "Nothing to turn in.")
+eq(shown, true, "empty planning opens the window")
+winOpts.onRefresh()
+eq(turnInRefresh, 2, "fresh empty turn-in refresh uses the turn-in handler")
+eq(pickupRefresh, 2, "fresh empty turn-in refresh does not use the old pickup source")
 local function Far()
     return { { name = "Far", mapID = 1, x = 10, y = 0, quests = { "Q" }, questIds = { 1 } } }
 end
@@ -247,6 +392,17 @@ bind.start = 0
 eq(Kinds(RP.Plan(Far(), { hearth = true })), "hearth,ground", "cooldown over")
 bind.name = "Elsewhere"
 eq(Kinds(RP.Plan(Far(), { hearth = true })), "ground", "bind location changed since it was recorded")
+do
+    local map = _G.C_Map
+    local savedInfo = map.GetMapInfo
+    map.GetMapInfo = function(id) if id ~= 234 then return savedInfo(id) end end
+    local lacking = RP.Plan({ { name = "Lydros", zone = "Dire Maul", mapID = 234, x = 0.5, y = 0.5, quests = { "Q" }, questIds = { 1 } } }, {})
+    eq(lacking.route[1].stop.zone, "Dire Maul", "a map the client lacks keeps the stop's zone")
+    eq(RP.Plan({ { name = "Nobody", mapID = 234, x = 0.5, y = 0.5, quests = { "Q" }, questIds = { 1 } } }, {}).route[1].stop.zone, "?")
+    eq(RP.Plan({ { name = "Far", zone = "Old", mapID = 1, x = 10, y = 0, quests = { "Q" }, questIds = { 1 } } }, {}).route[1].stop.zone, "Zone",
+        "a known map names the zone")
+    map.GetMapInfo = savedInfo
+end
 bind.name = "Inn Town"
 charStore.turnInRoute.bind = nil
 eq(Kinds(RP.Plan(Far(), { hearth = true })), "ground", "no recorded bind")
@@ -255,10 +411,10 @@ charStore.turnInRoute.bind = { wx = 9900, wy = 0, instance = 0, name = "Inn Town
 RP.RegisterSource("far", { title = "Far", order = 2, collect = Far })
 _G.TomTom = nil
 RP.PlanSources({ "far" }, { useHearth = true })
-eq(entries[1].data.steps[1].kind, "hearth", "settings.useHearth reaches the planner")
+eq(entries[1].leg.steps[1].kind, "hearth", "settings.useHearth reaches the planner")
 RP.Abort()
 RP.PlanSources({ "far" }, { useHearth = false })
-eq(entries[1].data.steps[1].kind, "ground", "settings.useHearth = false")
+eq(entries[1].leg.steps[1].kind, "ground", "settings.useHearth = false")
 RP.Abort()
 
 local loaded = { Questie = false, TomTom = false }
@@ -397,10 +553,11 @@ eq(type(text), "string"); ok(text:find("^Add keeps"), text)
 eq(group.args.waypoints.disabled(), false)
 ns.GetSettings = originalSettings
 
-local pending, cancelled = {}, 0
+local pending, cancelled, orderedStops = {}, 0, nil
 ns.ShortestPath = {
     Available = function() return true end,
     Order = function(start, stops, done)
+        orderedStops = stops
         eq(start.mapID, 1); eq(start.x, 0.2); eq(start.y, 0.3)
         pending[#pending + 1] = done
         return function() cancelled = cancelled + 1 end
@@ -408,6 +565,27 @@ ns.ShortestPath = {
 }
 _G.C_Map.GetBestMapForUnit = function() return 1 end
 _G.C_Map.GetPlayerMapPosition = function() return { GetXY = function() return 0.2, 0.3 end } end
+local accepted = {}
+_G.C_QuestLog.GetLogIndexForQuestID = function(id) return accepted[id] and 1 or nil end
+RP.RegisterSource("merged-pickups", { kind = "pickup", collect = function() return {
+    { name = "Giver", mapID = 1, x = 0.5, y = 0.5, quests = { "First", "Second", "Third" },
+        questIds = { 101, 102, 103 }, levels = { 11, 22, 33 }, pickup = true },
+} end })
+for _, id in ipairs({ 101, 102 }) do
+    RP.PlanSources({ "merged-pickups" }, {}, function() end)
+    accepted[id] = true
+    local plan = RP.Plan(RP.Collect({ "merged-pickups" }), {})
+    pending[#pending](plan)
+    local stop = ns.RouteState.Saved().legs[1].stop
+    eq(#stop.questIds, 2, "accepted quest alone is removed from merged pickup")
+    eq(stop.questIds[1], id == 101 and 102 or 101, "remaining quest id stays aligned")
+    eq(stop.quests[1], id == 101 and "Second" or "First", "remaining quest name stays aligned")
+    eq(stop.levels[1], id == 101 and 22 or 11, "remaining quest level stays aligned")
+    RP.Abort()
+    accepted[id] = nil
+end
+_G.C_QuestLog.GetLogIndexForQuestID = function() return nil end
+pending = {}
 local results = {}
 local available = ns.ShortestPath.Available
 ns.ShortestPath.Available = function() error("disabled SPF must not be queried") end
@@ -430,7 +608,71 @@ pending[2](nil, "error")
 eq(#results, 1, "completion is once only")
 RP.Abort()
 local handed, response = 0, nil
+ns.ShortestPath.Start = function(_, _, done)
+    handed = handed + 1
+    response = done
+    return function() cancelled = cancelled + 1 end
+end
+accepted[101] = true
+_G.C_QuestLog.GetLogIndexForQuestID = function(id) return accepted[id] and 1 or nil end
+local realTravelPlan = ns.RouteTravel.Plan
+local fallbackFirst
+ns.RouteTravel.Plan = function(stops, opts)
+    fallbackFirst = stops[1] and stops[1].questIds[1]
+    return realTravelPlan(stops, opts)
+end
+RP.PlanSources({ "merged-pickups" }, { useShortestPath = false }, function() end)
+ns.RouteTravel.Plan = realTravelPlan
+eq(fallbackFirst, 102, "fallback receives only unaccepted quests")
+local filteredFallback = ns.RouteState.Saved().legs[1].stop
+eq(filteredFallback.questIds[1], 102, "fallback plans only unaccepted quests")
+RP.Abort()
+accepted = {}
+local submittedPickups
+ns.ShortestPath.Watch = function() return function() end end
+ns.ShortestPath.CancelOwned = function() end
+ns.ShortestPath.Status = function() return "owned" end
 ns.ShortestPath.Start = function(plan, _, done)
+    local stop = plan.route[1].stop
+    submittedPickups = { id = stop.questIds[1], name = stop.quests[1] }
+    done(true)
+end
+accepted[101] = true
+_G.C_QuestLog.GetLogIndexForQuestID = function(id) return accepted[id] and 1 or nil end
+RP.PlanSources({ "merged-pickups" }, {}, function() end)
+local pickupPlan = RP.Plan(orderedStops, {})
+pending[#pending](pickupPlan)
+eq(submittedPickups.id, 102, "SPF receives only unaccepted pickups")
+eq(submittedPickups.name, "Second", "SPF pickup names stay aligned")
+RP.Abort()
+submittedPickups = nil
+accepted[102], accepted[103] = true, true
+local priorPending = #pending
+RP.PlanSources({ "merged-pickups" }, {}, function() end)
+eq(#pending, priorPending, "all accepted pickups do not order SPF")
+eq(submittedPickups, nil, "all accepted pickups do not start SPF")
+accepted = {}
+local popupData, navigated = nil, false
+_G.StaticPopupDialogs = {}
+_G.StaticPopup_Show = function(_, _, _, data) popupData = data; return {} end
+_G.StaticPopup_Hide = function() end
+ns.ShortestPath.Start = function(_, confirm, done)
+    confirm({}, function(yes) navigated = yes; done(yes, "declined") end)
+    return function() end
+end
+RP.PlanSources({ "merged-pickups" }, {}, function() end)
+pickupPlan = RP.Plan(orderedStops, {})
+pending[#pending](pickupPlan)
+accepted[101] = true
+popupData.reply(true)
+eq(navigated, false, "acceptance during confirmation prevents stale SPF journey")
+eq(ns.RouteState.Saved().legs[1].stop.questIds[1], 102, "confirmation fallback replans remaining pickups")
+RP.Abort()
+_G.StaticPopupDialogs, _G.StaticPopup_Show, _G.StaticPopup_Hide = nil, nil, nil
+accepted = {}
+_G.C_QuestLog.GetLogIndexForQuestID = function() return nil end
+pending = {}
+ns.ShortestPath.Start = function(_, _, done)
     handed = handed + 1
     response = done
     return function() cancelled = cancelled + 1 end
@@ -438,7 +680,7 @@ end
 results = {}
 RP.PlanSources({ "x" }, {}, function(msg, didStart) results[#results + 1] = { msg, didStart } end)
 local planned = RP.Plan(RP.Collect({ "x" }), {})
-pending[3](planned)
+pending[#pending](planned)
 eq(handed, 1, "ordered plan enters ownership gate")
 eq(#results, 0, "wait for ownership decision")
 assert(response)(false, "declined")
@@ -462,20 +704,46 @@ Stub({
         Subscribe = function() return function() end end,
     } },
 })
-addon("Modules/ShortestPath.lua")
+addon("Features/TurnInRoute/ShortestPath.lua")
 results = {}
 RP.PlanSources({ "x" }, {}, function(msg, didStart) results[#results + 1] = { msg, didStart } end)
 while update do update() end
 eq(results[1][2], true, "real SPF adapter starts route")
 eq(submitted[1].title, "Nia")
-ok(entries[1].text:find("Zone", 1, true), "zone rendered")
-ok(entries[1].text:find("Q1", 1, true), "quest rendered")
+ok(entries[1].stop.zone == "Zone", "zone rendered")
+ok(entries[1].quests[1].title == "Q1", "quest rendered")
 local saved = charStore.turnInRoute.route
 local stop = saved.legs[1].stop
 eq(stop.kind, "stop"); eq(stop.zone, "Zone")
 eq(stop.wx, 500); eq(stop.wy, 500); eq(stop.instance, 0)
 eq(stop.quests[1], "Q1"); eq(stop.questIds[1], 1)
 eq(saved.start.kind, "start"); eq(saved.start.wx, 0); eq(saved.start.wy, 0); eq(saved.start.instance, 0)
+RP.Abort()
+RP.PlanSources({ "x" }, { useShortestPath = false }, function() end)
+local activeBefore = ns.RouteState.Saved()
+local activeQuest = activeBefore.legs[1].stop.questIds[1]
+local starts = 0
+local api = _G.ShortestPathForever.API
+api.Journey = function() return { owner = "other", goal = { map = 1, x = 0.1, y = 0.2 } } end
+api.JourneyState = function() return { busy = true, owner = "other" } end
+api.NavigateRoute = function() starts = starts + 1; return true end
+local pendingPopup
+Stub({ StaticPopupDialogs = {}, StaticPopup_Show = function(_, _, _, data) pendingPopup = data; return {} end,
+    StaticPopup_Hide = function() end })
+addon("Features/RepFinder/Route.lua")
+local rep = ns.RepFinder
+rep.RegisterRouteSource()
+rep.index = {}
+rep.BuildModel = function() return { loading = true } end
+charStore.repFinder = { routeFactions = { 576 } }
+RP.PlanSources({ "x" }, {}, function() end)
+while update do update() end
+ok(pendingPopup, "real adapter awaits replacement confirmation")
+rep.RefreshPickups()
+pendingPopup.reply(true)
+eq(starts, 0, "failed pickup refresh prevents a stale SPF journey")
+ok(RP.Active(), "failed pickup refresh keeps the active route")
+eq(ns.RouteState.Saved().legs[1].stop.questIds[1], activeQuest, "failed pickup refresh retains active route legs")
 RP.Abort()
 ns.ShortestPath = nil
 for k, savedGlobal in pairs(touched) do _G[k] = savedGlobal[1] end

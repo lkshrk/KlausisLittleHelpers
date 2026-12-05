@@ -52,7 +52,7 @@ _G.WorldMapFrame = {
 }
 
 local good, problem = pcall(function()
-    addon("Modules/RouteDraw.lua")
+    addon("Features/TurnInRoute/RouteDraw.lua")
     local V = ns.RouteView
     local hbd = {
         GetWorldCoordinatesFromZone = function() return 0, 0, 0 end,
