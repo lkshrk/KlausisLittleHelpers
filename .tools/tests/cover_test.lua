@@ -1,4 +1,4 @@
-addon("Modules/WritCrateSearch.lua")
+addon("Features/WritCrate/WritCrateSearch.lua")
 local S = ns.WritSearch
 local function it(cost, gain, u) return { cost = cost, gain = gain, unbounded = u } end
 local r = S.Cover({ it(43, 125), it(78, 125), it(50, 75), it(52, 75) }, 200, 25)

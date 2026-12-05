@@ -1,4 +1,4 @@
-addon("Modules/WritCrateSearch.lua")
+addon("Features/WritCrate/WritCrateSearch.lua")
 local S = ns.WritSearch
 local function w(id, cost, zone) return { ref = { questID = id }, cost = cost, rep = 125, zone = zone } end
 local writs = { w(1, 100, "Tanaris"), w(2, 100, "Moonglade"), w(3, 104, "Tanaris") }

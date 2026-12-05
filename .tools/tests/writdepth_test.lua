@@ -1,6 +1,6 @@
 ns.RegisterFeature = function() end
-addon("Modules/WritCrateDepth.lua")
-addon("Modules/WritCratePlanner.lua")
+addon("Features/WritCrate/WritCrateDepth.lua")
+addon("Features/WritCrate/WritCratePlanner.lua")
 local D = ns.WritDepth
 
 local one = { { unitPrice = 100, quantity = 50 } }

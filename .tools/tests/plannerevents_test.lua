@@ -58,7 +58,7 @@ local good, problem = pcall(function()
 
     ns.IS_FOREVER = true
     addon("Data/Writs.lua"); addon("Data/WaylaidCrates.lua")
-    addon("Modules/WritCrateSearch.lua"); addon("Modules/WritCrateState.lua"); addon("Modules/WritCrateDepth.lua")
+    addon("Features/WritCrate/WritCrateSearch.lua"); addon("Features/WritCrate/WritCrateState.lua"); addon("Features/WritCrate/WritCrateDepth.lua")
     local W = ns.WritState
     local scans = 0
     W.ScanBank = function() scans = scans + 1 end
@@ -90,9 +90,9 @@ local good, problem = pcall(function()
     ns.GetSettings = function() return settings end
     ns.RegisterFeature = function(s) spec = s end
     ns.RegisterSlashCommand = function(_, fn) slash = fn end
-    addon("Modules/WritCrateHistory.lua")
+    addon("Features/WritCrate/WritCrateHistory.lua")
     _G.UISpecialFrames = {}
-    addon("Modules/WritCratePlanner.lua")
+    addon("Features/WritCrate/WritCratePlanner.lua")
 
     ok(spec.launcher and spec.launcher.onClick, "planner has a helpers menu launcher")
     _G.Auctionator = { API = { v1 = {} } }
@@ -168,6 +168,12 @@ local good, problem = pcall(function()
     Fire("AUCTION_HOUSE_CLOSED")
     ok(not window:IsShown(), "closing AH hides standalone planner")
     eq(ns.WritPlanner.LastResult(), completed, "closing AH retains completed result")
+    local renderedSummary = window.summary
+    Fire("AUCTION_HOUSE_SHOW")
+    ok(not window:IsShown(), "opening the AH keeps a closed planner closed, so the docked button shows instead")
+    Fire("AUCTION_HOUSE_CLOSED")
+    ok(not window:IsShown(), "closing the AH does not pop a closed planner open")
+    eq(window.summary, renderedSummary, "a closed planner is not re-rendered")
     ok(window.summary.text:find("Calculated:", 1, true), "offline result displays calculation time")
     ok(window.summary.text:find("|cffffd100Prices may have changed - search again to refresh.|r", 1, true), "offline stale warning is yellow")
     btns.Search.fn()
@@ -182,6 +188,11 @@ local good, problem = pcall(function()
     eq(ns.WritPlanner.LastResult(), completed, "returning to AH retains result")
     ok(window.summary.text:find("Calculated:", 1, true), "result displays calculation time")
     ok(window.summary.text:find("Prices may have changed - search again to refresh.", 1, true), "return warns prices may be stale")
+    local openedKey
+    ns.OpenFeatureOptions = function(key) openedKey = key end
+    ok(type(window.opts.onSettings) == "function", "the planner window asks for a settings gear")
+    window.opts.onSettings()
+    eq(openedKey, "WritCratePlanner", "the gear opens the planner's settings page")
     window.opts.onClick(1)
     local create
     for _, a in ipairs(window.opts.actions) do if a.text == "Create Auctionator list" then create = a.onClick end end

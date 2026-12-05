@@ -1,4 +1,4 @@
-addon("Modules/WritCrateSearch.lua")
+addon("Features/WritCrate/WritCrateSearch.lua")
 local S = ns.WritSearch
 
 local function rnd(a, b) return math.random(a, b) end

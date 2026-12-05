@@ -1,7 +1,7 @@
 addon("Core/UI.lua")
 ns.RegisterFeature = function() end
-addon("Modules/WritCrateSearch.lua"); addon("Modules/WritCrateState.lua")
-addon("Modules/WritCrateHistory.lua"); addon("Modules/WritCratePlanner.lua")
+addon("Features/WritCrate/WritCrateSearch.lua"); addon("Features/WritCrate/WritCrateState.lua")
+addon("Features/WritCrate/WritCrateHistory.lua"); addon("Features/WritCrate/WritCratePlanner.lua")
 local P, H = ns.WritPlanner, ns.WritHistory
 H.Today = function() return 12 end
 
@@ -144,19 +144,14 @@ r.priceCheck.trend = nil
 r.selected, r.plan = 1, r.options[1].plan
 ok(not (P.Summary(r) or { text = "" }).text:find("Price", 1, true), "the summary carries no price line; the row chevron and tooltip do")
 
-local foot = P.Footer(r)
-ok(has(foot.lines, nil, nil, function(l) return l.left == "Price check: Typical prices, 2 days" end), "footer typical")
-r.priceCheck.method = "days"
-ok(has(P.Footer(r).lines, nil, nil, function(l) return l.left == "Price check: Past days, 2 days" end), "footer days")
-
-local function footerHas(pcv, text)
+local function tipHas(pcv, text)
     r.priceCheck = pcv
-    return has(P.Footer(r).lines, nil, nil, function(l) return l.left == text end)
+    return has(P.PlanLines(r, r.options[1], "x"), nil, nil, function(l) return l.left == "Price check" and l.right == text end)
 end
-ok(footerHas({ reason = "none" }, "No price history"))
-ok(footerHas({ reason = "few", days = 3 }, "Not enough price history (3 days)"))
-ok(footerHas({ reason = "empty" }, "No usual price for this target"))
-ok(footerHas({ reason = "short" }, "No usual price for this target"))
+ok(tipHas({ reason = "none" }, "No price history"))
+ok(tipHas({ reason = "few", days = 3 }, "Not enough price history (3 days)"))
+ok(tipHas({ reason = "empty" }, "No usual price for this target"))
+ok(tipHas({ reason = "short" }, "No usual price for this target"))
 r.priceCheck = { reason = "few", days = 3 }
 r.selected = 1
 ok(has(P.PlanLines(r, r.options[1], "x"), nil, nil, function(l) return l.left == "Price check" and l.right == "Not enough price history (3 days)" end), "tooltip reason")

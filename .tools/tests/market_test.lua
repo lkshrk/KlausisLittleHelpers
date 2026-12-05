@@ -1,7 +1,7 @@
 addon("Core/UI.lua")
 ns.RegisterFeature = function() end
-addon("Modules/WritCrateSearch.lua"); addon("Modules/WritCrateState.lua")
-addon("Modules/WritCrateHistory.lua"); addon("Modules/WritCratePlanner.lua")
+addon("Features/WritCrate/WritCrateSearch.lua"); addon("Features/WritCrate/WritCrateState.lua")
+addon("Features/WritCrate/WritCrateHistory.lua"); addon("Features/WritCrate/WritCratePlanner.lua")
 local P = ns.WritPlanner
 
 local writs = {}

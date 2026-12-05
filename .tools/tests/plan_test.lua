@@ -1,4 +1,4 @@
-addon("Modules/WritCrateSearch.lua")
+addon("Features/WritCrate/WritCrateSearch.lua")
 local S = ns.WritSearch
 local ingots = { ref = { name = "Expert Ingots" }, favor = 30, confirmed = true, fillCost = 8990, owned = 2, buyCost = 99 }
 local p = S.FavorPlan({ ingots }, 90)

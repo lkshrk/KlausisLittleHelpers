@@ -1,4 +1,4 @@
-addon("Data/Writs.lua"); addon("Data/WaylaidCrates.lua"); addon("Modules/WritCrateSearch.lua"); addon("Modules/WritCrateState.lua")
+addon("Data/Writs.lua"); addon("Data/WaylaidCrates.lua"); addon("Features/WritCrate/WritCrateSearch.lua"); addon("Features/WritCrate/WritCrateState.lua")
 local base = { data = ns.Data, prices = { [264089] = 2000, [10498] = 2398 }, owned = {}, doneToday = {}, faction = "A" }
 local c = ns.WritState.BuildCandidates(base)
 local g = find(c.writs, "ref", nil, function(x) return x.ref.questID == 94289 end)

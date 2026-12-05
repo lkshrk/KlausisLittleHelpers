@@ -11,14 +11,21 @@ local frames = {}
 local editBox
 local rep = 0
 local reaction = 4
-local function NewFrame(kind)
-    local f = setmetatable({ events = {} }, { __index = Mock })
+local function NewFrame(kind, parent)
+    local f = setmetatable({ events = {}, parent = parent, regions = {} }, { __index = Mock })
+    f.CreateTexture = function(self)
+        local region = setmetatable({ alpha = 1, parent = self }, { __index = Mock })
+        region.SetAlpha = function(r, alpha) r.alpha = alpha end
+        self.regions[#self.regions + 1] = region
+        return region
+    end
     f.RegisterEvent = function(self, e) self.events[e] = true end
     f.UnregisterEvent = function(self, e) self.events[e] = nil end
     f.SetScript = function(self, name, fn) if name == "OnUpdate" then self.onUpdate = fn else self.handler = fn end end
     if kind == "EditBox" then
         editBox = f
         f.SetScript = function(self, name, fn) self.scripts = self.scripts or {}; self.scripts[name] = fn end
+        f.SetTextColor = function(self, ...) self.color = { ... } end
         f.GetText = function(self) return self.text or "" end
         f.SetText = function(self, t) self.text = t end
     end
@@ -46,7 +53,7 @@ local good, problem = pcall(function()
     _G.time = os.time
     addon("Core/Core.lua")
     ns.CharData = function(key) charStore[key] = charStore[key] or {}; return charStore[key] end
-    _G.CreateFrame = function(kind) return NewFrame(kind) end
+    _G.CreateFrame = function(kind, _, parent) return NewFrame(kind, parent) end
     _G.C_Timer = { After = function(delay, fn) timers[#timers + 1] = { delay = delay, fn = fn } end }
     _G.GetTime = function() return 0 end
     _G.InCombatLockdown = function() return false end
@@ -63,7 +70,7 @@ local good, problem = pcall(function()
 
     ns.IS_FOREVER = true
     addon("Data/Writs.lua"); addon("Data/WaylaidCrates.lua")
-    addon("Modules/WritCrateSearch.lua"); addon("Modules/WritCrateState.lua"); addon("Modules/WritCrateDepth.lua")
+    addon("Features/WritCrate/WritCrateSearch.lua"); addon("Features/WritCrate/WritCrateState.lua"); addon("Features/WritCrate/WritCrateDepth.lua")
 
     local spec, slash, window
     local actionsOn = {}
@@ -82,11 +89,20 @@ local good, problem = pcall(function()
     local deferred = {}
     ns.UI.Defer = function(key, fn) deferred[key] = fn end
     setmetatable(ns.UI, { __index = function() return Mock end })
+    ns.UI.Palette = { text = { 0.9, 0.91, 0.92 }, text2 = { 0.6, 0.61, 0.62 },
+        raise = { 0.15, 0.16, 0.17 }, line = { 0.2, 0.21, 0.22 } }
+    local status, surfaceColor, edgeColor
+    ns.UI.Solid = function(parent, _, r, g, b, a)
+        surfaceColor = { r, g, b, a }
+        return parent.CreateTexture and parent:CreateTexture() or Mock
+    end
+    ns.UI.Border = function(_, r, g, b, a) edgeColor = { r, g, b, a }; return Mock end
     local ahButtonClick
     local btns = {}
     ns.CreateWindowButton = function(_, _, text, fn)
         if text == "Writ Planner" then ahButtonClick = fn end
-        local b = setmetatable({ fn = fn, text = text }, { __index = Mock })
+        local b = NewFrame("Button")
+        b.fn, b.text = fn, text
         b.SetActive = function(self, on) self.on = on end
         b.label = setmetatable({ SetText = function(_, t) b.text = t end }, { __index = Mock })
         btns[text] = b
@@ -94,10 +110,20 @@ local good, problem = pcall(function()
     end
     ns.CreateListWindow = function(opts)
         window = setmetatable({ opts = opts, frame = Mock }, { __index = Mock })
-        window.Build = function() opts.top(Mock, 300, 0) end
+        window.Build = function()
+            status = { SetFont = function(self, path, size) self.fontSize = size end,
+                SetFontObject = function(self, font) self.fontObject = font end,
+                SetTextColor = function(self, ...) self.color = { ... } end,
+                SetWidth = function(self, width) self.width = width end,
+                SetHeight = function(self, height) self.height = height end,
+                SetWordWrap = function(self, wrap) self.wrap = wrap end }
+            setmetatable(status, { __index = Mock })
+            local parent = setmetatable({ CreateFontString = function() return status end }, { __index = Mock })
+            opts.top(parent, 300, 0)
+        end
         window.IsShown = function() return true end
         window.SetActionState = function(_, i, on, tip) actionsOn[i] = { on = on, tip = tip } end
-        window.SetInfo = function(self, info) self.footer = info or { text = "" } end
+        window.SetInfo = function() error("the planner shows no info icon") end
         window.SetEntries = function(self, entries, summary, pinned) self.entries, self.summary, self.pinned = entries, summary, pinned end
         return window
     end
@@ -106,8 +132,8 @@ local good, problem = pcall(function()
     ns.GetSettings = function() return settings end
     ns.RegisterFeature = function(s) spec = s end
     ns.RegisterSlashCommand = function(_, fn) slash = fn end
-    addon("Modules/WritCrateHistory.lua")
-    addon("Modules/WritCratePlanner.lua")
+    addon("Features/WritCrate/WritCrateHistory.lua")
+    addon("Features/WritCrate/WritCratePlanner.lua")
 
     local A, B
     for _, r in ipairs(ns.Data.Writs) do
@@ -140,9 +166,29 @@ local good, problem = pcall(function()
     local recalc
 
     Fire("AUCTION_HOUSE_SHOW")
+    local launcher = btns["Writ Planner"]
+    local function fadeButtonRegions()
+        for _, region in ipairs(launcher.regions) do region:SetAlpha(0) end
+    end
+    fadeButtonRegions()
+    eq(launcher.market.rep.icon.alpha, 1, "late skin keeps rep icon visible")
+    eq(launcher.market.favor.icon.alpha, 1, "late skin keeps favor icon visible")
+    eq(launcher.market.sep.alpha, 1, "late skin keeps market separator visible")
     slash("")
     Fire("AUCTION_HOUSE_CLOSED")
     ok(window ~= nil, "window opened")
+    eq(status.fontSize, 12, "status uses readable fallback font size")
+    eq(status.width, 300, "status stays within content width")
+    eq(status.height, 18, "status fits above controls")
+    eq(status.wrap, false, "long status stays on one line")
+    for i = 1, 3 do
+        eq(status.color[i], ns.UI.Palette.text2[i], "status uses secondary text color")
+        eq(surfaceColor[i], ns.UI.Palette.raise[i], "amount field uses raised surface color")
+        eq(edgeColor[i], ns.UI.Palette.line[i], "amount field uses shared border color")
+        eq(editBox.color[i], ns.UI.Palette.text[i], "amount field uses shared text color")
+    end
+    eq(surfaceColor[4], 1, "amount field surface is opaque")
+    eq(edgeColor[4], 1, "amount field border is opaque")
     recalc = btns.Search.fn
     local reset
     for _, a in ipairs(window.opts.actions) do if a.text == "Reset" then reset = a.onClick end end
@@ -280,7 +326,6 @@ local good, problem = pcall(function()
     ok(baseCheck.byLevel[cheapest.level].unit ~= pc.byLevel[cheapest.level].unit, "the scan plan's unit is not reused for the live plan")
     ok(window.entries[1].icon and window.entries[1].icon.file:find("chevron", 1, true), "shown option row keeps its tier icon")
     ok(not FirstRow():find("listed", 1, true), "no short mark: " .. FirstRow())
-    ok(window.footer.text:find("2 items priced by their listings, 0 at Auctionator's cheapest", 1, true), window.footer.text)
     ok(window.entries[1].right:find("3s 00c", 1, true), "real total: " .. window.entries[1].right)
     eq(rawget(window, "summary"), nil, "progress cleared; no summary until an option is picked")
     eq(btns.Search.on, true, "Search enabled again"); eq(actionsOn[1].on, true, "Reset enabled")
@@ -366,13 +411,9 @@ local good, problem = pcall(function()
     recalc()
     Answer()
     ok(not FirstRow():find(A.name, 1, true), "item missing from the last scan leaves its writ out: " .. FirstRow())
-    ok(window.footer.text:find("Not in your last scan", 1, true), "stale items named: " .. window.footer.text)
-    ok(not window.footer.text:find("days old", 1, true), "no rescan warning when the scan is fresh: " .. window.footer.text)
     ages[A.writID], ages[A.itemID], ages[B.writID], ages[B.itemID] = 3, 3, 3, 3
     recalc()
     Answer()
-    ok(window.footer.text:find("Scan is 3 days old", 1, true), "old scan warned: " .. window.footer.text)
-    ok(not window.footer.text:find("Not in your last scan", 1, true), "same-age items are all from the last scan")
 
     window.opts.onClick(1)
     eq(window.pinned and window.pinned[2] and window.pinned[2].data, 1, "clicking an option pins it")

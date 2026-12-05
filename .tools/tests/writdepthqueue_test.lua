@@ -1,4 +1,4 @@
-addon("Modules/WritCrateDepth.lua")
+addon("Features/WritCrate/WritCrateDepth.lua")
 local D = ns.WritDepth
 
 local function NewApi()

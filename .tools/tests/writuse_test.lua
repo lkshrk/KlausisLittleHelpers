@@ -5,7 +5,7 @@ ns.Data = {
     },
     UnlabeledCrate = { itemID = 248549, name = "Waylaid Crate" },
 }
-addon("Modules/WritCrateUse.lua")
+addon("Features/WritCrate/WritCrateUse.lua")
 local U = ns.WritUse
 
 local items = {

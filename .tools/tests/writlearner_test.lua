@@ -1,4 +1,4 @@
-addon("Data/Writs.lua"); addon("Data/WaylaidCrates.lua"); addon("Modules/WritCrateSearch.lua"); addon("Modules/WritCrateState.lua")
+addon("Data/Writs.lua"); addon("Data/WaylaidCrates.lua"); addon("Features/WritCrate/WritCrateSearch.lua"); addon("Features/WritCrate/WritCrateState.lua")
 local W = ns.WritState
 local L = W.Learner
 

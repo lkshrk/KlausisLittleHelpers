@@ -1,6 +1,6 @@
 addon("Core/UI.lua")
 ns.RegisterFeature = function() end
-addon("Modules/WritCratePlanner.lua")
+addon("Features/WritCrate/WritCratePlanner.lua")
 local P = ns.WritPlanner
 
 eq(P.GainTo({ standingID = 4, current = 1000, max = 3000 }, 5), 2000)
@@ -57,15 +57,11 @@ eq(P.CleanAmount("\t12,345 rep"), "12345", "tabs, commas and words stripped")
 eq(P.CleanAmount("abc"), "", "no digits: empty")
 eq(P.CleanAmount("12345678901"), "123456789", "at most 9 digits")
 eq(P.CleanAmount(nil), "")
+eq(P.Footer, nil, "the planner has no info popup")
 
-local fr = { mode = "rep", target = 500, writsCapped = true, cands = { unpriced = {} },
+local fr = { mode = "rep", target = 500, cands = { unpriced = {} },
     plan = { lines = { {} }, cost = 100, gain = 500, short = 0, zones = 1 } }
-local text = P.Footer(fr).text
-ok(text:find("Writs give no rep past Friendly.", 1, true) and not text:find("receipts cover", 1, true), "no receipts, no receipt promise")
-fr.receipts = true
-ok(P.Footer(fr).text:find("receipts cover the rest", 1, true), "receipts offered")
 eq(P.Summary(fr), nil, "picked plan: cost, gain and zones are on its row, no summary")
-ok(not P.Footer(fr).text:find("1s 00c", 1, true), "cost not repeated below the list")
 fr.plan.short = 20
 local sum = P.Summary(fr).text
 ok(sum:find("Reaches +500 of +500 today", 1, true) or sum:find("left for another day", 1, true), "shortfall still warned: " .. sum)
@@ -74,7 +70,6 @@ fr.progress = { 3, 8 }
 sum = P.Summary(fr).text
 ok(sum:find("3 of 8 items", 1, true), "progress shown")
 ok(sum:find("Adding up AH listings...", 1, true) and not sum:find("1s 00c", 1, true), "loading summary: " .. sum)
-ok(not P.Footer(fr).text:find("Adding up", 1, true), "progress not in the footer")
 fr.progress = nil
 
 local unlabeled = { itemID = 248549, name = "Waylaid Crate", labeled = false }
@@ -94,12 +89,6 @@ _G.C_Item = saved
 eq(P.ResetText(3 * 3600 + 7 * 60 + 59), "Writs reset in 3h 7m")
 eq(P.ResetText(59), "Writs reset in 0h 0m"); eq(P.ResetText(86399), "Writs reset in 23h 59m")
 eq(P.ResetText(nil), nil); eq(P.ResetText(-1), nil)
-fr.reset = "Writs reset in 1h 2m"
-ok(P.Footer(fr).text:find("Writs reset in 1h 2m", 1, true), "reset line shown")
-fr.reset = nil
-ok(not P.Footer(fr).text:find("reset in", 1, true), "reset line omitted without the API")
-fr.cands.lowLevel = true
-ok(P.Footer(fr).text:find("Writs need level 10.", 1, true), "low level noted")
 
 local savedLabel = rawget(_G, "FACTION_STANDING_LABEL6")
 eq(P.StandingName(6), "Honored", "fallback standing name")
@@ -149,29 +138,6 @@ do
 end
 
 do
-    local dup = { mode = "rep", target = 500, cands = { unpriced = { "Old Helm", "Odd Bag" } },
-        input = { notInScan = { "Old Helm" } }, plan = { lines = { {} }, cost = 100, gain = 500, short = 0, zones = 1 } }
-    local foot = P.Footer(dup).text
-    ok(foot:find("Not in your last scan\nOld Helm", 1, true), "section header then one name per line: " .. foot)
-    ok(foot:find("No price\nOdd Bag", 1, true), foot)
-    local _, helms = foot:gsub("Old Helm", "")
-    eq(helms, 1, "items not in the scan are not listed twice")
-    local info = P.Footer(dup)
-    eq(info.lines[1].left, "Planner info", "info popup has a title"); eq(info.lines[1].gold, true)
-    dup.age = 0
-    eq(P.Footer(dup).lines[1].left, "Prices from today's scan", "title says how fresh the prices are")
-    dup.age = 3
-    local stale = P.Footer(dup)
-    eq(stale.lines[1].left, "Scan is 3 days old: rescan the AH"); eq(stale.lines[1].warn, true); eq(stale.warn, true)
-    dup.age = nil
-    local header
-    for _, l in ipairs(info.lines) do if l.left == "Not in your last scan" then header = l end end
-    ok(header and header.header, "section names are headers")
-    local many = { mode = "rep", target = 500, cands = { unpriced = {} }, input = { notInScan = {} },
-        plan = { lines = { {} }, cost = 100, gain = 500, short = 0, zones = 1 } }
-    for i = 1, 12 do many.input.notInScan[i] = "Item " .. i end
-    ok(P.Footer(many).text:find("and 4 more", 1, true), "long lists are cut after 8 names")
-
     local ps = { mode = "rep" }
     eq(P.RestoreState(ps, { mode = "favor", target = "900" }), "900", "saved target text returned")
     eq(ps.mode, "favor")
@@ -267,8 +233,6 @@ do
     eq(stats["Paid with your Favor"], nil, "no own-Favor row when it is not spent"); eq(stats["From crates"], "930")
     withFavor.favor.fromBalance = 160
 
-    ok(P.Footer({ mode = "rep", idle = true, cands = { unpriced = {} }, input = {}, reset = "Writs reset in 1h 2m" }) ~= nil,
-        "notes exist before a search")
 end
 
 do

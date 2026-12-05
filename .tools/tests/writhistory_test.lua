@@ -1,7 +1,7 @@
 local saved = { Auctionator = rawget(_G, "Auctionator"), time = rawget(_G, "time") }
 
 local good, problem = pcall(function()
-    addon("Modules/WritCrateHistory.lua")
+    addon("Features/WritCrate/WritCrateHistory.lua")
     local H = ns.WritHistory
     eq(H.Median({ 3, 1, 2 }), 2); eq(H.Median({ 4, 1, 3, 2 }), 2.5); eq(H.Median({}), nil)
     local wm = H.WeightedMedian
