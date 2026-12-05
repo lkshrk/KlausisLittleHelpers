@@ -1586,8 +1586,8 @@ local function BuildTop(f, width, y)
     statusText:SetJustifyH("LEFT")
     local rowY = y - 18
     modeButtons = {
-        rep = ns.CreateWindowButton(f, 50, "Rep", function() SetMode("rep") end),
-        favor = ns.CreateWindowButton(f, 56, "Favor", function() SetMode("favor") end),
+        rep = ns.CreateWindowButton(f, 50, "Rep", function() SetMode("rep") end, true),
+        favor = ns.CreateWindowButton(f, 56, "Favor", function() SetMode("favor") end, true),
     }
     modeButtons.rep:SetPoint("TOPLEFT", f, "TOPLEFT", PAD, rowY)
     modeButtons.favor:SetPoint("LEFT", modeButtons.rep, "RIGHT", -1, 0)

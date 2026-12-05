@@ -11,6 +11,7 @@ function UI.Accent()
 end
 
 function UI.OnLooksChanged() end
+function UI.SkinFont() end
 
 function UI.FormatNumber(n)
     local s = tostring(math.floor(n + 0.5))
@@ -78,6 +79,7 @@ function UI.Font(parent, size, r, g, b, a)
     local obj = UI.FontObject(size)
     if obj then fs:SetFontObject(obj) else fs:SetFont(UI.FontPath(), size, "") end
     fs:SetTextColor(r or 1, g or 1, b or 1, a or 1)
+    UI.SkinFont(fs)
     return fs
 end
 

@@ -17,8 +17,8 @@ local ICON_GAP = 3
 local EXTRA_GAP = 8
 local GEAR_GAP = 2
 
-function ns.CreateWindowButton(parent, width, text, onClick)
-    local b = UI.Style.Button(parent, { width = width, text = text, onClick = onClick })
+function ns.CreateWindowButton(parent, width, text, onClick, tab)
+    local b = UI.Style.Button(parent, { width = width, text = text, onClick = onClick, tab = tab })
     b.label = b:GetFontString()
     local selection = CreateFrame("Frame", nil, b)
     selection:SetAllPoints(b)
@@ -33,16 +33,19 @@ function ns.CreateWindowButton(parent, width, text, onClick)
         self.selectionMark:SetColorTexture(red, green, blue, 1)
     end
     UI.OnLooksChanged(b)
+    function b:OnSkinned()
+        self.selectionMark:SetShown(self.selected and not UI.IsSkinnedTab(self) or false)
+    end
     function b:SetSelected(on)
         self.selected = on and true or nil
         self:SetPressed(on)
         self:OnLooksChanged()
-        self.selectionMark:SetShown(on and true or false)
+        self:OnSkinned()
     end
     local setActive = b.SetActive
     function b:SetActive(on)
         setActive(self, on)
-        self.label:SetAlpha(on and 1 or 0.3)
+        self.label:SetAlpha(UI.IsSkinnedTab(self) and 0 or (on and 1 or 0.3))
     end
     return b
 end

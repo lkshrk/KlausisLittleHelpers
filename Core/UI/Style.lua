@@ -60,6 +60,7 @@ function S.SetFont(fs, object, color)
     fs:SetTextColor(S.Color(color or "white"))
     WatchAccent(fs, color)
     fs:SetJustifyH("LEFT")
+    UI.SkinFont(fs)
     return fs
 end
 
@@ -116,12 +117,14 @@ function S.Button(parent, opts)
     S.ButtonHooks(b, opts)
     function b:SetPressed(on)
         self.pressed = on and true or false
+        UI.SetTabSelected(self, on)
+        if UI.IsSkinnedTab(self) then return end
         if on then self:LockHighlight() else self:UnlockHighlight() end
     end
     function b:SetActive(on)
         self:SetEnabled(on and true or false)
     end
-    UI.SkinButton(b)
+    if opts.tab then UI.SkinTab(b) else UI.SkinButton(b) end
     return b
 end
 

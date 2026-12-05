@@ -140,8 +140,14 @@ local Text = {}
 function Text:SetText(s) self.text = s ~= nil and tostring(s) or "" end
 function Text:GetText() return self.text end
 function Text:SetTextColor(r, g, b, a) self.textColor = Color(r, g, b, a) end
-function Text:SetFontObject(obj) self.fontObject = obj end
-function Text:SetFont(path, size, flags) self.font = { path, size, flags } return true end
+function Text:SetFontObject(obj) self.fontObject, self.fontFromObject = obj, true end
+function Text:GetFontObject() return self.fontObject end
+function Text:SetFont(path, size, flags) self.font, self.fontFromObject = { path, size, flags }, false return true end
+function Text:GetFont()
+    local obj = self.fontObject
+    if self.fontFromObject and type(obj) == "table" and obj.GetFont then return obj:GetFont() end
+    if self.font then return self.font[1], self.font[2], self.font[3] end
+end
 function Text:SetJustifyH(j) self.justifyH = j end
 function Text:SetJustifyV(j) self.justifyV = j end
 function Text:SetSpacing(s) self.spacing = s end
@@ -259,6 +265,7 @@ local Button = Inherit(Frame)
 Mix(Button, Enable)
 function Button:SetText(s) self.text = s ~= nil and tostring(s) or "" end
 function Button:GetText() return self.text end
+function Button:GetFontString() return self.Text end
 function Button:GetTextWidth() return #(self.text or "") * 5 end
 function Button:SetMotionScriptsWhileDisabled(on) self.motionWhileDisabled = on and true or false end
 function Button:RegisterForClicks(...) self.clicks = { ... } end
@@ -443,6 +450,10 @@ function F.Install()
     Set("CreateFrame", function(kind, name, parent, template)
         local o = New(kind, name, parent, template)
         if template and template:find("BackdropTemplate") then Mix(o, Backdrop) end
+        if template == "UIPanelButtonTemplate" then
+            for _, k in ipairs({ "Left", "Middle", "Right" }) do o[k] = o:CreateTexture(nil, "BACKGROUND") end
+            o.Text = o:CreateFontString(nil, "OVERLAY")
+        end
         env.frames[#env.frames + 1] = o
         if name then Set(name, o) end
         return o

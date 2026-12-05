@@ -6,6 +6,9 @@ local pending, queued = {}, {}
 local looksFns, looksTargets = {}, setmetatable({}, { __mode = "k" })
 local replaced, borderedByEUI = setmetatable({}, { __mode = "k" }), setmetatable({}, { __mode = "k" })
 local BORDERED = { Shell = true, Panel = true, Button = true, EditBox = true, Dropdown = true }
+local fonts = setmetatable({}, { __mode = "k" })
+local tabs, tabSelected = setmetatable({}, { __mode = "k" }), setmetatable({}, { __mode = "k" })
+local TEMPLATE_ART = { "Left", "Middle", "Right" }
 
 local baseAccent = UI.Accent
 
@@ -22,12 +25,43 @@ function UI.SkinMedia(rel)
     if skin then return "Interface\\AddOns\\EllesmereUI\\media\\" .. rel end
 end
 
+local function Report(good, err)
+    if not good and type(_G.geterrorhandler) == "function" then _G.geterrorhandler()(err) end
+end
+
+local function PaintTab(button)
+    local on = tabSelected[button] and true or false
+    if skin.SetTabSelection then
+        skin.SetTabSelection(button, on)
+    else
+        button.isSelected = on
+        skin.Tab(button)
+    end
+end
+
 local function Apply(kind, frame, opts)
     local fn = skin and skin[kind]
-    local good = fn and pcall(fn, frame, opts)
+    local good, err = false, nil
+    if fn then good, err = pcall(fn, frame, opts) end
+    if kind == "Tab" and not good then
+        if fn then Report(good, err) end
+        return Apply("Button", frame, opts)
+    end
     if good and BORDERED[kind] and not (type(opts) == "table" and opts.noBorder) then
         borderedByEUI[frame] = true
         for _, part in ipairs(replaced[frame] or {}) do part:Hide() end
+    end
+    if good and kind == "Tab" then
+        tabs[frame] = true
+        -- UIPanelButtonTemplate sets these textures again on show and click; alpha survives that.
+        for _, k in ipairs(TEMPLATE_ART) do
+            if frame[k] then frame[k]:SetAlpha(0) end
+        end
+        -- EUI draws its own label; region alpha, unlike the text colour it clears, survives font object swaps.
+        local label = frame.Text or (frame.GetFontString and frame:GetFontString())
+        if label then label:SetAlpha(0) end
+        if frame.UnlockHighlight then frame:UnlockHighlight() end
+        Report(pcall(PaintTab, frame))
     end
     if type(frame.OnSkinned) == "function" then frame:OnSkinned() end
 end
@@ -42,10 +76,6 @@ local function Skin(kind, frame, opts)
         kinds[kind] = true
         pending[#pending + 1] = { kind, frame, opts }
     end
-end
-
-local function Report(good, err)
-    if not good and type(_G.geterrorhandler) == "function" then _G.geterrorhandler()(err) end
 end
 
 local function FireLooks()
@@ -65,6 +95,22 @@ function UI.OnLooksChanged(target)
         if fn == target then return end
     end
     looksFns[#looksFns + 1] = target
+end
+
+local function Refont(fs)
+    local path = skin.GetFont and skin.GetFont()
+    if not path then return end
+    local _, size, flags = fs:GetFont()
+    fs:SetFont(path, size or 12, flags or "")
+end
+
+--- EUI's UI font at the string's own size and flags; EUI resolves its font once per session, so no re-font on looks changes.
+function UI.SkinFont(fs)
+    if skin then
+        Report(pcall(Refont, fs))
+    elseif registered then
+        fonts[fs] = true
+    end
 end
 
 local function SkinPanelColor()
@@ -139,6 +185,20 @@ function UI.SkinCheckbox(box, opts)
     Skin("Checkbox", box, opts)
 end
 
+--- A button skinned as an EUI tab instead of a button; UI.SetTabSelected marks the selected one.
+function UI.SkinTab(button)
+    Skin("Tab", button)
+end
+
+function UI.SetTabSelected(button, on)
+    tabSelected[button] = on and true or false
+    if skin and tabs[button] then Report(pcall(PaintTab, button)) end
+end
+
+function UI.IsSkinnedTab(button)
+    return tabs[button] == true
+end
+
 function UI.SkinDropdown(button)
     Skin("Dropdown", button)
 end
@@ -151,6 +211,9 @@ if type(eui) == "table" and type(eui.RegisterSkin) == "function" then
         local list = pending
         pending, queued = {}, {}
         for _, p in ipairs(list) do Apply(p[1], p[2], p[3]) end
+        local strings = fonts
+        fonts = setmetatable({}, { __mode = "k" })
+        for fs in pairs(strings) do Report(pcall(Refont, fs)) end
         if type(S.OnLooksChanged) == "function" and subscribedTo ~= S then
             subscribedTo = S
             S.OnLooksChanged(function() if skin == S then FireLooks() end end)
