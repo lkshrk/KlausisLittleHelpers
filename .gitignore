@@ -32,3 +32,4 @@ GEMINI.md
 .worktrees/
 docs/superpowers/
 .github/copilot-instructions.md
+.Rewards.lua.lock
