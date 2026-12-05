@@ -152,8 +152,9 @@ local function Finish(widget)
 end
 
 local function Boxed(frame)
-    UI.Solid(frame, "BACKGROUND", 0, 0, 0, 0.5):SetAllPoints()
-    return UI.Border(frame, 1, 1, 1, 0.25)
+    local fill = UI.Solid(frame, "BACKGROUND", 0, 0, 0, 0.5)
+    fill:SetAllPoints()
+    UI.SkinReplaces(frame, fill, UI.Border(frame, 1, 1, 1, 0.25))
 end
 
 local function EditBox(parent)

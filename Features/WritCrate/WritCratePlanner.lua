@@ -1607,8 +1607,9 @@ local function BuildTop(f, width, y)
     if boxFont then box:SetFontObject(boxFont) else box:SetFont(UI.FontPath(), 12, "") end
     box:SetTextColor(palette.text[1], palette.text[2], palette.text[3], 1)
     box:SetTextInsets(6, 24, 0, 0)
-    UI.Solid(box, "BACKGROUND", palette.raise[1], palette.raise[2], palette.raise[3], 1):SetAllPoints()
-    UI.Border(box, palette.line[1], palette.line[2], palette.line[3], 1)
+    local boxFill = UI.Solid(box, "BACKGROUND", palette.raise[1], palette.raise[2], palette.raise[3], 1)
+    boxFill:SetAllPoints()
+    UI.SkinReplaces(box, boxFill, UI.Border(box, palette.line[1], palette.line[2], palette.line[3], 1))
     box:SetScript("OnTextChanged", function(self, userInput)
         if not userInput then return end
         local text = self:GetText()

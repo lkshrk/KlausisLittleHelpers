@@ -16,21 +16,6 @@ end
 local function Paint(b, hover)
     local P = UI.Palette
     local disabled = not b:IsEnabled()
-    if b.variant == "window" then
-        local r, g, bl = UI.Accent()
-        if disabled then
-            b.label:SetAlpha(0.3)
-            b.icon:SetAlpha(0.3)
-            b.border:SetColor(1, 1, 1, 0.1)
-            return
-        end
-        local alpha = (hover or b.selected) and 1 or 0.7
-        b.label:SetAlpha(alpha)
-        b.icon:SetAlpha(alpha)
-        if b.selected then b.bg:SetColorTexture(r, g, bl, 0.35) else b.bg:SetColorTexture(0, 0, 0, 0.5) end
-        if hover or b.selected then b.border:SetColor(r, g, bl, 0.6) else b.border:SetColor(1, 1, 1, 0.25) end
-        return
-    end
     local alpha = disabled and 0.35 or 1
     local lr, lg, lb
     if b.variant == "primary" then
@@ -70,7 +55,7 @@ local function Repaint(b)
 end
 
 local function Layout(b)
-    b.label:SetWidth((b.autoWidth or b.variant == "window") and 0 or math.max(0, b.width - TEXT_PAD - (b.iconName and ICON_PAD or 0)))
+    b.label:SetWidth(b.autoWidth and 0 or math.max(0, b.width - TEXT_PAD - (b.iconName and ICON_PAD or 0)))
     b.label:ClearAllPoints()
     b.icon:ClearAllPoints()
     if b.iconName then
@@ -101,16 +86,7 @@ local function Methods(b)
     b.OnLooksChanged = b.OnSkinned
     function b:SetText(text)
         self.label:SetText(text)
-        if self.variant == "window" then
-            Fit(self)
-            if self.iconName then
-                local total = ICON_SIZE + ICON_GAP + self.label:GetStringWidth()
-                self.icon:ClearAllPoints()
-                self.icon:SetPoint("LEFT", self, "CENTER", -total / 2, 0)
-            end
-        else
-            Refresh(self)
-        end
+        Refresh(self)
     end
     function b:SetIcon(name)
         self.iconName = name
@@ -127,7 +103,6 @@ local function Methods(b)
     end
     function b:SetPressed(on)
         self.pressed = on and true or false
-        self.selected = on and true or nil
         Repaint(self)
     end
     function b:SetSelected(on)
@@ -138,11 +113,11 @@ end
 function UI.Button(parent, opts)
     opts = opts or {}
     local b = CreateFrame("Button", nil, parent)
-    b.variant = (opts.variant == "primary" or opts.variant == "window") and opts.variant or "plain"
+    b.variant = opts.variant == "primary" and "primary" or "plain"
     b.color = opts.color
     b.fill, b.hoverBorder = opts.fill, opts.hoverBorder
     b.autoWidth = opts.width == nil
-    b.height = opts.height or (b.variant == "window" and 22 or DEFAULT_HEIGHT)
+    b.height = opts.height or DEFAULT_HEIGHT
     b.width = opts.width
     b:SetMotionScriptsWhileDisabled(true)
     b.bg = UI.Solid(b, "BACKGROUND", 0, 0, 0, 0)
@@ -152,7 +127,7 @@ function UI.Button(parent, opts)
     end
     b.art = CreateFrame("Frame", nil, b)
     b.art:SetAllPoints()
-    b.border = UI.Border(b.variant == "window" and b or b.art, 1, 1, 1, 1)
+    b.border = UI.Border(b.art, 1, 1, 1, 1)
     b.icon = b.art:CreateTexture(nil, "ARTWORK")
     b.icon:SetSize(ICON_SIZE, ICON_SIZE)
     b.icon:Hide()
@@ -165,7 +140,7 @@ function UI.Button(parent, opts)
     Fit(b)
     b:SetSize(b.width or 0, b.height)
     Layout(b)
-    if b.variant == "plain" or (b.variant == "window" and opts.skin) then UI.SkinButton(b) end
+    if b.variant == "plain" then UI.SkinButton(b) end
     Repaint(b)
 
     b:SetScript("OnEnter", function(self)

@@ -6,7 +6,7 @@ local UI = ns.UI
 local skinned = {}
 UI.SkinButton = function(b) skinned[b] = true end
 local function edge(f)
-    for _, c in ipairs((f.variant == "window" and f or f.art or f).children) do
+    for _, c in ipairs((f.art or f).children) do
         if c.layer == "BORDER" and c.colorTexture then return c.colorTexture end
     end
 end
@@ -164,43 +164,8 @@ local plainHover = UI.Button(UIParent, { text = "Plain" })
 skinnedNow = true; env.Fire(plainHover, "OnEnter")
 for _, e in ipairs(edges(plainHover)) do eq(e.colorTexture[4], 0, "without hoverBorder the skin keeps the hover") end
 env.Fire(plainHover, "OnLeave"); skinnedNow = false
-local window = UI.Button(UIParent, { variant = "window", width = 100, text = "Window" })
-eq(window.height, 22); eq(skinned[window], nil, "window buttons are not skinned by default")
-eq(window.label.width or 0, 0, "window labels are not constrained")
-near(window.label.alpha, 0.7); near(window.bg.colorTexture[4], 0.5); near(edge(window)[4], 0.25)
-window:SetSelected(true); eq(window.selected, true); near(window.bg.colorTexture[4], 0.35); near(edge(window)[4], 0.6)
-window:SetActive(false); near(window.label.alpha, 0.3); near(edge(window)[4], 0.1); near(window.bg.colorTexture[4], 0.35)
-window:SetActive(true); near(window.label.alpha, 1); window:SetSelected(false); eq(window.selected, nil)
-window.label:ClearAllPoints(); window.label:SetPoint("LEFT", window, "LEFT", 8, 0)
-window:SetText("Changed"); eq(window.label:GetPoint(1), "LEFT", "text changes preserve external anchors")
-local autoWindow = UI.Button(UIParent, { variant = "window", text = "A" })
-autoWindow.label:ClearAllPoints(); autoWindow.label:SetPoint("LEFT", autoWindow, "LEFT", 8, 0)
-autoWindow:SetText("Longer"); eq(autoWindow.width, 6 * 5 + 24, "window auto width follows text")
-eq(autoWindow.label:GetPoint(1), "LEFT", "auto width preserves external anchor")
-autoWindow:SetIcon("info"); near(autoWindow.icon.alpha, 0.7, "window icon follows idle alpha")
-autoWindow:SetText("Much longer"); near(select(4, autoWindow.icon:GetPoint(1)), -(14 + 4 + 11 * 5) / 2, "window icon group recentres on text change")
-autoWindow.label:ClearAllPoints(); autoWindow.label:SetPoint("LEFT", autoWindow, "LEFT", 8, 0)
-autoWindow:SetText("Short"); eq(select(2, autoWindow.label:GetPoint(1)), autoWindow, "icon text update preserves external label anchor")
-autoWindow:SetActive(false); near(autoWindow.icon.alpha, 0.3, "window icon follows disabled alpha")
-local beforeSkin = skinCalls
-UI.Button(UIParent, { variant = "window", skin = true, width = 80 })
-eq(skinCalls, beforeSkin + 1, "window skin is opt-in")
-UI.SkinButton = fade
-local skinnedWindow = UI.Button(UIParent, { variant = "window", skin = true, width = 80, text = "Skin" })
-skinnedWindow:SetSelected(true)
-for _, region in ipairs({ skinnedWindow:GetRegions() }) do
-    if region:IsObjectType("Texture") then region:SetAlpha(0) end
-end
-skinnedWindow:OnSkinned()
-ok(skinnedWindow.label.alpha > 0, "window label survives skin fade")
-local windowEdges = {}
-for _, region in ipairs({ skinnedWindow:GetRegions() }) do
-    if region.layer == "BORDER" and region.colorTexture then windowEdges[#windowEdges + 1] = region end
-end
-eq(#windowEdges, 4, "window border belongs to button for skin fading")
-for _, e in ipairs(windowEdges) do eq(e.alpha, 0, "skin hides legacy border") end
 local clickButton, clickDown
-local clickWindow = UI.Button(UIParent, { variant = "window", width = 60, onClick = function(_, button, down) clickButton, clickDown = button, down end })
+local clickWindow = UI.Button(UIParent, { width = 60, onClick = function(_, button, down) clickButton, clickDown = button, down end })
 env.Fire(clickWindow, "OnClick", "RightButton", true)
 eq(clickButton, "RightButton", "click button forwarded"); eq(clickDown, true, "click down forwarded")
 env.Restore()

@@ -110,10 +110,10 @@ local function Watcher()
         Place(self)
     end)
     local bg, line = ns.UI.Palette.bg, ns.UI.Palette.line
-    ns.UI.Solid(frame, "BACKGROUND", bg[1], bg[2], bg[3], 0.7):SetAllPoints()
+    ns.UI.PanelFill(frame, "BACKGROUND", bg, 0.7):SetAllPoints()
     ns.UI.Border(frame, line[1], line[2], line[3], 0.8)
     local palette = ns.UI.Palette
-    local titleBg = ns.UI.Solid(frame, "BACKGROUND", palette.panel[1], palette.panel[2], palette.panel[3], 0.7)
+    local titleBg = ns.UI.PanelFill(frame, "BACKGROUND", palette.panel, 0.7)
     titleBg:SetPoint("TOPLEFT", frame, "TOPLEFT", 1, -1)
     titleBg:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -1, -1)
     titleBg:SetHeight(PAD + LINE_HEIGHT - 1)

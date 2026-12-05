@@ -55,7 +55,7 @@ function UI.ListRow(parent, opts)
     row.width, row.height = opts.width, opts.height or DEFAULT_HEIGHT
     row:SetSize(row.width or 0, row.height)
     row:SetMotionScriptsWhileDisabled(true)
-    local base = UI.Solid(row, "BACKGROUND", P.raise[1], P.raise[2], P.raise[3], 1)
+    local base = UI.PanelFill(row, "BACKGROUND", P.raise)
     base:SetDrawLayer("BACKGROUND", 0)
     base:SetAllPoints()
     row.selBg = UI.Solid(row, "BACKGROUND", 1, 1, 1, SEL_BG_ALPHA)

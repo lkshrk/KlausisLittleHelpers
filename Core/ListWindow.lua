@@ -95,8 +95,9 @@ function Window:Build()
         f:SetPoint("TOPRIGHT", UIParent, "TOPRIGHT", -80, -260)
     end
     local bg = UI.Palette.bg
-    UI.Solid(f, "BACKGROUND", bg[1], bg[2], bg[3], 1):SetAllPoints()
-    UI.Border(f, 1, 1, 1, 0.15)
+    local backdrop = UI.Solid(f, "BACKGROUND", bg[1], bg[2], bg[3], 1)
+    backdrop:SetAllPoints()
+    UI.SkinReplaces(f, backdrop, UI.Border(f, 1, 1, 1, 0.15))
     UI.SkinWindow(f)
 
     local header = CreateFrame("Button", nil, f)
@@ -107,7 +108,7 @@ function Window:Build()
     header:SetScript("OnDragStart", function() f:StartMoving() end)
     header:SetScript("OnDragStop", function() SavePosition(self) end)
     local palette = UI.Palette
-    UI.Solid(header, "BACKGROUND", palette.panel[1], palette.panel[2], palette.panel[3], 1):SetAllPoints()
+    UI.PanelFill(header):SetAllPoints()
     local divider = UI.Solid(header, "BORDER", palette.lineSoft[1], palette.lineSoft[2], palette.lineSoft[3], 1)
     divider:SetHeight(1)
     divider:SetPoint("BOTTOMLEFT", header, "BOTTOMLEFT", 0, 0)
@@ -307,7 +308,7 @@ local function FillRow(row, entry, textW)
     row.isSelected, row.isHeader = entry.selected and true or nil, entry.header and true or nil
     PaintRowAccent(row)
     if entry.button and not row.box then
-        row.box = UI.Solid(row, "BACKGROUND", 0, 0, 0, 0.5)
+        row.box = UI.PanelFill(row, "BACKGROUND", { 0, 0, 0, 0.5 })
         row.box:SetAllPoints()
         row.boxBorder = UI.Border(row, 1, 1, 1, 0.25)
     end

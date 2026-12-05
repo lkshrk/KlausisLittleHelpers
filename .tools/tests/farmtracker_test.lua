@@ -91,7 +91,7 @@ _G.YOU_LOOT_MONEY, _G.LOOT_MONEY_SPLIT = "You loot %s", "Your share of the loot 
 _G.YOU_LOOT_MONEY_GUILD = "You loot %s (%s deposited to guild bank)"
 _G.LOOT_MONEY_SPLIT_GUILD = "Your share of the loot is %s. (%s deposited to guild bank)"
 _G.LOOT_MONEY = "%s loots %s."
-local solids = {}
+local solids, panelFills = {}, {}
 
 local good, problem = pcall(function()
     addon("Core/Core.lua")
@@ -113,6 +113,12 @@ local good, problem = pcall(function()
             local t = parent:CreateTexture()
             t.parent, t.layer, t.rgba = parent, layer, { r, g, b, a }
             solids[#solids + 1] = t
+            return t
+        end,
+        PanelFill = function(parent, layer, fallback, alpha)
+            local t = parent:CreateTexture()
+            t.parent, t.layer, t.fallback, t.fillAlpha = parent, layer, fallback, alpha
+            panelFills[#panelFills + 1] = t
             return t
         end,
         Border = function() end,
@@ -182,8 +188,12 @@ local good, problem = pcall(function()
     watcher = FT.Watcher()
     ok(watcher and watcher.shown, "watcher shown on start")
     eq(watcher.width, 280, "compact watcher uses 280 minimum width")
-    for i = 1, 3 do eq(solids[1].rgba[i], ns.UI.Palette.bg[i], "watcher uses shared background color") end
-    ok(solids[1].rgba[4] < 1, "watcher background remains translucent")
+    local back, title = panelFills[1], panelFills[2]
+    eq(back and back.parent, watcher, "watcher background is a panel fill")
+    for i = 1, 3 do eq(back.fallback[i], ns.UI.Palette.bg[i], "without EUI the watcher keeps the shared background color") end
+    eq(back.fillAlpha, 0.7, "and stays translucent, with EUI too")
+    for i = 1, 3 do eq(title.fallback[i], ns.UI.Palette.panel[i], "without EUI the title strip keeps the palette panel") end
+    eq(title.fillAlpha, 0.7, "the title strip stacks over the background at its own alpha")
     eq(watcher.texts[1].fontSize, 13, "watcher heading uses window typography")
     eq(watcher.texts[1].rgb[1], ns.UI.Palette.text2[1], "watcher heading uses window text color")
     local controls = {}

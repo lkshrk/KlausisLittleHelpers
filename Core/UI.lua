@@ -105,6 +105,9 @@ function UI.Border(frame, r, g, b, a)
     function border.SetColor(_, cr, cg, cb, ca)
         for _, t in ipairs(edges) do t:SetColorTexture(cr, cg, cb, ca or 1) end
     end
+    function border.Hide()
+        for _, t in ipairs(edges) do t:Hide() end
+    end
     border:SetColor(r, g, b, a)
     return border
 end

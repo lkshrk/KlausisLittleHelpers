@@ -197,8 +197,24 @@ local ran, err = pcall(function()
     ns.UI.Palette.lineSoft = { 0.31, 0.42, 0.53 }
     local solids, realSolid = {}, ns.UI.Solid
     ns.UI.Solid = function(parent, layer, r, g, b, a)
-        solids[#solids + 1] = { parent = parent, layer = layer, r, g, b, a or 1 }
-        return realSolid(parent, layer, r, g, b, a)
+        local tex = realSolid(parent, layer, r, g, b, a)
+        solids[#solids + 1] = { parent = parent, layer = layer, tex = tex, r, g, b, a or 1 }
+        return tex
+    end
+    local panelFills, realPanelFill = {}, ns.UI.PanelFill
+    ns.UI.PanelFill = function(parent, layer, fallback)
+        local tex = realPanelFill(parent, layer, fallback)
+        panelFills[#panelFills + 1] = { parent = parent, layer = layer, tex = tex }
+        return tex
+    end
+    local frameBorders, realBorder = {}, ns.UI.Border
+    ns.UI.Border = function(parent, ...)
+        local border = realBorder(parent, ...)
+        local record = { parent = parent, shown = true }
+        local hide = border.Hide
+        border.Hide = function(...) record.shown = false; return hide(...) end
+        frameBorders[#frameBorders + 1] = record
+        return border
     end
     local scrolls, realScroll = {}, ns.UI.ScrollArea
     ns.UI.ScrollArea = function(parent, opts)
@@ -208,6 +224,8 @@ local ran, err = pcall(function()
     end
     ns.OpenOptions()
     ns.UI.Solid = realSolid
+    ns.UI.PanelFill = realPanelFill
+    ns.UI.Border = realBorder
     ns.UI.ScrollArea = realScroll
     eq(#scrolls, 2, "settings sidebar and content use shared scroll areas")
     eq(Win.sidebarArea, scrolls[1], "settings owns its constructed sidebar scroll area")
@@ -224,10 +242,13 @@ local ran, err = pcall(function()
     for _, f in ipairs(frames) do
         if f.parent == frame and f.height == 30 and f.scripts.OnDragStart then header = f end
     end
-    local headerBg, headerDivider
+    local headerBg, headerDivider, sidebarBg, headerFill
     for _, s in ipairs(solids) do
-        if s.parent == header and s.layer == "BACKGROUND" then headerBg = s end
         if s.parent == header and s.layer == "BORDER" then headerDivider = s end
+    end
+    for _, s in ipairs(panelFills) do
+        if s.parent == header and (s.layer or "BACKGROUND") == "BACKGROUND" then headerFill = s.tex; headerBg = s.tex.color end
+        if s.parent == Win.sidebar and s.layer == "BACKGROUND" then sidebarBg = s.tex end
     end
     ok(headerDivider and headerBg, "settings header has panel and divider")
     for i = 1, 3 do
@@ -236,6 +257,10 @@ local ran, err = pcall(function()
     end
     eq(bg[4], 1, "settings background alpha")
     eq(headerBg[4], 1, "settings header panel alpha")
+    ok(sidebarBg and sidebarBg.color[1] == 0 and sidebarBg.color[4] == 0.25, "unskinned sidebar keeps its dark wash")
+    local windowBorder
+    for _, b in ipairs(frameBorders) do if b.parent == frame then windowBorder = b end end
+    ok(windowBorder and windowBorder.shown, "unskinned settings window keeps its border")
     eq(headerDivider[4], 1, "settings header divider alpha")
     ok(iconClose and iconClose.iconName == "close" and iconClose.width == 24, "settings uses the shared close icon when available")
     ok(frame and frame.shown, "OpenOptions shows the window")
@@ -260,8 +285,19 @@ local ran, err = pcall(function()
     eq(Entry("Window A").label.color[1], P.text2[1], "inactive sidebar entries use muted palette text")
     eq(Entry("General").bg.color[1], P.raise[1], "selected sidebar entry uses raised palette background")
     local skinAccent, looksChanged = { 0.3, 0.4, 0.5 }, {}
+    local skinPanel = { 0.2, 0.3, 0.4, 0.9 }
     registerSkin({ GetAccentColor = function() return skinAccent[1], skinAccent[2], skinAccent[3] end,
-        OnLooksChanged = function(fn) looksChanged[#looksChanged + 1] = fn end })
+        GetPanelColor = function() return skinPanel[1], skinPanel[2], skinPanel[3], skinPanel[4] end,
+        Shell = NOOP, OnLooksChanged = function(fn) looksChanged[#looksChanged + 1] = fn end })
+    eq(windowBorder.shown, false, "the EUI shell replaces the settings window border")
+    eq(bg.tex.shown, false, "and its background")
+    for i, value in ipairs(skinPanel) do
+        eq(sidebarBg.color[i], value, "skinned sidebar takes the EUI panel colour")
+        eq(headerFill.color[i], value, "skinned header takes the EUI panel colour")
+    end
+    skinPanel = { 0.6, 0.5, 0.4, 0.7 }
+    for _, fn in ipairs(looksChanged) do fn() end
+    eq(sidebarBg.color[1], 0.6, "sidebar follows a panel colour change"); eq(sidebarBg.color[4], 0.7)
     for i, value in ipairs({ 0.3, 0.4, 0.5 }) do
         eq(Win.title.color[i], value, "late skin repaints page title accent")
         eq(Entry("Helpers").label.color[i], value, "late skin repaints heading accent")

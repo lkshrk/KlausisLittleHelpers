@@ -4,6 +4,8 @@ local UI = ns.UI
 local skin, registered, subscribedTo
 local pending, queued = {}, {}
 local looksFns, looksTargets = {}, setmetatable({}, { __mode = "k" })
+local replaced, borderedByEUI = setmetatable({}, { __mode = "k" }), setmetatable({}, { __mode = "k" })
+local BORDERED = { Shell = true, Panel = true, Button = true, EditBox = true, Dropdown = true }
 
 local baseAccent = UI.Accent
 
@@ -22,7 +24,11 @@ end
 
 local function Apply(kind, frame, opts)
     local fn = skin and skin[kind]
-    if fn then pcall(fn, frame, opts) end
+    local good = fn and pcall(fn, frame, opts)
+    if good and BORDERED[kind] and not (type(opts) == "table" and opts.noBorder) then
+        borderedByEUI[frame] = true
+        for _, part in ipairs(replaced[frame] or {}) do part:Hide() end
+    end
     if type(frame.OnSkinned) == "function" then frame:OnSkinned() end
 end
 
@@ -59,6 +65,42 @@ function UI.OnLooksChanged(target)
         if fn == target then return end
     end
     looksFns[#looksFns + 1] = target
+end
+
+local function SkinPanelColor()
+    if skin and skin.GetPanelColor then return skin.GetPanelColor() end
+end
+
+function UI.PanelColor()
+    local r, g, b, a = SkinPanelColor()
+    if r then return r, g, b, a or 1 end
+    local p = UI.Palette.panel
+    return p[1], p[2], p[3], p[4] or 1
+end
+
+--- fallback { r, g, b [, a] } (default the palette panel) shows without the skin, else EUI's panel colour; alpha, if set, wins in both.
+function UI.PanelFill(parent, layer, fallback, alpha)
+    local tex = parent:CreateTexture(nil, layer or "BACKGROUND")
+    local c = fallback or UI.Palette.panel
+    function tex.OnLooksChanged(self)
+        local r, g, b, a = SkinPanelColor()
+        if not r then r, g, b, a = c[1], c[2], c[3], c[4] end
+        self:SetColorTexture(r, g, b, alpha or a or 1)
+    end
+    tex:OnLooksChanged()
+    UI.OnLooksChanged(tex)
+    return tex
+end
+
+--- parts: the frame's own regions or UI.Border objects; they hide once an EUI skin that borders the frame applies.
+function UI.SkinReplaces(frame, ...)
+    local parts = replaced[frame] or {}
+    replaced[frame] = parts
+    for i = 1, select("#", ...) do
+        local part = select(i, ...)
+        parts[#parts + 1] = part
+        if borderedByEUI[frame] then part:Hide() end
+    end
 end
 
 function UI.SkinWindow(frame)

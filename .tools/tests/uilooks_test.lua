@@ -63,7 +63,6 @@ local toast = UI.Toast(UIParent); toast:Flash("Saved")
 local warn = UI.Toast(UIParent); warn:Flash("Oops", 1, 0, 0)
 local primary = UI.Button(UIParent, { text = "Go", variant = "primary" })
 local pressed = UI.Button(UIParent, { text = "Tab" }); pressed:SetPressed(true)
-local window = UI.Button(UIParent, { text = "Win", variant = "window" }); window:SetSelected(true)
 local accentText = UI.Style.Font(UIParent, "GameFontHighlight", "accent")
 
 register(Facade(true))
@@ -101,7 +100,6 @@ for _, c in ipairs(warn.children) do if c.layer == "BORDER" then warnEdge = c en
 near(warnEdge.colorTexture[1], 1, "a toast with its own colour keeps it"); near(warnEdge.colorTexture[2], 0)
 sameAccent(primary.bg.colorTexture, "primary button follows the accent")
 sameAccent(pressed.label.textColor, "pressed button label follows the accent")
-sameAccent(window.bg.colorTexture, "selected window button follows the accent")
 sameAccent(accentText.textColor, "accent text follows the accent")
 
 local later = UI.ProgressBar(UIParent, { width = 50 }); later:SetValue(1, 1)
@@ -126,7 +124,7 @@ ok(before > 0, "a looks change reads the accent")
 for _ = 1, 3 do
     list:SetEntries(entries)
     bar:SetValue(1, 3); icon:SetPressed(true); header:SetCount(4); hovered:SetHover(true)
-    toast:Flash("Again"); primary:SetText("Go"); pressed:SetPressed(true); window:SetSelected(true)
+    toast:Flash("Again"); primary:SetText("Go"); pressed:SetPressed(true)
     UI.Style.SetFont(accentText, "GameFontHighlight", "accent")
 end
 eq(ReadsPerChange(), before, "redraws and reused rows add no listeners")

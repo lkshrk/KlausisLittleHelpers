@@ -44,14 +44,16 @@ local function Mover()
     frame:SetScript("OnMouseUp", function(_, button)
         if button == "RightButton" then LP.SetUnlocked(false) end
     end)
-    ns.UI.Solid(frame, "BACKGROUND", 0.05, 0.05, 0.05, 0.85):SetAllPoints()
+    local fill = ns.UI.Solid(frame, "BACKGROUND", 0.05, 0.05, 0.05, 0.85)
+    fill:SetAllPoints()
     local r, g, b = ns.UI.Accent()
     local border = ns.UI.Border(frame, r, g, b, 1)
+    ns.UI.SkinReplaces(frame, fill, border)
     ns.UI.OnLooksChanged(function() border:SetColor(ns.UI.Accent()) end)
     local label = ns.UI.Font(frame, 12)
     label:SetPoint("CENTER")
     label:SetText("Layer change prompt\nDrag to move, right-click to lock")
-    if ns.UI.SkinPanel then ns.UI.SkinPanel(frame) end
+    ns.UI.SkinPanel(frame)
     mover = frame
     return frame
 end
