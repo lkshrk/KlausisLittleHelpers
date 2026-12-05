@@ -1,5 +1,5 @@
 local names = { "CreateFrame", "UIParent", "GetBuildInfo", "C_AddOns", "geterrorhandler", "LibStub", "KLH",
-    "ShardTransferImminentFrame", "ShardTransferImminentMinimizeButton" }
+    "ShardTransferImminentFrame", "ShardTransferImminentMinimizeButton", "IsShiftKeyDown" }
 local saved = {}
 for _, k in ipairs(names) do saved[k] = rawget(_G, k) end
 
@@ -46,8 +46,9 @@ local good, problem = pcall(function()
         Font = function() return NewObject() end,
         Solid = function() return NewObject() end,
         Border = function() end,
+        Defer = function(_, fn) fn() end,
     }
-    addon("Modules/LayerPrompt.lua")
+    addon("Features/LayerPrompt/LayerPrompt.lua")
     local spec = ns.features.LayerPrompt
     ok(spec ~= nil, "registers on Forever")
     eq(spec.tab, "qol"); eq(spec.section, "Interface"); ok(spec.alwaysOn, "always on")
@@ -102,15 +103,77 @@ local good, problem = pcall(function()
     eq(ns.GetSettings("LayerPrompt").pos, nil)
     eq(holder.points[1][5], -320, "reset returns to top centre")
 
+    local shift = false
+    _G.IsShiftKeyDown = function() return shift end
+    toast.GetScript = function(self, name) return self.scripts[name] end
+    toast.StartMoving = function(self) self.moving = true end
+    local fresh = NewObject()
+    fresh.shown = false
+    fresh.GetCenter = function() return 500, 300 end
+    fresh.GetTop = function() return 320 end
+    fresh.GetEffectiveScale = function() return 2 end
+    _G.UIParent.GetEffectiveScale = function() return 1 end
+    fresh.StartMoving = toast.StartMoving
+    _G.ShardTransferImminentFrame = fresh
+    local register2, spec2 = ns.RegisterFeature, nil
+    ns.RegisterFeature = function(s) spec2 = s end
+    addon("Features/LayerPrompt/LayerPrompt.lua")
+    ns.RegisterFeature = register2
+    spec2.enable()
+    local lp = ns.LayerPrompt
+    local box = fresh.points[1][2]
+    local opts = spec2.options(ns.GetSettings("LayerPrompt"))
+    ok(fresh.hooks.OnDragStart and fresh.hooks.OnDragStop and fresh.hooks.OnHide, "hooks the real prompt")
+
+    fresh.hooks.OnDragStart(fresh)
+    eq(rawget(fresh, "moving"), nil, "plain drag does not move the prompt")
+    shift = true
+    fresh.hooks.OnDragStart(fresh)
+    eq(fresh.moving, true, "shift-drag moves the prompt")
+    fresh.hooks.OnDragStop(fresh)
+    local moved = ns.GetSettings("LayerPrompt").pos
+    eq(moved.point, "TOP"); eq(moved.relPoint, "BOTTOMLEFT")
+    eq(moved.x, 1000, "top centre in UIParent units, scale applied"); eq(moved.y, 640)
+    eq(box.points[1][1], "TOP", "holder follows the saved spot")
+    eq(box.points[1][3], "BOTTOMLEFT"); eq(box.points[1][4], 1000); eq(box.points[1][5], 640)
+    ns.GetSettings("LayerPrompt").pos = nil
+    shift = false
+    fresh.hooks.OnDragStop(fresh)
+    eq(ns.GetSettings("LayerPrompt").pos, nil, "a drag stop without a shift-drag saves nothing")
+    eq(rawget(fresh.scripts, "OnClick"), nil, "Blizzard's OnClick is left alone")
+
+    ns.GetSettings("LayerPrompt").pos = nil
+    opts.move.func()
+    eq(box.shown, true, "placeholder shows while the prompt is hidden")
+    eq(opts.move.disabled(), false)
+    fresh.shown = true
+    fresh.hooks.OnShow(fresh)
+    eq(box.shown, false, "placeholder hides while the real prompt shows")
+    eq(opts.move.disabled(), true, "move option disabled while the prompt shows")
+    ok(opts.move.desc:find("Shift", 1, true), "desc hints at shift-drag")
+    fresh.shown = false
+    fresh.hooks.OnHide(fresh)
+    eq(box.shown, true, "placeholder returns when the prompt hides")
+    eq(opts.move.disabled(), false)
+    lp.SetUnlocked(false)
+    fresh.shown = true
+    lp.SetUnlocked(true)
+    eq(box.shown, false, "unlocking while the prompt shows keeps the placeholder hidden")
+    fresh.shown = false
+    fresh.hooks.OnHide(fresh)
+    eq(box.shown, true)
+    lp.SetUnlocked(false)
+    _G.ShardTransferImminentFrame = toast
+
     local early, hooks = NewObject(), 0
     early.HookScript = function(self, name, f)
-        hooks = hooks + 1
+        if name == "OnShow" then hooks = hooks + 1 end
         self.hooks[name] = f
     end
     _G.ShardTransferImminentFrame = early
     local register, again = ns.RegisterFeature, nil
     ns.RegisterFeature = function(s) again = s end
-    addon("Modules/LayerPrompt.lua")
+    addon("Features/LayerPrompt/LayerPrompt.lua")
     ns.RegisterFeature = register
     local created = #frames
     again.enable()
