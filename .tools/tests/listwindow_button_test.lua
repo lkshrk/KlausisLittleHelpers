@@ -92,13 +92,30 @@ env.Fire(other, "OnClick"); eq(otherClicks, 1)
 env.Fire(close, "OnClick"); eq(closeClicks, 1)
 local skinned = {}
 action:SetSelected(true)
+list:SetEntries({ { text = "Group", header = true }, { text = "Picked", selected = true }, { text = "Plain" } })
+local skinAccent, looksChanged = { 0.21, 0.43, 0.65 }, {}
 registerSkin({ CloseButton = function(button) skinned[button] = true end,
     Button = function(button) skinned[button] = true end,
-    GetAccentColor = function() return 0.21, 0.43, 0.65 end })
+    GetAccentColor = function() return skinAccent[1], skinAccent[2], skinAccent[3] end,
+    OnLooksChanged = function(fn) looksChanged[#looksChanged + 1] = fn end })
 eq(action.selectionMark.colorTexture[1], 0.21, "late skin updates selected accent red")
 eq(action.selectionMark.colorTexture[2], 0.43, "late skin updates selected accent green")
 eq(action.selectionMark.colorTexture[3], 0.65, "late skin updates selected accent blue")
 ok(action.selectionMark:IsShown(), "late skin preserves selection")
+skinAccent = { 0.9, 0.3, 0.1 }
+for _, fn in ipairs(looksChanged) do fn() end
+for i, value in ipairs({ 0.9, 0.3, 0.1 }) do
+    eq(action.selectionMark.colorTexture[i], value, "a looks change repaints the selection mark")
+    eq(list.rows[1].text.textColor[i], value, "a looks change repaints a list header")
+    eq(list.rows[2].sel.colorTexture[i], value, "a looks change repaints a selected row")
+end
+eq(list.rows[2].sel.colorTexture[4], 0.18, "the selected row keeps its tint alpha")
+eq(list.rows[3].text.textColor[1], 1, "a plain row stays white"); eq(list.rows[3].sel:IsShown(), false)
+list:SetEntries({ { text = "Plain" }, { text = "Group", header = true }, { text = "Other" } })
+for _, fn in ipairs(looksChanged) do fn() end
+eq(list.rows[1].text.textColor[2], 1, "a reused row that is no longer a header stays white")
+eq(list.rows[2].text.textColor[2], 0.3, "a reused row that became a header follows the accent")
+eq(list.rows[2].sel:IsShown(), false, "a reused row that is no longer selected stays unselected")
 eq(skinned[close], true, "late skin reaches fallback close")
 env.Fire(close, "OnClick"); eq(closeClicks, 2, "close callback survives late skin")
 eq(skinned[action], true, "late skin reaches opted-in action")

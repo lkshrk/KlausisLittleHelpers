@@ -91,6 +91,10 @@ end
 
 function Widget:Refresh() end
 
+function Widget:OnLooksChanged()
+    self:Paint()
+end
+
 function Widget:HasFocus()
     return self.editBox ~= nil and self.editBox:HasFocus() and true or false
 end
@@ -208,6 +212,7 @@ function W.Checkbox(parent, opts)
     end
     box.OnSkinned = function() w:Paint() end
     UI.SkinCheckbox(box, { borderInset = BOX_INSET })
+    UI.OnLooksChanged(w)
 
     frame:SetScript("OnClick", function()
         if w.enabled then w:Commit(not (w.opts.get and w.opts.get())) end
@@ -361,9 +366,7 @@ function W.Slider(parent, opts)
         end
     end
 
-    local accentListener = CreateFrame("Frame", nil, frame)
-    accentListener.OnSkinned = function() w:Paint() end
-    UI.SkinPanel(accentListener)
+    UI.OnLooksChanged(w)
 
     slider:SetScript("OnValueChanged", function(_, value)
         if not w.refreshing then w:Commit(value) end
@@ -517,6 +520,7 @@ function W.Header(parent, opts)
     end
 
     if w.opts.desc then AddTooltip(w, frame) end
+    UI.OnLooksChanged(w)
     return Finish(w)
 end
 

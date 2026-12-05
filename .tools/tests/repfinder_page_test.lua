@@ -200,7 +200,7 @@ _G.EllesmereUI = { RegisterSkin = function(_, fn) register = fn end }
 addon("Core/Skin.lua")
 local sk = R.UI.FactionPage(UIParent, {})
 local calls = {}
-register({ PageButton = function(f, dir) calls[f] = dir end, ApplyBarFill = function(f) calls.fill = f; f:SetStatusBarColor(0.5, 0.5, 0.5) end,
+register({ PageButton = function(f, dir) calls[f] = dir end, ApplyBarFill = function(f, flat) calls.fill = f; calls.flat = flat; f:SetStatusBarTexture("eui-fill"); f:SetStatusBarColor(0.5, 0.5, 0.5) end,
     Button = function(f) calls[f] = true end, Panel = function() end, Inset = function() end })
 eq(calls[sk.prev], true, "prev takes the same button skin as Factions"); eq(calls[sk.next], true, "next takes the same button skin")
 eq(calls[sk.home], true, "Factions takes the skin")
@@ -210,6 +210,8 @@ ok(sk.prev.arrow:GetParent() ~= sk.prev, "the arrow lives on a child frame so EU
 sk.prev:Disable(); ok(sk.prev.arrow.alpha < 0.5, "a disabled arrow dims"); sk.prev:Enable(); ok(sk.prev.arrow.alpha > 0.5, "an enabled arrow is bright")
 eq(calls.fill, sk.bar, "the bar takes EUI's fill"); eq(sk.barBg.shown, true, "EUI keeps a track"); eq(sk.barFrame.shown, false)
 sk:Update(fm, view); near(sk.bar.barColor[1], 0.5, "EUI keeps its own bar colour")
+eq(sk.bar.barTexture, "eui-fill", "the bar keeps the fill texture EUI set")
+eq(calls.flat, true, "the standing bar asks EUI for its flat fill")
 local zero = setmetatable({ standing = { label = "Neutral", reaction = 4, cur = 0, max = 3000 } }, { __index = fm })
 sk:Update(zero, view); near(sk.bar.value, 0); eq(sk.barBg.shown, true, "an empty bar still shows its track")
 near(sk.barBg.colorTexture[1], 0.9, "the EUI track in the standing colour"); eq(sk.barBg.colorTexture[4], 0.25)

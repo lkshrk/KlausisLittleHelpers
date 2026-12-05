@@ -259,11 +259,35 @@ local ran, err = pcall(function()
     end
     eq(Entry("Window A").label.color[1], P.text2[1], "inactive sidebar entries use muted palette text")
     eq(Entry("General").bg.color[1], P.raise[1], "selected sidebar entry uses raised palette background")
-    registerSkin({ GetAccentColor = function() return 0.3, 0.4, 0.5 end })
+    local skinAccent, looksChanged = { 0.3, 0.4, 0.5 }, {}
+    registerSkin({ GetAccentColor = function() return skinAccent[1], skinAccent[2], skinAccent[3] end,
+        OnLooksChanged = function(fn) looksChanged[#looksChanged + 1] = fn end })
     for i, value in ipairs({ 0.3, 0.4, 0.5 }) do
         eq(Win.title.color[i], value, "late skin repaints page title accent")
         eq(Entry("Helpers").label.color[i], value, "late skin repaints heading accent")
     end
+    skinAccent = { 0.8, 0.1, 0.6 }
+    for _, fn in ipairs(looksChanged) do fn() end
+    for i, value in ipairs({ 0.8, 0.1, 0.6 }) do
+        eq(Win.title.color[i], value, "a looks change repaints page title accent")
+        eq(Entry("Helpers").label.color[i], value, "a looks change repaints heading accent")
+    end
+    eq(Entry("Window A").label.color[1], P.text2[1], "a looks change keeps inactive entries muted")
+    local reads, liveAccent = 0, ns.UI.Accent
+    ns.UI.Accent = function() reads = reads + 1; return liveAccent() end
+    local function ReadsPerChange()
+        reads = 0
+        for _, fn in ipairs(looksChanged) do fn() end
+        return reads
+    end
+    local function Visit()
+        Fire(Entry("Window A"), "OnClick"); Fire(Entry("Window B"), "OnClick"); Fire(Entry("General"), "OnClick")
+    end
+    Visit()
+    local before = ReadsPerChange()
+    for _ = 1, 3 do Visit() end
+    eq(ReadsPerChange(), before, "once the widget pool is filled, re-rendering pages adds no looks listeners")
+    ns.UI.Accent = liveAccent
     ok(Entry("Helpers").entry.heading, "a tab is a heading")
     Fire(Entry("Helpers"), "OnClick")
     eq(Win.pageId, "general", "a heading is not a page")

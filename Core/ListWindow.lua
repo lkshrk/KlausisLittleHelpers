@@ -28,17 +28,15 @@ function ns.CreateWindowButton(parent, width, text, onClick)
     b.selectionMark:SetPoint("BOTTOMLEFT", selection, "BOTTOMLEFT", 5, 2)
     b.selectionMark:SetPoint("BOTTOMRIGHT", selection, "BOTTOMRIGHT", -5, 2)
     b.selectionMark:Hide()
-    local onSkinned = b.OnSkinned
-    function b:OnSkinned()
-        if onSkinned then onSkinned(self) end
+    function b:OnLooksChanged()
         local red, green, blue = UI.Accent()
         self.selectionMark:SetColorTexture(red, green, blue, 1)
     end
+    UI.OnLooksChanged(b)
     function b:SetSelected(on)
         self.selected = on and true or nil
         self:SetPressed(on)
-        local red, green, blue = UI.Accent()
-        self.selectionMark:SetColorTexture(red, green, blue, 1)
+        self:OnLooksChanged()
         self.selectionMark:SetShown(on and true or false)
     end
     local setActive = b.SetActive
@@ -216,6 +214,17 @@ local function FillBlock(block, spec)
     return h
 end
 
+local function PaintRowAccent(row)
+    if row.isSelected then
+        local r, g, b = UI.Accent()
+        row.sel:SetColorTexture(r, g, b, 0.18)
+        row.sel:Show()
+    else
+        row.sel:Hide()
+    end
+    if row.isHeader then row.text:SetTextColor(UI.Accent()) else row.text:SetTextColor(1, 1, 1) end
+end
+
 function Window:NewRow(parent)
     local textW = self.width - PAD * 2 - SCROLL_GUTTER
     local row = CreateFrame("Button", nil, parent)
@@ -248,6 +257,8 @@ function Window:NewRow(parent)
     row.icon:SetPoint("RIGHT", row.right, "LEFT", -ICON_GAP, 0)
     row.icon:Hide()
     row.window = self
+    row.OnLooksChanged = PaintRowAccent
+    UI.OnLooksChanged(row)
     row:SetScript("OnClick", OnRowClick)
     row:SetScript("OnEnter", function(r)
         if r.tooltipLines then
@@ -293,14 +304,8 @@ local function FillRow(row, entry, textW)
     row.tooltip = entry.tooltip
     row.tooltipLines = entry.tooltipLines
     row.itemID = entry.itemID
-    if entry.selected then
-        local r, g, b = UI.Accent()
-        row.sel:SetColorTexture(r, g, b, 0.18)
-        row.sel:Show()
-    else
-        row.sel:Hide()
-    end
-    if entry.header then row.text:SetTextColor(UI.Accent()) else row.text:SetTextColor(1, 1, 1) end
+    row.isSelected, row.isHeader = entry.selected and true or nil, entry.header and true or nil
+    PaintRowAccent(row)
     if entry.button and not row.box then
         row.box = UI.Solid(row, "BACKGROUND", 0, 0, 0, 0.5)
         row.box:SetAllPoints()

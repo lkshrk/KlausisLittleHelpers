@@ -98,6 +98,7 @@ local function Methods(b)
     function b:OnSkinned()
         Repaint(self)
     end
+    b.OnLooksChanged = b.OnSkinned
     function b:SetText(text)
         self.label:SetText(text)
         if self.variant == "window" then
@@ -159,6 +160,7 @@ function UI.Button(parent, opts)
     b.label:SetWordWrap(false)
     b.label:SetText(opts.text or "")
     Methods(b)
+    UI.OnLooksChanged(b)
     if opts.icon then b:SetIcon(opts.icon) end
     Fit(b)
     b:SetSize(b.width or 0, b.height)

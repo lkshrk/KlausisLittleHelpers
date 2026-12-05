@@ -38,6 +38,7 @@ function UI.RequirementLine(parent, opts)
     end
 
     function line:SetHover(on)
+        self.hover = on and true or false
         if on then
             local r, g, b = UI.Accent()
             self.text:SetTextColor(r, g, b, 1)
@@ -48,6 +49,11 @@ function UI.RequirementLine(parent, opts)
             self.text:SetTextColor(red[1], red[2], red[3], 1)
         end
     end
+
+    function line:OnLooksChanged()
+        if self.hover then self:SetHover(true) end
+    end
+    UI.OnLooksChanged(line)
 
     return line
 end

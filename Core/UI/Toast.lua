@@ -26,7 +26,8 @@ function UI.Toast(parent, opts)
         self.text:SetText(text)
         self.width = self.text:GetStringWidth() + TEXT_PAD
         self:SetWidth(self.width)
-        if r then self.border:SetColor(r, g, b, 1) else self.border:SetColor(UI.Accent()) end
+        self.tint = r and { r, g, b } or nil
+        self:OnLooksChanged()
         self:Show()
         self.token = self.token + 1
         local token = self.token
@@ -34,6 +35,11 @@ function UI.Toast(parent, opts)
             if self.token == token then self:Hide() end
         end)
     end
+    function t:OnLooksChanged()
+        local c = self.tint
+        if c then self.border:SetColor(c[1], c[2], c[3], 1) else self.border:SetColor(UI.Accent()) end
+    end
+    UI.OnLooksChanged(t)
     function t:Dismiss()
         self.token = self.token + 1
         self:Hide()

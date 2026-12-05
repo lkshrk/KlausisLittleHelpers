@@ -346,12 +346,10 @@ local function Build()
     Win.sidebarScroll, Win.sidebarContent = sidebarScroll, sidebarContent
     Win.sidebarArea, Win.contentArea = sidebarArea, contentArea
     Win.contentWidth = contentWidth
-    local accentListener = CreateFrame("Frame", nil, f)
-    accentListener.OnSkinned = function()
+    UI.OnLooksChanged(function()
         title:SetTextColor(UI.Accent())
         for _, entry in ipairs(Win.entries) do PaintEntry(entry) end
-    end
-    UI.SkinPanel(accentListener)
+    end)
     if type(_G.UISpecialFrames) == "table" then table.insert(_G.UISpecialFrames, FRAME_NAME) end
     UI.OnMenuClosed(Resume)
     f:Hide()

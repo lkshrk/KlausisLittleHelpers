@@ -3,6 +3,14 @@ local UI = ns.UI
 
 local DEFAULT_HEIGHT = 4
 
+local function PaintFill(bar)
+    if bar.color then
+        bar.fill:SetColorTexture(bar.color[1], bar.color[2], bar.color[3], 1)
+    else
+        bar.fill:SetColorTexture(UI.Accent())
+    end
+end
+
 function UI.ProgressBar(parent, opts)
     opts = opts or {}
     local bar = CreateFrame("Frame", nil, parent)
@@ -25,22 +33,20 @@ function UI.ProgressBar(parent, opts)
         end
         self.frac = frac
         local w = self.barWidth * frac
-        if self.color then
-            self.fill:SetColorTexture(self.color[1], self.color[2], self.color[3], 1)
-        else
-            self.fill:SetColorTexture(UI.Accent())
-        end
+        PaintFill(self)
         self.fill:SetWidth(w)
         self.fill:SetShown(w > 0)
     end
     function bar:SetColor(r, g, b)
         self.color = { r, g, b }
-        self.fill:SetColorTexture(r, g, b, 1)
+        PaintFill(self)
     end
     function bar:SetBarWidth(w)
         self.barWidth = w
         self:SetWidth(w)
         self:SetValue(self.frac, 1)
     end
+    bar.OnLooksChanged = PaintFill
+    UI.OnLooksChanged(bar)
     return bar
 end

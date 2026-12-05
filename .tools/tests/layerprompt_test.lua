@@ -41,11 +41,18 @@ _G.ShardTransferImminentFrame = nil
 
 local good, problem = pcall(function()
     addon("Core/Core.lua")
+    local accent, borders, looksFns = { 0, 1, 0 }, {}, {}
     ns.UI = {
-        Accent = function() return 0, 1, 0 end,
+        Accent = function() return accent[1], accent[2], accent[3] end,
         Font = function() return NewObject() end,
         Solid = function() return NewObject() end,
-        Border = function() end,
+        Border = function(_, r, g, b)
+            local border = { color = { r, g, b } }
+            function border.SetColor(self, cr, cg, cb) self.color = { cr, cg, cb } end
+            borders[#borders + 1] = border
+            return border
+        end,
+        OnLooksChanged = function(fn) looksFns[#looksFns + 1] = fn end,
         Defer = function(_, fn) fn() end,
     }
     addon("Features/LayerPrompt/LayerPrompt.lua")
@@ -72,6 +79,10 @@ local good, problem = pcall(function()
     eq(toast.strata, "DIALOG"); eq(minimize.strata, "DIALOG")
     eq(holder.points[1][1], "TOP"); eq(holder.points[1][5], -320, "default top centre, below the StaticPopup")
     eq(holder.shown, false, "holder hidden while locked")
+    eq(#borders, 1, "the holder draws one accent border"); eq(borders[1].color[2], 1)
+    accent = { 0.4, 0.3, 0.2 }
+    for _, fn in ipairs(looksFns) do fn() end
+    eq(borders[1].color[1], 0.4, "a looks change repaints the holder border"); eq(borders[1].color[2], 0.3)
 
     toast.points = { { "BOTTOMLEFT", "ChatAlertFrame", "TOPLEFT", 30, 55 } }
     toast.hooks.OnShow(toast)

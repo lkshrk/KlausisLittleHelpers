@@ -79,6 +79,8 @@ function UI.GroupHeader(parent, opts)
         return self.collapsed
     end
 
+    g.OnLooksChanged = Repaint
+    UI.OnLooksChanged(g)
     g:SetScript("OnEnter", function(self) Paint(self, true) end)
     g:SetScript("OnLeave", function(self) Paint(self, false) end)
     g:SetScript("OnClick", function(self)

@@ -8,7 +8,6 @@ R.UI = R.UI or {}
 local TITLE_X, TITLE_TOP, HOME_GAP, CREST_TOP = 74, 10, 4, 2
 local STAND_WIDTH, STAND_TOP, BAR_HEIGHT = 335, 8, 18
 local DETAIL_LEFT, DETAIL_BOTTOM = 354, 10
-local WHITE = "Interface\\Buttons\\WHITE8x8"
 local BAR_FALLBACK = "Interface\\TargetingFrame\\UI-StatusBar"
 local TRACK_ALPHA = 0.25
 
@@ -36,13 +35,12 @@ local function Bar(page, col)
     page.barFrame = bar:CreateTexture(nil, "OVERLAY")
     page.barFrame:SetAllPoints()
     page.barFrame:SetShown(T.Apply(page.barFrame, "renownBarFrame"))
-    bar.OnSkinned = function(self)
+    bar.OnSkinned = function()
         page.barSkinned, page.barTrack = true, true
         page.barFrame:Hide()
-        self:SetStatusBarTexture(WHITE)
     end
     UI.SkinPanel(holder)
-    UI.SkinBarFill(bar)
+    UI.SkinBarFill(bar, true)
 end
 
 local function StandColumn(page, head)

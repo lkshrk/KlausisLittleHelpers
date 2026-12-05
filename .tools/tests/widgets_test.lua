@@ -143,7 +143,10 @@ local ran, err = pcall(function()
     disabledCheckbox:SetEnabled(false)
     disabledSlider:SetEnabled(false)
     local skinned = {}
-    registerSkin({ GetAccentColor = function() return 0.3, 0.4, 0.5 end, EditBox = function(frame)
+    local header = W.Header(Obj("Frame"), { label = "Section" })
+    local skinAccent, looksChanged = { 0.3, 0.4, 0.5 }, {}
+    registerSkin({ GetAccentColor = function() return skinAccent[1], skinAccent[2], skinAccent[3] end,
+        OnLooksChanged = function(fn) looksChanged[#looksChanged + 1] = fn end, EditBox = function(frame)
         skinned[#skinned + 1] = frame
         for _, region in ipairs({ frame:GetRegions() }) do region:SetAlpha(0) end
     end })
@@ -152,6 +155,14 @@ local ran, err = pcall(function()
         eq(slider.thumb.color[i], value, "late skin repaints slider accent")
         eq(disabledCheckbox.check.color[i], value, "disabled checkbox keeps accent under its dimmed alpha")
         eq(disabledSlider.thumb.color[i], 0.5, "disabled slider keeps muted thumb")
+    end
+    skinAccent = { 0.7, 0.6, 0.2 }
+    for _, fn in ipairs(looksChanged) do fn() end
+    for i, value in ipairs({ 0.7, 0.6, 0.2 }) do
+        eq(checkbox.check.color[i], value, "a looks change repaints checkbox accent")
+        eq(slider.thumb.color[i], value, "a looks change repaints slider accent")
+        eq(header.label.color[i], value, "a looks change repaints header accent")
+        eq(disabledSlider.thumb.color[i], 0.5, "a looks change keeps the disabled slider muted")
     end
     eq(skinned[1], input.editBox, "late skin receives input")
     eq(skinned[2], slider.editBox, "late skin receives slider input")

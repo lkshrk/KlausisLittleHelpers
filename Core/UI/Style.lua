@@ -44,16 +44,14 @@ function S.DifficultyColor(level)
 end
 
 local accentFonts = setmetatable({}, { __mode = "k" })
-local accentListener
+local watching
 local function WatchAccent(fs, color)
     accentFonts[fs] = color == "accent" or nil
-    if not accentListener and color == "accent" then
-        accentListener = CreateFrame("Frame")
-        accentListener:Hide()
-        function accentListener:OnSkinned()
+    if not watching and color == "accent" then
+        watching = true
+        UI.OnLooksChanged(function()
             for font in pairs(accentFonts) do font:SetTextColor(UI.Accent()) end
-        end
-        UI.SkinPanel(accentListener)
+        end)
     end
 end
 function S.SetFont(fs, object, color)

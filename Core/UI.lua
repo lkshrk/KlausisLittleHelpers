@@ -10,6 +10,8 @@ function UI.Accent()
     return ACCENT[1], ACCENT[2], ACCENT[3]
 end
 
+function UI.OnLooksChanged() end
+
 function UI.FormatNumber(n)
     local s = tostring(math.floor(n + 0.5))
     local out = s:reverse():gsub("(%d%d%d)", "%1,"):reverse()
@@ -274,6 +276,9 @@ local function OpenFallbackMenu(owner, items, exactWidth)
         fallbackMenu:SetScript("OnEvent", OnMenuMouseDown)
         fallbackMenu:SetScript("OnKeyDown", OnMenuKey)
         fallbackMenu:SetScript("OnMouseWheel", OnMenuWheel)
+        UI.OnLooksChanged(function()
+            if fallbackMenu:IsShown() then FillMenu(fallbackMenu) end
+        end)
     end
     local menu = fallbackMenu
     local width = exactWidth and owner:GetWidth() or math.max(owner:GetWidth(), 120)

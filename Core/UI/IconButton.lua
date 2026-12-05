@@ -95,6 +95,8 @@ function UI.IconButton(parent, opts)
         if opts.onClick then opts.onClick(self) end
     end)
     Paint(b, false)
+    b.OnLooksChanged = Repaint
+    UI.OnLooksChanged(b)
     if opts.skin then UI.SkinButton(b, { "icon" }) end
     return b
 end
