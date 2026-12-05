@@ -2,7 +2,9 @@
 
 ## Overview
 
-Two small files provide the shared look and widgets of the addon. `Core/UI.lua` is the helper table `ns.UI`. `Core/ListWindow.lua` builds on it to make the draggable, scrollable list window used by the Turn-in Route and the Writ & Crate Planner, plus a small button widget and the pure height calculation `ns.ListWindowLayout`.
+Two small files provide the shared look and widgets of the addon. `Core/UI.lua` is the helper table `ns.UI`. `Core/ListWindow.lua` builds on it to make the draggable, scrollable list window used by the Writ & Crate Planner, plus a small button widget and the pure height calculation `ns.ListWindowLayout`.
+
+The Quest Route window is separate; see [Route Planner](Route%20Planner.md).
 
 ## Responsibilities
 
@@ -11,7 +13,7 @@ Two small files provide the shared look and widgets of the addon. `Core/UI.lua` 
 - Plain-text and line-list tooltips, a dropdown menu, and a context menu with a fallback for clients without `MenuUtil`. `UI.CloseMenus`, `UI.IsMenuOpen` and `UI.OnMenuClosed` manage menu state. A dropdown toggles closed when its owner is clicked again and displays at most 20 rows at once.
 - Shared number and money formatting (`UI.FormatNumber`, `UI.FormatMoney`).
 - Combat-safe deferral (`UI.Defer`).
-- A list window with header, buttons, an info icon, a summary and pinned rows above the list, rows, action buttons, remembered position, a maximum height of 60% of the screen and a mouse-wheel scroll area for longer lists.
+- A list window with header, buttons, an optional settings gear, a summary and pinned rows above the list, rows, action buttons, remembered position, a maximum height of 60% of the screen and a mouse-wheel scroll area for longer lists.
 
 ## Architecture
 
@@ -38,7 +40,6 @@ classDiagram
         +Block(key, parent, size, r, g, b)
         +Separator(key, parent)
         +SetEntries(entries, summary, pinned)
-        +SetInfo(info)
         +SetActionState(i, on, tip)
         +SetFixedHeight(h)
         +Hide()
@@ -85,7 +86,7 @@ classDiagram
 
 `opts`: `name` (frame name), `title`, `key` (feature key whose settings keep the position), `width` (default 250), `hint` (default row tooltip), `onClick(data)`, `onCtrlClick(data)`, `buttons` (header buttons, laid out right to left), `top(frame, width, y) -> height` (controls under the header), `actions` (bottom row of equal-width buttons).
 
-The returned object has `SetEntries(entries, summary, pinned)`, `SetInfo(info)`, `SetActionState(i, on, tip)`, `SetFixedHeight(h)`, `Row(i)`, `PinRow(i)`, `Hide()`, `IsShown()` and `Build()`.
+The returned object has `SetEntries(entries, summary, pinned)`, `SetActionState(i, on, tip)`, `SetFixedHeight(h)`, `Row(i)`, `PinRow(i)`, `Hide()`, `IsShown()` and `Build()`.
 
 ### `ns.ListWindowLayout(rowHeights, chrome, maxHeight)`
 
@@ -105,7 +106,7 @@ Pure. `rowHeights` are the heights of the rows (each plus a 4 px gap), `chrome` 
 - **Pinned entries**: `SetEntries(entries, summary, pinned)` draws `pinned` rows (same row style, parented to the frame) between the summary and the scroll area, with a separator under them; they never scroll. An entry with `button = true` is drawn like a window button (dark fill, border, centred text).
 - **Tall tooltips**: `UI.ShowLinesTooltip` scales GameTooltip down when it is taller than 95% of the screen; the next `ShowTooltip`, `ShowLinesTooltip` or `HideTooltip`, or GameTooltip's own `OnHide`, restores the scale.
 - **Selection and popups**: an entry with `selected` gets an accent background; `tooltipLines` (`{ left, right?, label?, header?, gold?, grey?, warn? }`) show through `UI.ShowLinesTooltip` (label rows grey on the left, double lines, accent headers, grey and orange wrapped lines) instead of `tooltip`.
-- **Info icon**: `SetInfo({ text, lines?, warn? })` shows a `FriendsFrame\\InformationIcon` left of the header buttons with `lines` (through `UI.ShowLinesTooltip`) or else `text` as its tooltip, tinted orange when `warn`; `SetInfo(nil)` hides it.
+- **Settings gear**: `opts.onSettings` adds `UI.SettingsButton` (the `gear` texture, tooltip "Settings") left of the header buttons; a click calls `onSettings`, usually `ns.OpenFeatureOptions(key)`.
 - **Dropdown menu**: `UI.DropdownMenu(anchor, items)` opens our own menu below `anchor`, exactly as wide, with an optional right-aligned `right` column per item; skinned with EUI's `S.Panel`. `UI.ContextMenu` still opens Blizzard's menu at the cursor.
 - **Selected buttons**: `CreateWindowButton`'s `SetSelected(true)` fills the button with the accent colour and keeps the accent border, so two buttons placed edge to edge read as one exclusive toggle.
 - **Fixed height**: `SetFixedHeight(h)` makes the window exactly `h` high (scrolling when the content is taller); `nil` goes back to fitting the content.
