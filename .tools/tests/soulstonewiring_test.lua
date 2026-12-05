@@ -137,8 +137,8 @@ local good, problem = pcall(function()
         Border = function() return { SetColor = function() end } end,
         Defer = function(_, fn) fn() end,
     }
-    addon("Modules/SoulstoneLogic.lua")
-    addon("Modules/SoulstoneReminder.lua")
+    addon("Features/Soulstone/SoulstoneLogic.lua")
+    addon("Features/Soulstone/SoulstoneReminder.lua")
     local spec = ns.features.SoulstoneReminder
     ok(spec ~= nil, "registers on Forever")
     eq(spec.title, "Soulstone Reminder"); eq(spec.tab, "qol"); eq(spec.section, "Dungeons & Raids")

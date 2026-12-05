@@ -52,7 +52,7 @@ local good, problem = pcall(function()
     local spec
     ns.RegisterFeature = function(s) spec = s end
     ns.Print = function(s) printed[#printed + 1] = tostring(s) end
-    addon("Modules/QuestieRXPSync.lua")
+    addon("Features/QuestSync/QuestieRXPSync.lua")
     eq(ns.QuestSync, nil, "no test seam")
     spec.enable()
     local function Send(guide) AceEvent:SendMessage("RXP_GUIDE_LOADED", "RXP", guide) end

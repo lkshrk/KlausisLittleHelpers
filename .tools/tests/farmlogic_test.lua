@@ -1,4 +1,4 @@
-addon("Modules/FarmTrackerLogic.lua")
+addon("Features/FarmTracker/FarmTrackerLogic.lua")
 local L = ns.FarmLogic
 local fish = L.NewSession("fish", "fish:zone:bay", 100)
 local area = {}

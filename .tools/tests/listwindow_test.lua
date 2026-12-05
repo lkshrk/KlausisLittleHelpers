@@ -125,7 +125,10 @@ align({ reused, ColRow("1g", "12 zones", true) })
 eq(reused.text.width, textWidth, "alignment leaves a button row alone")
 
 local window = ns.CreateListWindow({ width = 180 })
-window.frame, window.content, window.scroll = Region(), Region(), Region()
+window.frame, window.content, window.scrollArea = Region(), Region(), Region()
+function window.scrollArea:GetScroll() return self.scroll or 0 end
+function window.scrollArea:SetContentHeight(height) window.content:SetHeight(height) end
+function window.scrollArea:SetScroll(v) self.scroll = v end
 window.topH = 0
 function window:Separator() return Region() end
 function window:NewRow()
@@ -143,11 +146,11 @@ eq(p.height, p.text:GetStringHeight() + 4, "pinned row height uses aligned width
 eq(a.height, a.text:GetStringHeight() + 4, "list row height uses aligned width")
 eq(b.points[1][5], -a.height - 4, "next row follows the full wrapped height")
 eq(window.content.height, a.height + b.height + 8, "scroll content includes wrapped rows")
-eq(window.scroll.points[1][5], -(25 + 4 + p.height + 4 + 5), "scroll starts below wrapped pin")
+eq(window.scrollArea.points[1][5], -(25 + 4 + p.height + 4 + 5), "scroll starts below wrapped pin")
 window:SetEntries({ { text = "short", right = "1g" } })
 eq(window.rows[1], a, "row is recycled")
 eq(a.height, 16, "recycled row shrinks")
 eq(window.pinRows[1].shown, false, "unused pin is hidden")
 eq(window.rows[2].shown, false, "unused list row is hidden")
-eq(window.scroll.scroll, 0, "scroll resets when content fits")
+eq(window.scrollArea.scroll, 0, "scroll resets when content fits")
 

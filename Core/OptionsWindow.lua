@@ -16,6 +16,7 @@ local HEADING_GAP = 10
 local INDENT = 14
 local WHEEL_STEP = 40
 local SCROLL_INSET = 6
+local CLIP_PAD = 2
 
 local WIDGET = { toggle = "Checkbox", select = "Dropdown", range = "Slider", execute = "Button",
     input = "Input", header = "Header", description = "Text" }
@@ -142,7 +143,7 @@ local function CellWidth(span)
 end
 
 local function RenderPage(page, keepScroll)
-    local offset = keepScroll and Win.scroll:GetVerticalScroll() or 0
+    local offset = keepScroll and Win.contentArea:GetScroll() or 0
     ReleaseAll()
     Win.title:SetText(page and page.title or "")
     Win.title:SetTextColor(UI.Accent())
@@ -169,14 +170,13 @@ local function RenderPage(page, keepScroll)
     end
     for _, p in ipairs(Win.placed) do
         local frame, cell = p.widget.frame, p.cell
-        local x = (CellWidth(1) + COL_GAP) * (cell.col - 1)
+        local x = CLIP_PAD + (CellWidth(1) + COL_GAP) * (cell.col - 1)
         local top = tops[cell.row]
         frame:ClearAllPoints()
         frame:SetPoint("TOPLEFT", Win.content, "TOPLEFT", x, -top)
     end
-    Win.content:SetHeight(math.max(1, y))
-    local range = math.max(0, y - (HEIGHT - TITLE_H - PAD))
-    Win.scroll:SetVerticalScroll(math.max(0, math.min(offset, range)))
+    Win.contentArea:SetContentHeight(math.max(1, y))
+    Win.contentArea:SetScroll(offset)
     Win.renders = Win.renders + 1
 end
 
@@ -186,10 +186,12 @@ local function PaintEntry(b)
         b.label:SetTextColor(r, g, bl)
         b.bg:SetColorTexture(0, 0, 0, 0)
     elseif b.entry.id == Win.pageId then
-        b.label:SetTextColor(1, 1, 1)
-        b.bg:SetColorTexture(r, g, bl, 0.3)
+        local text, raised = UI.Palette.text, UI.Palette.raise
+        b.label:SetTextColor(text[1], text[2], text[3])
+        b.bg:SetColorTexture(raised[1], raised[2], raised[3], 1)
     else
-        b.label:SetTextColor(0.75, 0.75, 0.75)
+        local text = UI.Palette.text2
+        b.label:SetTextColor(text[1], text[2], text[3])
         b.bg:SetColorTexture(0, 0, 0, 0)
     end
 end
@@ -238,7 +240,7 @@ local function RenderSidebar(entries)
         y = y + ENTRY_H + ENTRY_GAP
     end
     for i = #entries + 1, #entryButtons do entryButtons[i]:Hide() end
-    Win.sidebarContent:SetHeight(math.max(1, y + PAD / 2))
+    Win.sidebarArea:SetContentHeight(math.max(1, y + PAD / 2))
 end
 
 local function PickPage(entries, id)
@@ -262,12 +264,6 @@ Render = function(id, keepScroll)
     RenderPage(id and ns.OptionsModel.Page(root, id), keepScroll)
 end
 
-local function OnWheel(scroll, delta)
-    UI.CloseMenus()
-    local range = math.max(0, (scroll:GetScrollChild():GetHeight() or 0) - (scroll:GetHeight() or 0))
-    local v = (scroll:GetVerticalScroll() or 0) - delta * WHEEL_STEP
-    scroll:SetVerticalScroll(math.max(0, math.min(range, v)))
-end
 
 local function Build()
     local f = CreateFrame("Frame", FRAME_NAME, UIParent)
@@ -278,7 +274,8 @@ local function Build()
     f:SetClampedToScreen(true)
     f:SetMovable(true)
     f:EnableMouse(true)
-    UI.Solid(f, "BACKGROUND", 0.077, 0.068, 0.058, 1):SetAllPoints()
+    local bg = UI.Palette.bg
+    UI.Solid(f, "BACKGROUND", bg[1], bg[2], bg[3], 1):SetAllPoints()
     UI.Border(f, 1, 1, 1, 0.15)
     UI.SkinWindow(f)
     f:SetScript("OnHide", function()
@@ -290,17 +287,29 @@ local function Build()
     header:SetPoint("TOPLEFT")
     header:SetPoint("TOPRIGHT")
     header:SetHeight(TITLE_H)
+    local panel, line = UI.Palette.panel, UI.Palette.lineSoft
+    UI.Solid(header, "BACKGROUND", panel[1], panel[2], panel[3], 1):SetAllPoints()
+    local divider = UI.Solid(header, "BORDER", line[1], line[2], line[3], 1)
+    divider:SetHeight(1)
+    divider:SetPoint("BOTTOMLEFT")
+    divider:SetPoint("BOTTOMRIGHT")
     header:RegisterForDrag("LeftButton")
     header:SetScript("OnDragStart", function() f:StartMoving() end)
     header:SetScript("OnDragStop", function() f:StopMovingOrSizing() end)
-    local label = UI.Font(header, 13, 1, 0.82, 0)
-    label:SetPoint("LEFT", header, "LEFT", PAD, 0)
+    local text = UI.Palette.text2
+    local label = UI.Font(header, 13, text[1], text[2], text[3])
+    label:SetPoint("CENTER", header, "CENTER", 0, 0)
     label:SetText(ns.LABEL)
-    local close = CreateFrame("Button", nil, header, "UIPanelCloseButtonNoScripts")
-    close:SetSize(TITLE_H - 4, TITLE_H - 4)
-    close:SetPoint("RIGHT", header, "RIGHT", -2, 0)
-    close:SetScript("OnClick", function() f:Hide() end)
-    UI.SkinCloseButton(close)
+    local close
+    if UI.Textures.Resolve("close") then
+        close = UI.IconButton(header, { icon = "close", size = 24, onClick = function() f:Hide() end })
+    else
+        close = CreateFrame("Button", nil, header, "UIPanelCloseButtonNoScripts")
+        close:SetSize(24, 24)
+        close:SetScript("OnClick", function() f:Hide() end)
+        UI.SkinCloseButton(close)
+    end
+    close:SetPoint("RIGHT", header, "RIGHT", -8, 0)
 
     local sidebar = CreateFrame("Frame", nil, f)
     sidebar:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -TITLE_H)
@@ -311,32 +320,38 @@ local function Build()
     edge:SetPoint("TOPRIGHT")
     edge:SetPoint("BOTTOMRIGHT")
     edge:SetWidth(1)
-    local sidebarScroll = CreateFrame("ScrollFrame", nil, sidebar)
-    sidebarScroll:SetPoint("TOPLEFT", sidebar, "TOPLEFT", 0, 0)
-    sidebarScroll:SetPoint("BOTTOMRIGHT", sidebar, "BOTTOMRIGHT", -1, 0)
-    sidebarScroll:EnableMouseWheel(true)
-    sidebarScroll:SetScript("OnMouseWheel", OnWheel)
-    local sidebarContent = CreateFrame("Frame", nil, sidebarScroll)
+    local sidebarArea = UI.ScrollArea(sidebar, { gutter = 1, step = WHEEL_STEP })
+    sidebarArea.thumb:SetAlpha(0)
+    sidebarArea:SetPoint("TOPLEFT", sidebar, "TOPLEFT", 0, 0)
+    sidebarArea:SetPoint("BOTTOMRIGHT", sidebar, "BOTTOMRIGHT", 0, 0)
+    local sidebarScroll, sidebarContent = sidebarArea.scroll, sidebarArea.content
     sidebarContent:SetWidth(SIDEBAR_W - 1)
-    sidebarContent:SetHeight(1)
-    sidebarScroll:SetScrollChild(sidebarContent)
-
-    local scroll = CreateFrame("ScrollFrame", nil, f)
-    scroll:SetPoint("TOPLEFT", f, "TOPLEFT", SIDEBAR_W + PAD, -(TITLE_H + PAD / 2))
-    scroll:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -PAD, PAD / 2)
-    scroll:EnableMouseWheel(true)
-    scroll:SetScript("OnMouseWheel", OnWheel)
+    local contentArea = UI.ScrollArea(f, { gutter = SCROLL_INSET, step = WHEEL_STEP })
+    contentArea:SetPoint("TOPLEFT", f, "TOPLEFT", SIDEBAR_W + PAD - CLIP_PAD, -(TITLE_H + PAD / 2))
+    contentArea:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -PAD + CLIP_PAD, PAD / 2)
+    local scroll, content = contentArea.scroll, contentArea.content
+    for _, pane in ipairs({ sidebarArea, contentArea }) do
+        local wheel = pane.scroll:GetScript("OnMouseWheel")
+        pane.scroll:SetScript("OnMouseWheel", function(frame, delta)
+            UI.CloseMenus()
+            wheel(frame, delta)
+        end)
+    end
     local contentWidth = WIDTH - SIDEBAR_W - PAD * 2 - SCROLL_INSET
-    local content = CreateFrame("Frame", nil, scroll)
-    content:SetWidth(contentWidth)
-    content:SetHeight(1)
-    scroll:SetScrollChild(content)
+    content:SetWidth(contentWidth + CLIP_PAD * 2)
     local title = UI.Font(content, 16)
-    title:SetPoint("TOPLEFT", content, "TOPLEFT", 0, 0)
+    title:SetPoint("TOPLEFT", content, "TOPLEFT", CLIP_PAD, 0)
 
     Win.frame, Win.sidebar, Win.scroll, Win.content, Win.title = f, sidebar, scroll, content, title
     Win.sidebarScroll, Win.sidebarContent = sidebarScroll, sidebarContent
+    Win.sidebarArea, Win.contentArea = sidebarArea, contentArea
     Win.contentWidth = contentWidth
+    local accentListener = CreateFrame("Frame", nil, f)
+    accentListener.OnSkinned = function()
+        title:SetTextColor(UI.Accent())
+        for _, entry in ipairs(Win.entries) do PaintEntry(entry) end
+    end
+    UI.SkinPanel(accentListener)
     if type(_G.UISpecialFrames) == "table" then table.insert(_G.UISpecialFrames, FRAME_NAME) end
     UI.OnMenuClosed(Resume)
     f:Hide()

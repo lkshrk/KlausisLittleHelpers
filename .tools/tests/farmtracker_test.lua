@@ -97,10 +97,21 @@ local good, problem = pcall(function()
     addon("Core/Core.lua")
     ns.UI = {
         Accent = function() return 0, 1, 0 end,
-        Font = function(parent) return parent:CreateFontString() end,
+        Palette = { bg = { 0.1, 0.2, 0.3 }, line = { 0.2, 0.3, 0.4 },
+            panel = { 0.3, 0.4, 0.5 }, lineSoft = { 0.4, 0.5, 0.6 }, text2 = { 0.7, 0.8, 0.9 } },
+        Style = { Font = function(parent, object, color)
+            local fs = parent:CreateFontString()
+            fs.fontObject, fs.color = object, color
+            return fs
+        end },
+        Font = function(parent, size, r, g, b)
+            local fs = parent:CreateFontString()
+            fs.fontSize, fs.rgb = size, { r, g, b }
+            return fs
+        end,
         Solid = function(parent, layer, r, g, b, a)
             local t = parent:CreateTexture()
-            t.layer, t.rgba = layer, { r, g, b, a }
+            t.parent, t.layer, t.rgba = parent, layer, { r, g, b, a }
             solids[#solids + 1] = t
             return t
         end,
@@ -109,8 +120,8 @@ local good, problem = pcall(function()
         ShowTooltip = function() end,
         HideTooltip = function() end,
     }
-    addon("Modules/FarmTrackerLogic.lua")
-    addon("Modules/FarmTracker.lua")
+    addon("Features/FarmTracker/FarmTrackerLogic.lua")
+    addon("Features/FarmTracker/FarmTracker.lua")
     local spec = ns.features.FarmTracker
     ok(spec ~= nil, "registers")
     eq(spec.tab, "helpers"); ok(spec.alwaysOn, "always on"); eq(spec.title, "Farm Tracker")
@@ -150,7 +161,7 @@ local good, problem = pcall(function()
         return table.concat(out, " / ")
     end
     local function divider()
-        for _, t in ipairs(solids) do if t.rgba[4] == 0.4 then return t end end
+        for _, t in ipairs(solids) do if t.layer == "ARTWORK" and t.height == 1 then return t end end
     end
     local FT = ns.FarmTracker
     eq(FT.Current(), nil, "no session at login")
@@ -171,6 +182,25 @@ local good, problem = pcall(function()
     watcher = FT.Watcher()
     ok(watcher and watcher.shown, "watcher shown on start")
     eq(watcher.width, 280, "compact watcher uses 280 minimum width")
+    for i = 1, 3 do eq(solids[1].rgba[i], ns.UI.Palette.bg[i], "watcher uses shared background color") end
+    ok(solids[1].rgba[4] < 1, "watcher background remains translucent")
+    eq(watcher.texts[1].fontSize, 13, "watcher heading uses window typography")
+    eq(watcher.texts[1].rgb[1], ns.UI.Palette.text2[1], "watcher heading uses window text color")
+    local controls = {}
+    for _, f in ipairs(frames) do if f.kind == "Button" and f.parent == watcher then controls[#controls + 1] = f end end
+    eq(#controls, 2, "watcher has two controls")
+    for _, control in ipairs(controls) do
+        eq(control.width, 14, "control hitbox remains compact")
+        ok(control.scripts.OnEnter and control.scripts.OnLeave, "control has hover and tooltip handlers")
+        eq(control.texts[1].color, "white", "control glyph uses neutral color")
+        local hover
+        for _, texture in ipairs(solids) do if texture.parent == control then hover = texture end end
+        ok(hover and not hover.shown, "control hover starts hidden")
+        control.scripts.OnEnter(control)
+        ok(hover.shown, "hover highlights control")
+        control.scripts.OnLeave(control)
+        ok(not hover.shown, "hover clears on leave")
+    end
     ok(shownText():find("Fishing - Auberdine", 1, true), "header shows fishing subzone")
     FT.TogglePause()
     ok(shownText():find("Fishing - Auberdine (Paused)", 1, true), "header shows paused state")
@@ -220,7 +250,8 @@ local good, problem = pcall(function()
             "summary value clears label")
     end
     ok(divider() and divider().shown, "divider shown above item rows")
-    eq(divider().rgba[1], 1); eq(divider().rgba[2], 0.82); eq(divider().rgba[3], 0)
+    eq(divider().rgba[1], ns.UI.Palette.lineSoft[1]); eq(divider().rgba[2], ns.UI.Palette.lineSoft[2])
+    eq(divider().rgba[3], ns.UI.Palette.lineSoft[3])
     eq(rowText("Oily Blackmouth"), "|cffffffffOily Blackmouth|r(2 : 66.7%, 2 : 66.7%)")
     eq(rowText("Raw Longjaw Mud Snapper"), "|cffffffffRaw Longjaw Mud Snapper|r(1 : 33.3%, 1 : 33.3%)")
     local rowsByY, nameRight = {}, 0

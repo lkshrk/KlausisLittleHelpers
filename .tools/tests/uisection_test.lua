@@ -1,0 +1,83 @@
+local F = assert(loadfile(".tools/tests/frames.lua"))()
+local env = F.Install()
+addon("Core/UI.lua"); addon("Core/Skin.lua")
+for _, f in ipairs({ "Palette", "Textures", "Section", "RequirementLine", "Toast" }) do addon("Core/UI/" .. f .. ".lua") end
+local UI, P = ns.UI, ns.UI.Palette
+local function near(a, b, msg) ok(math.abs(a - b) < 1e-6, (msg or "near") .. ": " .. tostring(a) .. " ~= " .. tostring(b)) end
+local function edge(f)
+    for _, c in ipairs(f.children) do
+        if c.layer == "BORDER" and c.colorTexture then return c.colorTexture end
+    end
+end
+local function anchor(region, point)
+    for _, pt in ipairs(region.points) do
+        if pt[1] == point then return pt end
+    end
+end
+local s = UI.Section(UIParent, { width = 100, title = "Objective" })
+ok(anchor(s.title, "TOPRIGHT") and anchor(s.title, "TOPRIGHT")[2] == s, "title is bound to the section width")
+eq(s.title.wordWrap, false); eq(s.title.justifyH, "LEFT", "title stays left-aligned")
+s:SetText(string.rep("x", 40)); eq(s:Layout(), 18 + 4 + 24, "two wrapped lines")
+eq(s.height, 18 + 4 + 24, "Layout applies the height"); eq(s.text.shown, true); eq(s.body.shown, false)
+eq(s.title.text, "Objective"); eq(s.title.font[2], 15); near(s.title.textColor[1], P.text[1], "header colour")
+eq(s.text.font[2], 14); near(s.text.textColor[1], P.text2[1], "body colour"); eq(s.text.spacing, 2)
+eq(s.text.width, 100, "body wraps to the width"); eq(s.text.wordWrap, true)
+eq(s.icon.shown, false, "no icon without opts.icon")
+local body = s:Body(); s:SetBodyHeight(60); eq(s:Layout(), 18 + 4 + 60); eq(s.text.shown, false); eq(body.shown, true)
+eq(body, s.body); eq(body.height, 60); eq(s.height, 18 + 4 + 60)
+s:SetText("short"); eq(s.text.shown, true); eq(s.body.shown, false, "SetText hides the custom body"); eq(s:Layout(), 18 + 4 + 12)
+s:SetTitle("Goal"); eq(s.title.text, "Goal")
+local n = UI.Section(UIParent, { width = 100, title = "Notes", icon = "info" }); eq(n.icon.file, "Interface\\FriendsFrame\\InformationIcon")
+eq(n.icon.width, 14); eq(n.icon.shown, true)
+local nr = anchor(n.title, "RIGHT"); ok(nr and nr[2] == n and nr[3] == "TOPRIGHT" and nr[5] == -9, "title next to an icon is bound to the section width")
+local bad = UI.Section(UIParent, { width = 100, title = "x", icon = "nope" }); eq(bad.icon.shown, false, "unknown icon hides")
+ok(UI.Section(UIParent), "nil opts")
+local free = UI.Section(UIParent, {}); free:SetText(string.rep("x", 40))
+env.Fire(free, "OnSizeChanged", 100, 20); eq(free.text.width, 100, "text follows the section width"); eq(free:Layout(), 18 + 4 + 24)
+env.Fire(free, "OnSizeChanged", 200, 20); eq(free.text.width, 200); eq(free.body.width, 200); eq(free:Layout(), 18 + 4 + 12)
+local sized = UI.Section(UIParent, {}); sized:SetText(string.rep("x", 40)); sized:SetContentWidth(100)
+eq(sized.width, 100); eq(sized:GetWidth(), 100); eq(sized.text.width, 100); eq(sized.body.width, 100); eq(sized:Layout(), 18 + 4 + 24, "SetContentWidth applies before layout")
+local capped = UI.Section(UIParent, { textMaxWidth = 120 }); capped:SetText(string.rep("x", 40)); capped:SetContentWidth(300)
+eq(capped.text.width, 120, "body text stops at textMaxWidth"); eq(capped.body.width, 300, "custom body keeps the full width"); eq(capped:Layout(), 18 + 4 + 24)
+capped:SetContentWidth(80); eq(capped.text.width, 80, "narrower than the cap follows the width")
+env.Fire(capped, "OnSizeChanged", 400, 20); eq(capped.text.width, 120, "size changes respect the cap")
+
+local line = UI.RequirementLine(UIParent, { width = 300 })
+eq(line.height, 18); eq(line.status.width, 14); eq(line.text.font[2], 14)
+eq(line.text.width, 300 - 14 - 8, "requirement text is bound to the line width")
+eq(line.text.wordWrap, false)
+line:Set("Required Level: 55", true); eq(line.status.file, "Interface\\RaidFrame\\ReadyCheck-Ready"); eq(line.text.textColor[1], 1); eq(line.text.textColor[2], 1)
+eq(line.text.text, "Required Level: 55"); eq(line.text.textColor[3], 1)
+line:Set("Reputation: Friendly with Timbermaw Hold", false)
+eq(line.status.file, "Interface\\RaidFrame\\ReadyCheck-NotReady"); eq(line.text.textColor[1], 1); eq(line.text.textColor[2], 32 / 255); eq(line.text.textColor[3], 32 / 255)
+line:Set("Back", true); eq(line.status.file, "Interface\\RaidFrame\\ReadyCheck-Ready"); eq(line.text.textColor[2], 1, "met repaints white")
+ok(UI.RequirementLine(UIParent), "nil opts line")
+local grown = UI.RequirementLine(UIParent); grown:SetLineWidth(250)
+eq(grown.width, 250); eq(grown:GetWidth(), 250); eq(grown.text.width, 250 - 14 - 8, "SetLineWidth fits the text after the icon")
+
+local t = UI.Toast(UIParent, {})
+eq(t.shown, false, "hidden until flashed")
+t:Flash("Route started"); eq(t.shown, true); eq(t.text.text, "Route started")
+eq(#env.timers, 1); eq(env.timers[1].delay, 2.4, "default duration")
+eq(t.width, 13 * 5 + 28, "width is text plus 28"); eq(t.text.font[2], 13.5)
+near(edge(t)[1], select(1, UI.Accent()), "default border is the accent")
+local pt = t.points[1]; eq(pt[1], "BOTTOM"); eq(pt[4], 0); eq(pt[5], 22, "22 px above the bottom")
+t:Flash("Again", 1, 0, 0); eq(#env.timers, 2); eq(t.text.text, "Again"); near(edge(t)[1], 1); near(edge(t)[2], 0, "custom border colour")
+t:Flash("Once more"); near(edge(t)[2], select(2, UI.Accent()), "border back to the accent")
+eq(#env.timers, 3)
+table.remove(env.timers, 1)(); eq(t.shown, true, "an older timer does not hide a newer toast")
+table.remove(env.timers, 1)(); eq(t.shown, true, "nor the second older one")
+env.RunTimers(); eq(t.shown, false)
+t:Flash("Dismiss me"); t:Dismiss(); eq(t.shown, false); env.RunTimers(); eq(t.shown, false)
+t:Flash("A"); t:Dismiss(); t:Flash("B"); table.remove(env.timers, 1)(); eq(t.shown, true, "a timer from before Dismiss is a no-op")
+env.RunTimers(); eq(t.shown, false)
+local custom = UI.Toast(UIParent, { duration = 5, bottom = 40 })
+custom:Flash("x"); eq(env.timers[#env.timers].delay, 5); eq(custom.points[1][5], 40)
+ok(UI.Toast(UIParent), "nil opts toast")
+local baseAccent, lateToast = UI.Accent, UI.Toast(UIParent, {})
+UI.Accent = function() return 0.3, 0.6, 0.9 end
+lateToast:Flash("late"); near(edge(lateToast)[1], 0.3, "toast border reads the accent at flash time")
+UI.Accent = baseAccent
+local n0 = #env.timers; local quiet = UI.Toast(UIParent, {})
+quiet:Flash(nil); eq(quiet.shown, false, "nil text does not show"); quiet:Flash(""); eq(quiet.shown, false, "empty text does not show"); eq(#env.timers, n0)
+env.Restore()

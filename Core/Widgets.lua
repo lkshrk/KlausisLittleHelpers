@@ -119,7 +119,8 @@ local function AddTooltip(widget, ...)
 end
 
 local function LabelColor(fs, enabled)
-    if enabled then fs:SetTextColor(1, 1, 1) else fs:SetTextColor(GREY, GREY, GREY) end
+    local color = enabled and UI.Palette.text or UI.Palette.text3
+    fs:SetTextColor(color[1], color[2], color[3])
 end
 
 local function TopLabel(frame)
@@ -192,7 +193,6 @@ function W.Checkbox(parent, opts)
         check:SetPoint("TOPLEFT", box, "TOPLEFT", CHECK_INSET, -CHECK_INSET)
         check:SetPoint("BOTTOMRIGHT", box, "BOTTOMRIGHT", -CHECK_INSET, CHECK_INSET)
     end
-    UI.SkinCheckbox(box, { borderInset = BOX_INSET })
     w.label, w.box, w.check = label, box, check
 
     function w:Refresh()
@@ -206,6 +206,8 @@ function W.Checkbox(parent, opts)
         box:SetAlpha(self.enabled and 1 or GREY)
         if check then check:SetVertexColor(UI.Accent()) end
     end
+    box.OnSkinned = function() w:Paint() end
+    UI.SkinCheckbox(box, { borderInset = BOX_INSET })
 
     frame:SetScript("OnClick", function()
         if w.enabled then w:Commit(not (w.opts.get and w.opts.get())) end
@@ -359,6 +361,10 @@ function W.Slider(parent, opts)
         end
     end
 
+    local accentListener = CreateFrame("Frame", nil, frame)
+    accentListener.OnSkinned = function() w:Paint() end
+    UI.SkinPanel(accentListener)
+
     slider:SetScript("OnValueChanged", function(_, value)
         if not w.refreshing then w:Commit(value) end
     end)
@@ -399,7 +405,6 @@ function W.Button(parent, opts)
     button:SetPoint("TOPRIGHT", frame, "TOPRIGHT", 0, -LABEL_H)
     button:SetHeight(ROW_H)
     button.label:SetWordWrap(false)
-    UI.SkinButton(button)
     w.button, w.label = button, button.label
 
     function w:Layout(width)
@@ -434,7 +439,6 @@ function W.Input(parent, opts)
     end)
     okButton:SetHeight(ROW_H - 4)
     okButton:SetPoint("RIGHT", box, "RIGHT", -2, 0)
-    UI.SkinButton(okButton)
     okButton:Hide()
     w.label, w.box, w.okButton, w.editBox = label, box, okButton, box
 

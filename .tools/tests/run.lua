@@ -53,6 +53,11 @@ for _, file in ipairs(arg) do
         local good, problem = pcall(chunk)
         if not good then fail("error", tostring(problem)) end
     end
+    local frames = package.loaded["klh.frames"]
+    if frames and frames.AfterFile then
+        local good, problem = pcall(frames.AfterFile)
+        if not good then fail("restore frames", tostring(problem)) end
+    end
 end
 current = nil
 

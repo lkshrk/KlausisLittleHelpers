@@ -10,6 +10,7 @@ _G.CreateFrame = function()
     }
 end
 addon("Core/UI.lua")
+addon("Core/UI/Palette.lua")
 eq(ns.UI.FormatMoney(1234567), "123g 46s")
 eq(ns.UI.FormatMoney(12345), "1g 23s")
 eq(ns.UI.FormatMoney(1234), "12s 34c")
@@ -82,6 +83,11 @@ do
     tipCalls = {}
     ns.UI.ShowLinesTooltip("button", { { left = "x" } })
     eq(tipCalls[1][3], "ANCHOR_RIGHT", "to the right by default")
+    tipCalls = {}
+    ns.UI.ShowLinesTooltip("button", { { left = "Ctrl+click: skip this stop.", green = true } })
+    local line
+    for _, c in ipairs(tipCalls) do if c[1] == "AddLine" then line = c end end
+    eq(line[3], 0.1); eq(line[4], 1); eq(line[5], 0.1); eq(line[6], true)
     _G.GameTooltip = savedTip
 end
 

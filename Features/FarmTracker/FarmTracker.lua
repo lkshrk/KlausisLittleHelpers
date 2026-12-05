@@ -2,7 +2,7 @@ local _, ns = ...
 
 local KEY = "FarmTracker"
 local DEFAULT_POINT = { point = "TOPLEFT", relPoint = "TOPLEFT", x = 300, y = -250 }
-local PAD, FONT_SIZE, LINE_HEIGHT, MIN_WIDTH, STOP_SIZE, LABEL_GAP, DIVIDER_GAP, NAME_GAP = 6, 12, 14, 280, 14, 6, 4, 8
+local PAD, LINE_HEIGHT, MIN_WIDTH, STOP_SIZE, LABEL_GAP, DIVIDER_GAP, NAME_GAP = 6, 14, 280, 14, 6, 4, 8
 local LOOT_SLOT_ITEM = 1
 local FISHING_SPELLS = { [7620] = true, [131474] = true, [131476] = true, [131490] = true }
 local ANON, ITEM, OLD = {}, {}, {}
@@ -109,34 +109,51 @@ local function Watcher()
         if x and y then Settings().point = { point = "TOPLEFT", relPoint = "BOTTOMLEFT", x = x, y = y } end
         Place(self)
     end)
-    ns.UI.Solid(frame, "BACKGROUND", 0, 0, 0, 0.35):SetAllPoints()
+    local bg, line = ns.UI.Palette.bg, ns.UI.Palette.line
+    ns.UI.Solid(frame, "BACKGROUND", bg[1], bg[2], bg[3], 0.7):SetAllPoints()
+    ns.UI.Border(frame, line[1], line[2], line[3], 0.8)
+    local palette = ns.UI.Palette
+    local titleBg = ns.UI.Solid(frame, "BACKGROUND", palette.panel[1], palette.panel[2], palette.panel[3], 0.7)
+    titleBg:SetPoint("TOPLEFT", frame, "TOPLEFT", 1, -1)
+    titleBg:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -1, -1)
+    titleBg:SetHeight(PAD + LINE_HEIGHT - 1)
+    local titleLine = ns.UI.Solid(frame, "BORDER", palette.lineSoft[1], palette.lineSoft[2], palette.lineSoft[3], 0.8)
+    titleLine:SetPoint("TOPLEFT", frame, "TOPLEFT", 1, -(PAD + LINE_HEIGHT))
+    titleLine:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -1, -(PAD + LINE_HEIGHT))
+    titleLine:SetHeight(1)
 
     local stop = _G.CreateFrame("Button", nil, frame)
     stop:SetSize(STOP_SIZE, STOP_SIZE)
     stop:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -2, -2)
-    local label = ns.UI.Font(stop, FONT_SIZE, 1, 0.82, 0)
+    local stopHover = ns.UI.Solid(stop, "BACKGROUND", palette.line[1], palette.line[2], palette.line[3], 0.8)
+    stopHover:SetAllPoints()
+    stopHover:Hide()
+    local label = ns.UI.Style.Font(stop, "GameFontNormal", "white")
     label:SetPoint("CENTER")
     label:SetText("x")
     stop:SetScript("OnClick", function() FT.Stop() end)
-    stop:SetScript("OnEnter", function(self) ns.UI.ShowTooltip(self, "Stop this session") end)
-    stop:SetScript("OnLeave", function() ns.UI.HideTooltip() end)
+    stop:SetScript("OnEnter", function(self) stopHover:Show(); ns.UI.ShowTooltip(self, "Stop this session") end)
+    stop:SetScript("OnLeave", function() stopHover:Hide(); ns.UI.HideTooltip() end)
 
     local pause = _G.CreateFrame("Button", nil, frame)
     pause:SetSize(STOP_SIZE, STOP_SIZE)
     pause:SetPoint("TOPRIGHT", stop, "TOPLEFT", -2, 0)
-    pauseLabel = ns.UI.Font(pause, FONT_SIZE, 1, 0.82, 0)
+    local pauseHover = ns.UI.Solid(pause, "BACKGROUND", palette.line[1], palette.line[2], palette.line[3], 0.8)
+    pauseHover:SetAllPoints()
+    pauseHover:Hide()
+    pauseLabel = ns.UI.Style.Font(pause, "GameFontNormal", "white")
     pauseLabel:SetPoint("CENTER")
     pauseLabel:SetText("||")
     pause:SetScript("OnClick", function()
         FT.TogglePause()
     end)
-    pause:SetScript("OnEnter", function(self) ns.UI.ShowTooltip(self, "Pause or resume this session") end)
-    pause:SetScript("OnLeave", function() ns.UI.HideTooltip() end)
+    pause:SetScript("OnEnter", function(self) pauseHover:Show(); ns.UI.ShowTooltip(self, "Pause or resume this session") end)
+    pause:SetScript("OnLeave", function() pauseHover:Hide(); ns.UI.HideTooltip() end)
 
-    header = ns.UI.Font(frame, FONT_SIZE, 1, 0.82, 0)
+    header = ns.UI.Font(frame, 13, palette.text2[1], palette.text2[2], palette.text2[3])
     header:SetPoint("TOPLEFT", frame, "TOPLEFT", PAD, -PAD)
 
-    divider = ns.UI.Solid(frame, "ARTWORK", 1, 0.82, 0, 0.4)
+    divider = ns.UI.Solid(frame, "ARTWORK", palette.lineSoft[1], palette.lineSoft[2], palette.lineSoft[3], 0.8)
     divider:SetHeight(1)
     divider:Hide()
 
@@ -167,7 +184,7 @@ end
 local function Text(pool, i, frame)
     local fs = pool[i]
     if not fs then
-        fs = ns.UI.Font(frame, FONT_SIZE)
+        fs = ns.UI.Style.Font(frame, "GameFontHighlight", "white")
         fs:SetJustifyH("LEFT")
         pool[i] = fs
     end

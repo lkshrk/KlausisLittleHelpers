@@ -40,7 +40,7 @@ local good, problem = pcall(function()
     local spec
     ns.RegisterFeature = function(s) spec = s end
     ns.Print = function() end
-    addon("Modules/QuestieRXPSync.lua")
+    addon("Features/QuestSync/QuestieRXPSync.lua")
     eq(spec.requires[1], "RXPGuides"); eq(#spec.requires, 1, "Questie is optional"); eq(spec.optional[1], "Questie")
     spec.enable()
     local function step(id) return { elements = { { tag = "accept", questId = id } } } end

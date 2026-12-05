@@ -28,7 +28,7 @@ local good, problem = pcall(function()
             HideTooltip = function() hiddenTooltip = true end,
         },
     }
-    addon("Modules/MinimapButton.lua")
+    addon("Features/MinimapButton/MinimapButton.lua")
     eq(spec.tab, "qol"); ok(spec.alwaysOn); eq(spec.options, nil, "no settings: the button is always shown")
     _G.KLH_OnAddonCompartmentEnter(nil, {})
     _G.KLH_OnAddonCompartmentClick(nil, "LeftButton")

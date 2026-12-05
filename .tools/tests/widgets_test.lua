@@ -6,7 +6,10 @@ local NOOP = function() end
 local Methods = {}
 local function Obj(kind, parent)
     local o = { kind = kind, parent = parent, scripts = {}, points = {}, regions = {}, enabled = true, alpha = 1, text = "" }
-    setmetatable(o, { __index = function(_, k) return Methods[k] or NOOP end })
+    setmetatable(o, { __index = function(_, k)
+        if k == "iconName" then return nil end
+        return Methods[k] or NOOP
+    end })
     if kind == "EditBox" then o.caret = Obj("NativeCaret", o) end
     return o
 end
@@ -39,6 +42,7 @@ function Methods:SetText(s) self.text = s end
 function Methods:GetText() return self.text end
 function Methods:SetTextInsets(...) self.insets = { ... }; self.insetCalls = (rawget(self, "insetCalls") or 0) + 1 end
 function Methods:SetTextColor(r, g, b) self.color = { r, g, b } end
+function Methods:SetVertexColor(r, g, b) self.color = { r, g, b } end
 function Methods:SetWordWrap(on) self.wrap = on end
 function Methods:SetFontObject(obj) self.font = obj end
 function Methods:SetFont(path, size) self.font = size end
@@ -104,6 +108,17 @@ local ran, err = pcall(function()
     _G.EllesmereUI = { RegisterSkin = function(_, callback) registerSkin = callback end }
     addon("Core/UI.lua")
     addon("Core/Skin.lua")
+    addon("Core/UI/Palette.lua")
+    addon("Core/UI/Button.lua")
+    addon("Core/UI/Style.lua")
+    local styleButton = ns.UI.Style.Button
+    ns.UI.Style.Button = function(...)
+        local button = styleButton(...)
+        local label = button:CreateFontString(nil, "OVERLAY")
+        label:SetText(button:GetText())
+        button.GetFontString = function() return label end
+        return button
+    end
     addon("Core/OptionsModel.lua")
     addon("Core/ListWindow.lua")
     addon("Core/Widgets.lua")
@@ -122,17 +137,28 @@ local ran, err = pcall(function()
     local slider = W.Slider(Obj("Frame"), { get = function() return 5 end, range = {} })
     checkCaret(input, "input before skin registration")
     checkCaret(slider, "slider before skin registration")
+    local checkbox = W.Checkbox(Obj("Frame"), { get = function() return true end })
+    local disabledCheckbox = W.Checkbox(Obj("Frame"), { get = function() return true end })
+    local disabledSlider = W.Slider(Obj("Frame"), { get = function() return 5 end, range = {} })
+    disabledCheckbox:SetEnabled(false)
+    disabledSlider:SetEnabled(false)
     local skinned = {}
-    registerSkin({ EditBox = function(frame)
+    registerSkin({ GetAccentColor = function() return 0.3, 0.4, 0.5 end, EditBox = function(frame)
         skinned[#skinned + 1] = frame
         for _, region in ipairs({ frame:GetRegions() }) do region:SetAlpha(0) end
     end })
+    for i, value in ipairs({ 0.3, 0.4, 0.5 }) do
+        eq(checkbox.check.color[i], value, "late skin repaints checkbox accent")
+        eq(slider.thumb.color[i], value, "late skin repaints slider accent")
+        eq(disabledCheckbox.check.color[i], value, "disabled checkbox keeps accent under its dimmed alpha")
+        eq(disabledSlider.thumb.color[i], 0.5, "disabled slider keeps muted thumb")
+    end
     eq(skinned[1], input.editBox, "late skin receives input")
     eq(skinned[2], slider.editBox, "late skin receives slider input")
     checkCaret(input, "input after late skin registration")
     checkCaret(slider, "slider after late skin registration")
     local ready = W.Input(Obj("Frame"), { get = function() return "" end })
-    eq(skinned[3], ready.editBox, "ready skin receives input")
+    eq(skinned[#skinned], ready.editBox, "ready skin receives input")
     checkCaret(ready, "input with skin ready")
     _G.EllesmereUI = nil
     addon("Core/Skin.lua")
@@ -157,6 +183,17 @@ local ran, err = pcall(function()
         ok(tip.shown and found, msg)
         Fire(widget.frame, "OnLeave")
         eq(tip.shown, false, msg .. " (hidden on leave)")
+    end
+
+    for _, name in ipairs({ "Dropdown", "Input", "Slider" }) do
+        local w = W[name](Obj("Frame"), { label = name, get = function() return 1 end, values = {}, range = {} })
+        for _, enabled in ipairs({ false, true }) do
+            w:SetEnabled(enabled)
+            local expected = enabled and ns.UI.Palette.text or ns.UI.Palette.text3
+            for _, region in ipairs({ w.label, w.text or w.editBox }) do
+                for i = 1, 3 do eq(region.color[i], expected[i], name .. " color transition") end
+            end
+        end
     end
 
     for _, name in ipairs({ "Checkbox", "Dropdown", "Slider", "Button", "Input", "Header", "Text" }) do
@@ -212,7 +249,7 @@ local ran, err = pcall(function()
         TooltipShows(cb, "What it does", "disabled checkbox still shows its tooltip")
         cb:SetEnabled(true)
         eq(cb.frame:IsEnabled(), true)
-        eq(cb.label.color[1], 1, "enabled label white")
+        eq(cb.label.color[1], ns.UI.Palette.text[1], "enabled label uses the shared text palette")
     end
 
     do

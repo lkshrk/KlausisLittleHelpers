@@ -15,9 +15,14 @@ function UI.Skinned()
     return skin ~= nil
 end
 
+function UI.SkinMedia(rel)
+    if skin then return "Interface\\AddOns\\EllesmereUI\\media\\" .. rel end
+end
+
 local function Apply(kind, frame, opts)
     local fn = skin and skin[kind]
     if fn then pcall(fn, frame, opts) end
+    if type(frame.OnSkinned) == "function" then frame:OnSkinned() end
 end
 
 local function Skin(kind, frame, opts)
@@ -36,16 +41,28 @@ function UI.SkinCloseButton(button)
     Skin("CloseButton", button)
 end
 
-function UI.SkinButton(button)
-    Skin("Button", button)
+function UI.SkinButton(button, keepKeys)
+    Skin("Button", button, keepKeys)
 end
 
 function UI.SkinEditBox(box)
     Skin("EditBox", box)
 end
 
-function UI.SkinPanel(frame)
-    Skin("Panel", frame)
+function UI.SkinPanel(frame, opts)
+    Skin("Panel", frame, opts)
+end
+
+function UI.SkinInset(frame)
+    Skin("Inset", frame)
+end
+
+function UI.SkinPageButton(button, arrow)
+    Skin("PageButton", button, arrow)
+end
+
+function UI.SkinBarFill(bar)
+    Skin("ApplyBarFill", bar)
 end
 
 function UI.SkinCheckbox(box, opts)

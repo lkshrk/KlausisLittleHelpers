@@ -1,0 +1,469 @@
+local F = {}
+
+local STATE_KEY = "klh.frames"
+local state = package.loaded[STATE_KEY] or {}
+package.loaded[STATE_KEY] = state
+function state.AfterFile()
+    if state.restore then state.restore() end
+end
+F.STATE_KEY = STATE_KEY
+
+local POINTS = {
+    TOPLEFT = true, TOP = true, TOPRIGHT = true, LEFT = true, CENTER = true, RIGHT = true,
+    BOTTOMLEFT = true, BOTTOM = true, BOTTOMRIGHT = true,
+}
+local PARENT_KIND = {
+    Texture = "Region", FontString = "Region", Frame = "Region", Button = "Frame", CheckButton = "Button",
+    EditBox = "Frame", ScrollFrame = "Frame", Slider = "Frame", StatusBar = "Frame", Cooldown = "Frame",
+}
+
+local function Inherit(base, own)
+    return setmetatable(own or {}, { __index = base })
+end
+
+local function Mix(target, source)
+    for k, v in pairs(source) do target[k] = v end
+end
+
+local function Color(r, g, b, a)
+    return { r, g, b, a or 1 }
+end
+
+local Region = {}
+local Kinds = {}
+local env
+
+local function New(kind, name, parent, template)
+    local methods = Kinds[kind]
+    if not methods then error("frames.lua: unknown frame type " .. tostring(kind), 3) end
+    local o = {
+        kind = kind, name = name, parent = parent, template = template, scripts = {}, points = {}, children = {},
+        shown = true, alpha = 1, enabled = true, events = {},
+    }
+    if parent then parent.children[#parent.children + 1] = o end
+    return setmetatable(o, { __index = methods })
+end
+
+local function Visible(o)
+    while o do
+        if not o.shown then return false end
+        o = o.parent
+    end
+    return true
+end
+
+local function Propagate(o, script)
+    if o.scripts and o.scripts[script] then o.scripts[script](o) end
+    for _, child in ipairs(o.children) do
+        if child.shown then Propagate(child, script) end
+    end
+end
+
+function Region:GetObjectType() return self.kind end
+function Region:IsObjectType(kind)
+    local k = self.kind
+    while k do
+        if k == kind then return true end
+        k = PARENT_KIND[k]
+    end
+    return false
+end
+function Region:GetName() return self.name end
+function Region:GetParent() return self.parent end
+function Region:SetParent(parent)
+    if self.parent then
+        for i, child in ipairs(self.parent.children) do
+            if child == self then table.remove(self.parent.children, i) break end
+        end
+    end
+    self.parent = parent
+    if parent then parent.children[#parent.children + 1] = self end
+end
+function Region:SetPoint(point, ...)
+    if not POINTS[point] then error("frames.lua: unknown anchor point " .. tostring(point), 2) end
+    local rel, relPoint = ...
+    if type(rel) == "table" and type(relPoint) == "string" and not POINTS[relPoint] then
+        error("frames.lua: unknown relative point " .. relPoint, 2)
+    end
+    local entry = { point, ... }
+    for i, p in ipairs(self.points) do
+        if p[1] == point then self.points[i] = entry return end
+    end
+    self.points[#self.points + 1] = entry
+end
+function Region:SetAllPoints(rel)
+    rel = rel or self.parent
+    self:SetPoint("TOPLEFT", rel, "TOPLEFT", 0, 0)
+    self:SetPoint("BOTTOMRIGHT", rel, "BOTTOMRIGHT", 0, 0)
+end
+function Region:ClearAllPoints() self.points = {} end
+function Region:GetNumPoints() return #self.points end
+function Region:GetPoint(i)
+    local p = self.points[i or 1]
+    if not p then return nil end
+    local point, a, b, c, d = p[1], p[2], p[3], p[4], p[5]
+    if type(a) == "number" then return point, self.parent, point, a, b or 0 end
+    if a == nil then return point, self.parent, point, 0, 0 end
+    if type(b) == "number" then return point, a, point, b, c or 0 end
+    return point, a, b or point, c or 0, d or 0
+end
+function Region:SetWidth(w) self.width = w end
+function Region:SetHeight(h) self.height = h end
+function Region:SetSize(w, h) self.width, self.height = w, h end
+function Region:GetWidth() return self.width or 0 end
+function Region:GetHeight() return self.height or 0 end
+function Region:GetSize() return self:GetWidth(), self:GetHeight() end
+function Region:SetScale(s) self.scale = s end
+function Region:GetScale() return self.scale or 1 end
+function Region:Show()
+    if self.shown then return end
+    self.shown = true
+    if Visible(self) then Propagate(self, "OnShow") end
+end
+function Region:Hide()
+    if not self.shown then return end
+    local was = Visible(self)
+    if self.focused then self:ClearFocus() end
+    self.shown = false
+    if was then Propagate(self, "OnHide") end
+end
+function Region:SetShown(on) if on then self:Show() else self:Hide() end end
+function Region:IsShown() return self.shown end
+function Region:IsVisible() return Visible(self) end
+function Region:SetAlpha(a) self.alpha = a end
+function Region:GetAlpha() return self.alpha end
+function Region:IsMouseOver() return self.mouseOver == true end
+function Region:SetDrawLayer(layer, sub) self.layer, self.subLayer = layer, sub end
+function Region:GetDrawLayer() return self.layer, self.subLayer or 0 end
+
+local Text = {}
+function Text:SetText(s) self.text = s ~= nil and tostring(s) or "" end
+function Text:GetText() return self.text end
+function Text:SetTextColor(r, g, b, a) self.textColor = Color(r, g, b, a) end
+function Text:SetFontObject(obj) self.fontObject = obj end
+function Text:SetFont(path, size, flags) self.font = { path, size, flags } return true end
+function Text:SetJustifyH(j) self.justifyH = j end
+function Text:SetJustifyV(j) self.justifyV = j end
+function Text:SetSpacing(s) self.spacing = s end
+
+local Enable = {}
+function Enable:SetEnabled(on)
+    on = on and true or false
+    if on == self.enabled then return end
+    self.enabled = on
+    local fn = self.scripts[on and "OnEnable" or "OnDisable"]
+    if fn then fn(self) end
+end
+function Enable:IsEnabled() return self.enabled end
+function Enable:Enable() self:SetEnabled(true) end
+function Enable:Disable() self:SetEnabled(false) end
+
+local Texture = Inherit(Region)
+function Texture:SetTexture(file) self.file, self.atlas, self.colorTexture = file, nil, nil end
+function Texture:SetAtlas(atlas) self.atlas, self.file, self.colorTexture = atlas, nil, nil end
+function Texture:GetTexture() return self.file end
+function Texture:GetAtlas() return self.atlas end
+function Texture:SetDesaturated(on) self.desaturated = on and true or false end
+function Texture:SetVertexColor(r, g, b, a) self.vertexColor, self.alpha = Color(r, g, b, a), a or 1 end
+function Texture:SetColorTexture(r, g, b, a) self.colorTexture, self.file, self.atlas = Color(r, g, b, a), nil, nil end
+function Texture:SetTexCoord(...) self.texCoord = { ... } end
+function Texture:SetBlendMode(mode) self.blendMode = mode end
+function Texture:SetRotation(rad) self.rotation = rad end
+function Texture:SetHorizTile(on) self.horizTile = on and true or false end
+function Texture:AddMaskTexture(mask) self.masks = self.masks or {}; self.masks[#self.masks + 1] = mask end
+
+local FontString = Inherit(Region)
+Mix(FontString, Text)
+function FontString:SetWordWrap(on) self.wordWrap = on and true or false end
+function FontString:SetMaxLines(n) self.maxLines = n end
+function FontString:GetStringWidth() return #(self.text or "") * 5 end
+function FontString:GetUnboundedStringWidth() return #(self.text or "") * 5 end
+function FontString:GetStringHeight()
+    if (self.text or "") == "" then return 0 end
+    local w = self.width
+    if self.wordWrap == false or not w or w <= 0 then return 12 end
+    return 12 * math.max(1, math.ceil(self:GetStringWidth() / w))
+end
+
+local Frame = Inherit(Region)
+function Frame:SetScript(name, fn) self.scripts[name] = fn end
+function Frame:GetScript(name) return self.scripts[name] end
+function Frame:HookScript(name, fn)
+    local old = self.scripts[name]
+    self.scripts[name] = old and function(...) old(...); fn(...) end or fn
+end
+function Frame:CreateTexture(name, layer)
+    local t = New("Texture", name, self)
+    t.layer = layer
+    return t
+end
+function Frame:CreateFontString(name, layer)
+    local t = New("FontString", name, self)
+    t.layer, t.text = layer, ""
+    return t
+end
+function Frame:RegisterEvent(event) self.events[event] = true end
+function Frame:UnregisterEvent(event) self.events[event] = nil end
+function Frame:IsEventRegistered(event) return self.events[event] == true end
+function Frame:EnableMouse(on) self.mouse = on and true or false end
+function Frame:EnableMouseWheel(on) self.mouseWheel = on and true or false end
+function Frame:EnableKeyboard(on)
+    if env.combat then error("frames.lua: EnableKeyboard in combat", 2) end
+    self.keyboard = on and true or false
+end
+function Frame:SetPropagateKeyboardInput(on)
+    if env.combat then error("frames.lua: SetPropagateKeyboardInput in combat", 2) end
+    self.propagate = on and true or false
+end
+function Frame:SetMovable(on) self.movable = on and true or false end
+function Frame:StartMoving() self.moving = true end
+function Frame:StopMovingOrSizing() self.moving = false end
+function Frame:RegisterForDrag(...) self.drag = { ... } end
+function Frame:SetClampedToScreen(on) self.clamped = on and true or false end
+function Frame:SetDontSavePosition(on) self.dontSavePosition = on and true or false end
+function Frame:SetToplevel(on) self.toplevel = on and true or false end
+function Frame:SetFrameStrata(s) self.strata = s end
+function Frame:GetFrameStrata()
+    if self.strata then return self.strata end
+    return self.parent and self.parent.GetFrameStrata and self.parent:GetFrameStrata() or "MEDIUM"
+end
+function Frame:SetFrameLevel(level) self.level = level end
+function Frame:GetFrameLevel()
+    if self.level then return self.level end
+    return self.parent and self.parent.GetFrameLevel and self.parent:GetFrameLevel() + 1 or 0
+end
+function Frame:SetClipsChildren(on) self.clips = on and true or false end
+function Frame:DesaturateHierarchy(v) self.desaturation = v end
+function Frame:CreateMaskTexture(name, layer)
+    local t = New("Texture", name, self)
+    t.layer, t.mask = layer, true
+    return t
+end
+function Frame:SetHitRectInsets(...) self.hitInsets = { ... } end
+function Frame:GetChildren()
+    local out = {}
+    for _, c in ipairs(self.children) do
+        if Kinds[c.kind] ~= Texture and Kinds[c.kind] ~= FontString then out[#out + 1] = c end
+    end
+    return unpack(out)
+end
+function Frame:GetRegions()
+    local out = {}
+    for _, c in ipairs(self.children) do
+        if Kinds[c.kind] == Texture or Kinds[c.kind] == FontString then out[#out + 1] = c end
+    end
+    return unpack(out)
+end
+
+local Button = Inherit(Frame)
+Mix(Button, Enable)
+function Button:SetText(s) self.text = s ~= nil and tostring(s) or "" end
+function Button:GetText() return self.text end
+function Button:GetTextWidth() return #(self.text or "") * 5 end
+function Button:SetMotionScriptsWhileDisabled(on) self.motionWhileDisabled = on and true or false end
+function Button:RegisterForClicks(...) self.clicks = { ... } end
+function Button:SetNormalFontObject(obj) self.fontObject = obj end
+function Button:SetHighlightFontObject(obj) self.highlightFontObject = obj end
+function Button:SetDisabledFontObject(obj) self.disabledFontObject = obj end
+function Button:LockHighlight() self.highlightLocked = true end
+function Button:UnlockHighlight() self.highlightLocked = false end
+function Button:SetNormalTexture(file) self.normalTexture = file end
+function Button:SetPushedTexture(file) self.pushedTexture = file end
+function Button:SetDisabledTexture(file) self.disabledTexture = file end
+function Button:SetHighlightTexture(file, mode) self.highlightTexture, self.highlightMode = file, mode end
+function Button:Click(button)
+    if not self.enabled then return end
+    if self.scripts.PreClick then self.scripts.PreClick(self, button or "LeftButton", false) end
+    if self.scripts.OnClick then self.scripts.OnClick(self, button or "LeftButton", false) end
+    if self.scripts.PostClick then self.scripts.PostClick(self, button or "LeftButton", false) end
+end
+
+local CheckButton = Inherit(Button)
+function CheckButton:SetChecked(on) self.checked = on and true or false end
+function CheckButton:GetChecked() return self.checked == true end
+
+local EditBox = Inherit(Frame)
+Mix(EditBox, Text)
+Mix(EditBox, Enable)
+function EditBox:SetAutoFocus(on) self.autoFocus = on and true or false end
+function EditBox:SetFocus() self.focused = true end
+function EditBox:HasFocus() return self.focused == true end
+function EditBox:ClearFocus()
+    if not self.focused then return end
+    self.focused = false
+    if self.scripts.OnEditFocusLost then self.scripts.OnEditFocusLost(self) end
+end
+function EditBox:SetMaxLetters(n) self.maxLetters = n end
+function EditBox:SetNumeric(on) self.numeric = on and true or false end
+function EditBox:HighlightText() end
+function EditBox:SetCursorPosition(n) self.cursor = n end
+function EditBox:SetTextInsets(...) self.insets = { ... } end
+
+local ScrollFrame = Inherit(Frame)
+function ScrollFrame:SetScrollChild(child) self.scrollChild = child end
+function ScrollFrame:GetScrollChild() return self.scrollChild end
+function ScrollFrame:SetVerticalScroll(v) self.verticalScroll = v end
+function ScrollFrame:GetVerticalScroll() return self.verticalScroll or 0 end
+function ScrollFrame:GetVerticalScrollRange()
+    local child = self.scrollChild
+    return math.max(0, (child and child:GetHeight() or 0) - self:GetHeight())
+end
+
+local Slider = Inherit(Frame)
+Mix(Slider, Enable)
+function Slider:SetMinMaxValues(lo, hi) self.min, self.max = lo, hi end
+function Slider:GetMinMaxValues() return self.min or 0, self.max or 0 end
+function Slider:SetValue(v)
+    if self.min then v = math.max(self.min, math.min(self.max, v)) end
+    if v == self.value then return end
+    self.value = v
+    if self.scripts.OnValueChanged then self.scripts.OnValueChanged(self, v, false) end
+end
+function Slider:GetValue() return self.value or 0 end
+function Slider:SetValueStep(s) self.step = s end
+function Slider:SetObeyStepOnDrag(on) self.obeyStep = on and true or false end
+function Slider:SetOrientation(o) self.orientation = o end
+function Slider:SetThumbTexture(file) self.thumbTexture = file end
+
+local StatusBar = Inherit(Frame)
+StatusBar.SetMinMaxValues, StatusBar.GetMinMaxValues, StatusBar.GetValue = Slider.SetMinMaxValues, Slider.GetMinMaxValues, Slider.GetValue
+function StatusBar:SetValue(v) self.value = v end
+function StatusBar:SetStatusBarTexture(file) self.barTexture = file end
+function StatusBar:SetStatusBarColor(r, g, b, a) self.barColor = Color(r, g, b, a) end
+
+local Cooldown = Inherit(Frame)
+function Cooldown:SetReverse(on) self.reverse = on and true or false end
+function Cooldown:SetHideCountdownNumbers(on) self.hideNumbers = on and true or false end
+function Cooldown:SetRotation(rad) self.rotation = rad end
+function Cooldown:SetDrawEdge(on) self.drawEdge = on and true or false end
+function Cooldown:SetDrawBling(on) self.drawBling = on and true or false end
+function Cooldown:SetSwipeTexture(file) self.swipeTexture = file end
+function Cooldown:SetSwipeColor(r, g, b, a) self.swipeColor = Color(r, g, b, a) end
+function Cooldown:SetTexCoordRange(low, high) self.texCoordRange = { low, high } end
+function Cooldown:Pause() self.paused = true end
+function Cooldown:SetCooldown(start, duration) self.cooldown = { start, duration } end
+
+local Backdrop = {}
+function Backdrop:SetBackdrop(b) self.backdrop = b end
+function Backdrop:SetBackdropColor(r, g, b, a) self.backdropColor = Color(r, g, b, a) end
+function Backdrop:SetBackdropBorderColor(r, g, b, a) self.backdropBorderColor = Color(r, g, b, a) end
+
+Kinds.Texture, Kinds.FontString, Kinds.Frame, Kinds.Button, Kinds.CheckButton = Texture, FontString, Frame, Button, CheckButton
+Kinds.EditBox, Kinds.ScrollFrame, Kinds.Slider, Kinds.StatusBar, Kinds.Cooldown = EditBox, ScrollFrame, Slider, StatusBar, Cooldown
+
+local function Tooltip()
+    local t = env.tooltip
+    local hooks = {}
+    local tip = {}
+    function tip.SetOwner(_, owner, anchor) t.owner, t.anchor, t.text, t.lines, t.itemID = owner, anchor, nil, {}, nil end
+    function tip.GetOwner() return t.owner end
+    function tip.IsOwned(_, owner) return t.owner == owner end
+    function tip.SetText(_, text) t.text, t.lines = text, { { left = text } } end
+    function tip.AddLine(_, text) t.lines[#t.lines + 1] = { left = text } end
+    function tip.AddDoubleLine(_, left, right) t.lines[#t.lines + 1] = { left = left, right = right } end
+    function tip.SetItemByID(_, id) t.itemID = id end
+    function tip.Show() t.shown = true end
+    function tip.Hide()
+        local was = t.shown
+        t.shown, t.owner = false, nil
+        if was then for _, fn in ipairs(hooks.OnHide or {}) do fn(tip) end end
+    end
+    function tip.IsShown() return t.shown end
+    function tip.GetHeight() return t.height or 12 * #t.lines end
+    function tip.GetScale() return t.scale end
+    function tip.SetScale(_, s) t.scale = s end
+    function tip.HookScript(_, name, fn)
+        hooks[name] = hooks[name] or {}
+        table.insert(hooks[name], fn)
+    end
+    function tip.ClearAllPoints() t.points = {} end
+    function tip.SetPoint(_, ...) t.points[#t.points + 1] = { ... } end
+    return tip
+end
+
+local function AddTimer(delay, fn)
+    env.seq = env.seq + 1
+    local entry = setmetatable({ delay = delay or 0, due = env.clock + (delay or 0), seq = env.seq, fn = fn }, {
+        __call = function(self) return self.fn() end,
+    })
+    env.timers[#env.timers + 1] = entry
+    return entry
+end
+
+local function NextDue(limit)
+    local best, at
+    for i, t in ipairs(env.timers) do
+        if (not limit or t.due <= limit) and (not best or t.due < best.due or (t.due == best.due and t.seq < best.seq)) then
+            best, at = t, i
+        end
+    end
+    if best then table.remove(env.timers, at) end
+    return best
+end
+
+function F.Install()
+    if state.restore then error("frames.lua: Install called again before Restore", 2) end
+    local saved = {}
+    local function Set(name, value)
+        if saved[name] == nil then saved[name] = { value = rawget(_G, name) } end
+        _G[name] = value
+    end
+    env = {
+        frames = {}, timers = {}, clock = 0, seq = 0, combat = false, atlases = {},
+        tooltip = { shown = false, lines = {}, points = {}, scale = 1 },
+    }
+    function env.Fire(frame, script, ...)
+        local fn = frame.scripts[script]
+        if not fn then return end
+        if (script == "OnEnter" or script == "OnLeave") and frame.enabled == false and not frame.motionWhileDisabled then return end
+        if script == "OnEnter" then frame.mouseOver = true elseif script == "OnLeave" then frame.mouseOver = false end
+        return fn(frame, ...)
+    end
+    function env.FireEvent(event, ...)
+        for _, f in ipairs(env.frames) do
+            if f.events[event] and f.scripts.OnEvent then f.scripts.OnEvent(f, event, ...) end
+        end
+    end
+    function env.RunTimers(seconds)
+        local limit = seconds and env.clock + seconds
+        local t = NextDue(limit)
+        while t do
+            env.clock = math.max(env.clock, t.due)
+            t.fn()
+            t = NextDue(limit)
+        end
+        if limit then env.clock = math.max(env.clock, limit) end
+    end
+    function env.Restore()
+        for name, s in pairs(saved) do _G[name] = s.value end
+        saved = {}
+        state.restore = nil
+    end
+    state.restore = env.Restore
+    Set("CreateFrame", function(kind, name, parent, template)
+        local o = New(kind, name, parent, template)
+        if template and template:find("BackdropTemplate") then Mix(o, Backdrop) end
+        env.frames[#env.frames + 1] = o
+        if name then Set(name, o) end
+        return o
+    end)
+    local root = New("Frame", "UIParent")
+    root.width, root.height = 1920, 1080
+    Set("UIParent", root)
+    Set("GameTooltip", Tooltip())
+    Set("C_Timer", {
+        After = function(delay, fn) AddTimer(delay, fn) end,
+        NewTimer = function(delay, fn)
+            local handle = { cancelled = false }
+            function handle.Cancel() handle.cancelled = true end
+            function handle.IsCancelled() return handle.cancelled end
+            AddTimer(delay, function() if not handle.cancelled then fn(handle) end end)
+            return handle
+        end,
+    })
+    Set("InCombatLockdown", function() return env.combat end)
+    Set("C_Texture", { GetAtlasInfo = function(name) return env.atlases[name] end })
+    return env
+end
+
+return F

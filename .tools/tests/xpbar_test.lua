@@ -62,7 +62,7 @@ local good, problem = pcall(function()
     ns.GetSettings = function() return settings end
     local spec
     ns.RegisterFeature = function(s) spec = s end
-    addon("Modules/TustUIXPBar.lua")
+    addon("Features/TustUIXPBar/TustUIXPBar.lua")
     spec.enable()
     eq(#timers, 1, "no Apply hook: retries until the bar exists")
 

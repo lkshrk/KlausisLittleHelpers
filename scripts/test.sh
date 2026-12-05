@@ -7,3 +7,5 @@ shopt -s nullglob
 tests=(.tools/tests/*_test.lua)
 lua5.1 .tools/tests/run.lua "${tests[@]}"
 python3 .tools/tests/writ_data_test.py
+python3 -I .tools/tests/repfinder_catalog_test.py
+python3 -I .tools/tests/repfinder_price_merge_test.py

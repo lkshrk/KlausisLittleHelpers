@@ -34,7 +34,7 @@ else
     fi
 fi
 
-if git ls-files --cached --others --exclude-standard -z -- '*.lua' '*.toc' '*.sh' '*.py' '*.md' ':!:Libs/**' | xargs -0 grep -nIP '[^\x00-\x7F]'; then
+if git ls-files --cached --others --exclude-standard -z -- '*.lua' '*.toc' '*.sh' '*.py' '*.md' '*.xml' ':!:Libs/**' | xargs -0 grep -nIP '[^\x00-\x7F]'; then
     echo "non-ASCII characters found"
     failed=1
 fi

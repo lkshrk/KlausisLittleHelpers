@@ -128,6 +128,30 @@ local function AboutText(ctx)
     return table.concat(lines, "\n")
 end
 
+local TAB_KEYS = {}
+for _, tab in ipairs(TABS) do TAB_KEYS[tab.key] = true end
+
+local function SectionName(spec)
+    return type(spec.section) == "string" and spec.section ~= "" and spec.section or nil
+end
+
+local function PagePath(spec)
+    local tab = TAB_KEYS[spec.tab] and spec.tab or "helpers"
+    local name = SectionName(spec)
+    return tab, name and ("section_" .. name:gsub("[^%w]", "")) or spec.key
+end
+
+function ns.OptionsPageId(key, features)
+    local spec = (features or ns.features)[key]
+    if not spec then return nil end
+    local tab, page = PagePath(spec)
+    return tab .. "." .. page
+end
+
+function ns.OpenFeatureOptions(key)
+    ns.OpenOptions(ns.OptionsPageId(key))
+end
+
 function ns.BuildOptionsTable(features, order, ctx)
     local sections, gated = {}, {}
     for _, tab in ipairs(TABS) do sections[tab.key] = {} end
@@ -135,10 +159,9 @@ function ns.BuildOptionsTable(features, order, ctx)
         local spec = features[key]
         if spec and spec.key ~= "MinimapButton" and ns.ClientAllows(spec.key, ctx.isForever) then
             local group, requires = FeatureGroup(spec, index, ctx)
-            local tab = sections[spec.tab] and spec.tab or "helpers"
-            local name = type(spec.section) == "string" and spec.section ~= "" and spec.section or nil
+            local tab, sectionKey = PagePath(spec)
+            local name = SectionName(spec)
             if name then
-                local sectionKey = "section_" .. name:gsub("[^%w]", "")
                 local holder = sections[tab][sectionKey]
                 if not holder then
                     holder = { type = "group", inline = true, order = index, name = name, args = {} }

@@ -143,9 +143,9 @@ local good, problem = pcall(function()
             c.ns.RegisterFeature = function(s) c.spec = s end
             c.ns.GetSettings = function() return setmetatable(c.store, { __index = c.spec.defaults }) end
             c.ns.WasEnabledAtLoad = function() return true end
-            local chunk = assert(loadfile("Modules/SoulstoneLogic.lua"))
+            local chunk = assert(loadfile("Features/Soulstone/SoulstoneLogic.lua"))
             chunk("KlausisLittleHelpers", c.ns)
-            chunk = assert(loadfile("Modules/SoulstoneReminder.lua"))
+            chunk = assert(loadfile("Features/Soulstone/SoulstoneReminder.lua"))
             chunk("KlausisLittleHelpers", c.ns)
             c.store.announce, c.store.whisper = true, true
             c.spec.enable(c.ns.GetSettings())

@@ -109,9 +109,8 @@ local stub = setmetatable({
     RegisterFeature = function(spec) specs[#specs + 1] = spec end,
     GetSettings = function() return {} end,
     UI = {}, Data = {}, WritState = {}, WritSearch = {},
-    CreateListWindow = function() return {} end,
 }, { __index = ns })
-for _, path in ipairs({ "Modules/TustUIXPBar.lua", "Modules/QuestieRXPSync.lua", "Modules/TurnInRoute.lua", "Modules/WritCratePlanner.lua" }) do
+for _, path in ipairs({ "Features/TustUIXPBar/TustUIXPBar.lua", "Features/QuestSync/QuestieRXPSync.lua", "Features/TurnInRoute/TurnInRoute.lua", "Features/WritCrate/WritCratePlanner.lua" }) do
     local chunk = assert(loadfile(path))
     chunk("KlausisLittleHelpers", stub)
 end
@@ -132,7 +131,12 @@ for _, spec in ipairs(specs) do
         ok(arg.order and arg.order >= 1, spec.key .. "." .. k .. " order >= 1")
     end
 end
-valid(ns.BuildOptionsTable(all, keys, { isForever = true, isLoaded = function() return true end, settings = function() return {} end }), "modules")
+local modules = ns.BuildOptionsTable(all, keys, { isForever = true, isLoaded = function() return true end, settings = function() return {} end })
+valid(modules, "modules")
+local modulePages = {}
+for _, entry in ipairs(ns.OptionsModel.Entries(modules)) do modulePages[entry.id] = true end
+eq(ns.OptionsPageId("WritCratePlanner", all), "helpers.WritCratePlanner")
+ok(modulePages[ns.OptionsPageId("WritCratePlanner", all)], "the planner's settings page id resolves")
 eq(all.WritCratePlanner.commands[1], "writs")
 
 local SUPPORTED = { group = true, toggle = true, select = true, range = true, execute = true, input = true,
@@ -143,7 +147,7 @@ local everyStub = setmetatable({
 }, { __index = stub })
 local toc = assert(io.open("KlausisLittleHelpers.toc", "r"))
 for line in toc:lines() do
-    local path = line:match("^(Modules\\%S+%.lua)")
+    local path = line:match("^(Features\\%S+%.lua)")
     if path then
         local chunk = assert(loadfile((path:gsub("\\", "/"))))
         local loaded, why = pcall(chunk, "KlausisLittleHelpers", everyStub)
@@ -356,3 +360,21 @@ ok(box.F1_b.order < box.F1_a.order, "options keep their order")
 ok(box.F1_a.order < box.F2_header.order, "next feature starts after the last option")
 ok(box.F2_c ~= nil, "second feature flattened too")
 valid(ts, "ts")
+local pageIds = {}
+for _, entry in ipairs(ns.OptionsModel.Entries(ts)) do pageIds[entry.id] = true end
+eq(ns.OptionsPageId("S0", sectioned), "qol.S0", "a plain feature's page id")
+eq(ns.OptionsPageId("S2", sectioned), "qol.section_DungeonsRaids", "a sectioned feature opens its section page")
+ok(pageIds["qol.S0"] and pageIds["qol.section_DungeonsRaids"], "both page ids resolve in the sidebar")
+eq(ns.OptionsPageId("Nope", sectioned), nil, "unknown feature has no page")
+local noOptions = { N1 = { key = "N1", title = "Bare", alwaysOn = true, help = "Bare help." } }
+ns.FEATURE_CLIENTS.N1 = "all"
+local tn = ns.BuildOptionsTable(noOptions, { "N1" }, { isForever = true, isLoaded = function() return true end })
+eq(ns.OptionsPageId("N1", noOptions), "helpers.N1", "default tab is helpers")
+eq(tn.args.helpers.args.N1.args.help.name, "Bare help.", "a feature without options still gets a page with its help")
+local openedPage
+local realOpen = ns.OpenOptions
+ns.OpenOptions = function(id) openedPage = id end
+ns.features.N1 = noOptions.N1
+ns.OpenFeatureOptions("N1")
+eq(openedPage, "helpers.N1", "OpenFeatureOptions opens the feature's page")
+ns.features.N1, ns.OpenOptions = nil, realOpen

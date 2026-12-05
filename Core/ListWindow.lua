@@ -11,46 +11,41 @@ local BUTTON_H = 22
 local MAX_HEIGHT_FRACTION = 0.6
 local MIN_VIEW_H = 40
 local WHEEL_STEP = 40
+local SCROLL_GUTTER = 8
 local ICON_SIZE = 12
 local ICON_GAP = 3
 local EXTRA_GAP = 8
+local GEAR_GAP = 2
 
-local function PaintButton(b, hover)
-    local r, g, bl = UI.Accent()
-    if b.IsEnabled and not b:IsEnabled() then
-        b.label:SetAlpha(0.3)
-        b.border:SetColor(1, 1, 1, 0.1)
-        return
-    end
-    b.label:SetAlpha((hover or b.selected) and 1 or 0.7)
-    if b.selected then b.bg:SetColorTexture(r, g, bl, 0.35) else b.bg:SetColorTexture(0, 0, 0, 0.5) end
-    if hover or b.selected then b.border:SetColor(r, g, bl, 0.6) else b.border:SetColor(1, 1, 1, 0.25) end
-end
-
---- A small house-styled button; b:SetSelected(on) keeps the accent border.
 function ns.CreateWindowButton(parent, width, text, onClick)
-    local b = CreateFrame("Button", nil, parent)
-    b:SetSize(width, BUTTON_H)
-    if b.SetMotionScriptsWhileDisabled then b:SetMotionScriptsWhileDisabled(true) end
-    local bg = UI.Solid(b, "BACKGROUND", 0, 0, 0, 0.5)
-    bg:SetAllPoints()
-    b.bg = bg
-    b.border = UI.Border(b, 1, 1, 1, 0.25)
-    b.label = UI.Font(b, 12, 1, 1, 1)
-    b.label:SetPoint("CENTER")
-    b.label:SetText(text)
-    b.SetSelected = function(self, on)
+    local b = UI.Style.Button(parent, { width = width, text = text, onClick = onClick })
+    b.label = b:GetFontString()
+    local selection = CreateFrame("Frame", nil, b)
+    selection:SetAllPoints(b)
+    local r, g, bl = UI.Accent()
+    b.selectionMark = UI.Solid(selection, "OVERLAY", r, g, bl, 1)
+    b.selectionMark:SetHeight(2)
+    b.selectionMark:SetPoint("BOTTOMLEFT", selection, "BOTTOMLEFT", 5, 2)
+    b.selectionMark:SetPoint("BOTTOMRIGHT", selection, "BOTTOMRIGHT", -5, 2)
+    b.selectionMark:Hide()
+    local onSkinned = b.OnSkinned
+    function b:OnSkinned()
+        if onSkinned then onSkinned(self) end
+        local red, green, blue = UI.Accent()
+        self.selectionMark:SetColorTexture(red, green, blue, 1)
+    end
+    function b:SetSelected(on)
         self.selected = on and true or nil
-        PaintButton(self, false)
+        self:SetPressed(on)
+        local red, green, blue = UI.Accent()
+        self.selectionMark:SetColorTexture(red, green, blue, 1)
+        self.selectionMark:SetShown(on and true or false)
     end
-    b.SetActive = function(self, on)
-        self:SetEnabled(on)
-        PaintButton(self, false)
+    local setActive = b.SetActive
+    function b:SetActive(on)
+        setActive(self, on)
+        self.label:SetAlpha(on and 1 or 0.3)
     end
-    b:SetScript("OnEnter", function(self) PaintButton(self, true) end)
-    b:SetScript("OnLeave", function(self) PaintButton(self, false) end)
-    b:SetScript("OnClick", onClick)
-    PaintButton(b, false)
     return b
 end
 
@@ -68,12 +63,6 @@ local function MaxHeight()
     local h = parent and parent.GetHeight and parent:GetHeight()
     if type(h) ~= "number" or h <= 0 then return nil end
     return math.floor(h * MAX_HEIGHT_FRACTION)
-end
-
-local function OnWheel(scroll, delta)
-    local range = scroll:GetVerticalScrollRange() or 0
-    local v = (scroll:GetVerticalScroll() or 0) - delta * WHEEL_STEP
-    scroll:SetVerticalScroll(math.max(0, math.min(range, v)))
 end
 
 local Window = {}
@@ -107,7 +96,8 @@ function Window:Build()
     else
         f:SetPoint("TOPRIGHT", UIParent, "TOPRIGHT", -80, -260)
     end
-    UI.Solid(f, "BACKGROUND", 0.077, 0.068, 0.058, 1):SetAllPoints()
+    local bg = UI.Palette.bg
+    UI.Solid(f, "BACKGROUND", bg[1], bg[2], bg[3], 1):SetAllPoints()
     UI.Border(f, 1, 1, 1, 0.15)
     UI.SkinWindow(f)
 
@@ -118,18 +108,29 @@ function Window:Build()
     header:RegisterForDrag("LeftButton")
     header:SetScript("OnDragStart", function() f:StartMoving() end)
     header:SetScript("OnDragStop", function() SavePosition(self) end)
-    local label = UI.Font(header, 12, 1, 0.82, 0)
-    label:SetPoint("LEFT", header, "LEFT", PAD, 0)
+    local palette = UI.Palette
+    UI.Solid(header, "BACKGROUND", palette.panel[1], palette.panel[2], palette.panel[3], 1):SetAllPoints()
+    local divider = UI.Solid(header, "BORDER", palette.lineSoft[1], palette.lineSoft[2], palette.lineSoft[3], 1)
+    divider:SetHeight(1)
+    divider:SetPoint("BOTTOMLEFT", header, "BOTTOMLEFT", 0, 0)
+    divider:SetPoint("BOTTOMRIGHT", header, "BOTTOMRIGHT", 0, 0)
+    local label = UI.Font(header, 13, palette.text2[1], palette.text2[2], palette.text2[3])
+    label:SetPoint("CENTER", header, "CENTER", 0, 0)
     label:SetText(self.title)
 
+    local reserved = 2
     local anchor, anchorPoint, gap = header, "RIGHT", -2
     for k = #self.buttons, 1, -1 do
         local spec = self.buttons[k]
         local button
         if spec.close then
-            button = CreateFrame("Button", nil, header, "UIPanelCloseButtonNoScripts")
-            button:SetSize(HEADER_H - 1, HEADER_H - 1)
-            UI.SkinCloseButton(button)
+            if UI.Textures.Resolve("close") then
+                button = UI.IconButton(header, { icon = "close", size = HEADER_H - 1 })
+            else
+                button = CreateFrame("Button", nil, header, "UIPanelCloseButtonNoScripts")
+                button:SetSize(HEADER_H - 1, HEADER_H - 1)
+                UI.SkinCloseButton(button)
+            end
         else
             button = CreateFrame("Button", nil, header)
             local text = UI.Font(button, 11, 1, 1, 1, 0.6)
@@ -139,11 +140,22 @@ function Window:Build()
             button:SetScript("OnEnter", function() text:SetAlpha(1) end)
             button:SetScript("OnLeave", function() text:SetAlpha(0.6) end)
         end
+        reserved = reserved + button:GetWidth() - gap
         button:SetPoint("RIGHT", anchor, anchorPoint, gap, 0)
         button:SetScript("OnClick", function() spec.onClick() end)
         anchor, anchorPoint, gap = button, "LEFT", 0
     end
-    self.headerAnchor, self.headerAnchorPoint, self.header = anchor, anchorPoint, header
+    if self.onSettings then
+        self.settings = UI.SettingsButton(header, HEADER_H - 1, self.onSettings)
+        local settingsGap = anchor == header and gap or -GEAR_GAP
+        self.settings:SetPoint("RIGHT", anchor, anchorPoint, settingsGap, 0)
+        reserved = reserved + self.settings:GetWidth() - settingsGap
+    end
+    local titleWidth = self.width - 2 * (reserved + PAD)
+    label:SetWidth(math.max(1, titleWidth))
+    label:SetWordWrap(false)
+    label:SetShown(titleWidth > 0)
+    self.header = header
     self.topH = self.top and self.top(f, self.width - PAD * 2, -(HEADER_H + ROW_GAP)) or 0
     if self.actions then
         local n = #self.actions
@@ -151,21 +163,16 @@ function Window:Build()
         self.buttonFrames = {}
         for i, spec in ipairs(self.actions) do
             local b = ns.CreateWindowButton(f, w, spec.text, spec.onClick)
-            UI.SkinButton(b)
             b:HookScript("OnEnter", function(btn) if btn.tip then UI.ShowTooltip(btn, btn.tip, "ANCHOR_TOP") end end)
             b:HookScript("OnLeave", function() UI.HideTooltip() end)
             self.buttonFrames[i] = b
         end
     end
-    local scroll = CreateFrame("ScrollFrame", nil, f)
-    scroll:SetWidth(self.width - PAD * 2)
-    scroll:EnableMouseWheel(true)
-    scroll:SetScript("OnMouseWheel", OnWheel)
-    local content = CreateFrame("Frame", nil, scroll)
-    content:SetWidth(self.width - PAD * 2)
-    content:SetHeight(1)
-    scroll:SetScrollChild(content)
-    self.scroll, self.content = scroll, content
+    local area = UI.ScrollArea(f, { step = WHEEL_STEP, gutter = SCROLL_GUTTER })
+    area:SetWidth(self.width - PAD * 2)
+    area.content:SetWidth(self.width - PAD * 2 - SCROLL_GUTTER)
+    area:SetContentHeight(1)
+    self.scrollArea, self.scroll, self.content = area, area.scroll, area.content
     f:Hide()
     self.frame = f
 end
@@ -192,7 +199,8 @@ end
 function Window:Separator(key, parent)
     local line = self[key]
     if line then return line end
-    line = UI.Solid(parent, "ARTWORK", 1, 1, 1, 0.15)
+    local color = UI.Palette.line
+    line = UI.Solid(parent, "ARTWORK", color[1], color[2], color[3], 1)
     line:SetHeight(1)
     line:SetWidth(self.width - PAD * 2)
     self[key] = line
@@ -209,7 +217,7 @@ local function FillBlock(block, spec)
 end
 
 function Window:NewRow(parent)
-    local textW = self.width - PAD * 2
+    local textW = self.width - PAD * 2 - SCROLL_GUTTER
     local row = CreateFrame("Button", nil, parent)
     row:SetWidth(textW)
     row:RegisterForClicks("LeftButtonUp")
@@ -404,7 +412,7 @@ function Window:SetEntries(entries, summary, pinned)
             self.summaryLine:Hide()
         end
     end
-    local textW = self.width - PAD * 2
+    local textW = self.width - PAD * 2 - SCROLL_GUTTER
     local pins = pinned or {}
     local pinRows, listRows = {}, {}
     for i, entry in ipairs(pins) do
@@ -457,14 +465,15 @@ function Window:SetEntries(entries, summary, pinned)
     for i = #entries + 1, #self.rows do self.rows[i]:Hide() end
     local actionsH = self.buttonFrames and (BUTTON_H + ROW_GAP) or 0
     local chrome = scrollTop + actionsH + PAD - ROW_GAP
-    local height, needsScroll = ns.ListWindowLayout(heights, chrome, self.fixedH or MaxHeight())
+    local height = ns.ListWindowLayout(heights, chrome, self.fixedH or MaxHeight())
     if self.fixedH and height < self.fixedH then height = self.fixedH end
     local viewH = height - chrome
-    self.content:SetHeight(math.max(1, -y))
-    self.scroll:ClearAllPoints()
-    self.scroll:SetPoint("TOPLEFT", self.frame, "TOPLEFT", PAD, -scrollTop)
-    self.scroll:SetHeight(math.max(1, viewH))
-    if not needsScroll then self.scroll:SetVerticalScroll(0) end
+    self.scrollArea:ClearAllPoints()
+    self.scrollArea:SetPoint("TOPLEFT", self.frame, "TOPLEFT", PAD, -scrollTop)
+    local offset = self.scrollArea:GetScroll()
+    self.scrollArea:SetHeight(math.max(1, viewH))
+    self.scrollArea:SetContentHeight(math.max(1, -y))
+    self.scrollArea:SetScroll(offset)
     if self.buttonFrames then
         local by = -(scrollTop + viewH)
         for i, b in ipairs(self.buttonFrames) do
@@ -487,32 +496,6 @@ function Window:SetActionState(i, on, tip)
     b.tip = (not on) and tip or nil
 end
 
---- info: { text, lines?, warn? } shown by an info icon in the header on hover; nil hides it.
-function Window:SetInfo(info)
-    if not self.frame then self:Build() end
-    local icon = self.infoIcon
-    if not icon then
-        icon = CreateFrame("Button", nil, self.header)
-        icon:SetSize(16, 16)
-        icon:SetPoint("RIGHT", self.headerAnchor, self.headerAnchorPoint, -4, 0)
-        icon.tex = icon:CreateTexture(nil, "ARTWORK")
-        icon.tex:SetTexture("Interface\\FriendsFrame\\InformationIcon")
-        icon.tex:SetAllPoints()
-        icon:SetScript("OnEnter", function(b)
-            if b.lines then UI.ShowLinesTooltip(b, b.lines) elseif b.text then UI.ShowTooltip(b, b.text) end
-        end)
-        icon:SetScript("OnLeave", function() UI.HideTooltip() end)
-        self.infoIcon = icon
-    end
-    if not info then
-        icon:Hide()
-        return
-    end
-    icon.text, icon.lines = info.text, info.lines
-    if info.warn then icon.tex:SetVertexColor(1, 0.53, 0) else icon.tex:SetVertexColor(1, 1, 1) end
-    icon:Show()
-end
-
 function Window:Hide()
     if self.frame then self.frame:Hide() end
 end
@@ -521,11 +504,11 @@ function Window:IsShown()
     return self.frame ~= nil and self.frame:IsShown()
 end
 
---- opts: name, title, key, width?, hint?, onClick?(data), onCtrlClick?(data), buttons?, top?(frame, width, y) -> height, actions?
+--- opts: name, title, key, width?, hint?, onClick?(data), onCtrlClick?(data), buttons?, top?(frame, width, y) -> height, actions?, onSettings?
 function ns.CreateListWindow(opts)
     return setmetatable({
         name = opts.name, title = opts.title, key = opts.key, width = opts.width or 250, hint = opts.hint,
         onClick = opts.onClick, onCtrlClick = opts.onCtrlClick, buttons = opts.buttons or {}, rows = {},
-        top = opts.top, actions = opts.actions,
+        top = opts.top, actions = opts.actions, onSettings = opts.onSettings,
     }, Window)
 end

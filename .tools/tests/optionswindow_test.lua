@@ -1,6 +1,6 @@
 local NAMES = { "CreateFrame", "GameTooltip", "StaticPopupDialogs", "StaticPopup_Show", "UIParent", "LibStub", "C_Timer",
     "UISpecialFrames", "Settings", "SettingsPanel", "HideUIPanel", "InCombatLockdown", "geterrorhandler", "C_AddOns",
-    "KLHOptionsWindow", "KLH" }
+    "KLHOptionsWindow", "KLH", "EllesmereUI" }
 local saved = {}
 for _, k in ipairs(NAMES) do saved[k] = rawget(_G, k) end
 
@@ -9,7 +9,10 @@ local Methods = {}
 local frames = {}
 local function Obj(kind, parent)
     local o = { kind = kind, parent = parent, scripts = {}, points = {}, enabled = true, alpha = 1, text = "", shown = true }
-    return setmetatable(o, { __index = function(_, k) return Methods[k] or NOOP end })
+    return setmetatable(o, { __index = function(_, k)
+        if k == "iconName" then return nil end
+        return Methods[k] or NOOP
+    end })
 end
 function Methods:SetScript(name, fn) self.scripts[name] = fn end
 function Methods:GetScript(name) return self.scripts[name] end
@@ -29,7 +32,9 @@ function Methods:SetSize(w, h) self.width, self.height = w, h end
 function Methods:SetText(s) self.text = s end
 function Methods:GetText() return self.text end
 function Methods:SetTextColor(r, g, b) self.color = { r, g, b } end
+function Methods:SetColorTexture(r, g, b, a) self.color = { r, g, b, a } end
 function Methods:GetStringHeight() return self.text == "" and 0 or 12 * math.ceil(#self.text * 6 / math.max(self.width or 1, 1)) end
+function Methods:SetAlpha(alpha) self.alpha = alpha end
 function Methods:SetEnabled(on) self.enabled = on and true or false end
 function Methods:IsEnabled() return self.enabled end
 function Methods:SetChecked(on) self.checked = on end
@@ -68,6 +73,10 @@ function Methods:ClearFocus()
 end
 function Methods:CreateTexture() return Obj("Texture", self) end
 function Methods:CreateFontString() return Obj("FontString", self) end
+function Methods:GetFontString()
+    if not rawget(self, "fontString") then self.fontString = self:CreateFontString() end
+    return self.fontString
+end
 
 local function Fire(frame, script, ...)
     local fn = frame.scripts[script]
@@ -115,9 +124,15 @@ local ran, err = pcall(function()
         if name == "AceDBOptions-3.0" then return { GetOptionsTable = function() return profilesTable end } end
     end
 
+    local registerSkin
+    _G.EllesmereUI = { RegisterSkin = function(_, callback) registerSkin = callback end }
     addon("Core/Core.lua")
     addon("Core/UI.lua")
     addon("Core/Skin.lua")
+    addon("Core/UI/Palette.lua")
+    addon("Core/UI/Button.lua")
+    addon("Core/UI/Style.lua")
+    addon("Core/UI/ScrollArea.lua")
     addon("Core/Widgets.lua")
     addon("Core/OptionsModel.lua")
     addon("Core/Options.lua")
@@ -168,9 +183,67 @@ local ran, err = pcall(function()
     ns.RegisterOptions()
 
     local Win = ns.OptionsWindow
+    local iconClose
+    local resolveClose = true
+    ns.UI.Textures = { Resolve = function(name) return resolveClose and name == "close" end }
+    ns.UI.IconButton = function(parent, opts)
+        iconClose = CreateFrame("Button", nil, parent)
+        iconClose.iconName, iconClose.width, iconClose.height = opts.icon, opts.size, opts.size
+        iconClose:SetScript("OnClick", opts.onClick)
+        return iconClose
+    end
+    ns.UI.Palette.bg = { 0.13, 0.24, 0.35 }
+    ns.UI.Palette.panel = { 0.21, 0.32, 0.43 }
+    ns.UI.Palette.lineSoft = { 0.31, 0.42, 0.53 }
+    local solids, realSolid = {}, ns.UI.Solid
+    ns.UI.Solid = function(parent, layer, r, g, b, a)
+        solids[#solids + 1] = { parent = parent, layer = layer, r, g, b, a or 1 }
+        return realSolid(parent, layer, r, g, b, a)
+    end
+    local scrolls, realScroll = {}, ns.UI.ScrollArea
+    ns.UI.ScrollArea = function(parent, opts)
+        local area = realScroll(parent, opts)
+        scrolls[#scrolls + 1] = area
+        return area
+    end
     ns.OpenOptions()
+    ns.UI.Solid = realSolid
+    ns.UI.ScrollArea = realScroll
+    eq(#scrolls, 2, "settings sidebar and content use shared scroll areas")
+    eq(Win.sidebarArea, scrolls[1], "settings owns its constructed sidebar scroll area")
+    eq(Win.contentArea, scrolls[2], "settings owns its constructed content scroll area")
+    for _, area in ipairs(scrolls) do
+        ok(area.content and area.ScrollToTop and area.SetContentHeight, "settings scroll area provides shared behavior")
+    end
     local frame = _G.KLHOptionsWindow
+    local bg
+    for _, s in ipairs(solids) do if s.parent == frame and s.layer == "BACKGROUND" then bg = s end end
+    local P = ns.UI.Palette
+    ok(bg and bg[1] == P.bg[1] and bg[2] == P.bg[2] and bg[3] == P.bg[3], "the settings window uses the palette background")
+    local header
+    for _, f in ipairs(frames) do
+        if f.parent == frame and f.height == 30 and f.scripts.OnDragStart then header = f end
+    end
+    local headerBg, headerDivider
+    for _, s in ipairs(solids) do
+        if s.parent == header and s.layer == "BACKGROUND" then headerBg = s end
+        if s.parent == header and s.layer == "BORDER" then headerDivider = s end
+    end
+    ok(headerDivider and headerBg, "settings header has panel and divider")
+    for i = 1, 3 do
+        eq(headerDivider[i], P.lineSoft[i], "settings header divider palette")
+        eq(headerBg[i], P.panel[i], "settings header panel palette")
+    end
+    eq(bg[4], 1, "settings background alpha")
+    eq(headerBg[4], 1, "settings header panel alpha")
+    eq(headerDivider[4], 1, "settings header divider alpha")
+    ok(iconClose and iconClose.iconName == "close" and iconClose.width == 24, "settings uses the shared close icon when available")
     ok(frame and frame.shown, "OpenOptions shows the window")
+    if iconClose then
+        Fire(iconClose, "OnClick")
+        eq(frame.shown, false, "close hides settings")
+        ns.OpenOptions()
+    end
     eq(frame.width, 900, "window width"); eq(frame.height, 600, "window height")
     eq(frame.strata, "DIALOG", "window strata")
     local esc = false
@@ -183,6 +256,13 @@ local ran, err = pcall(function()
     eq(Win.pageId, "general", "first page is General")
     local function Entry(label)
         for _, b in ipairs(Win.entries) do if b.entry.label == label then return b end end
+    end
+    eq(Entry("Window A").label.color[1], P.text2[1], "inactive sidebar entries use muted palette text")
+    eq(Entry("General").bg.color[1], P.raise[1], "selected sidebar entry uses raised palette background")
+    registerSkin({ GetAccentColor = function() return 0.3, 0.4, 0.5 end })
+    for i, value in ipairs({ 0.3, 0.4, 0.5 }) do
+        eq(Win.title.color[i], value, "late skin repaints page title accent")
+        eq(Entry("Helpers").label.color[i], value, "late skin repaints heading accent")
     end
     ok(Entry("Helpers").entry.heading, "a tab is a heading")
     Fire(Entry("Helpers"), "OnClick")
@@ -289,8 +369,13 @@ local ran, err = pcall(function()
     Fire(Win.scroll, "OnMouseWheel", -1)
     eq(menu.shown, false, "scrolling the page closes the menu")
     Fire(Placed("Mode").widget.button, "OnClick")
+    ns.NotifyOptionsChanged()
+    renders = Win.renders
     Fire(Win.sidebarScroll, "OnMouseWheel", -1)
     eq(menu.shown, false, "scrolling the sidebar closes the menu")
+    eq(Win.renders, renders, "menu dismissal defers the pending rebuild until the wheel completes")
+    RunTimers()
+    eq(Win.renders, renders + 1, "wheel dismissal resumes the pending rebuild")
     Fire(Placed("Mode").widget.button, "OnClick")
     ok(menu.shown)
 
@@ -324,11 +409,13 @@ local ran, err = pcall(function()
         ns.RegisterFeature({ key = key, title = key, alwaysOn = true, enable = NOOP })
     end
     ns.OpenOptions()
+    ok(Win.sidebarArea and Win.contentArea, "both panes use shared scroll areas")
+    eq(Win.sidebarArea.thumb.alpha, 0, "sidebar thumb cannot overlap entries or the separator")
     local content = Win.sidebarContent
     eq(Win.entries[#Win.entries].parent, content, "entries live in the sidebar scroll child")
     ok(content.height > 600, "the sidebar content grows past the window")
     eq(Win.sidebarScroll.child, content)
-    Win.sidebarScroll.height = 570
+    Win.sidebarArea.height = 570
     Fire(Win.sidebarScroll, "OnMouseWheel", -1)
     ok(Win.sidebarScroll.scroll > 0, "the wheel scrolls the sidebar")
     Fire(Win.sidebarScroll, "OnMouseWheel", -1000)
@@ -346,12 +433,69 @@ local ran, err = pcall(function()
     ns.OpenOptions("helpers.WinC")
     eq(Win.pageId, "helpers.WinC")
     ok(Win.content.height > 700, "a long page")
-    Win.scroll:SetVerticalScroll(150)
+    local lastCol = 0
+    for _, p in ipairs(Win.placed) do
+        local cell = p.widget.frame
+        local x = cell.points[1][4]
+        lastCol = math.max(lastCol, p.cell.col)
+        ok(x >= 1, "a settings cell starts inside the content clip")
+        ok(x + cell.width <= Win.content.width - 1, "a settings cell ends inside the content clip")
+    end
+    eq(lastCol, 3, "the clip check covers the last column")
+    eq(Win.contentArea.points[1][4] + Win.placed[1].widget.frame.points[1][4], 206,
+        "the first column keeps its screen position")
+    Win.contentArea.height = 500
+    Win.contentArea:SetScroll(150)
+    local sidebarOffset = Win.sidebarArea:GetScroll()
+    Fire(Win.scroll, "OnMouseWheel", -1)
+    eq(Win.contentArea:GetScroll(), 190, "page wheel moves only the content")
+    eq(Win.sidebarArea:GetScroll(), sidebarOffset, "page wheel preserves sidebar offset")
+    ns.NotifyOptionsChanged()
+    RunTimers()
+    eq(Win.contentArea:GetScroll(), 190, "rebuild preserves content offset")
+    eq(Win.sidebarArea:GetScroll(), sidebarOffset, "rebuild preserves sidebar offset")
+    Fire(Win.sidebarScroll, "OnMouseWheel", 1)
+    eq(Win.contentArea:GetScroll(), 190, "sidebar wheel preserves content offset")
+    sidebarOffset = Win.sidebarArea:GetScroll()
+    Fire(Entry("Window A"), "OnClick")
+    eq(Win.pageId, "helpers.WinA", "sidebar click changes page while scrolled")
+    eq(Win.contentArea:GetScroll(), 0, "switching pages resets the content offset")
+    eq(Win.sidebarArea:GetScroll(), sidebarOffset, "switching pages preserves the sidebar offset")
+    _G.InCombatLockdown = function() return true end
+    ns.OpenOptions("helpers.WinC")
+    eq(Win.pageId, "helpers.WinC", "options remain accessible in combat")
+    Win.contentArea:SetScroll(150)
+    _G.InCombatLockdown = nil
     short = true
     ns.NotifyOptionsChanged()
     RunTimers()
     ok(Win.content.height < 200, "the page got shorter")
     eq(Win.scroll.scroll, 0, "the scroll clamps to the shorter page")
+    local optionsRoot = ns.OptionsRoot
+    ns.OptionsRoot = function()
+        local root = optionsRoot()
+        root.args.helpers = nil
+        return root
+    end
+    ns.NotifyOptionsChanged()
+    RunTimers()
+    eq(Win.sidebarArea:GetScroll(), 0, "sidebar offset clamps when entries shrink")
+    ns.OptionsRoot = optionsRoot
+
+    resolveClose = false
+    addon("Core/OptionsWindow.lua")
+    ns.OpenOptions()
+    local fallbackFrame, fallback = _G.KLHOptionsWindow
+    for _, candidate in ipairs(frames) do
+        if candidate.template == "UIPanelCloseButtonNoScripts" and candidate.parent.parent == fallbackFrame then fallback = candidate end
+    end
+    ok(fallback, "native close is used without a close texture")
+    if fallback then
+        eq(fallback.width, 24, "native close width matches shared window")
+        eq(fallback.points[1][4], -8, "native close is inset from the right edge")
+        Fire(fallback, "OnClick")
+        eq(fallbackFrame.shown, false, "native close hides settings")
+    end
 end)
 
 for _, k in ipairs(NAMES) do _G[k] = saved[k] end

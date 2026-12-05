@@ -16,6 +16,10 @@ function UI.FormatNumber(n)
     return (out:gsub("^,", ""))
 end
 
+function UI.HexCode(r, g, b)
+    return ("%02x%02x%02x"):format(math.floor(r * 255 + 0.5), math.floor(g * 255 + 0.5), math.floor(b * 255 + 0.5))
+end
+
 function UI.FormatMoney(copper)
     copper = math.floor((copper or 0) + 0.5)
     if copper >= 10000 then
@@ -61,6 +65,10 @@ function UI.FontObject(size)
     for _, f in ipairs(FONT_OBJECTS) do
         if (size or 12) <= f[1] and type(_G[f[2]]) == "table" then return _G[f[2]] end
     end
+end
+
+function UI.TextWidth(fs)
+    return fs.GetUnboundedStringWidth and fs:GetUnboundedStringWidth() or fs:GetStringWidth()
 end
 
 function UI.Font(parent, size, r, g, b, a)
@@ -147,6 +155,8 @@ function UI.ShowLinesTooltip(owner, lines, below)
             GameTooltip:AddDoubleLine(l.left, l.right, 1, 1, 1, 1, 1, 1)
         elseif l.warn then
             GameTooltip:AddLine(l.left, 1, 0.53, 0, true)
+        elseif l.green then
+            GameTooltip:AddLine(l.left, 0.1, 1, 0.1, true)
         elseif l.grey then
             GameTooltip:AddLine(l.left, 0.62, 0.62, 0.62, true)
         elseif l.header then
@@ -254,7 +264,8 @@ local function OpenFallbackMenu(owner, items, exactWidth)
         fallbackMenu:EnableMouseWheel(true)
         fallbackMenu:Hide()
         fallbackMenu:SetClampedToScreen(true)
-        UI.Solid(fallbackMenu, "BACKGROUND", 0.077, 0.068, 0.058, 1):SetAllPoints()
+        local bg = UI.Palette.bg
+        UI.Solid(fallbackMenu, "BACKGROUND", bg[1], bg[2], bg[3], 1):SetAllPoints()
         fallbackMenu.border = UI.Border(fallbackMenu, 1, 1, 1, 0.25)
         if UI.SkinPanel then UI.SkinPanel(fallbackMenu) end
         fallbackMenu.buttons = {}

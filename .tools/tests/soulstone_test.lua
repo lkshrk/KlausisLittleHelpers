@@ -1,4 +1,4 @@
-addon("Modules/SoulstoneLogic.lua")
+addon("Features/Soulstone/SoulstoneLogic.lua")
 local S = ns.Soulstone
 ok(S ~= nil, "module loaded")
 
