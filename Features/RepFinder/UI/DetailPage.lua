@@ -5,263 +5,139 @@ local R = ns.RepFinder or {}
 ns.RepFinder = R
 R.UI = R.UI or {}
 
-local PAD_X, PAD_TOP = 14, 8
-local TITLE_RIGHT, META_GAP = 60, 2
-local BUTTON_TOP, BUTTON_GAP = 48, 6
-local SCROLL_TOP, SCROLL_RIGHT, SCROLL_BOTTOM, SCROLL_INSET = 78, 6, 8, 8
-local SECTION_GAP = 8
-local LINE_HEIGHT, LINE_GAP = 18, 3
-local ITEM_SIZE, ITEM_GAP, ITEM_TEXT_GAP = 30, 4, 8
-local TEXT_MAX_WIDTH = 400
-
-local function Restyle(s)
-    local S = R.UI.Style
-    S.SetFont(s.title, "GameFontNormal", "gold")
-    S.SetFont(s.text, "GameFontHighlight", "white")
-    return s
-end
-
-local function NewSection(parent)
-    return Restyle(UI.Section(parent, { textMaxWidth = TEXT_MAX_WIDTH }))
-end
-
-local function NewNotes(parent)
-    return Restyle(UI.Section(parent, { icon = "info", textMaxWidth = TEXT_MAX_WIDTH }))
-end
-
-local function RouteTarget(line)
-    local req = line.req
-    return req and req.routable and req.giver and req
-end
-
-local function NewLine(parent, handlers)
-    local line = UI.RequirementLine(parent)
-    R.UI.Style.SetFont(line.text, "GameFontHighlight", "white")
-    line:SetScript("OnMouseUp", function(_, button)
-        if button ~= "LeftButton" then return end
-        local req = RouteTarget(line)
-        if req and handlers.onRoutePrereq then handlers.onRoutePrereq(req) end
-    end)
-    line:SetScript("OnEnter", function()
-        local req = RouteTarget(line)
-        if not req then return end
-        line:SetHover(true)
-        if req.giver.name then UI.ShowTooltip(line, "Route to " .. req.giver.name) end
-    end)
-    line:SetScript("OnLeave", function()
-        line:SetHover(false)
-        UI.HideTooltip()
-    end)
-    return line
-end
-
-local function NewItem(parent)
-    local S = R.UI.Style
-    local item = CreateFrame("Frame", nil, parent)
-    item:SetHeight(ITEM_SIZE)
-    item.slot = CreateFrame("Frame", nil, item)
-    item.slot:SetSize(ITEM_SIZE, ITEM_SIZE)
-    item.slot:SetPoint("LEFT", item, "LEFT", 0, 0)
-    item.placeholder = UI.Solid(item.slot, "BACKGROUND", 0.1, 0.1, 0.1, 1)
-    item.placeholder:SetAllPoints()
-    UI.Border(item.slot, 0, 0, 0, 1)
-    item.icon = item.slot:CreateTexture(nil, "ARTWORK")
-    item.icon:SetAllPoints()
-    UI.Textures.CropIcon(item.icon)
-    item.label = S.Text(item, "body")
-    item.label:SetPoint("LEFT", item.slot, "RIGHT", ITEM_TEXT_GAP, 0)
-    item.label:SetWordWrap(false)
-    item.have = S.Font(item, "GameFontDisable", "grey")
-    item.have:SetPoint("LEFT", item.label, "RIGHT", 4, 0)
-    return item
-end
-
-local function Giver(rec)
-    if rec.inProgress and rec.finisher and rec.finisher.name then
-        local f = rec.finisher
-        return "Turn in to", f.name .. (f.zone and (", " .. f.zone) or "")
-    end
-    local giver = rec.giver
-    if giver and giver.name then return "Quest giver", giver.name .. (giver.zone and (", " .. giver.zone) or "") end
-    if rec.startItem and rec.startItem.name then return "Starts from", "Use " .. rec.startItem.name .. " to start the quest." end
-end
+local PAD_X, TITLE_TOP, REP_MID, META_TOP, RULE_TOP = R.UI.Layout.TILE_PAD, 10, 19, 34, 52
+local META_INSET = PAD_X
+local TITLE_GAP, LOSS_SIZE, LOSS_GAP, PIN_GAP = 8, R.UI.Layout.STATUS_ICON, 4, 6
+local STATE_SIZE, STATE_ROOM = 16, 20
+local STATE_WORDS = {
+    questAvailable = "To pick up now", questRepeatableNow = "Repeatable, to pick up now", lockQuest = "Not available yet",
+    questItem = "Starts from an item", questInProgress = "In progress", questActive = "Ready to turn in",
+    questRepeatable = "Repeatable, ready to turn in",
+}
+local SCROLL_TOP, SCROLL_RIGHT, SCROLL_BOTTOM = 62, 6, R.UI.Layout.BOTTOM
 
 local function Meta(rec)
-    local S = R.UI.Style
     local parts = {}
-    local level = tonumber(rec.questLevel or rec.level)
-    if level then parts[1] = S.Wrap("Level " .. level, S.DifficultyColor(level)) end
-    if rec.repeatable then parts[#parts + 1] = "Repeatable" end
+    local level = R.UI.QuestLevel(rec)
+    if level then parts[1] = "Level " .. level end
     local zone = rec.giver and rec.giver.zone
     if zone then parts[#parts + 1] = zone end
-    return table.concat(parts, S.SEP)
+    return table.concat(parts, R.UI.Style.SEP)
 end
 
-local function RouteTip(rec)
-    local npc = R.RouteNpc(rec)
-    if not (npc and npc.name) then return nil end
-    return "Route to " .. npc.name .. (rec.inProgress and " to turn in" or "")
+local function Rule(page)
+    local rule = page:CreateTexture(nil, "ARTWORK")
+    rule:SetHeight(1)
+    rule:SetPoint("TOPLEFT", page, "TOPLEFT", PAD_X, -RULE_TOP)
+    rule:SetPoint("TOPRIGHT", page, "TOPRIGHT", -PAD_X, -RULE_TOP)
+    rule.OnLooksChanged = R.UI.Style.PaintRule
+    rule:OnLooksChanged()
+    UI.OnLooksChanged(rule)
+    return rule
 end
 
-local function Header(page)
+local function LossIcon(page)
+    local b = CreateFrame("Button", nil, page)
+    b:SetSize(LOSS_SIZE, LOSS_SIZE)
+    b:SetPoint("RIGHT", page.rep, "LEFT", -LOSS_GAP, 0)
+    b.icon = b:CreateTexture(nil, "ARTWORK")
+    R.UI.PaintLoss(b.icon, LOSS_SIZE, b, "CENTER")
+    b:SetScript("OnEnter", function(self)
+        local lines = page.rec and R.UI.LossLines(page.rec.losses)
+        if lines then UI.ShowLinesTooltip(self, lines) end
+    end)
+    b:SetScript("OnLeave", function() UI.HideTooltip() end)
+    b:Hide()
+    return b
+end
+
+local function Header(page, handlers)
     local S = R.UI.Style
-    page.title = S.Font(page, "QuestTitleFont", "gold")
-    page.title:SetPoint("TOPLEFT", page, "TOPLEFT", PAD_X, -PAD_TOP)
-    page.title:SetPoint("RIGHT", page, "RIGHT", -TITLE_RIGHT, 0)
+    page.title = S.Text(page, "heading", "gold")
+    page.stateIcon = page:CreateTexture(nil, "ARTWORK")
+    page.title:SetPoint("TOPLEFT", page, "TOPLEFT", PAD_X + STATE_ROOM, -TITLE_TOP)
     page.title:SetWordWrap(false)
-    page.rep = S.Font(page, "GameFontHighlightLarge", "green")
+    page.rep = S.Text(page, "heading", "green")
     page.rep:SetJustifyH("RIGHT")
-    page.rep:SetPoint("TOPRIGHT", page, "TOPRIGHT", -PAD_X, -(PAD_TOP + 2))
-    page.meta = S.Text(page, "caption")
-    page.meta:SetPoint("TOPLEFT", page.title, "BOTTOMLEFT", 0, -META_GAP)
-    page.meta:SetPoint("RIGHT", page, "RIGHT", -PAD_X, 0)
+    page.rep:SetPoint("RIGHT", page, "TOPRIGHT", -PAD_X, -REP_MID)
+    R.UI.DetailMapButton(page, handlers)
+    page.mapButton:SetPoint("LEFT", page.title, "RIGHT", PIN_GAP, 0)
+    page.loss = LossIcon(page)
+    page.titleHit = CreateFrame("Frame", nil, page)
+    page.titleHit:SetPoint("TOPLEFT", page.title, "TOPLEFT", -STATE_ROOM, 0)
+    page.titleHit:SetPoint("BOTTOMRIGHT", page.title, "BOTTOMRIGHT")
+    page.titleHit:EnableMouse(true)
+    page.titleHit:SetScript("OnEnter", function(self)
+        if not page.rec then return end
+        local lines = { { left = page.title:GetText(), gold = true }, { left = STATE_WORDS[page.stateName] } }
+        local meta = page.meta
+        local cut = UI.IsCut(page.title) or UI.IsCut(meta, page:GetWidth() - 2 * META_INSET)
+        if cut and (meta:GetText() or "") ~= "" then
+            lines[3] = { left = meta:GetText(), grey = true }
+        end
+        UI.ShowLinesTooltip(self, lines)
+    end)
+    page.titleHit:SetScript("OnLeave", function() UI.HideTooltip() end)
+    page.meta = S.Text(page, "small")
+    page.meta:SetPoint("TOPLEFT", page, "TOPLEFT", META_INSET, -META_TOP)
+    page.meta:SetPoint("RIGHT", page, "RIGHT", -META_INSET, 0)
     page.meta:SetWordWrap(false)
+    page.rule = Rule(page)
 end
 
-local function Buttons(page, handlers)
+local function SetState(page, rec)
+    local name, icon = R.UI.QuestIcon(rec), page.stateIcon
+    page.stateName, icon.iconName = name, name
+    local gx, gy = 0, 0
+    if UI.Textures.ApplyOrDot(icon, name, STATE_SIZE) then
+        gx, gy = UI.Textures.GlyphOffset(name, (UI.Textures.DrawDims(name, STATE_SIZE)))
+    end
+    icon:ClearAllPoints()
+    icon:SetPoint("LEFT", page, "TOPLEFT", PAD_X + gx, -REP_MID + gy)
+end
+
+local function SetHeader(page, rec, fm)
     local S = R.UI.Style
-    local function Call(name, enabled)
-        return function()
-            local rec = page.rec
-            if rec and enabled(rec) and handlers[name] then handlers[name](rec) end
-        end
+    page.title:SetText(rec.name or "")
+    page.title:SetTextColor(S.DifficultyColor(R.UI.QuestLevel(rec)))
+    SetState(page, rec)
+    local net = R.UI.DetailNetRep(rec, fm)
+    page.rep:SetText(R.UI.RepText(net))
+    page.rep:SetTextColor(S.Color(R.UI.RepColor(net)))
+    local lost = false
+    for _, line in ipairs(R.UI.DetailRepLines(rec, fm) or {}) do
+        if line.amount < 0 then lost = true end
     end
-    page.routeButton = S.Button(page, { text = "Route", width = 110, tooltip = function() return page.rec and RouteTip(page.rec) end,
-        onClick = Call("onRoute", function(rec) return R.RouteNpc(rec) ~= nil end) })
-    page.routeButton:SetPoint("TOPLEFT", page, "TOPLEFT", PAD_X, -BUTTON_TOP)
-    page.mapButton = S.Button(page, { text = "Show on Map", width = 110,
-        onClick = Call("onMap", function(rec) return rec.giver ~= nil end) })
-    page.mapButton:SetPoint("LEFT", page.routeButton, "RIGHT", BUTTON_GAP, 0)
-    page.chainToggle = S.Button(page, { text = "Show Quest Chain", width = 128,
-        onClick = Call("onChain", function(rec) return #(rec.chain or {}) >= 2 end) })
-    page.chainToggle:SetPoint("LEFT", page.mapButton, "RIGHT", BUTTON_GAP, 0)
+    page.loss:SetShown(lost)
+    page.meta:SetText(Meta(rec))
 end
 
-local function Methods(page, handlers)
+local function FitTitle(page)
+    local room = page:GetWidth() - 2 * PAD_X - UI.TextWidth(page.rep) - TITLE_GAP - page.mapButton:GetWidth() - PIN_GAP - STATE_ROOM
+    if page.loss:IsShown() then room = room - LOSS_SIZE - LOSS_GAP end
+    if page:GetWidth() <= 0 then room = math.huge end
+    page.title:SetWidth(math.max(1, math.min(math.ceil(UI.TextWidth(page.title)), room)))
+end
+
+local function Methods(page)
     local area = page.scroll
-    local function NewReqLine(parent) return NewLine(parent, handlers) end
-
-    local function AddSection(state, title, kind, text)
-        local s = area:Acquire(kind or "section", kind == "notes" and NewNotes or NewSection)
-        s:SetTitle(title)
-        s:SetContentWidth(state.width)
-        if text then s:SetText(text) end
-        state.sections[#state.sections + 1] = { titleText = title, section = s, text = text }
-        return s
-    end
-
-    local function Finish(state, s)
-        state.y = state.y + (state.y > 0 and SECTION_GAP or 0)
-        s:ClearAllPoints()
-        s:SetPoint("TOPLEFT", area.content, "TOPLEFT", 0, -state.y)
-        s:SetWidth(state.width)
-        state.y = state.y + s:Layout()
-    end
-
-    local function Chain(state, rec)
-        local s = AddSection(state, "Quest Chain")
-        local body = s:Body()
-        page.chain:SetParent(body)
-        page.chain:ClearAllPoints()
-        page.chain:SetPoint("TOPLEFT", body, "TOPLEFT", 0, 0)
-        page.chain:Show()
-        s:SetBodyHeight(page.chain:Update(rec.chain, state.width))
-        Finish(state, s)
-    end
-
-    local function Requirements(state, rec)
-        local reqs = rec.requirements or {}
-        if not reqs[1] then return end
-        local s = AddSection(state, "Requirements")
-        local body = s:Body()
-        local texts = {}
-        for i, req in ipairs(reqs) do
-            local line = area:Acquire("req", NewReqLine)
-            line:SetPoint("TOPLEFT", body, "TOPLEFT", 0, -(i - 1) * (LINE_HEIGHT + LINE_GAP))
-            line:SetLineWidth(state.width)
-            line:Set(req.text or "", req.met)
-            line.req = req
-            line:EnableMouse(RouteTarget(line) ~= nil)
-            page.reqLines[i] = line
-            texts[i] = req.text or ""
-        end
-        s:SetBodyHeight(#reqs * LINE_HEIGHT + (#reqs - 1) * LINE_GAP)
-        state.sections[#state.sections].text = table.concat(texts, "\n")
-        Finish(state, s)
-    end
-
-    local function Bring(state, rec)
-        local items = rec.items or {}
-        if not items[1] then return end
-        local s = AddSection(state, "Bring")
-        local body = s:Body()
-        local texts = {}
-        for i, it in ipairs(items) do
-            local item = area:Acquire("item", NewItem)
-            item:SetPoint("TOPLEFT", body, "TOPLEFT", 0, -(i - 1) * (ITEM_SIZE + ITEM_GAP))
-            item:SetWidth(state.width)
-            item.label:SetText(it.name or "?")
-            item.have:SetText("(" .. tostring(it.have or 0) .. " in bags)")
-            item.label:SetWidth(math.max(0, math.min(UI.TextWidth(item.label), state.width - ITEM_SIZE - ITEM_TEXT_GAP - 80)))
-            item.icon:SetTexture(it.icon)
-            item.placeholder:SetShown(it.icon == nil)
-            page.items[i] = item
-            texts[i] = (it.name or "?") .. " (" .. tostring(it.have or 0) .. " in bags)"
-        end
-        s:SetBodyHeight(#items * ITEM_SIZE + (#items - 1) * ITEM_GAP)
-        state.sections[#state.sections].text = table.concat(texts, "\n")
-        Finish(state, s)
-    end
-
-    local function Layout(self)
-        local rec, view = self.rec, self.view
-        area:ReleaseAll()
-        self.reqLines, self.items, self.sections = {}, {}, {}
-        local state = { y = 0, width = math.max(0, area:ContentWidth() - SCROLL_INSET), sections = self.sections }
-        local hasChain = #(rec.chain or {}) >= 2
-        local open = hasChain and view and view.detailChain and view.detailChain[rec.id]
-        self.chain:SetShown(open and true or false)
-        if open then Chain(state, rec) end
-        if rec.objective and rec.objective ~= "" then Finish(state, AddSection(state, "Objective", nil, rec.objective)) end
-        local title, text = Giver(rec)
-        if title then Finish(state, AddSection(state, title, nil, text)) end
-        Requirements(state, rec)
-        Bring(state, rec)
-        local hint = rec.hint and rec.hint.text
-        if hint and hint ~= "" then Finish(state, AddSection(state, "Notes", "notes", hint)) end
-        area:SetContentHeight(state.y)
-    end
-
-    local function Actions(self, rec)
-        local hasChain = #(rec.chain or {}) >= 2
-        local open = self.view and self.view.detailChain and self.view.detailChain[rec.id]
-        self.routeButton:SetActive(R.RouteNpc(rec) ~= nil)
-        self.mapButton:SetActive(rec.giver ~= nil)
-        self.chainToggle:SetShown(hasChain)
-        self.chainToggle:SetText(open and "Hide Quest Chain" or "Show Quest Chain")
-    end
 
     function page:Update(rec, fm, view)
         local same = rec and self.rec and self.rec.id == rec.id
         self.rec, self.fm, self.view = rec, fm, view
         local shown = rec ~= nil
-        for _, f in ipairs({ self.title, self.rep, self.meta, self.routeButton, self.mapButton, area }) do f:SetShown(shown) end
-        self.chainToggle:SetShown(shown)
-        self.empty:SetShown(not shown)
+        for _, f in ipairs({ self.stateIcon, self.title, self.titleHit, self.rep, self.meta, self.rule, self.mapButton, area }) do f:SetShown(shown) end
+        self:SetShown(shown)
         if not shown then
-            area:ReleaseAll()
-            self.chain:Hide()
-            self.reqLines, self.items, self.sections = {}, {}, {}
-            local groups = fm and fm.groups or {}
-            self.empty:SetText(R.UI.Style.EmptyText(groups))
+            self.loss:Hide()
+            self:ClearBody()
             return
         end
-        self.title:SetText(rec.name or "")
-        self.rep:SetText("+" .. UI.FormatNumber(rec.rep or 0))
-        self.meta:SetText(Meta(rec))
-        Actions(self, rec)
+        SetHeader(self, rec, fm)
+        FitTitle(self)
+        self.mapButton:Update(rec)
         local offset = area:GetScroll()
-        Layout(self)
+        self:LayoutBody()
         if same then area:SetScroll(offset) else area:ScrollToTop() end
     end
 
@@ -275,32 +151,31 @@ local function Methods(page, handlers)
         end
     end
 
-    area:HookScript("OnSizeChanged", function()
-        if page.rec then
-            local offset = area:GetScroll()
-            Layout(page)
-            area:SetScroll(offset)
-        end
+    local function Relayout()
+        if not page.rec then return end
+        FitTitle(page)
+        local offset = area:GetScroll()
+        page:LayoutBody()
+        area:SetScroll(offset)
+    end
+    area:HookScript("OnSizeChanged", Relayout)
+    UI.OnLooksChanged(function()
+        if page:IsVisible() then Relayout() end
     end)
 end
 
 function R.UI.DetailPage(parent, handlers)
     handlers = handlers or {}
-    local S = R.UI.Style
-    local page = CreateFrame("Frame", nil, parent, "InsetFrameTemplate")
-    page.reqLines, page.items, page.sections = {}, {}, {}
-    UI.SkinInset(page)
-    UI.SkinPanel(page, { inset = true })
-    Header(page)
-    Buttons(page, handlers)
+    local P = UI.Palette
+    local page = CreateFrame("Frame", nil, parent)
+    page.reqLines, page.items, page.sections, page.repLines = {}, {}, {}, {}
+    page.bg = UI.PanelFill(page, "BACKGROUND", { P.raise[1], P.raise[2], P.raise[3], UI.TILE_ALPHA })
+    page.bg:SetAllPoints()
+    Header(page, handlers)
     page.scroll = UI.ScrollArea(page)
     page.scroll:SetPoint("TOPLEFT", page, "TOPLEFT", PAD_X, -SCROLL_TOP)
     page.scroll:SetPoint("BOTTOMRIGHT", page, "BOTTOMRIGHT", -SCROLL_RIGHT, SCROLL_BOTTOM)
-    page.empty = S.Font(page, "GameFontHighlight", "grey")
-    page.empty:SetPoint("TOPLEFT", page, "TOPLEFT", PAD_X, -PAD_TOP)
-    page.empty:Hide()
-    page.chain = R.UI.ChainList(page.scroll.content)
-    page.chain:Hide()
-    Methods(page, handlers)
+    R.UI.DetailBody(page, handlers)
+    Methods(page)
     return page
 end

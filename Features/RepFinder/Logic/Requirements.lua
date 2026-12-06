@@ -3,12 +3,12 @@ local _, ns = ...
 local L = ns.RepFinderLogic or {}
 ns.RepFinderLogic = L
 
-local OUTSIDE = { available = "available now", progress = "in progress", unavailable = "not available yet" }
+local OUTSIDE = { available = "To pick up now", progress = "In progress", unavailable = "Not available yet" }
 
 function L.Requirements(rec, ctx)
     local out = {}
     if type(rec.level) == "number" then
-        out[#out + 1] = { kind = "level", text = "Level " .. rec.level, met = ctx.level >= rec.level, need = rec.level }
+        out[#out + 1] = { kind = "level", text = "Requires level " .. rec.level, met = ctx.level >= rec.level, need = rec.level }
     end
     if rec.minRep then
         local id, value = rec.minRep[1], rec.minRep[2]
@@ -20,14 +20,13 @@ function L.Requirements(rec, ctx)
         local name = ctx.questName(id) or ("Quest " .. id)
         local info = ctx.outside and ctx.outside(id)
         local state = info and info.state
-        local suffix = state and OUTSIDE[state] and (" (" .. OUTSIDE[state] .. ")") or ""
-        out[#out + 1] = { kind = "quest", text = "Complete " .. name .. suffix, met = false, need = name, questId = id,
-            outside = state, giver = info and info.giver, routable = state == "available" and info.giver ~= nil }
+        out[#out + 1] = { kind = "quest", text = "Complete " .. name, stateText = state and OUTSIDE[state], met = false, need = name, questId = id,
+            outside = state, giver = info and info.giver, mappable = state == "available" and info.giver ~= nil }
     end
     if rec.startItem then
         out[#out + 1] = { kind = "item", text = "Have " .. tostring(rec.startItem.name), met = (rec.startItem.have or 0) > 0 }
     end
-    if rec.state == "blocked" and not L.HasUnmet(out) then
+    if rec.state == "blocked" and (not L.HasUnmet(out) or L.OnlyItemUnmet(out)) then
         local text = (rec.blockedText or ""):gsub("^Unavailable: ", "")
         out[#out + 1] = { kind = "other", text = text ~= "" and text or "Not available yet", met = false }
     end
@@ -41,10 +40,21 @@ function L.HasUnmet(reqs)
     return false
 end
 
+function L.OnlyItemUnmet(reqs)
+    local any = false
+    for _, req in ipairs(reqs) do
+        if not req.met then
+            if req.kind ~= "item" then return false end
+            any = true
+        end
+    end
+    return any
+end
+
 local REASONS = {
-    level = function(req) return "Needs level " .. req.need end,
-    reputation = function(req) return "Needs " .. req.need end,
-    quest = function(req) return "After " .. req.need end,
+    level = function(req) return "Requires level " .. req.need end,
+    reputation = function(req) return "Requires " .. req.need end,
+    quest = function(req) return "Complete " .. req.need end,
     item = function() return "Starts from an item" end,
     other = function(req) return req.text end,
 }
@@ -54,5 +64,14 @@ function L.Reason(reqs, rec)
         if not req.met then return REASONS[req.kind](req) end
     end
     if not rec.giver and not rec.startItem then return "Quest giver unknown" end
+    return nil
+end
+
+function L.FixGate(fix, env)
+    if not fix then return nil end
+    for _, race in ipairs(fix.notRaces or {}) do
+        if race == env.race then return "excluded" end
+    end
+    if fix.maxRep and not env.inLog and env.standing(fix.maxRep[1]) >= fix.maxRep[2] then return "dropped" end
     return nil
 end

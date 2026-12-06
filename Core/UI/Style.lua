@@ -10,12 +10,14 @@ local COLORS = {
     red = { "RED_FONT_COLOR", 1, 0.1, 0.1 },
 }
 
-local FONT_SIZES = {
-    GameFontNormalHuge = 20, GameFontNormalLarge = 16, GameFontHighlightLarge = 16, GameFontHighlightMedium = 14,
-    GameFontHighlightMed2 = 14, GameFontNormalMed2 = 14, GameFontNormal = 12, GameFontHighlight = 12,
-    GameFontDisable = 12, GameFontNormalSmall = 10, GameFontHighlightSmall = 10, GameFontDisableSmall = 10,
-    QuestTitleFont = 18,
+local ROLES = {
+    title = { "GameFontNormalHuge", "gold", 20 },
+    heading = { "GameFontNormalLarge", "gold", 16 },
+    body = { "GameFontHighlight", "white", 12 },
+    small = { "GameFontHighlightSmall", "white", 10 },
+    count = { "NumberFontNormal", "white", 14 },
 }
+S.ROLES = ROLES
 
 function S.Unpack(c)
     if type(c) ~= "table" then return nil end
@@ -43,6 +45,15 @@ function S.DifficultyColor(level)
     return S.Color("gold")
 end
 
+function S.QualityColor(quality)
+    local secret = _G.issecretvalue and _G.issecretvalue(quality)
+    local colors = _G.ITEM_QUALITY_COLORS
+    local r, g, b = S.Unpack(not secret and type(quality) == "number" and type(colors) == "table" and colors[quality])
+    if r then return r, g, b, true end
+    r, g, b = S.Color("white")
+    return r, g, b, false
+end
+
 local accentFonts = setmetatable({}, { __mode = "k" })
 local watching
 local function WatchAccent(fs, color)
@@ -54,55 +65,53 @@ local function WatchAccent(fs, color)
         end)
     end
 end
-function S.SetFont(fs, object, color)
-    local obj = _G[object]
-    if type(obj) == "table" then fs:SetFontObject(obj) else fs:SetFont(UI.FontPath(), FONT_SIZES[object] or 12, "") end
-    fs:SetTextColor(S.Color(color or "white"))
+local function SetFont(fs, spec, color)
+    local obj = _G[spec[1]]
+    if type(obj) == "table" then fs:SetFontObject(obj) else fs:SetFont(UI.FontPath(), spec[3], "") end
+    fs:SetTextColor(S.Color(color))
     WatchAccent(fs, color)
     fs:SetJustifyH("LEFT")
     UI.SkinFont(fs)
     return fs
 end
 
-function S.Font(parent, object, color, layer)
-    return S.SetFont(parent:CreateFontString(nil, layer or "OVERLAY"), object, color)
+function S.SetText(fs, role, color)
+    local spec = ROLES[role]
+    assert(spec, "unknown text role " .. tostring(role))
+    assert(color == nil or color == "accent" or COLORS[color], "unknown text colour " .. tostring(color))
+    return SetFont(fs, spec, color or spec[2])
 end
 
-local TEXT_ROLES = {
-    title = { "GameFontNormalHuge", "gold" },
-    ["section-title"] = { "GameFontNormalLarge", "gold" },
-    body = { "GameFontHighlight", "white" },
-    caption = { "GameFontHighlightSmall", "white" },
-    muted = { "GameFontDisableSmall", "grey" },
-    ["addon-body"] = { "GameFontHighlight", "white" },
-    ["addon-caption"] = { "GameFontHighlightSmall", "white" },
-}
-
-function S.SetTextStyle(fs, role, object, color)
-    local spec = TEXT_ROLES[role] or TEXT_ROLES.body
-    return S.SetFont(fs, object or spec[1], color or spec[2])
+function S.Text(parent, role, color, layer)
+    return S.SetText(parent:CreateFontString(nil, layer or "OVERLAY"), role, color)
 end
 
-function S.Text(parent, role, layer)
-    return S.SetTextStyle(parent:CreateFontString(nil, layer or "OVERLAY"), role)
-end
-
-function S.Atlas(texture, name, r, g, b, a)
-    if UI.Textures.Apply(texture, name) then return true end
-    if r then texture:SetColorTexture(r, g, b, a or 1) end
-    return false
+function S.MatchFont(fs, source)
+    local path, size, flags = source:GetFont()
+    if path then fs:SetFont(path, size, flags) end
+    return fs
 end
 
 function S.ButtonHooks(b, opts)
     b:HookScript("OnEnter", function(self)
         local tip = opts.tooltip
         if type(tip) == "function" then tip = tip(self) end
-        if tip and tip ~= "" then UI.ShowTooltip(self, tip) end
+        if type(tip) == "table" then UI.ShowLinesTooltip(self, tip)
+        elseif tip and tip ~= "" then UI.ShowTooltip(self, tip) end
     end)
     b:HookScript("OnLeave", function() UI.HideTooltip() end)
     b:SetScript("OnClick", function(self)
         if opts.onClick then opts.onClick(self) end
     end)
+end
+
+-- Icons sit on a child frame so EUI's button restrips leave them alone.
+function S.ButtonFace(button, repaint)
+    local face = CreateFrame("Frame", nil, button)
+    face:SetAllPoints(button)
+    button.faceFrame = face
+    if repaint then UI.OnLooksChanged(repaint) end
+    return face
 end
 
 function S.Button(parent, opts)
@@ -123,6 +132,8 @@ function S.Button(parent, opts)
     end
     function b:SetActive(on)
         self:SetEnabled(on and true or false)
+        local face = rawget(self, "faceFrame")
+        if face then face:SetAlpha(on and 1 or UI.DISABLED_ALPHA) end
     end
     if opts.tab then UI.SkinTab(b) else UI.SkinButton(b) end
     return b

@@ -58,6 +58,50 @@ function R.FinisherOf(quest, getNPC, nearest, uiMap)
     return NpcOf(quest and quest.Finisher, getNPC, nearest, uiMap)
 end
 
+local function SpawnCount(spawns)
+    local n = 0
+    for _, points in pairs(type(spawns) == "table" and spawns or {}) do n = n + #points end
+    return n
+end
+
+local function PickFrom(ids, get, key)
+    local best, bestCount
+    for _, id in ipairs(ids or {}) do
+        local data = get(id)
+        local count = data and SpawnCount(data.spawns)
+        if count and (not best or count > bestCount or (count == bestCount and id < best)) then best, bestCount = id, count end
+    end
+    if not best then return nil end
+    local picked = get(best)
+    local name = picked and picked.name
+    local seen, others = {}, 0
+    for _, id in ipairs(ids) do
+        local data = get(id)
+        local other = data and data.name
+        if other and other ~= name and not seen[other] then seen[other], others = true, others + 1 end
+    end
+    return { [key] = best, name = name, others = others }
+end
+
+function R.PickDrop(npcIds, objectIds, getNPC, getObject)
+    return PickFrom(npcIds, getNPC, "npc") or PickFrom(objectIds, getObject, "object")
+end
+
+function R.ItemDrop(itemId, db)
+    if not (itemId and db and db.QueryItemSingle) then return nil end
+    return R.PickDrop(db.QueryItemSingle(itemId, "npcDrops"), db.QueryItemSingle(itemId, "objectDrops"),
+        function(id) return db:GetNPC(id) end, function(id) return db.GetObject and db:GetObject(id) end)
+end
+
+function R.DropOf(drop, getNPC, nearest, uiMap)
+    if not (drop and (drop.npc or drop.object)) then return nil end
+    local starts = drop.npc and { NPC = { drop.npc } } or { GameObject = { drop.object } }
+    local found = NpcOf(starts, getNPC, nearest, uiMap) or {}
+    found.npcId, found.object, found.others = drop.npc, drop.object, drop.others
+    found.name = drop.name or found.name
+    return found
+end
+
 function R.HintFor(giver)
     local hints = ns.Data.RepHints
     return giver and giver.npcId and hints and hints[giver.npcId] or nil

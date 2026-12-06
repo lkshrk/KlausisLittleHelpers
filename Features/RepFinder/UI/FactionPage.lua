@@ -5,17 +5,14 @@ local R = ns.RepFinder or {}
 ns.RepFinder = R
 R.UI = R.UI or {}
 
-local TITLE_X, TITLE_TOP, HOME_GAP, CREST_TOP = 74, 10, 4, 2
+local TITLE_X, TITLE_TOP, HOME_GAP, CREST_TOP, CLOCK, CLOCK_GAP = 74, 10, 4, 2, 12, 3
 local STAND_WIDTH, STAND_TOP, BAR_HEIGHT = 335, 8, 18
-local DETAIL_LEFT, DETAIL_BOTTOM = 354, 10
-local BAR_FALLBACK = "Interface\\TargetingFrame\\UI-StatusBar"
-local TRACK_ALPHA = 0.25
+local Lay = R.UI.Layout
+local DETAIL_LEFT, DETAIL_BOTTOM = 354, Lay.BOTTOM
+local STRETCH, VIEW_W = "UIMenuButtonStretchTemplate", 78
 
-local function Call(handlers, name)
-    return function(...)
-        local fn = handlers[name]
-        if fn then fn(...) end
-    end
+local function Relay(handlers, name)
+    return function(...) return R.UI.Call(handlers, name, ...) end
 end
 
 local function Bar(page, col)
@@ -27,8 +24,7 @@ local function Bar(page, col)
     bar:SetAllPoints()
     bar:SetMinMaxValues(0, 1)
     page.bar, page.barHolder = bar, holder
-    local fill = T.Resolve("renownBarFill")
-    bar:SetStatusBarTexture(fill and fill.atlas or BAR_FALLBACK)
+    bar:SetStatusBarTexture(T.Asset("renownBarFill") or T.Asset("barFlat"))
     page.barBg = bar:CreateTexture(nil, "BACKGROUND")
     page.barBg:SetAllPoints()
     page.barTrack = not T.Apply(page.barBg, "renownBarBg")
@@ -36,11 +32,14 @@ local function Bar(page, col)
     page.barFrame:SetAllPoints()
     page.barFrame:SetShown(T.Apply(page.barFrame, "renownBarFrame"))
     bar.OnSkinned = function()
-        page.barSkinned, page.barTrack = true, true
+        page.barTrack = true
         page.barFrame:Hide()
     end
-    UI.SkinPanel(holder)
     UI.SkinBarFill(bar, true)
+    UI.OnLooksChanged(function()
+        local c = page.barColor
+        if c then bar:SetStatusBarColor(c[1], c[2], c[3], 1) end
+    end)
 end
 
 local function StandColumn(page, head)
@@ -49,52 +48,69 @@ local function StandColumn(page, head)
     col:SetSize(STAND_WIDTH, R.UI.Layout.HEAD_HEIGHT - STAND_TOP)
     col:SetPoint("TOPRIGHT", head, "TOPRIGHT", 0, -STAND_TOP)
     page.standCol = col
-    page.standing = S.Font(col, "GameFontNormal", "gold")
+    page.standing = S.Text(col, "body", "gold")
     page.standing:SetPoint("TOPLEFT", col, "TOPLEFT", 0, 0)
-    page.standingCount = S.Text(col, "caption")
+    page.standingCount = S.Text(col, "small")
     page.standingCount:SetJustifyH("RIGHT")
     page.standingCount:SetPoint("TOPRIGHT", col, "TOPRIGHT", 0, -1)
     Bar(page, col)
-    page.nextLabel = S.Font(col, "GameFontNormalSmall", "gold")
-    page.nextLabel:SetPoint("TOPLEFT", page.barHolder, "BOTTOMLEFT", 0, -4)
-    page.nextText = S.Text(col, "caption")
-    page.nextText:SetPoint("LEFT", page.nextLabel, "RIGHT", 3, 0)
+    page.nextText = S.Text(col, "small")
+    page.nextText:SetPoint("TOPLEFT", page.barHolder, "BOTTOMLEFT", 0, -4)
     page.nextText:SetPoint("RIGHT", col, "RIGHT", 0, 0)
     page.nextText:SetWordWrap(false)
     page.nextHit = CreateFrame("Frame", nil, col)
-    page.nextHit:SetPoint("TOPLEFT", page.nextLabel, "TOPLEFT", 0, 0)
+    page.nextHit:SetPoint("TOPLEFT", page.nextText, "TOPLEFT", 0, 0)
     page.nextHit:SetPoint("BOTTOMRIGHT", page.nextText, "BOTTOMRIGHT", 0, 0)
     page.nextHit:EnableMouse(true)
     page.nextHit:SetScript("OnEnter", function(self)
-        if page.nextTip then UI.ShowTooltip(self, page.nextTip) end
+        if page.nextTip and UI.IsCut(page.nextText) then UI.ShowTooltip(self, page.nextTip) end
     end)
     page.nextHit:SetScript("OnLeave", function() UI.HideTooltip() end)
 end
 
+local function Upcoming(page, head)
+    local S = R.UI.Style
+    local icon = head:CreateTexture(nil, "ARTWORK")
+    icon:SetSize(CLOCK, CLOCK)
+    icon:SetPoint("TOPLEFT", page.homeLine, "BOTTOMLEFT", 0, -HOME_GAP)
+    if not UI.Textures.Apply(icon, "upcoming") then icon:SetColorTexture(S.Color("gold")) end
+    page.upcomingIcon = icon
+    page.upcoming = S.Text(head, "small")
+    page.upcoming:SetPoint("LEFT", icon, "RIGHT", CLOCK_GAP, 0)
+    page.upcoming:SetPoint("RIGHT", page.standCol, "LEFT", -Lay.HEAD_GAP, 0)
+    page.upcoming:SetWordWrap(false)
+    local hit = CreateFrame("Frame", nil, head)
+    hit:SetPoint("TOPLEFT", icon, "TOPLEFT", 0, 0)
+    hit:SetPoint("BOTTOMRIGHT", page.upcoming, "BOTTOMRIGHT", 0, 0)
+    hit:EnableMouse(true)
+    hit:SetScript("OnEnter", function(self)
+        if UI.IsCut(page.upcoming) then UI.ShowTooltip(self, page.upcoming:GetText()) end
+    end)
+    hit:SetScript("OnLeave", function() UI.HideTooltip() end)
+    page.upcomingHit = hit
+    for _, f in ipairs({ icon, page.upcoming, hit }) do f:Hide() end
+end
+
 local function Header(page, handlers)
     local S = R.UI.Style
-    local head = R.UI.TopFrame(page, { onStep = Call(handlers, "onStep"), onHome = Call(handlers, "onHome") }, false)
+    local head = R.UI.TopFrame(page, { onStep = Relay(handlers, "onStep"), onHome = Relay(handlers, "onHome"), stepName = Relay(handlers, "stepName") }, false)
     page.crest = R.UI.Crest(head)
     page.crest:SetPoint("TOPLEFT", head, "TOPLEFT", 0, -CREST_TOP)
     StandColumn(page, head)
     page.name = S.Text(head, "title")
     page.name:SetPoint("TOPLEFT", head, "TOPLEFT", TITLE_X, -TITLE_TOP)
-    page.name:SetPoint("RIGHT", page.standCol, "LEFT", -16, 0)
+    page.name:SetPoint("RIGHT", page.standCol, "LEFT", -Lay.HEAD_GAP, 0)
     page.name:SetWordWrap(false)
-    page.homeLine = S.Text(head, "caption")
+    page.homeLine = S.Text(head, "small")
     page.homeLine:SetPoint("TOPLEFT", page.name, "BOTTOMLEFT", 0, -HOME_GAP)
-    page.homeLine:SetPoint("RIGHT", page.standCol, "LEFT", -16, 0)
+    page.homeLine:SetPoint("RIGHT", page.standCol, "LEFT", -Lay.HEAD_GAP, 0)
     page.homeLine:SetWordWrap(false)
-    page.upcoming = S.Font(head, "GameFontNormalSmall", "gold")
-    page.upcoming:SetPoint("TOPLEFT", page.homeLine, "BOTTOMLEFT", 0, -HOME_GAP)
-    page.upcoming:SetPoint("RIGHT", page.standCol, "LEFT", -16, 0)
-    page.upcoming:SetWordWrap(false)
-    page.upcoming:Hide()
+    Upcoming(page, head)
 end
 
-local function NextTexts(fm)
+local function NextText(fm)
     local note = fm.faction and fm.faction.note
-    if note and note ~= "" then return nil, note, note end
+    if note and note ~= "" then return note end
 end
 
 local function UpdateHeader(page, fm)
@@ -106,35 +122,38 @@ local function UpdateHeader(page, fm)
     page.name:SetText(fm.faction.name or "")
     page.homeLine:SetText(fm.faction.home or "")
     page.upcoming:SetText(fm.upcoming or "")
-    page.upcoming:SetShown(fm.upcoming ~= nil)
+    for _, f in ipairs({ page.upcomingIcon, page.upcoming, page.upcomingHit }) do f:SetShown(fm.upcoming ~= nil) end
     page.standing:SetText(st.label or "")
     page.standing:SetTextColor(r, g, b, 1)
     page.standingCount:SetText(UI.FormatNumber(st.cur or 0) .. " / " .. UI.FormatNumber(st.max or 0))
     page.standingCount:SetShown(not st.capped)
     page.bar:SetValue(frac)
-    if not page.barSkinned then page.bar:SetStatusBarColor(r, g, b, 1) end
-    if page.barTrack then page.barBg:SetColorTexture(r, g, b, TRACK_ALPHA) end
-    local label, text, tip = NextTexts(fm)
-    page.nextTip = tip
-    page.nextLabel:SetText(label or "")
-    page.nextLabel:SetShown(label ~= nil)
-    page.nextText:ClearAllPoints()
-    if label then
-        page.nextText:SetPoint("LEFT", page.nextLabel, "RIGHT", 3, 0)
-    else
-        page.nextText:SetPoint("TOPLEFT", page.barHolder, "BOTTOMLEFT", 0, -4)
-    end
-    page.nextText:SetPoint("RIGHT", page.standCol, "RIGHT", 0, 0)
+    page.barColor = { r, g, b }
+    page.bar:SetStatusBarColor(r, g, b, 1)
+    if page.barTrack then page.barBg:SetColorTexture(r, g, b, UI.TRACK_ALPHA) end
+    local text = NextText(fm)
+    page.nextTip = text
     page.nextText:SetText(text or "")
     page.nextText:SetShown(text ~= nil)
     page.nextHit:SetShown(text ~= nil)
     page:UpdateListHead(fm)
 end
 
+local function Nothing(groups)
+    groups = groups or {}
+    return #(groups.zones or {}) == 0 and #(groups.repeatable or {}) == 0 and #(groups.later or {}) == 0
+end
+
+local function EmptySpec(fm)
+    local f = fm.faction or {}
+    local heading = (f.noQuests and "No reputation quests in WoW Forever.") or fm.questsUnavailable or R.UI.Style.EmptyText(fm.groups or {})
+    return { icon = f.icon, heading = heading }
+end
+
 local function SelectedView(fm, view)
     local id = fm.faction.id
     local sel = view.selected and view.selected[id]
-    if sel and fm.recs[sel] then return view, sel end
+    if R.Rec(fm, sel) then return view, sel end
     sel = ns.RepFinderLogic.FirstQuest(fm.groups or { zones = {}, repeatable = {}, later = {} })
     if not (sel and fm.recs[sel]) then sel = nil end
     return setmetatable({ selected = { [id] = sel } }, { __index = view }), sel
@@ -145,13 +164,13 @@ function R.UI.FactionPage(body, handlers)
     local page = CreateFrame("Frame", nil, body)
     page:SetAllPoints()
     page.rows, page.steps, page.headers, page.order = {}, {}, {}, {}
-    R.UI.QuestList(page, { onSelect = Call(handlers, "onSelect"), onChain = Call(handlers, "onChain"),
-        onCollapse = Call(handlers, "onCollapse"), onRouteAll = Call(handlers, "onRouteAll") })
+    R.UI.QuestList(page, { onSelect = Relay(handlers, "onSelect"), onSelectStep = Relay(handlers, "onSelectStep"), onChain = Relay(handlers, "onChain"),
+        onCollapse = Relay(handlers, "onCollapse"), onMarkAll = Relay(handlers, "onMarkAll") })
     Header(page, handlers)
-    page.questsButton = R.UI.Style.Button(page.nav, { text = "Quests", width = 72, tab = true, onClick = function() page:SetView("quests") end })
-    page.rewardsButton = R.UI.Style.Button(page.nav, { text = "Rewards", width = 78, tab = true, onClick = function() page:SetView("rewards") end })
-    page.rewardsButton:SetPoint("TOPRIGHT", page, "TOPRIGHT", -R.UI.Layout.PAD, -R.UI.Layout.NAV_TOP - 2)
-    page.questsButton:SetPoint("RIGHT", page.rewardsButton, "LEFT", -4, 0)
+    page.questsButton = R.UI.Style.Button(page.nav, { text = "Quests", width = VIEW_W, template = STRETCH, onClick = function() page:SetView("quests") end })
+    page.rewardsButton = R.UI.Style.Button(page.nav, { text = "Rewards", width = VIEW_W, template = STRETCH, onClick = function() page:SetView("rewards") end })
+    page.rewardsButton:SetPoint("TOPRIGHT", page, "TOPRIGHT", -R.UI.Layout.PAD, -R.UI.Layout.NAV_TOP)
+    page.questsButton:SetPoint("RIGHT", page.rewardsButton, "LEFT", -Lay.NAV_GAP, 0)
     page.rewards = R.UI.RewardsPage(page)
     page.rewards:SetPoint("TOPLEFT", page, "TOPLEFT", R.UI.Layout.PAD, -R.UI.Layout.CONTENT_TOP)
     page.rewards:SetPoint("BOTTOMRIGHT", page, "BOTTOMRIGHT", -R.UI.Layout.PAD, DETAIL_BOTTOM)
@@ -159,17 +178,22 @@ function R.UI.FactionPage(body, handlers)
     function page:SetView(view)
         self.activeView = view
         local rewards = view == "rewards"
-        self.left:SetShown(not rewards)
-        self.detail:SetShown(not rewards)
+        self.left:SetShown(not rewards and not self.nothing)
+        self.detail:SetShown(not rewards and self.detail.rec ~= nil)
+        self.emptyState:SetShown(not rewards and self.nothing == true)
         self.rewards:SetShown(rewards)
         self.questsButton:SetPressed(not rewards)
         self.rewardsButton:SetPressed(rewards)
         if rewards and self.fm then self.rewards:Update(self.fm) end
     end
-    page.detail = R.UI.DetailPage(page, { onChain = Call(handlers, "onDetailChain"), onMap = Call(handlers, "onMap"),
-        onRoute = Call(handlers, "onRoute"), onRoutePrereq = Call(handlers, "onRoutePrereq") })
+    page.detail = R.UI.DetailPage(page, { onMap = Relay(handlers, "onMap"), onPrereqMap = Relay(handlers, "onPrereqMap") })
     page.detail:SetPoint("TOPLEFT", page, "TOPLEFT", DETAIL_LEFT, -R.UI.Layout.CONTENT_TOP)
     page.detail:SetPoint("BOTTOMRIGHT", page, "BOTTOMRIGHT", -R.UI.Layout.PAD, DETAIL_BOTTOM)
+    page.emptyArea = CreateFrame("Frame", nil, page)
+    page.emptyArea:SetPoint("TOPLEFT", page, "TOPLEFT", R.UI.Layout.PAD, -R.UI.Layout.CONTENT_TOP)
+    page.emptyArea:SetPoint("BOTTOMRIGHT", page, "BOTTOMRIGHT", -R.UI.Layout.PAD, DETAIL_BOTTOM)
+    page.emptyState = R.UI.EmptyState(page.emptyArea)
+    page.emptyState:SetPoint("CENTER", page.emptyArea, "CENTER", 0, 0)
 
     function page:Update(fm, view)
         view = view or {}
@@ -181,7 +205,9 @@ function R.UI.FactionPage(body, handlers)
         self.shownView = shown
         self:BuildList(fm, shown)
         if same then self.list:SetScroll(offset) else self.list:ScrollToTop() end
-        self.detail:Update(sel and fm.recs[sel], fm, view)
+        self.detail:Update(R.Rec(fm, sel), fm, view)
+        self.nothing = Nothing(fm.groups)
+        if self.nothing then self.emptyState:Set(EmptySpec(fm)) end
         self:SetView(self.activeView or "quests")
     end
 

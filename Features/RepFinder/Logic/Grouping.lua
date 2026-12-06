@@ -37,12 +37,13 @@ end
 local UNKNOWN = {}
 
 function L.Group(recs)
-    local out = { zones = {}, repeatable = {}, later = {}, available = 0, open = #recs }
+    local out = { zones = {}, repeatable = {}, later = {}, available = 0, repeatableNow = 0, open = #recs }
     local byName = {}
     for _, rec in ipairs(recs) do
         if rec.canStart or rec.inProgress then
             if rec.repeatable then
                 out.repeatable[#out.repeatable + 1] = rec
+                if rec.canStart and not rec.inProgress then out.repeatableNow = out.repeatableNow + 1 end
             else
                 local name = rec.giver and rec.giver.zone
                 local key = name or UNKNOWN
@@ -86,29 +87,109 @@ function L.OrderFactions(list)
     return out
 end
 
-L.OVERVIEW_GROUPS = {
-    { key = "available", name = "Quests available" },
-    { key = "idle", name = "Nothing to pick up right now" },
-    { key = "completed", name = "Completed" },
+L.OVERVIEW_KINDS = {
+    { key = "forever", name = "Forever" },
+    { key = "classic", name = "Classic" },
+    { key = "cities", name = "Cities" },
+    { key = "writs", name = "Writs" },
+    { key = "battlegrounds", name = "Battlegrounds" },
 }
 
-function L.OverviewKey(fm)
-    if fm.exalted then return "completed" end
-    if (fm.available or 0) > 0 then return "available" end
-    return "idle"
+L.OVERVIEW_FILTERS = {
+    { key = "all", text = "All" },
+    { key = "discovered", text = "Discovered" },
+    { key = "quests", text = "To pick up now" },
+}
+
+local KIND_KEYS = {}
+for _, kind in ipairs(L.OVERVIEW_KINDS) do KIND_KEYS[kind.key] = true end
+
+local function shownAsChain(entry)
+    local chain = entry.entry and entry.entry.chain or entry.chain or {}
+    return #chain >= 2 and entry.chainRep ~= nil
 end
 
-function L.OverviewGroups(factions, hideCompleted)
-    local byKey, out = {}, {}
-    for _, spec in ipairs(L.OVERVIEW_GROUPS) do byKey[spec.key] = { key = spec.key, name = spec.name, factions = {} } end
+function L.RepNow(fm)
+    local rep, count = 0, 0
+    for _, zone in ipairs(fm.groups and fm.groups.zones or {}) do
+        for _, entry in ipairs(zone.quests) do
+            if entry.canStart and not entry.inProgress and not entry.repeatable then
+                count = count + 1
+                rep = rep + (shownAsChain(entry) and entry.chainRep.remaining or entry.rep or 0)
+            end
+        end
+    end
+    return rep, count
+end
+
+local function kindOf(fm)
+    local group = fm.faction.group
+    return KIND_KEYS[group] and group or "classic"
+end
+
+local function matches(fm, needle)
+    return string.find((fm.faction.name or ""):lower(), needle, 1, true) ~= nil
+end
+
+local function byStanding(a, b)
+    if (a.exalted and true or false) ~= (b.exalted and true or false) then return not a.exalted end
+    local ra, rb = a.repNow or 0, b.repNow or 0
+    if ra ~= rb then return ra > rb end
+    local na, nb = (a.faction.name or ""):lower(), (b.faction.name or ""):lower()
+    if na ~= nb then return na < nb end
+    return a.faction.id < b.faction.id
+end
+
+function L.OverviewLayout(factions, opts)
+    opts = opts or {}
+    local needle = opts.search and opts.search ~= "" and opts.search:lower() or nil
+    local filter = opts.filter or "all"
+    local collapsed = opts.collapsed or {}
+    local byId = {}
+    for _, fm in ipairs(factions or {}) do byId[fm.faction.id] = fm end
+    local shelf, starred = {}, {}
+    for _, id in ipairs(opts.favourites or {}) do
+        local fm = byId[id]
+        if fm and not starred[id] then
+            starred[id] = true
+            if not needle or matches(fm, needle) then shelf[#shelf + 1] = fm end
+        end
+    end
+    local byKind, totals = {}, {}
+    for _, kind in ipairs(L.OVERVIEW_KINDS) do byKind[kind.key], totals[kind.key] = {}, 0 end
     for _, fm in ipairs(factions or {}) do
-        local list = byKey[L.OverviewKey(fm)].factions
-        list[#list + 1] = fm
+        local keep
+        if not starred[fm.faction.id] then totals[kindOf(fm)] = totals[kindOf(fm)] + 1 end
+        if starred[fm.faction.id] then
+            keep = false
+        elseif needle then
+            keep = matches(fm, needle)
+        else
+            keep = not (filter == "discovered" and not fm.discovered)
+                and not (filter == "quests" and (fm.available or 0) + (fm.repeatableNow or 0) <= 0)
+                and not (opts.hideCompleted and (fm.exalted or fm.allDone))
+        end
+        if keep then
+            local list = byKind[kindOf(fm)]
+            list[#list + 1] = fm
+        end
     end
-    for _, spec in ipairs(L.OVERVIEW_GROUPS) do
-        local g = byKey[spec.key]
-        if #g.factions > 0 and not (hideCompleted and spec.key == "completed") then out[#out + 1] = g end
+    local out = { shelf = shelf, groups = {}, order = {}, empty = false }
+    local shown = 0
+    for _, fm in ipairs(shelf) do out.order[#out.order + 1] = fm end
+    for _, kind in ipairs(L.OVERVIEW_KINDS) do
+        local list = byKind[kind.key]
+        if #list > 0 then shown = shown + #list end
+        if #list > 0 or (not needle and totals[kind.key] > 0) then
+            table.sort(list, byStanding)
+            local isCollapsed = not needle and collapsed[kind.key] == true
+            out.groups[#out.groups + 1] = { key = kind.key, name = kind.name, factions = list, total = totals[kind.key], collapsed = isCollapsed }
+            if not isCollapsed then
+                for _, fm in ipairs(list) do out.order[#out.order + 1] = fm end
+            end
+        end
     end
+    out.empty = #shelf == 0 and shown == 0
     return out
 end
 

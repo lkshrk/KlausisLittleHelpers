@@ -295,9 +295,9 @@ local function Row(frame, i)
     local UI = ns.UI
     local size = i == 1 and 15 or 13
     if i == 1 then
-        row = UI.Font(frame, size, PURPLE[1], PURPLE[2], PURPLE[3])
+        row = UI.Font(frame, 12, PURPLE[1], PURPLE[2], PURPLE[3])
     else
-        row = UI.Font(frame, size, 1, 1, 1)
+        row = UI.Font(frame, 12, 1, 1, 1)
     end
     row:SetFont(UI.FontPath and UI.FontPath() or "Fonts\\FRIZQT__.TTF", size, "OUTLINE")
     row:SetShadowOffset(1, -1)

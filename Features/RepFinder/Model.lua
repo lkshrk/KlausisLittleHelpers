@@ -62,14 +62,58 @@ local function Outside(id, set)
     return { state = state, giver = entry and entry.giver }
 end
 
-local function Decorate(rec, ctx, chainCtx)
+local function ChainSum(chain, completed)
+    if #chain < 2 then return nil end
+    local remaining, total, done, count, unknown = ns.RepFinderLogic.ChainRep(chain, completed)
+    return { remaining = remaining, total = total, done = done, count = count, unknown = unknown }
+end
+
+local function Decorate(rec, ctx, chainCtx, chain)
     local L = ns.RepFinderLogic
     rec.requirements = L.Requirements(rec, ctx)
     rec.inProgress = rec.state == "log" or rec.state == "progress"
     rec.canStart = not rec.inProgress and (rec.giver ~= nil or rec.startItem ~= nil) and not L.HasUnmet(rec.requirements)
     rec.reason = not rec.inProgress and L.Reason(rec.requirements, rec) or nil
-    rec.chain = L.Chain(rec.id, chainCtx)
+    rec.awaitsItem = not rec.inProgress and rec.startItem ~= nil and L.OnlyItemUnmet(rec.requirements)
+    rec.chain = chain or L.Chain(rec.id, chainCtx)
+    rec.chainRep = ChainSum(rec.chain, chainCtx.completed)
     rec.hint = R.HintFor(rec.giver)
+    for _, loss in ipairs(rec.losses or {}) do
+        loss.name = ctx.factionName(loss.id) or ("Faction " .. loss.id)
+    end
+end
+
+local function DropPoint(rec)
+    local d = rec.awaitsItem and rec.dropFrom
+    return d and d.mapID and d or nil
+end
+
+local function ParentChains(recs, set)
+    local best, bestParent = {}, {}
+    for parentId, rec in pairs(recs) do
+        local chain = rec.chain or {}
+        for _, step in ipairs(chain) do
+            local id, held = step.id, best[step.id]
+            if not set[id] and (not held or #chain > #held or (#chain == #held and parentId < bestParent[id])) then
+                best[id], bestParent[id] = chain, parentId
+            end
+        end
+    end
+    return best
+end
+
+local function Extras(faction, recs, set, ctx, chainCtx)
+    local L = ns.RepFinderLogic
+    local extra = {}
+    for id, chain in pairs(ParentChains(recs, set)) do
+        local x = L.IsLive(faction, id) and R.Record(id, faction.id, set)
+        if x then
+            x.outside = true
+            Decorate(x, ctx, chainCtx, L.ChainAt(chain, id, chainCtx.completed))
+            extra[id] = x
+        end
+    end
+    return extra
 end
 
 function R.Today()
@@ -80,19 +124,34 @@ function R.Today()
     if d then return { year = d.year, month = d.month, day = d.day } end
 end
 
+local function Discovered(id)
+    local api = _G.C_Reputation
+    local data = api and api.GetFactionDataByID and api.GetFactionDataByID(id)
+    return type(data) == "table" and type(data.name) == "string" and data.name ~= ""
+end
+
 local function FallbackModel(message)
     local L = ns.RepFinderLogic
     local model = { factions = {}, byId = {}, available = 0, questsUnavailable = message }
     for _, faction in ipairs(L.FactionsFor(UnitFactionGroup("player"))) do
         local standing = L.Standing(C_Reputation.GetFactionDataByID(faction.id), faction.start)
         local fm = { faction = faction, standing = standing, rewards = ns.Data.RepRewards and ns.Data.RepRewards[faction.id],
-            recs = {}, groups = { zones = {}, repeatable = {}, later = {} }, total = 0, done = 0, available = 0, open = 0,
-            questsUnavailable = message, exalted = standing.reaction == 8 }
+            recs = {}, extra = {}, entries = {}, memberOf = {}, groups = { zones = {}, repeatable = {}, later = {} }, total = 0, done = 0, available = 0, repeatableNow = 0, open = 0,
+            questsUnavailable = message, exalted = standing.reaction == 8, repNow = 0, discovered = Discovered(faction.id) }
         model.factions[#model.factions + 1] = fm
         model.byId[faction.id] = fm
     end
     return model
 end
+
+local function InProgress(array)
+    local n = 0
+    for _, rec in ipairs(array) do
+        if rec.inProgress then n = n + 1 end
+    end
+    return n
+end
+
 function R.BuildModel()
     if R.notice then return FallbackModel(R.notice) end
     if R.building or not R.index then return FallbackModel("Loading quests from Questie...") end
@@ -110,19 +169,40 @@ function R.BuildModel()
             Decorate(rec, ctx, chainCtx)
             array[#array + 1] = rec
             if rec.giver then givers[#givers + 1] = rec.giver end
+            givers[#givers + 1] = DropPoint(rec)
         end
-        list[#list + 1] = { faction = faction, recs = recs, array = array, total = total, done = done }
+        local extra = Extras(faction, recs, set, ctx, chainCtx)
+        for _, x in pairs(extra) do
+            if x.giver then givers[#givers + 1] = x.giver end
+            givers[#givers + 1] = DropPoint(x)
+        end
+        local entries, memberOf = L.FoldChains(array, function(id) return recs[id] or extra[id] end)
+        for _, rec in ipairs(entries) do
+            if #rec.entry.chain >= 2 then rec.chainRep = ChainSum(rec.entry.chain, chainCtx.completed) end
+            if rec.outside and rec.giver then givers[#givers + 1] = rec.giver end
+        end
+        R.NameChains(entries)
+        list[#list + 1] = { faction = faction, recs = recs, extra = extra, array = array, entries = entries, memberOf = memberOf, total = total, done = done }
     end
     R.UpdateTravel(givers)
-    local model = { loading = false, factions = {}, byId = {}, available = 0 }
+    local model = { loading = false, factions = {}, byId = {}, available = 0, repeatableNow = 0 }
     local fms, today = {}, R.Today()
     for _, f in ipairs(list) do
-        for _, rec in ipairs(f.array) do rec.time = R.TravelTime(rec.giver) end
+        for _, rec in ipairs(f.array) do
+            rec.time = R.TravelTime(rec.giver)
+            rec.dropTime = DropPoint(rec) and R.TravelTime(rec.dropFrom) or nil
+        end
+        for _, x in pairs(f.extra) do
+            x.time = R.TravelTime(x.giver)
+            x.dropTime = DropPoint(x) and R.TravelTime(x.dropFrom) or nil
+        end
+        for _, rec in ipairs(f.entries) do rec.time = R.TravelTime(rec.giver) end
         local standing = L.Standing(C_Reputation.GetFactionDataByID(f.faction.id), f.faction.start)
-        local groups = L.Group(f.array)
+        local groups = L.Group(f.entries)
         local fm = {
             faction = f.faction, standing = standing, rewards = ns.Data.RepRewards and ns.Data.RepRewards[f.faction.id],
-            recs = f.recs, groups = groups, total = f.total, done = f.done, available = groups.available, open = groups.open,
+            recs = f.recs, extra = f.extra, groups = groups, entries = f.entries, memberOf = f.memberOf,
+            total = f.total, done = f.done, available = groups.available, repeatableNow = groups.repeatableNow, open = #f.array, inProgress = InProgress(f.array),
         }
         local nextGroup = L.NextCatalogReward(fm.rewards, standing.reaction)
         if nextGroup then
@@ -130,12 +210,15 @@ function R.BuildModel()
             for i, id in ipairs(nextGroup.items) do names[i] = R.RewardItems.Get(id) end
             fm.next = { standing = nextGroup.standing, items = names }
         end
+        fm.repNow = L.RepNow(fm)
+        fm.discovered = Discovered(f.faction.id)
         fm.upcoming = L.Upcoming(f.faction, today)
         fm.allDone = fm.total > 0 and fm.open == 0
         fm.exalted = standing.reaction == L.STANDINGS[#L.STANDINGS][2]
         fms[#fms + 1] = fm
         model.byId[f.faction.id] = fm
         model.available = model.available + fm.available
+        model.repeatableNow = model.repeatableNow + fm.repeatableNow
     end
     model.factions = L.OrderFactions(fms)
     return model

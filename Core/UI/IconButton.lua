@@ -14,7 +14,7 @@ local function Paint(b, hover)
         a = b.idleAlpha or 1
     end
     b.icon:SetVertexColor(r, g, bl, 1)
-    b.icon:SetAlpha(disabled and 0.5 or a)
+    b.icon:SetAlpha(disabled and UI.DISABLED_ALPHA or a)
     if b.ring then b.ring:SetDesaturated(disabled) end
 end
 
@@ -24,7 +24,9 @@ end
 
 local function PlaceIcon(b)
     local x, y, px = 0, 0, b.iconSize
-    if b.iconName then
+    if b.dotted then
+        px = UI.Textures.DOT
+    elseif b.iconName then
         px = UI.Textures.DrawSize(b.iconName, b.iconSize)
         x, y = UI.Textures.GlyphOffset(b.iconName, px)
     end
@@ -36,7 +38,9 @@ end
 local function SetTexture(b, name)
     local ok = name and UI.Textures.Apply(b.icon, name)
     b.iconName = ok and name or nil
-    b.icon:SetShown(ok and true or false)
+    b.dotted = name and b.dot and not ok or false
+    if b.dotted then UI.Textures.Dot(b.icon) end
+    b.icon:SetShown((ok or b.dotted) and true or false)
     PlaceIcon(b)
 end
 
@@ -47,7 +51,7 @@ function UI.IconButton(parent, opts)
     b.width, b.height = size, size
     b:SetSize(size, size)
     b.color = opts.color
-    b.idleColor, b.idleAlpha = opts.idleColor, opts.idleAlpha
+    b.idleColor, b.idleAlpha, b.dot = opts.idleColor, opts.idleAlpha, opts.dot
     b:SetMotionScriptsWhileDisabled(true)
     b.icon = b:CreateTexture(nil, "ARTWORK")
     b.iconSize = opts.iconSize or (size - 6)
@@ -85,7 +89,8 @@ function UI.IconButton(parent, opts)
         Paint(self, true)
         local tip = opts.tooltip
         if type(tip) == "function" then tip = tip() end
-        if tip and tip ~= "" then UI.ShowTooltip(self, tip) end
+        if type(tip) == "table" then UI.ShowLinesTooltip(self, tip)
+        elseif tip and tip ~= "" then UI.ShowTooltip(self, tip) end
     end)
     b:SetScript("OnLeave", function(self)
         Paint(self, false)

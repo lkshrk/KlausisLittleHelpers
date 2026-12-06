@@ -128,7 +128,7 @@ local function Watcher()
     local stopHover = ns.UI.Solid(stop, "BACKGROUND", palette.line[1], palette.line[2], palette.line[3], 0.8)
     stopHover:SetAllPoints()
     stopHover:Hide()
-    local label = ns.UI.Style.Font(stop, "GameFontNormal", "white")
+    local label = ns.UI.Style.Text(stop, "body")
     label:SetPoint("CENTER")
     label:SetText("x")
     stop:SetScript("OnClick", function() FT.Stop() end)
@@ -141,7 +141,7 @@ local function Watcher()
     local pauseHover = ns.UI.Solid(pause, "BACKGROUND", palette.line[1], palette.line[2], palette.line[3], 0.8)
     pauseHover:SetAllPoints()
     pauseHover:Hide()
-    pauseLabel = ns.UI.Style.Font(pause, "GameFontNormal", "white")
+    pauseLabel = ns.UI.Style.Text(pause, "body")
     pauseLabel:SetPoint("CENTER")
     pauseLabel:SetText("||")
     pause:SetScript("OnClick", function()
@@ -150,7 +150,7 @@ local function Watcher()
     pause:SetScript("OnEnter", function(self) pauseHover:Show(); ns.UI.ShowTooltip(self, "Pause or resume this session") end)
     pause:SetScript("OnLeave", function() pauseHover:Hide(); ns.UI.HideTooltip() end)
 
-    header = ns.UI.Font(frame, 13, palette.text2[1], palette.text2[2], palette.text2[3])
+    header = ns.UI.Font(frame, 12, palette.text2[1], palette.text2[2], palette.text2[3])
     header:SetPoint("TOPLEFT", frame, "TOPLEFT", PAD, -PAD)
 
     divider = ns.UI.Solid(frame, "ARTWORK", palette.lineSoft[1], palette.lineSoft[2], palette.lineSoft[3], 0.8)
@@ -184,7 +184,7 @@ end
 local function Text(pool, i, frame)
     local fs = pool[i]
     if not fs then
-        fs = ns.UI.Style.Font(frame, "GameFontHighlight", "white")
+        fs = ns.UI.Style.Text(frame, "body")
         fs:SetJustifyH("LEFT")
         pool[i] = fs
     end

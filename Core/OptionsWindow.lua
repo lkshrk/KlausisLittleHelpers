@@ -298,7 +298,7 @@ local function Build()
     header:SetScript("OnDragStart", function() f:StartMoving() end)
     header:SetScript("OnDragStop", function() f:StopMovingOrSizing() end)
     local text = UI.Palette.text2
-    local label = UI.Font(header, 13, text[1], text[2], text[3])
+    local label = UI.Font(header, 12, text[1], text[2], text[3])
     label:SetPoint("CENTER", header, "CENTER", 0, 0)
     label:SetText(ns.LABEL)
     local close

@@ -48,6 +48,9 @@ R.RewardItems = {}
 function R.RewardItems.SetChanged(fn)
     changed = fn
 end
+function R.RewardItems.Failed(id)
+    return states[id] == "failed"
+end
 function R.RewardItems.Retry(id)
     if states[id] == "failed" then states[id] = nil end
 end

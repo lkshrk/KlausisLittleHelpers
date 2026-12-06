@@ -5,7 +5,7 @@ local R = ns.RepFinder or {}
 ns.RepFinder = R
 R.UI = R.UI or {}
 
-local WIDTH, HEIGHT, TITLE_HEIGHT = 800, 496, 26
+local HEIGHT, TITLE_HEIGHT = 496, 26
 
 local function Then(fn)
     return function(...)
@@ -16,51 +16,62 @@ end
 
 function R.UI.CreateWindow()
     local win
-    local function Toast(text) win:Toast(text) end
     win = UI.Window({
         name = "KLHRepFinderWindow", title = "Rep Finder", settingsKey = "RepFinder",
-        width = WIDTH, height = HEIGHT, titleHeight = TITLE_HEIGHT,
-        onSettings = function() ns.OpenFeatureOptions("RepFinder") end,
+        width = R.UI.Layout.WIDTH, height = HEIGHT, titleHeight = TITLE_HEIGHT,
     })
-    win:HookScript("OnHide", function() R.SelectionClosed() end)
+    local function CloseFilterMenu()
+        if win.overview and UI.IsMenuOpen(win.overview.filter) then UI.CloseMenus() end
+    end
+    win:HookScript("OnHide", function()
+        CloseFilterMenu()
+        R.SelectionClosed()
+    end)
     local function Step(delta) if win.model then R.StepFaction(win.model, delta) end end
+    local function StepName(delta)
+        local id = win.model and R.StepTarget(win.model, delta)
+        local fm = id and win.model.byId and win.model.byId[id]
+        return fm and fm.faction.name
+    end
     win.overview = R.UI.Overview(win.body, {
-        onStep = Then(Step),
+        onStep = Then(Step), stepName = StepName,
         onHome = Then(function() R.ShowOverview() end),
         onOpen = Then(function(id) R.OpenFaction(id) end),
         onHideFinished = Then(function() R.ToggleHideFinished() end),
+        onStar = Then(function(id) R.ToggleFavourite(id) end),
+        onFilter = Then(function(value) R.SetOverviewFilter(value) end),
+        onKindToggle = Then(function(key) R.SetKindCollapsed(key, not R.IsKindCollapsed(key)) end),
+        onSearch = function(text)
+            R.SetSearch(text)
+            if win.model and win.overview:IsShown() then win.overview:Update(win.model, R.Settings(), R.OverviewOptions()) end
+        end,
     })
     win.page = R.UI.FactionPage(win.body, {
-        onStep = Then(Step),
+        onStep = Then(Step), stepName = StepName,
         onHome = Then(function() R.ShowOverview() end),
         onCollapse = Then(function(key, on) R.SetCollapsed(key, on) end),
-        onSelect = Then(function(rec) R.Select(R.view.faction, rec.id) end),
-        onChain = Then(function(rec) R.ToggleExpanded(rec.id) end),
-        onDetailChain = Then(function(rec) R.ToggleDetailChain(rec.id) end),
-        onRoute = Then(function(rec) R.RouteQuest(rec, Toast) end),
-        onRouteAll = Then(function(fm) R.RouteAll(fm, Toast) end),
-        onMap = Then(function(rec) Toast(R.ShowOnMap(rec)) end),
-        onRoutePrereq = Then(function(req) R.RoutePrereq(req, Toast) end),
+        onSelect = Then(function(rec) R.SelectRow(R.view.faction, rec, win.model and win.model.byId[R.view.faction]) end),
+        onSelectStep = Then(function(rec) R.SelectStep(R.view.faction, rec.id) end),
+        onChain = Then(function(rec) R.ToggleChain(R.view.faction, rec, win.model and win.model.byId[R.view.faction]) end),
+        onMarkAll = Then(function(fm) R.MarkAll(fm, R.Redraw) end),
+        onMap = Then(function(rec) R.ShowOnMap(rec) end),
+        onPrereqMap = Then(function(req) R.ShowPrereqOnMap(req) end),
     })
     win.page:Hide()
-    win.toast = UI.Toast(win.body)
 
     function win:Render(model)
         self.model = model
         local fm = R.view.faction and model.byId and model.byId[R.view.faction]
         if fm then
+            CloseFilterMenu()
             self.overview:Hide()
             self.page:Show()
             self.page:Update(fm, R.view)
         else
             self.page:Hide()
             self.overview:Show()
-            self.overview:Update(model, R.Settings())
+            self.overview:Update(model, R.Settings(), R.OverviewOptions())
         end
-    end
-
-    function win:Toast(text)
-        self.toast:Flash(text)
     end
 
     return win

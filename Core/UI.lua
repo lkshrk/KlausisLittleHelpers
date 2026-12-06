@@ -4,6 +4,13 @@ local UI = {}
 ns.UI = UI
 
 local ACCENT = { 0.05, 0.82, 0.62 }
+UI.HOVER_ALPHA = 0.06
+UI.RULE_ALPHA = 0.5
+UI.IDLE_ALPHA = 0.6
+UI.DISABLED_ALPHA = 0.35
+UI.TILE_ALPHA = 0.6
+UI.TRACK_ALPHA = 0.25
+UI.SELECTED_ALPHA = 0.15
 local FALLBACK_FONT = "Fonts\\FRIZQT__.TTF"
 
 function UI.Accent()
@@ -12,6 +19,21 @@ end
 
 function UI.OnLooksChanged() end
 function UI.SkinFont() end
+function UI.Skinned() return false end
+
+function UI.RuleColor()
+    if UI.Skinned() then
+        local r, g, b = UI.Accent()
+        return r, g, b, UI.RULE_ALPHA
+    end
+    local c = UI.Palette.line
+    return c[1], c[2], c[3], c[4] or 1
+end
+
+function UI.CheckColor()
+    if UI.Skinned() then return UI.Accent() end
+    return 1, 1, 1
+end
 
 function UI.FormatNumber(n)
     local s = tostring(math.floor(n + 0.5))
@@ -60,21 +82,30 @@ function UI.SetArrowTexture(tex)
     return ARROW_FILE
 end
 
-local FONT_OBJECTS = {
-    { 11, "GameFontHighlightSmall" }, { 13, "GameFontHighlight" }, { 15, "GameFontHighlightMedium" }, { 99, "GameFontHighlightLarge" },
-}
+local FONT_OBJECTS = { [10] = "GameFontHighlightSmall", [12] = "GameFontHighlight", [16] = "GameFontNormalLarge", [20] = "GameFontNormalHuge" }
+
+local function ScaleSize(size)
+    size = size or 12
+    if not FONT_OBJECTS[size] then error("UI.Font: size " .. tostring(size) .. " is not on the type scale (10, 12, 16, 20)", 3) end
+    return size
+end
 
 function UI.FontObject(size)
-    for _, f in ipairs(FONT_OBJECTS) do
-        if (size or 12) <= f[1] and type(_G[f[2]]) == "table" then return _G[f[2]] end
-    end
+    local obj = _G[FONT_OBJECTS[ScaleSize(size)]]
+    if type(obj) == "table" then return obj end
 end
 
 function UI.TextWidth(fs)
     return fs.GetUnboundedStringWidth and fs:GetUnboundedStringWidth() or fs:GetStringWidth()
 end
 
+function UI.IsCut(fs, width)
+    width = width or fs:GetWidth()
+    return width > 0 and UI.TextWidth(fs) > width + 0.5
+end
+
 function UI.Font(parent, size, r, g, b, a)
+    size = ScaleSize(size)
     local fs = parent:CreateFontString(nil, "OVERLAY")
     local obj = UI.FontObject(size)
     if obj then fs:SetFontObject(obj) else fs:SetFont(UI.FontPath(), size, "") end
@@ -86,6 +117,16 @@ end
 function UI.Solid(parent, layer, r, g, b, a)
     local tex = parent:CreateTexture(nil, layer or "BACKGROUND")
     tex:SetColorTexture(r, g, b, a or 1)
+    return tex
+end
+
+function UI.HoverWash(frame, opts)
+    local manual = opts and opts.manual
+    local tex = frame:CreateTexture(nil, manual and "BACKGROUND" or "HIGHLIGHT")
+    tex:SetColorTexture(1, 1, 1, UI.HOVER_ALPHA)
+    tex:SetBlendMode("BLEND")
+    tex:SetAllPoints(frame)
+    if manual then tex:Hide() end
     return tex
 end
 
@@ -131,8 +172,16 @@ function UI.ShowItemTooltip(owner, itemID, extra)
     GameTooltip:SetItemByID(itemID)
     if extra then
         GameTooltip:AddLine(" ")
-        GameTooltip:AddLine(extra, 1, 1, 1, true)
+        local r, g, b = UI.Style.Color("white")
+        GameTooltip:AddLine(extra, r, g, b, true)
     end
+    GameTooltip:Show()
+end
+
+function UI.ShowCurrencyTooltip(owner, currencyID)
+    RestoreTooltipScale()
+    GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
+    GameTooltip:SetCurrencyByID(currencyID)
     GameTooltip:Show()
 end
 
@@ -155,24 +204,32 @@ function UI.ShowLinesTooltip(owner, lines, below)
     else
         GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
     end
+    local C = UI.Style.Color
+    local gr, gg, gb = C("grey")
+    local wr, wg, wb = C("white")
     for _, l in ipairs(lines) do
+        local rr, rg, rb = wr, wg, wb
+        if l.rightColor then rr, rg, rb = C(l.rightColor) end
         if l.right and l.label then
-            GameTooltip:AddDoubleLine(l.left, l.right, 0.62, 0.62, 0.62, 1, 1, 1)
+            GameTooltip:AddDoubleLine(l.left, l.right, gr, gg, gb, rr, rg, rb)
         elseif l.right then
-            GameTooltip:AddDoubleLine(l.left, l.right, 1, 1, 1, 1, 1, 1)
+            GameTooltip:AddDoubleLine(l.left, l.right, wr, wg, wb, rr, rg, rb)
         elseif l.warn then
-            GameTooltip:AddLine(l.left, 1, 0.53, 0, true)
+            local w = UI.Palette.warn
+            GameTooltip:AddLine(l.left, w[1], w[2], w[3], true)
         elseif l.green then
-            GameTooltip:AddLine(l.left, 0.1, 1, 0.1, true)
+            local r, g, b = C("green")
+            GameTooltip:AddLine(l.left, r, g, b, true)
         elseif l.grey then
-            GameTooltip:AddLine(l.left, 0.62, 0.62, 0.62, true)
+            GameTooltip:AddLine(l.left, gr, gg, gb, true)
         elseif l.header then
             local r, g, b = UI.Accent()
             GameTooltip:AddLine(l.left, r, g, b)
         elseif l.gold then
-            GameTooltip:AddLine(l.left, 1, 0.82, 0)
+            local r, g, b = C("gold")
+            GameTooltip:AddLine(l.left, r, g, b)
         else
-            GameTooltip:AddLine(l.left, 1, 1, 1, true)
+            GameTooltip:AddLine(l.left, wr, wg, wb, true)
         end
     end
     GameTooltip:Show()
@@ -191,175 +248,6 @@ end
 function UI.HideTooltip()
     GameTooltip:Hide()
     RestoreTooltipScale()
-end
-
-local fallbackMenu
-local MENU_ROW_H = 20
-local MENU_MAX_ROWS = 20
-local MENU_TEXT_PAD = 8
-local menuClosedHandlers = {}
-
-local function InCombat()
-    return _G.InCombatLockdown and _G.InCombatLockdown() and true or false
-end
-
-local function OnMenuShow(self)
-    self:RegisterEvent("GLOBAL_MOUSE_DOWN")
-    if not InCombat() then
-        self:EnableKeyboard(true)
-        self:SetPropagateKeyboardInput(true)
-    end
-end
-
-local function OnMenuHide(self)
-    self:UnregisterEvent("GLOBAL_MOUSE_DOWN")
-    if not InCombat() then self:EnableKeyboard(false) end
-    self.owner = nil
-    for _, fn in ipairs(menuClosedHandlers) do fn() end
-end
-
-local function OnMenuKey(self, key)
-    if InCombat() then return end
-    if key == "ESCAPE" then
-        self:SetPropagateKeyboardInput(false)
-        self:Hide()
-    else
-        self:SetPropagateKeyboardInput(true)
-    end
-end
-
-local function OnMenuMouseDown(self)
-    local owner = self.owner
-    if self:IsMouseOver() or (owner and owner.IsMouseOver and owner:IsMouseOver()) then return end
-    self:Hide()
-end
-
-local function FillMenu(menu)
-    for i = 1, menu.rows do
-        local item = menu.items[menu.offset + i]
-        local button = menu.buttons[i]
-        button.item = item
-        button.text:SetWidth(math.max(1, menu.textWidth))
-        button.text:SetText(item.text)
-        button.right:SetText(item.right or "")
-        if item.isActive then button.text:SetTextColor(UI.Accent()) else button.text:SetTextColor(1, 1, 1) end
-        button:EnableMouse(not item.title)
-        button:Show()
-    end
-    for i = menu.rows + 1, #menu.buttons do menu.buttons[i]:Hide() end
-end
-
-local function OnMenuClick(button)
-    local item = button.item
-    if not item or item.title then return end
-    fallbackMenu:Hide()
-    if item.onClick then item.onClick() end
-end
-
-local function OnMenuWheel(menu, delta)
-    local offset = math.max(0, math.min(#menu.items - menu.rows, menu.offset - delta))
-    if offset == menu.offset then return end
-    menu.offset = offset
-    FillMenu(menu)
-end
-
-local function OpenFallbackMenu(owner, items, exactWidth)
-    if not fallbackMenu then
-        fallbackMenu = CreateFrame("Frame", nil, UIParent)
-        fallbackMenu:SetFrameStrata("FULLSCREEN_DIALOG")
-        fallbackMenu:EnableMouse(true)
-        fallbackMenu:EnableMouseWheel(true)
-        fallbackMenu:Hide()
-        fallbackMenu:SetClampedToScreen(true)
-        local bg = UI.Palette.bg
-        UI.Solid(fallbackMenu, "BACKGROUND", bg[1], bg[2], bg[3], 1):SetAllPoints()
-        fallbackMenu.border = UI.Border(fallbackMenu, 1, 1, 1, 0.25)
-        if UI.SkinPanel then UI.SkinPanel(fallbackMenu) end
-        fallbackMenu.buttons = {}
-        fallbackMenu:SetScript("OnShow", OnMenuShow)
-        fallbackMenu:SetScript("OnHide", OnMenuHide)
-        fallbackMenu:SetScript("OnEvent", OnMenuMouseDown)
-        fallbackMenu:SetScript("OnKeyDown", OnMenuKey)
-        fallbackMenu:SetScript("OnMouseWheel", OnMenuWheel)
-        UI.OnLooksChanged(function()
-            if fallbackMenu:IsShown() then FillMenu(fallbackMenu) end
-        end)
-    end
-    local menu = fallbackMenu
-    local width = exactWidth and owner:GetWidth() or math.max(owner:GetWidth(), 120)
-    menu.items, menu.offset, menu.rows, menu.textWidth = items, 0, math.min(#items, MENU_MAX_ROWS), width - MENU_TEXT_PAD * 2
-    for i = 1, menu.rows do
-        local button = menu.buttons[i]
-        if not button then
-            button = CreateFrame("Button", nil, menu)
-            button:SetHeight(MENU_ROW_H)
-            UI.Solid(button, "HIGHLIGHT", 1, 1, 1, 0.08):SetAllPoints()
-            button.text = UI.Font(button, 12, 1, 1, 1)
-            button.text:SetPoint("LEFT", button, "LEFT", MENU_TEXT_PAD, 0)
-            button.text:SetJustifyH("LEFT")
-            button.text:SetWordWrap(false)
-            button.right = UI.Font(button, 12, 1, 1, 1)
-            button.right:SetPoint("RIGHT", button, "RIGHT", -MENU_TEXT_PAD, 0)
-            button.right:SetJustifyH("RIGHT")
-            button:SetScript("OnClick", OnMenuClick)
-            menu.buttons[i] = button
-        end
-        button:SetWidth(width)
-        button:ClearAllPoints()
-        button:SetPoint("TOPLEFT", menu, "TOPLEFT", 0, -(i - 1) * MENU_ROW_H - 1)
-    end
-    FillMenu(menu)
-    menu:SetSize(width, menu.rows * MENU_ROW_H + 2)
-    menu:ClearAllPoints()
-    menu:SetPoint("TOPLEFT", owner, "BOTTOMLEFT", 0, -2)
-    menu.owner = owner
-    menu:Show()
-end
-
-function UI.CloseMenus()
-    if fallbackMenu then fallbackMenu:Hide() end
-end
-
-function UI.IsMenuOpen(owner)
-    if not (fallbackMenu and fallbackMenu:IsShown()) then return false end
-    return owner == nil or fallbackMenu.owner == owner
-end
-
---- Runs fn each time a fallback menu closes.
-function UI.OnMenuClosed(fn)
-    menuClosedHandlers[#menuClosedHandlers + 1] = fn
-end
-
---- Toggles a menu below anchor, as wide as anchor and left-aligned; items: { { text, right?, onClick } }.
-function UI.DropdownMenu(anchor, items)
-    if UI.IsMenuOpen(anchor) or #items == 0 then
-        UI.CloseMenus()
-        return
-    end
-    OpenFallbackMenu(anchor, items, true)
-end
-
---- items: { { text, isActive?, onClick }, ... }
-function UI.ContextMenu(owner, items)
-    if _G.MenuUtil and _G.MenuUtil.CreateContextMenu then
-        _G.MenuUtil.CreateContextMenu(owner, function(_, root)
-            for _, item in ipairs(items) do
-                if item.title then
-                    root:CreateTitle(item.text)
-                elseif item.isActive ~= nil then
-                    root:CreateRadio(item.text, function() return item.isActive == true end, function()
-                        if item.onClick then item.onClick() end
-                    end)
-                else
-                    root:CreateButton(item.text, function()
-                        if item.onClick then item.onClick() end
-                    end)
-                end
-            end
-        end)
-        return
-    end
-    OpenFallbackMenu(owner, items)
 end
 
 local pending, pendingOrder, watcher = {}, {}, nil

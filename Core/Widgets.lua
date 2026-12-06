@@ -20,7 +20,7 @@ local VALUE_W = 48
 local OK_W = 36
 local LABEL_SIZE = 12
 local GREY = 0.5
-local FONT_SIZES = { small = 11, medium = 13, large = 16 }
+local FONT_SIZES = { small = 10, medium = 12, large = 16 }
 
 local function Resolve(v)
     if type(v) == "function" then return v() end
@@ -497,7 +497,7 @@ end
 function W.Header(parent, opts)
     local frame = Container(parent, HEADER_H)
     local w = New(opts, frame, HEADER_H)
-    local label = UI.Font(frame, LABEL_SIZE + 1)
+    local label = UI.Font(frame, LABEL_SIZE)
     label:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 0, GAP)
     label:SetJustifyH("LEFT")
     label:SetWordWrap(false)

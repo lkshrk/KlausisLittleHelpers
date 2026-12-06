@@ -5,7 +5,9 @@ local R = ns.RepFinder or {}
 ns.RepFinder = R
 R.UI = R.UI or {}
 
-local HEIGHT, LEFT_W, RIGHT_W = 26, 12, 28
+local HEIGHT, LEFT_W, RIGHT_W = R.UI.Layout.HEADER_H, 12, 28
+local FOLD, FOLD_RIGHT = 12, -8
+local STATUS, STATUS_GAP = R.UI.Layout.STATUS_ICON, 6
 
 local function Slices(h)
     h.left = h:CreateTexture(nil, "BACKGROUND")
@@ -21,24 +23,21 @@ local function Slices(h)
     return T.Apply(h.left, "zoneLeft") and T.Apply(h.middle, "zoneMiddle") and T.Apply(h.right, "zoneRight")
 end
 
-local function Plain(h)
-    local P = UI.Palette
+local function Flat(h)
     h.blizzard = false
     h.left:Hide(); h.middle:Hide(); h.right:Hide()
-    if not h.plain then
-        h.plain = UI.Solid(h, "BACKGROUND", P.raise[1], P.raise[2], P.raise[3], 1)
-        h.plain:SetAllPoints()
-        h.edge = UI.Border(h, P.lineSoft[1], P.lineSoft[2], P.lineSoft[3], 1)
-    end
+    R.UI.Style.PaintRule(h.rule)
+    h.rule:Show()
 end
 
 local function Refresh(h)
     if h.blizzard then
-        UI.Textures.Apply(h.right, h.collapsed and "zoneRight" or "zoneRightOpen")
-        h.glyph:Hide()
+        UI.Textures.Apply(h.right, h.locked and "zoneMiddle" or h.collapsed and "zoneRight" or "zoneRightOpen")
+        h.fold:Hide()
     else
-        h.glyph:SetText(h.collapsed and "+" or "-")
-        h.glyph:Show()
+        local name = h.collapsed and "foldClosed" or "foldOpen"
+        h.fold.iconName = name
+        h.fold:SetShown(not h.locked and UI.Textures.Apply(h.fold, name))
     end
 end
 
@@ -48,20 +47,28 @@ function R.UI.ZoneHeader(parent, onToggle)
     h:SetHeight(HEIGHT)
     h.blizzard = Slices(h)
     if h.middle.SetHorizTile then h.middle:SetHorizTile(true) end
-    h.label = S.Font(h, "GameFontNormal", "gold")
-    h.label:SetPoint("LEFT", h, "LEFT", 10, 0)
-    h.count = S.Font(h, "GameFontDisable", "grey")
+    h.label = S.Text(h, "body", "gold")
+    h.label:SetPoint("LEFT", h, "LEFT", R.UI.Layout.LABEL_X, 0)
+    h.count = S.Text(h, "body", "grey")
     h.count:SetPoint("LEFT", h.label, "RIGHT", 6, 0)
-    h.glyph = S.Font(h, "GameFontNormal", "gold")
-    h.glyph:SetJustifyH("CENTER")
-    h.glyph:SetPoint("RIGHT", h, "RIGHT", -8, 0)
-    if not h.blizzard then Plain(h) end
-    h.OnSkinned = function(self)
-        Plain(self)
-        if self.plain then self.plain:Hide(); self.edge:SetColor(0, 0, 0, 0) end
+    h.status = h:CreateTexture(nil, "ARTWORK")
+    h.status:SetPoint("LEFT", h.count, "RIGHT", STATUS_GAP, 0)
+    h.status:Hide()
+    h.fold = h:CreateTexture(nil, "ARTWORK")
+    h.fold:SetSize(FOLD, FOLD)
+    h.fold:SetPoint("RIGHT", h, "RIGHT", FOLD_RIGHT, 0)
+    h.rule = h:CreateTexture(nil, "ARTWORK")
+    h.rule:SetHeight(1)
+    h.rule:SetPoint("BOTTOMLEFT", h, "BOTTOMLEFT", 0, 0)
+    h.rule:SetPoint("BOTTOMRIGHT", h, "BOTTOMRIGHT", 0, 0)
+    h.rule:Hide()
+    UI.HoverWash(h)
+    function h:OnLooksChanged()
+        if UI.Skinned() or not self.blizzard then Flat(self) end
         Refresh(self)
     end
-    UI.SkinPanel(h)
+    h:OnLooksChanged()
+    UI.OnLooksChanged(h)
 
     function h:Set(key, text, count, collapsed)
         self.key = key
@@ -71,7 +78,30 @@ function R.UI.ZoneHeader(parent, onToggle)
         Refresh(self)
     end
 
+    function h:SetStatus(name)
+        local icon = self.status
+        icon.iconName = name
+        icon:SetShown(name ~= nil)
+        if not name then return end
+        local w, hh
+        if name == "done" then
+            w, hh = UI.Textures.ApplyDone(icon, STATUS)
+        else
+            UI.Textures.Apply(icon, name)
+            w = UI.Textures.DrawSize(name, STATUS)
+            hh = w
+        end
+        icon:SetSize(w, hh)
+    end
+
+    function h:SetLocked(on)
+        self.locked = on and true or false
+        self:SetEnabled(not self.locked)
+        Refresh(self)
+    end
+
     h:SetScript("OnClick", function(self)
+        if self.locked then return end
         if onToggle then onToggle(self.key, not self.collapsed) end
     end)
     Refresh(h)

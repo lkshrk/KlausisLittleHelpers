@@ -11,7 +11,7 @@ local function PlaceTitle(s)
     s.title:ClearAllPoints()
     if s.icon:IsShown() then
         s.title:SetPoint("LEFT", s.icon, "RIGHT", ICON_GAP, 0)
-        s.title:SetPoint("RIGHT", s, "TOPRIGHT", 0, -HEADER_HEIGHT / 2)
+        s.title:SetPoint("RIGHT", s, "TOPRIGHT", 0, -s.headerHeight / 2)
     else
         s.title:SetPoint("TOPLEFT", s, "TOPLEFT", 0, 0)
         s.title:SetPoint("TOPRIGHT", s, "TOPRIGHT", 0, 0)
@@ -20,35 +20,36 @@ end
 
 function UI.Section(parent, opts)
     opts = opts or {}
-    local P = UI.Palette
     local s = CreateFrame("Frame", nil, parent)
     s.width = opts.width or 0
     s.textMaxWidth = opts.textMaxWidth
     s.bodyHeight = 0
-    s:SetSize(s.width, HEADER_HEIGHT)
+    s.headerHeight = opts.headerHeight or HEADER_HEIGHT
+    local top = s.headerHeight + HEADER_GAP
+    s:SetSize(s.width, s.headerHeight)
 
     s.icon = s:CreateTexture(nil, "ARTWORK")
     s.icon:SetSize(ICON_SIZE, ICON_SIZE)
-    s.icon:SetPoint("TOPLEFT", s, "TOPLEFT", 0, -(HEADER_HEIGHT - ICON_SIZE) / 2)
+    s.icon:SetPoint("TOPLEFT", s, "TOPLEFT", 0, -(s.headerHeight - ICON_SIZE) / 2)
     s.icon:Hide()
     if opts.icon and UI.Textures.Apply(s.icon, opts.icon) then s.icon:Show() end
 
-    s.title = UI.Font(s, 15, P.text[1], P.text[2], P.text[3])
+    s.title = UI.Style.Text(s, "body", "gold")
     s.title:SetWordWrap(false)
     s.title:SetJustifyH("LEFT")
     s.title:SetText(opts.title or "")
     PlaceTitle(s)
 
-    s.text = UI.Font(s, 14, P.text2[1], P.text2[2], P.text2[3])
+    s.text = UI.Style.Text(s, "body")
     s.text:SetJustifyH("LEFT")
     s.text:SetJustifyV("TOP")
     s.text:SetWordWrap(true)
     s.text:SetSpacing(LINE_SPACING)
     s.text:SetWidth(s.textMaxWidth and math.min(s.width, s.textMaxWidth) or s.width)
-    s.text:SetPoint("TOPLEFT", s, "TOPLEFT", 0, -(HEADER_HEIGHT + HEADER_GAP))
+    s.text:SetPoint("TOPLEFT", s, "TOPLEFT", 0, -top)
 
     s.body = CreateFrame("Frame", nil, s)
-    s.body:SetPoint("TOPLEFT", s, "TOPLEFT", 0, -(HEADER_HEIGHT + HEADER_GAP))
+    s.body:SetPoint("TOPLEFT", s, "TOPLEFT", 0, -top)
     s.body:SetSize(s.width, 0)
     s.body:Hide()
 
@@ -85,7 +86,7 @@ function UI.Section(parent, opts)
     end
     function s:Layout()
         local h = self.body:IsShown() and self.bodyHeight or self.text:GetStringHeight()
-        local total = HEADER_HEIGHT + HEADER_GAP + h
+        local total = top + h
         self:SetHeight(total)
         return total
     end

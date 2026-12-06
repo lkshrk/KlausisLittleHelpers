@@ -10,16 +10,14 @@ local SLOT_GAP = 6
 local TITLE_TOP = 9
 local SUB_GAP = 3
 local EXTRA_GAP = 8
-local SEL_BG_ALPHA = 0.12
 local SEL_BORDER_ALPHA = 0.6
-local TITLE_SIZE = 15.5
 
 local function Paint(row, hover)
     local P = UI.Palette
     local sel = row.selColor
     hover = hover and not row.inert
     if sel then
-        row.selBg:SetColorTexture(sel[1], sel[2], sel[3], SEL_BG_ALPHA)
+        row.selBg:SetColorTexture(sel[1], sel[2], sel[3], UI.SELECTED_ALPHA)
         row.selBg:Show()
         row.border:SetColor(sel[1], sel[2], sel[3], SEL_BORDER_ALPHA)
     else
@@ -58,7 +56,7 @@ function UI.ListRow(parent, opts)
     local base = UI.PanelFill(row, "BACKGROUND", P.raise)
     base:SetDrawLayer("BACKGROUND", 0)
     base:SetAllPoints()
-    row.selBg = UI.Solid(row, "BACKGROUND", 1, 1, 1, SEL_BG_ALPHA)
+    row.selBg = UI.Solid(row, "BACKGROUND", 1, 1, 1, UI.SELECTED_ALPHA)
     row.selBg:SetDrawLayer("BACKGROUND", 1)
     row.selBg:SetAllPoints()
     row.selBg:Hide()
@@ -76,12 +74,14 @@ function UI.ListRow(parent, opts)
     row.slot:SetPoint("BOTTOMRIGHT", row, "BOTTOMRIGHT", -SLOT_GAP, 0)
     row.slot:SetWidth(opts.rightWidth or RIGHT_WIDTH)
 
-    row.title = UI.Font(row, TITLE_SIZE, P.text[1], P.text[2], P.text[3])
+    row.title = UI.Style.Text(row, "heading")
+    row.title:SetTextColor(P.text[1], P.text[2], P.text[3])
     row.title:SetWordWrap(false)
     row.title:SetJustifyH("LEFT")
     row.title:SetPoint("TOPLEFT", row, "TOPLEFT", ICON_PAD + iconSize + TEXT_GAP, -TITLE_TOP)
     row.title:SetPoint("TOPRIGHT", row.slot, "TOPLEFT", -SLOT_GAP, -TITLE_TOP)
-    row.sub = UI.Font(row, 13, P.text3[1], P.text3[2], P.text3[3])
+    row.sub = UI.Style.Text(row, "body")
+    row.sub:SetTextColor(P.text3[1], P.text3[2], P.text3[3])
     row.sub:SetWordWrap(false)
     row.sub:SetJustifyH("LEFT")
     row.sub:SetPoint("TOPLEFT", row.title, "BOTTOMLEFT", 0, -SUB_GAP)

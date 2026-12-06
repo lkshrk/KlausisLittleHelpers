@@ -39,19 +39,45 @@ local function OnProfileSwap()
     ns.NotifyOptionsChanged()
 end
 
+local function DisplayName(ctx, name)
+    local t = ctx.title and ctx.title(name)
+    t = type(t) == "string" and ns.StripColors(t) or ""
+    return t ~= "" and t or name
+end
+
+local function OptionalReason(reason, name)
+    if type(reason) == "table" then reason = reason[name] end
+    return type(reason) == "string" and reason ~= "" and reason or nil
+end
+
 local function OptionalText(spec, ctx)
     local names, missing = {}, {}
     for i, name in ipairs(spec.optional or {}) do
-        local t = ctx.title and ctx.title(name)
-        t = type(t) == "string" and ns.StripColors(t) or ""
-        names[i] = t ~= "" and t or name
+        names[i] = DisplayName(ctx, name)
         if not ctx.isLoaded(name) then missing[#missing + 1] = names[i] end
     end
     if #names == 0 then return nil end
-    local reason = type(spec.optionalReason) == "string" and spec.optionalReason ~= "" and spec.optionalReason or nil
     if #missing == 0 then return "Uses " .. table.concat(names, ", ") .. " if installed." end
-    if reason then return "Install " .. table.concat(missing, ", ") .. " for " .. reason .. "." end
-    return "Uses " .. table.concat(names, ", ") .. " if installed (not loaded)."
+    local reasons, byReason, plain = {}, {}, {}
+    for _, name in ipairs(spec.optional) do
+        if not ctx.isLoaded(name) then
+            local reason = OptionalReason(spec.optionalReason, name)
+            if reason then
+                if not byReason[reason] then reasons[#reasons + 1] = reason; byReason[reason] = {} end
+                local list = byReason[reason]
+                list[#list + 1] = DisplayName(ctx, name)
+            else
+                plain[#plain + 1] = DisplayName(ctx, name)
+            end
+        end
+    end
+    if #reasons == 0 then return "Uses " .. table.concat(names, ", ") .. " if installed (not loaded)." end
+    local lines = {}
+    for _, reason in ipairs(reasons) do
+        lines[#lines + 1] = "Install " .. table.concat(byReason[reason], ", ") .. " for " .. reason .. "."
+    end
+    if #plain > 0 then lines[#lines + 1] = "Uses " .. table.concat(plain, ", ") .. " if installed (not loaded)." end
+    return table.concat(lines, " ")
 end
 
 local function FeatureGroup(spec, index, ctx)

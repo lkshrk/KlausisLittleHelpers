@@ -7,19 +7,35 @@ local GAP = 8
 
 function UI.RequirementLine(parent, opts)
     opts = opts or {}
+    local iconSize, gap, wrap = opts.iconSize or ICON_SIZE, opts.gap or GAP, opts.wrap == true
     local line = CreateFrame("Frame", nil, parent)
-    line.width, line.height = opts.width or 0, HEIGHT
+    line.width, line.height, line.endRoom = opts.width or 0, HEIGHT, 0
     line:SetSize(line.width, HEIGHT)
     line.status = line:CreateTexture(nil, "ARTWORK")
-    line.status:SetSize(ICON_SIZE, ICON_SIZE)
-    line.status:SetPoint("LEFT", line, "LEFT", 0, 0)
-    line.text = UI.Font(line, 14, 1, 1, 1)
-    line.text:SetWordWrap(false)
+    line.status:SetSize(iconSize, iconSize)
+    line.text = UI.Style.Text(line, "body")
+    line.text:SetWordWrap(wrap)
     line.text:SetJustifyH("LEFT")
-    line.text:SetPoint("LEFT", line.status, "RIGHT", GAP, 0)
+    if wrap then
+        line.status:SetPoint("CENTER", line, "TOPLEFT", iconSize / 2, -HEIGHT / 2)
+    else
+        line.status:SetPoint("CENTER", line, "LEFT", iconSize / 2, 0)
+        line.text:SetPoint("LEFT", line, "LEFT", iconSize + gap, 0)
+    end
+
+    local function Fit()
+        if not wrap then return end
+        local _, size = line.text:GetFont()
+        local pad = (HEIGHT - (size or 12)) / 2
+        line.text:ClearAllPoints()
+        line.text:SetPoint("TOPLEFT", line, "TOPLEFT", iconSize + gap, -pad)
+        line.height = math.max(HEIGHT, line.text:GetStringHeight() + 2 * pad)
+        line:SetHeight(line.height)
+    end
 
     local function FitText(w)
-        if w and w > 0 then line.text:SetWidth(math.max(1, w - ICON_SIZE - GAP)) end
+        if w and w > 0 then line.text:SetWidth(math.max(1, w - iconSize - gap - line.endRoom)) end
+        Fit()
     end
     FitText(line.width)
     line:SetScript("OnSizeChanged", function(_, w) line.width = w; FitText(w) end)
@@ -30,30 +46,27 @@ function UI.RequirementLine(parent, opts)
         FitText(w)
     end
 
+    function line:SetEndRoom(px)
+        self.endRoom = px or 0
+        FitText(self.width)
+    end
+
     function line:Set(text, met)
         self.text:SetText(text)
         self.met = met
-        UI.Textures.Apply(self.status, met and "met" or "unmet")
-        self:SetHover(false)
-    end
-
-    function line:SetHover(on)
-        self.hover = on and true or false
-        if on then
-            local r, g, b = UI.Accent()
-            self.text:SetTextColor(r, g, b, 1)
-        elseif self.met then
-            self.text:SetTextColor(1, 1, 1, 1)
+        local w, h
+        if met then
+            w, h = UI.Textures.ApplyDone(self.status, iconSize)
         else
-            local red = UI.Palette.red
-            self.text:SetTextColor(red[1], red[2], red[3], 1)
+            UI.Textures.Apply(self.status, "lockQuest")
+            w = UI.Textures.DrawSize("lockQuest", iconSize)
+            h = w
         end
+        self.status:SetSize(w, h)
+        self.text:SetTextColor(UI.Style.Color(met and "white" or "red"))
+        Fit()
     end
-
-    function line:OnLooksChanged()
-        if self.hover then self:SetHover(true) end
-    end
-    UI.OnLooksChanged(line)
+    UI.HoverWash(line)
 
     return line
 end

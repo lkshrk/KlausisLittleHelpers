@@ -106,7 +106,7 @@ function R.Completed(id)
 end
 
 local function ItemName(id)
-    return C_Item.GetItemNameByID(id) or ("item " .. id)
+    return C_Item.GetItemNameByID(id) or ("Item " .. id)
 end
 
 local function NpcLookup(of, quest)
@@ -143,6 +143,8 @@ function R.Static(id)
             if starts and starts.Item and starts.Item[1] and not ((starts.NPC and starts.NPC[1]) or (starts.GameObject and starts.GameObject[1])) then
                 entry.startItem = starts.Item[1]
             end
+            if fix and fix.startItem and not (entry.giver or entry.startItem) then entry.startItem = fix.startItem end
+            if entry.startItem then entry.dropFrom = NpcLookup(R.DropOf, fix and fix.dropFrom or R.ItemDrop(entry.startItem, QuestieDB)) end
         end
         static[id] = entry
     end
@@ -161,17 +163,40 @@ local function StateIn(states, names, state)
     return false
 end
 
+local POST_RACE = { "requiredClasses", "exclusiveTo", "disabledByQuest", "availableUntilCompleted", "requiredSkill",
+    "requiredRanks", "requiredSpecialization", "requiredSpell", "requiredMaxLevel" }
+
+local function AfterRace(id)
+    local f = QuestieDB.QueryQuest(id, POST_RACE)
+    if not f then return "open" end
+    local q = {}
+    for i, name in ipairs(POST_RACE) do q[name] = f[i] end
+    return ns.RepFinderLogic.PostRace(q, {
+        completed = R.Completed, inLog = C_QuestLog.IsOnQuest, classId = select(3, _G.UnitClass("player")),
+        level = UnitLevel("player"),
+        spellKnown = function(spell) return C_SpellBook and C_SpellBook.IsSpellKnown(spell) or false end,
+    })
+end
+
 function R.State(id)
+    local fix = ns.Data.RepQuestFixes[id]
+    local race = fix and fix.notRaces and select(2, _G.UnitRace("player"))
+    local inLog = fix and fix.maxRep and C_QuestLog.IsOnQuest(id)
+    local gate = ns.RepFinderLogic.FixGate(fix, { race = race, standing = R.Standing, inLog = inLog })
+    if gate then return gate end
     local entry = R.Static(id)
     if entry and entry.extra and not entry.inQuestie then
         if C_QuestLog.IsOnQuest(id) then return "log" end
-        if UnitLevel("player") < (entry.extra.level or 1) then return "blocked", "Unavailable: Needs level " .. (entry.extra.level or 1) end
+        if UnitLevel("player") < (entry.extra.level or 1) then return "blocked", "Unavailable: Requires level " .. (entry.extra.level or 1) end
         return "open"
     end
     local states = QuestieDB.DoableStates
     local text, unavailable, state = QuestieDB.IsDoableVerbose(id, false, true, true)
     if type(state) ~= "number" then return unavailable == true and "dropped" or "open", text end
     if StateIn(states, DROPPED, state) then return "dropped", text end
+    if state == states.WRONG_RACE then
+        if fix and fix.side and (fix.side == "both" or fix.side == UnitFactionGroup("player")) then return AfterRace(id) end
+    end
     if StateIn(states, EXCLUDED, state) then return "excluded", text end
     if state == states.QUEST_LOG then return "log", text end
     if StateIn(states, IN_PROGRESS, state) then return "progress", text end
@@ -208,6 +233,30 @@ local function NextId(data)
     return type(nextId) == "number" and nextId ~= 0 and nextId or nil
 end
 
+local function SumRep(rewards, factionId)
+    local rep, losses = 0, nil
+    for _, reward in ipairs(rewards or {}) do
+        if reward[1] == factionId then
+            rep = rep + reward[2]
+        elseif type(reward[2]) == "number" and reward[2] < 0 then
+            losses = losses or {}
+            losses[#losses + 1] = { id = reward[1], amount = -reward[2] }
+        end
+    end
+    return rep, losses
+end
+
+local function StepRepFor(id, faction, factionId)
+    if faction and not ns.RepFinderLogic.IsLive(faction, id) then return nil end
+    local entry = R.Static(id)
+    if not entry or (not entry.inQuestie and entry.data[F_REP] == nil) then return nil end
+    return SumRep(entry.data[F_REP], factionId)
+end
+
+function R.StepRep(id, factionId)
+    return StepRepFor(id, ns.RepFinderLogic.FactionById(factionId), factionId)
+end
+
 function R.Record(id, factionId, inSet, kind, text)
     if R.Completed(id) then return nil end
     local entry = R.Static(id)
@@ -217,20 +266,25 @@ function R.Record(id, factionId, inSet, kind, text)
     if R.Gone(kind) then return nil end
     local prereqs = R.Prereqs(data[F_PRE_SINGLE], data[F_PRE_GROUP], R.Completed, Dropped, inSet)
     if not prereqs then return nil end
-    local rep = 0
-    for _, reward in ipairs(data[F_REP] or {}) do
-        if reward[1] == factionId then rep = reward[2] end
+    local rep, losses = SumRep(data[F_REP], factionId)
+    if rep < 0 then
+        losses = losses or {}
+        table.insert(losses, 1, { id = factionId, amount = -rep })
+        rep = 0
     end
     local flags = tonumber(data[F_FLAGS]) or 0
     local q = {
-        id = id, name = data[F_NAME] or ("quest " .. id), rep = rep, repeatable = flags % 2 == 1,
+        id = id, name = data[F_NAME] or ("Quest " .. id), rep = rep, repeatable = flags % 2 == 1,
         prereqs = prereqs, items = {}, giver = entry.giver, state = kind, minRep = data[F_MIN_REP],
         level = data[F_LEVEL] or (not entry.inQuestie and entry.extra and entry.extra.level) or nil,
         questLevel = data[F_QUEST_LEVEL], objective = Objective(data[F_OBJECTIVES_TEXT]),
-        nextInChain = NextId(data),
+        nextInChain = NextId(data), losses = losses,
     }
-    if entry.startItem then q.startItem = Item(entry.startItem) end
-    if kind == "log" or kind == "progress" then q.finisher = Finisher(id, entry) end
+    if entry.startItem then q.startItem, q.dropFrom = Item(entry.startItem), entry.dropFrom end
+    if kind == "log" or kind == "progress" then
+        q.finisher = Finisher(id, entry)
+        q.complete = C_QuestLog.IsComplete ~= nil and C_QuestLog.IsComplete(id) == true
+    end
     if kind == "blocked" then q.blockedText = text end
     local objectives = data[F_OBJECTIVES]
     for _, item in ipairs(type(objectives) == "table" and objectives[3] or {}) do
@@ -246,6 +300,7 @@ end
 
 function R.FactionQuests(faction)
     local recs, total, done = {}, 0, 0
+    if faction.noQuests then return recs, total, done end
     local ids = R.index and R.index[faction.id] or {}
     local inSet = {}
     for _, id in ipairs(ids) do inSet[id] = true end
@@ -287,7 +342,9 @@ end
 function R.ChainContext(faction)
     local set = {}
     for _, id in ipairs(R.index and faction and R.index[faction.id] or {}) do set[id] = true end
-    return { prev = function(id) return Prev(id, set) end, next = Next, name = R.QuestName, completed = R.Completed }
+    local factionId = faction and faction.id
+    return { prev = function(id) return Prev(id, set) end, next = Next, name = R.QuestName, completed = R.Completed,
+        rep = function(id) return StepRepFor(id, faction, factionId) end }
 end
 
 local indexWaiters = {}

@@ -19,5 +19,7 @@ UI.Palette = {
     text3 = { UI.Hex("#687282") },
     good = { UI.Hex("#57d16a") },
     red = { UI.Hex("#ff2020") },
+    warn = { UI.Hex("#ff8700") },
     gold = { UI.Hex("#c79a2e") },
+    repeatable = { UI.Hex("#66b3ff") },
 }

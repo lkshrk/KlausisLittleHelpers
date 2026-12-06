@@ -644,7 +644,7 @@ end
 local OTHER_GROUP = "Crates & receipts"
 local RECEIPT_GROUP = "Receipts"
 local SCRIBE_TIP = "At the camp's Uncertified Scribe: %s Favor buys %s (15 each). "
-    .. "Put one on each empty crate and turn it in for +50 rep."
+    .. "Put one on each empty crate and turn it in for +50 reputation."
 
 function P.Groups(plan, mode)
     local groups, byName = {}, {}
@@ -1638,7 +1638,7 @@ local function BuildTop(f, width, y)
     arrow:SetScript("OnClick", function(self) OpenStandingMenu(self) end)
     arrow:SetScript("OnEnter", function(self)
         self.tex:SetAlpha(1)
-        UI.ShowTooltip(self, "Fill in the rep needed for a standing.")
+        UI.ShowTooltip(self, "Fill in the reputation needed for a standing.")
     end)
     arrow:SetScript("OnLeave", function(self)
         self.tex:SetAlpha(0.7)
@@ -1892,7 +1892,7 @@ local function ShowAHButton(retried)
             if market then
                 UI.ShowLinesTooltip(self, P.MarketLines(market), true)
             else
-                UI.ShowTooltip(self, "Writ & Crate Planner: the cheapest writs and crates for a rep or Favor target.")
+                UI.ShowTooltip(self, "Writ & Crate Planner: the cheapest writs and crates for a reputation or Favor target.")
             end
         end)
         ahButton:HookScript("OnLeave", function() UI.HideTooltip() end)
@@ -1959,7 +1959,7 @@ ns.RegisterFeature({
     key = KEY,
     title = "Writ & Crate Planner",
     tab = "helpers",
-    description = "Plans the cheapest Craftsman's Writs and Waylaid Crates for a trade camp rep or Merchant's Favor target from Auctionator prices, and turns the plan into an Auctionator shopping list.",
+    description = "Plans the cheapest Craftsman's Writs and Waylaid Crates for a trade camp reputation or Merchant's Favor target from Auctionator prices, and turns the plan into an Auctionator shopping list.",
     help = "Finds the cheapest writs, crates and delivery receipts for a reputation or Merchant's Favor target from your saved Auctionator prices. Open it from the helpers menu or /klh writs. At the auction house, enter a target and click Search for live listings. Away from the auction house, browse the last completed result of this session. Create macros adds macros that apply receipts and fill crates.",
     launcher = { text = "Writ & Crate Planner", onClick = function()
         local auc = Api()

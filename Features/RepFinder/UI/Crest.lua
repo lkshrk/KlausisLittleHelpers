@@ -6,9 +6,7 @@ ns.RepFinder = R
 R.UI = R.UI or {}
 
 local SIZE, ICON = 60, 40
-local FILL_ATLAS = "ui-journeys-renown-radial-fill"
 local SECONDS = 100
-local GREY = 0.5
 
 local function ShowPercent(cd, frac)
     if type(_G.CooldownFrame_SetDisplayAsPercentage) == "function" then
@@ -50,16 +48,15 @@ function R.UI.Crest(parent)
     crest.swipe:SetDrawEdge(false)
     crest.swipe:SetDrawBling(false)
 
-    function crest:Set(icon, frac, r, g, b, completed)
+    function crest:Set(icon, frac, r, g, b)
         self.icon:SetTexture(icon)
         self.frac = math.max(0, math.min(1, tonumber(frac) or 0))
-        local api = _G.C_Texture
-        local info = api and api.GetAtlasInfo and api.GetAtlasInfo(FILL_ATLAS)
+        local info = UI.Textures.AtlasInfo("renownRadialFill")
         local file = info and (info.file or info.filename)
         self.swipe:SetShown(file ~= nil)
         if not file then return end
         self.swipe:SetSwipeTexture(file)
-        self.swipe:SetSwipeColor(completed and GREY or r, completed and GREY or g, completed and GREY or b, 1)
+        self.swipe:SetSwipeColor(r, g, b, 1)
         self.swipe:SetTexCoordRange({ x = info.leftTexCoord, y = info.topTexCoord }, { x = info.rightTexCoord, y = info.bottomTexCoord })
         ShowPercent(self.swipe, self.frac)
     end

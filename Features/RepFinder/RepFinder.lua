@@ -49,10 +49,11 @@ ns.RegisterFeature({
     key = KEY,
     title = "Rep Finder",
     tab = "helpers",
-    description = "Lists the reputation quests you can still do for the Forever endgame factions, with what each one needs, and routes you to their quest givers.",
-    help = "Open with /klh rep, a key binding or the helpers menu. Click a faction to see its quests, and a quest to see what it needs. Route takes you to its quest giver; Route all routes you to every quest you can pick up.",
+    description = "Lists the reputation quests you can still do for the WoW Forever, Classic, battleground and Merchant's Favor factions, with what each one needs, marks their NPCs on the map and shows each faction's rewards.",
+    help = "Open with /klh rep, a key binding or the helpers menu. Click a faction to see its quests, and a quest to see what it needs. The map pin marks its NPC; the pin above the list marks the NPCs of every quest you can pick up.",
     launcher = { text = "Rep Finder", onClick = function() R.Toggle() end },
-    optional = { "Questie", "TomTom" },
+    optional = { "Questie", "TomTom", "BtWQuests" },
+    optionalReason = { Questie = "the quest lists", TomTom = "waypoints", BtWQuests = "quest chain names" },
     alwaysOn = true,
     defaults = { hideFinished = false, collapsed = { repeatable = true, later = true } },
     commands = { "rep" },
@@ -62,8 +63,8 @@ ns.RegisterFeature({
         local notice = R.Connect(_G.QuestieLoader)
         R.notice = notice
         R.connected = not notice
-        if R.connected then R.RegisterRouteSource() end
         R.WatchEvents()
+        R.WatchChainNames()
     end,
     onReset = function()
         local win = R.window

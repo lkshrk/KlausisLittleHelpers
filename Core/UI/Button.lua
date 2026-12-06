@@ -16,7 +16,7 @@ end
 local function Paint(b, hover)
     local P = UI.Palette
     local disabled = not b:IsEnabled()
-    local alpha = disabled and 0.35 or 1
+    local alpha = disabled and UI.DISABLED_ALPHA or 1
     local lr, lg, lb
     if b.variant == "primary" then
         local r, g, bl = Tint(b)
@@ -131,7 +131,7 @@ function UI.Button(parent, opts)
     b.icon = b.art:CreateTexture(nil, "ARTWORK")
     b.icon:SetSize(ICON_SIZE, ICON_SIZE)
     b.icon:Hide()
-    b.label = UI.Font(b.art, 12, 1, 1, 1)
+    b.label = UI.Style.Text(b.art, "body")
     b.label:SetWordWrap(false)
     b.label:SetText(opts.text or "")
     Methods(b)

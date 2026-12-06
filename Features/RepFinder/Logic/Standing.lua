@@ -69,20 +69,6 @@ function L.NextCatalogReward(catalog, reaction)
     end
 end
 
-function L.NextReward(faction, value)
-    for i = tierIndex(value) + 1, #L.STANDINGS do
-        local name = L.STANDINGS[i][3]
-        local items = faction.rewards and faction.rewards[name]
-        if items and #items > 0 then return { standing = name, items = items } end
-    end
-    return nil
-end
-
-function L.RewardText(entry)
-    if type(entry) == "table" then return entry[1] end
-    return entry
-end
-
 local function DayKey(d)
     return d.year * 10000 + d.month * 100 + d.day
 end

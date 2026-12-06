@@ -89,7 +89,7 @@ function Window:Build()
     f:SetWidth(self.width)
     f:SetClampedToScreen(true)
     f:SetMovable(true)
-    f:SetFrameStrata("HIGH")
+    f:SetFrameStrata("MEDIUM")
     f:SetToplevel(true)
     local p = ns.GetSettings(self.key).windowPoint
     if type(p) == "table" and p[1] then
@@ -116,7 +116,7 @@ function Window:Build()
     divider:SetHeight(1)
     divider:SetPoint("BOTTOMLEFT", header, "BOTTOMLEFT", 0, 0)
     divider:SetPoint("BOTTOMRIGHT", header, "BOTTOMRIGHT", 0, 0)
-    local label = UI.Font(header, 13, palette.text2[1], palette.text2[2], palette.text2[3])
+    local label = UI.Font(header, 12, palette.text2[1], palette.text2[2], palette.text2[3])
     label:SetPoint("CENTER", header, "CENTER", 0, 0)
     label:SetText(self.title)
 
@@ -135,7 +135,7 @@ function Window:Build()
             end
         else
             button = CreateFrame("Button", nil, header)
-            local text = UI.Font(button, 11, 1, 1, 1, 0.6)
+            local text = UI.Font(button, 10, 1, 1, 1, 0.6)
             text:SetPoint("CENTER")
             text:SetText(spec.text)
             button:SetSize(math.ceil(text:GetStringWidth()) + PAD * 2, HEADER_H)

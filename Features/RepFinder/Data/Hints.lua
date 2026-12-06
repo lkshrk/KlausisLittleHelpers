@@ -3,6 +3,7 @@ ns.Data = ns.Data or {}
 
 local matriarch = { text = "Held in the Barkskin Cage deep inside the Deadwood Den cave. The marker shows the cage, not the cave entrance. Loot a Deadwood Key from a Deadwood Warden in the den first." }
 local direMaul = { mapID = 1444, x = 0.590, y = 0.450, name = "Dire Maul entrance", instanceID = 429 }
+local faire = { text = "Only while the Darkmoon Faire is in town, at its site in Elwynn Forest or in Mulgore." }
 local rageroar = { text = "At Ursolan, the Timbermaw camp in Azshara." }
 
 ns.Data.RepHints = {
@@ -16,4 +17,14 @@ ns.Data.RepHints = {
     [235903] = { text = "At the Ruins of Eldarath in Azshara. The pouches are inside Blackmaw Hold." },
     [6651] = rageroar,
     [236573] = rageroar,
+    [276170] = { text = "In the Sky Enclave in Dalaran, in the Alterac Mountains." },
+    [252085] = { text = "In the Violet Citadel in Dalaran, in the Alterac Mountains." },
+    [268425] = { text = "In the inn in Dalaran, in the Alterac Mountains." },
+    [264265] = { text = "In the Silver Enclave in Dalaran, in the Alterac Mountains." },
+    [269127] = { text = "At the sewer gate into the City of Dalaran dungeon in Silverpine Forest." },
+    [14829] = faire,
+    [14832] = faire,
+    [14833] = faire,
+    [14841] = faire,
+    [12238] = { text = "Inside Maraudon. Zaetar's Spirit appears once Princess Theradras is slain." },
 }

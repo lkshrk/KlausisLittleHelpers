@@ -47,9 +47,9 @@ function UI.GroupHeader(parent, opts)
     g.box:SetSize(BOX_SIZE, BOX_SIZE)
     g.box:SetPoint("LEFT", g, "LEFT", 0, 0)
     g.box.border = UI.Border(g.box, 1, 1, 1, 0.6)
-    g.mark = UI.Font(g.box, 12, 1, 1, 1)
+    g.mark = UI.Style.Text(g.box, "body")
     g.mark:SetPoint("CENTER", g.box, "CENTER", 0, 0)
-    g.label = UI.Font(g, 12, 1, 1, 1)
+    g.label = UI.Style.Text(g, "body")
     g.label:SetPoint("LEFT", g.box, "RIGHT", LABEL_GAP, 0)
     g.line = Line(g, g.label)
 
@@ -97,7 +97,8 @@ function UI.Divider(parent, opts)
     d.width, d.height = opts.width, DIVIDER_HEIGHT
     d:SetSize(d.width or 0, d.height)
     local P = UI.Palette
-    d.label = UI.Font(d, 12, P.text3[1], P.text3[2], P.text3[3])
+    d.label = UI.Style.Text(d, "body")
+    d.label:SetTextColor(P.text3[1], P.text3[2], P.text3[3])
     d.label:SetPoint("LEFT", d, "LEFT", 0, 0)
     d.line = Line(d, d.label)
 

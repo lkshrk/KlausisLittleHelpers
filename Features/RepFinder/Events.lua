@@ -7,7 +7,7 @@ ns.RepFinder = R
 local REFRESH_DELAY = 0.5
 local EVENTS = {
     "QUEST_TURNED_IN", "QUEST_ACCEPTED", "QUEST_REMOVED", "UPDATE_FACTION", "BAG_UPDATE_DELAYED", "ZONE_CHANGED_NEW_AREA",
-    "PLAYER_LEVEL_UP", "GET_ITEM_INFO_RECEIVED", "CURRENCY_DISPLAY_UPDATE", "PLAYER_MONEY",
+    "PLAYER_LEVEL_UP", "GET_ITEM_INFO_RECEIVED", "CURRENCY_DISPLAY_UPDATE", "PLAYER_MONEY", "UNIT_QUEST_LOG_CHANGED",
 }
 local RETIME = { QUEST_TURNED_IN = true, QUEST_ACCEPTED = true, QUEST_REMOVED = true, UPDATE_FACTION = true, ZONE_CHANGED_NEW_AREA = true }
 
@@ -50,15 +50,18 @@ function R.WatchEvents()
             if not success then return end
             local model = R.window and R.window.model
             for _, fm in ipairs(model and model.factions or {}) do
-                for _, rec in pairs(fm.recs or {}) do
-                    if rec.startItem and rec.startItem.id == id then QueueRefresh(); return end
-                    for _, item in ipairs(rec.items or {}) do
-                        if item.id == id then QueueRefresh(); return end
+                for _, recs in ipairs({ fm.recs or {}, fm.extra or {} }) do
+                    for _, rec in pairs(recs) do
+                        if rec.startItem and rec.startItem.id == id then QueueRefresh(); return end
+                        for _, item in ipairs(rec.items or {}) do
+                            if item.id == id then QueueRefresh(); return end
+                        end
                     end
                 end
             end
             return
         end
+        if event == "UNIT_QUEST_LOG_CHANGED" and id ~= "player" then return end
         if RETIME[event] then R.Retime() end
         QueueRefresh()
     end)
