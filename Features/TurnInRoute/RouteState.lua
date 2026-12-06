@@ -7,9 +7,9 @@ local POINT_FIELDS = { "kind", "name", "zone", "mapID", "x", "y", "wx", "wy", "i
 
 St.legs = {}
 local legs = St.legs
-local meta = { kind = "turnin" }
-function St.SetMeta(keys, kind, faction)
-    meta = { keys = keys and CopyTable(keys), kind = kind or "turnin", faction = faction }
+local meta = {}
+function St.SetMeta(keys)
+    meta = { keys = keys and CopyTable(keys) }
 end
 function St.Meta()
     return meta
@@ -53,13 +53,12 @@ function St.Save(shortestPath)
         return
     end
     local SavedPoint = St.SavedPoint
-    local saved = { start = SavedPoint(routeStart), legs = {}, waypoints = useWaypoints, shortestPath = shortestPath, keys = meta.keys and CopyTable(meta.keys), kind = meta.kind, faction = meta.faction }
+    local saved = { start = SavedPoint(routeStart), legs = {}, waypoints = useWaypoints, shortestPath = shortestPath, keys = meta.keys and CopyTable(meta.keys) }
     for _, leg in ipairs(legs) do
         if not leg.done then
             local stop = SavedPoint(leg.stop)
             stop.quests, stop.questIds = CopyTable(leg.stop.quests), CopyTable(leg.stop.questIds)
             stop.levels = leg.stop.levels and CopyTable(leg.stop.levels)
-            stop.pickup = leg.stop.pickup
             stop.hint = leg.stop.hint
             stop.entrance = leg.stop.entrance and SavedPoint(leg.stop.entrance)
             local steps = {}

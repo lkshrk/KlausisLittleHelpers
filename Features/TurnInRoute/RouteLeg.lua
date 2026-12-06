@@ -2,11 +2,8 @@ local _, ns = ...
 local UI, RR = ns.UI, ns.RouteRows
 local RW = {}
 ns.RouteWindow = RW
-local function font(parent, object, color)
-    local role = object == "GameFontHighlight" and color == "white" and "body"
-        or object == "GameFontHighlightSmall" and color == "white" and "caption"
-        or object == "GameFontDisableSmall" and color == "grey" and "muted"
-    local f = role and UI.Style.Text(parent, role) or UI.Style.Font(parent, object, color)
+local function font(parent, role, color)
+    local f = UI.Style.Text(parent, role, color)
     f:SetWordWrap(false)
     return f
 end
@@ -32,11 +29,11 @@ function RW.Leg(parent, handlers)
     b.divider = UI.Solid(b, 'BORDER', unpack(UI.Palette.lineSoft))
     b.divider:SetHeight(1); b.divider:SetPoint('TOPLEFT', b, 'TOPLEFT', 8, 0); b.divider:SetPoint('TOPRIGHT', b, 'TOPRIGHT', -8, 0)
     b.stopIcon = texture(b, 'questActive', 16, 8, 0)
-    b.number = font(b, 'GameFontNormal', 'gold')
-    b.npc = font(b, 'GameFontHighlight', 'white')
-    b.zone = font(b, 'GameFontDisableSmall', 'grey')
-    b.hint = font(b, 'GameFontHighlightSmall', 'white'); b.hint:SetWordWrap(true); b.hint:SetMaxLines(4)
-    b.mark = font(b, 'GameFontNormal', 'gold'); b.mark:SetText('>')
+    b.number = font(b, 'body', 'gold')
+    b.npc = font(b, 'body')
+    b.zone = font(b, 'small', 'grey')
+    b.hint = font(b, 'small'); b.hint:SetWordWrap(true); b.hint:SetMaxLines(4)
+    b.mark = font(b, 'body', 'gold'); b.mark:SetText('>')
     b:SetScript('OnClick', function(self)
         if IsControlKeyDown() then if handlers.onSkip then handlers.onSkip(self.leg) end
         elseif handlers.onArrow then handlers.onArrow(self.leg) end
@@ -54,7 +51,7 @@ function RW.Leg(parent, handlers)
         for i, step in ipairs(v.steps) do
             local row = self.steps[i]
             if not row then
-                row = { icon = texture(self, 'flightmaster', 14, 9, 0), done = texture(self, 'stepDone', 9, 12, 0), text = font(self, 'GameFontHighlightSmall', 'white') }
+                row = { icon = texture(self, 'flightmaster', 14, 9, 0), done = texture(self, 'stepDone', 9, 12, 0), text = font(self, 'small') }
                 self.steps[i] = row
             end
             row.icon:ClearAllPoints(); row.icon:SetPoint('TOPLEFT', self, 'TOPLEFT', 9, -y - 2)
@@ -72,15 +69,14 @@ function RW.Leg(parent, handlers)
                     if id then row.icon:SetTexture(id); UI.Textures.CropIcon(row.icon); row.icon:Show() end
                 end
             end
-            UI.Style.SetTextStyle(row.text, step.mark and 'body' or 'caption')
+            UI.Style.SetText(row.text, step.mark and 'body' or 'small')
             row.text:SetText(step.text); row.text:SetAlpha(step.passed and 0.72 or 1); line(row.text, y, 18); row.text:Show()
             if step.mark then markY = y end
             y = y + 18
         end
         for i = #v.steps + 1, #self.steps do local r = self.steps[i]; r.icon:Hide(); r.done:Hide(); r.text:Hide() end
         local stop = v.stop
-        local icon = stop.pickup and 'questAvailable' or 'questActive'
-        local size = UI.Textures.DrawSize(icon, 16); self.stopIcon:SetSize(size, size); UI.Textures.Apply(self.stopIcon, icon)
+        local size = UI.Textures.DrawSize('questActive', 16); self.stopIcon:SetSize(size, size); UI.Textures.Apply(self.stopIcon, 'questActive')
         self.stopIcon:ClearAllPoints(); self.stopIcon:SetPoint('TOPLEFT', self, 'TOPLEFT', 8, -y - 1)
         self.number:SetText(stop.number .. '. '); self.number:ClearAllPoints(); self.number:SetPoint('TOPLEFT', self, 'TOPLEFT', 30, -y)
         self.npc:SetText(stop.name); self.npc:ClearAllPoints(); self.npc:SetPoint('LEFT', self.number, 'RIGHT', 0, 0)
@@ -93,7 +89,7 @@ function RW.Leg(parent, handlers)
         self.mark:ClearAllPoints(); self.mark:SetPoint('TOPLEFT', self, 'TOPLEFT', 1, -(markY or 0)); self.mark:SetHeight(18); self.mark:SetShown(markY ~= nil)
         y = y + 18 + (own and 14 or 0)
         for i, quest in ipairs(v.quests) do
-            local q = self.quests[i] or font(self, 'GameFontNormalSmall', 'gold'); self.quests[i] = q
+            local q = self.quests[i] or font(self, 'small', 'gold'); self.quests[i] = q
             q:SetText(quest.title); q:SetTextColor(UI.Style.DifficultyColor(quest.level)); line(q, y, 14); q:Show(); y = y + 14
         end
         for i = #v.quests + 1, #self.quests do self.quests[i]:Hide() end

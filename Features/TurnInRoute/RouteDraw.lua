@@ -47,7 +47,7 @@ local function Marker(slot, text)
             { Disc(marker, 2, 1, 0.82, 0), 2 },
             { Disc(marker, 3, 0.1, 0.09, 0.08), 5 },
         }
-        marker.label = UI.Font(marker, 9, 1, 1, 1)
+        marker.label = UI.Font(marker, 10, 1, 1, 1)
         marker.label:SetShadowOffset(1, -1)
         marker.label:SetShadowColor(0, 0, 0, 1)
         marker.label:SetPoint("CENTER", marker, "CENTER", 0, 0)

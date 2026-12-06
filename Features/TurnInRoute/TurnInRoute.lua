@@ -102,7 +102,7 @@ local function PauseRestedXP()
     return true
 end
 
-function T.Plan(keys, preservePlacement)
+function T.Plan(keys)
     if not keys then
         keys = {}
         for _, source in ipairs(RP.Sources()) do keys[#keys + 1] = source.key end
@@ -110,7 +110,7 @@ function T.Plan(keys, preservePlacement)
     RP.PlanSources(keys, ns.GetSettings(KEY), function(message, started)
         if started and PauseRestedXP() then message = message .. " RestedXP paused, /rxp show resumes it." end
         ns.Print(message)
-    end, function() return ns.GetSettings(KEY) end, preservePlacement)
+    end, function() return ns.GetSettings(KEY) end)
 end
 
 local function RouteTurnIns()
@@ -166,7 +166,7 @@ ns.RegisterFeature({
     optional = { "TomTom" },
     optionalReason = "waypoints",
     alwaysOn = true,
-    onReset = function() RP.SettingsChanged() end,
+    onReset = function() RP.SettingsChanged(); RP.RestorePosition() end,
     enable = function()
         local loader = _G.QuestieLoader
         if not (loader and loader.ImportModule and _G.WorldMapFrame) then
@@ -185,7 +185,7 @@ ns.RegisterFeature({
         end
         RP.RegisterSource("quests", { title = "Quests", order = 1, collect = CollectTurnIns })
         RP.RegisterSource("writs", { title = "Writs", order = 2, collect = CollectWrits })
-        RP.Init({ hbd = HBD, onRefresh = function() T.Plan(nil, true) end })
+        RP.Init({ hbd = HBD, onRefresh = function() T.Plan(nil) end })
         _G.WorldMapFrame:HookScript("OnShow", CreateMapButton)
         if _G.WorldMapFrame:IsShown() then CreateMapButton() end
         ready = true

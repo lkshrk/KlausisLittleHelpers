@@ -62,8 +62,6 @@ function Src.Merge(lists)
                 into.quests, into.questIds, into.levels = {}, {}, {}
                 byLocation[key] = into
                 merged[#merged + 1] = into
-            elseif not stop.pickup then
-                into.pickup = nil
             end
             for k, id in ipairs(stop.questIds or {}) do
                 into.questIds[#into.questIds + 1] = id
@@ -78,15 +76,8 @@ end
 function Src.Register(key, spec)
     sources[key] = {
         key = key, title = spec.title or key, order = spec.order or 0, collect = spec.collect, hidden = spec.hidden,
-        noun = spec.noun, empty = spec.empty, kind = spec.kind or "turnin", refresh = spec.refresh,
+        noun = spec.noun, empty = spec.empty,
     }
-end
-
-function Src.KindOf(keys)
-    for _, key in ipairs(keys or {}) do
-        if sources[key] and sources[key].kind == "pickup" then return "pickup" end
-    end
-    return "turnin"
 end
 function Src.Get(key)
     return sources[key]
@@ -147,20 +138,7 @@ function Src.CancelPlanning(pendingOnly)
     return wasPending
 end
 
-function Src.FilterPickup(stop)
-    if stop.pickup then
-        for i = #stop.questIds, 1, -1 do
-            if C_QuestLog.GetLogIndexForQuestID(stop.questIds[i]) ~= nil then
-                table.remove(stop.questIds, i)
-                table.remove(stop.quests, i)
-                if stop.levels then table.remove(stop.levels, i) end
-            end
-        end
-    end
-    return not stop.pickup or #stop.questIds > 0
-end
-
-function Src.PlanSources(keys, settings, done, getSettings, preservePlacement)
+function Src.PlanSources(keys, settings, done, getSettings)
     planGeneration = planGeneration + 1
     local generation = planGeneration
     pending = true
@@ -170,19 +148,6 @@ function Src.PlanSources(keys, settings, done, getSettings, preservePlacement)
     local spec = #keys == 1 and sources[keys[1]] or {}
     local noun = spec.noun or { "turn-in", "turn-ins" }
     local stops, unknown, _, failed = Src.Collect(keys)
-    local removedPickup = false
-    local function FilterStops()
-        local changed = false
-        for i = #stops, 1, -1 do
-            local stop = stops[i]
-            local count = #stop.questIds
-            local keep = Src.FilterPickup(stop)
-            if #stop.questIds ~= count then changed, removedPickup = true, true end
-            if not keep then table.remove(stops, i) end
-        end
-        return changed
-    end
-    FilterStops()
     local function Noun(n) return n == 1 and noun[1] or noun[2] end
     local function Count(n) return n .. " " .. Noun(n) end
     local function Summary(routed, total, guided)
@@ -216,20 +181,13 @@ function Src.PlanSources(keys, settings, done, getSettings, preservePlacement)
         if finished or generation ~= planGeneration then return end
         finished = true
         cancelPlan = nil
-        FilterStops()
         local plan = TV.Plan(stops, { hearth = settings.useHearth, teleports = settings.useTeleports })
         plan.count, plan.unknown = plan.count + unknown, plan.unknown + unknown
         local message, started
         local collectionFailed = #failed > 0
         if plan.count == 0 then
-            local kind = Src.KindOf(keys)
-            local meta = ns.RouteState.Meta()
-            if #failed == 0 and not removedPickup and kind == "pickup" and meta.kind == "pickup" and #keys == 1
-                and meta.keys and #meta.keys == 1 and meta.keys[1] == keys[1] and ns.RoutePlanner.Active() then
-                ns.RoutePlanner.Abort()
-            end
             message = #failed > 0 and ("Couldn't read quests from %s."):format(table.concat(failed, ", ")) or (spec.empty or "Nothing to turn in.")
-            if not ns.RoutePlanner.Active() then ns.RoutePlanner.ShowEmpty(kind, keys, #failed > 0 and message or nil) end
+            if not ns.RoutePlanner.Active() then ns.RoutePlanner.ShowEmpty(keys, #failed > 0 and message or nil) end
             if #failed > 0 then failed = {} end
         elseif #plan.route == 0 then
             local n = plan.count
@@ -240,15 +198,14 @@ function Src.PlanSources(keys, settings, done, getSettings, preservePlacement)
             end
         else
             local mode = W.Has() and (settings.waypoints or "add") or false
-            ns.RouteState.SetMeta(keys, Src.KindOf(keys))
-            ns.RoutePlanner.Start(plan, { waypoints = mode, preservePlacement = preservePlacement })
+            ns.RouteState.SetMeta(keys)
+            ns.RoutePlanner.Start(plan, { waypoints = mode })
             message = Summary(plan.routed, plan.total) .. Missing(plan.unreachable, plan.unknown)
             started = true
         end
-        Settled(started or (plan.count == 0 and not collectionFailed and not removedPickup))
+        Settled(started or (plan.count == 0 and not collectionFailed))
         message = Failed(message)
         if done then done(message, started) end
-        if started and ns.RepFinder and ns.RepFinder.RouteChanged then ns.RepFinder.RouteChanged() end
         return message, started
     end
     local sp = ns.ShortestPath
@@ -268,7 +225,6 @@ function Src.PlanSources(keys, settings, done, getSettings, preservePlacement)
                 return
             end
             if not plan or #plan.route == 0 or not sp.Start then fallback(); return end
-            if FilterStops() then fallback(); return end
             local wx, wy, instance = TV.PlayerPosition()
             plan.start.kind, plan.start.name = "start", "Start"
             plan.start.wx, plan.start.wy, plan.start.instance = wx, wy, instance
@@ -282,10 +238,6 @@ function Src.PlanSources(keys, settings, done, getSettings, preservePlacement)
                 ConfirmReplacement(journey, function(accepted)
                     local live = getSettings and getSettings()
                     if generation ~= planGeneration or (live and (live ~= settings or live.useShortestPath == false)) then
-                        answer(false)
-                        return
-                    end
-                    if accepted and FilterStops() then
                         answer(false)
                         return
                     end
@@ -316,13 +268,12 @@ function Src.PlanSources(keys, settings, done, getSettings, preservePlacement)
                 if SPG.Using() then SPG.Leave(false) end
                 W.RemoveRoute()
                 SPG.Adopt(settings)
-                ns.RouteState.SetMeta(keys, Src.KindOf(keys))
-                ns.RoutePlanner.Start(plan, { waypoints = false, shortestPath = true, preservePlacement = preservePlacement })
+                ns.RouteState.SetMeta(keys)
+                ns.RoutePlanner.Start(plan, { waypoints = false, shortestPath = true })
                 SPG.Watch(sp)
                 Settled(true)
                 local message = Summary(plan.routed, plan.total, true) .. Missing(plan.unreachable or 0, (plan.unknown or 0) + unknown)
                 done(Failed(message), true)
-                if ns.RepFinder and ns.RepFinder.RouteChanged then ns.RepFinder.RouteChanged() end
             end)
             if waiting and not finished then cancelPlan = cancelStart end
         end)

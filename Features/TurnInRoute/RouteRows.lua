@@ -51,7 +51,7 @@ function RR.Tooltip(leg, opts)
     local stop = leg.stop
     local lines = { { left = leg.number .. ". " .. stop.name }, { left = stop.zone, grey = true } }
     for k in ipairs(stop.questIds) do
-        lines[#lines + 1] = { left = (stop.pickup and "Pick up: " or "Turn in: ") .. questTitle(stop, k) }
+        lines[#lines + 1] = { left = "Turn in: " .. questTitle(stop, k) }
     end
     if stop.hint then
         lines[#lines + 1] = { left = " " }
@@ -75,15 +75,13 @@ function RR.View(legs, ctx)
     end
     current = current or (blocks[1] and blocks[1].leg)
     local view = { blocks = blocks, paused = ctx.paused }
-    local pickup = ctx.kind == "pickup"
-    view.refreshTip = pickup and "Route the quests you can pick up again." or "Route your turn-ins again."
+    view.refreshTip = "Route your turn-ins again."
     if #blocks == 0 then
         view.state = ctx.finished and "finished" or "empty"
         if ctx.finished then
-            view.message = { title = "Route complete.", text = pickup and "Refresh routes the next quests you can pick up."
-                or "Refresh routes your next turn-ins." }
+            view.message = { title = "Route complete.", text = "Refresh routes your next turn-ins." }
         else
-            view.message = { text = ctx.emptyMessage or (pickup and "No quests to pick up." or "Nothing to turn in.") }
+            view.message = { text = ctx.emptyMessage or "Nothing to turn in." }
         end
         return view
     end
@@ -93,7 +91,7 @@ function RR.View(legs, ctx)
         local leg, stop = block.leg, block.leg.stop
         block.current = leg == current
         block.steps, block.quests = {}, {}
-        block.stop = { number = leg.number, name = stop.name, zone = stop.zone, pickup = stop.pickup }
+        block.stop = { number = leg.number, name = stop.name, zone = stop.zone }
         local marked = false
         for _, step in ipairs(leg.steps) do
             local text = RR.StepText(step)
