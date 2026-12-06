@@ -1,0 +1,239 @@
+{
+ "quests": [
+  {
+   "category": "Ashenvale",
+   "chain": {
+    "next": [
+     {
+      "name": "The Hunt Completed",
+      "questId": 247,
+      "relation": "Chain link",
+      "source": "Classic data (CMaNGOS)",
+      "url": "https://foreverdb.net/quest/247"
+     }
+    ],
+    "previous": [
+     {
+      "name": "The Ashenvale Hunt",
+      "questId": 6383,
+      "relation": "Complete first",
+      "source": "Classic data (CMaNGOS)",
+      "url": "https://foreverdb.net/quest/6383"
+     }
+    ],
+    "questLine": null
+   },
+   "ends": {
+    "id": 12696,
+    "instance": null,
+    "location": {
+     "source": "seen in WoW Forever",
+     "uiMapId": 1440,
+     "x": 73.7,
+     "y": 61.5,
+     "zone": "Ashenvale"
+    },
+    "name": "Senani Thunderheart",
+    "others": [],
+    "players": 49,
+    "source": "seen in WoW Forever",
+    "type": "npc"
+   },
+   "id": 2,
+   "knownInForever": true,
+   "level": 30,
+   "levelSource": null,
+   "name": "Sharptalon's Claw",
+   "requiredLevel": 20,
+   "requiredLevelSource": null,
+   "side": "h",
+   "source": "forever",
+   "sources": [
+    {
+     "key": "cmangos",
+     "label": "Classic data (CMaNGOS, GPL-3.0), may differ in Forever",
+     "licence": "GPL-3.0",
+     "url": "https://github.com/cmangos/classic-db"
+    }
+   ],
+   "starts": {
+    "id": 16305,
+    "instance": null,
+    "location": null,
+    "name": "Sharptalon's Claw",
+    "others": [],
+    "source": "Classic data (CMaNGOS)",
+    "type": "item"
+   },
+   "updated": "2026-12-04",
+   "url": "https://foreverdb.net/quest/2-sharptalons-claw",
+   "zone": {
+    "m": 1440,
+    "n": "Ashenvale",
+    "slug": "ashenvale"
+   }
+  },
+  {
+   "category": "Zephras Isle",
+   "chain": {
+    "next": [],
+    "previous": [],
+    "questLine": null
+   },
+   "ends": {
+    "id": 252172,
+    "instance": null,
+    "location": {
+     "source": "seen in WoW Forever",
+     "uiMapId": 2521,
+     "x": 45.2,
+     "y": 45.2,
+     "zone": "Zephras Isle"
+    },
+    "name": "Danarii Bellowveil",
+    "others": [],
+    "players": 51,
+    "source": "seen in WoW Forever",
+    "type": "npc"
+   },
+   "id": 92551,
+   "knownInForever": true,
+   "level": 8,
+   "levelSource": null,
+   "name": "Stolen Supplies",
+   "requiredLevel": null,
+   "requiredLevelSource": null,
+   "side": "both",
+   "source": "forever",
+   "starts": {
+    "id": 252172,
+    "instance": null,
+    "location": {
+     "source": "seen in WoW Forever",
+     "uiMapId": 2521,
+     "x": 45.2,
+     "y": 45.2,
+     "zone": "Zephras Isle"
+    },
+    "name": "Danarii Bellowveil",
+    "others": [],
+    "players": 52,
+    "source": "seen in WoW Forever",
+    "type": "npc"
+   },
+   "updated": "2026-12-04",
+   "url": "https://foreverdb.net/quest/92551-stolen-supplies",
+   "zone": {
+    "m": 2521,
+    "n": "Zephras Isle",
+    "slug": "zephras-isle"
+   }
+  },
+  {
+   "category": "",
+   "chain": {
+    "next": [],
+    "previous": [],
+    "questLine": null
+   },
+   "ends": null,
+   "id": 81730,
+   "knownInForever": false,
+   "level": null,
+   "levelSource": null,
+   "name": "Quest #81730",
+   "requiredLevel": null,
+   "requiredLevelSource": null,
+   "side": "both",
+   "source": "unknown",
+   "starts": null,
+   "updated": "2026-11-27",
+   "url": "https://foreverdb.net/quest/81730-quest-81730",
+   "zone": null
+  }
+ ],
+ "vendor": {
+  "id": 54,
+  "mapId": 1429,
+  "name": "Corina Steele",
+  "reputationFaction": {
+   "id": 72,
+   "name": "Stormwind"
+  },
+  "seenInForever": true,
+  "sells": [
+   {
+    "classicData": false,
+    "itemId": 2488,
+    "limited": false,
+    "limitedStockCount": null,
+    "name": "Gladius",
+    "notEveryoneSees": true,
+    "price": 536,
+    "pricePerItem": 536.0,
+    "seenInForever": true,
+    "stack": 1
+   },
+   {
+    "classicData": false,
+    "itemId": 2489,
+    "limited": false,
+    "limitedStockCount": null,
+    "name": "Two-handed Sword",
+    "notEveryoneSees": true,
+    "price": 342,
+    "pricePerItem": 342.0,
+    "seenInForever": true,
+    "stack": 1
+   }
+  ],
+  "side": "Alliance",
+  "source": "Seen in WoW Forever by ForeverDB players",
+  "stockHash": "19156613cf35",
+  "stockLists": [
+   {
+    "itemIds": [
+     2488,
+     2489,
+     2490,
+     2491,
+     2492,
+     2493,
+     2494,
+     2495
+    ],
+    "levels": [
+     6,
+     8
+    ],
+    "players": 110,
+    "professions": {
+     "Blacksmithing": [
+      2,
+      69
+     ],
+     "Cooking": [
+      1,
+      21
+     ],
+     "First Aid": [
+      1,
+      21
+     ],
+     "Fishing": [
+      29,
+      29
+     ],
+     "Mining": [
+      66,
+      68
+     ]
+    }
+   }
+  ],
+  "title": "Weaponsmith",
+  "x": 41.6,
+  "y": 65.8,
+  "zone": "Elwynn Forest"
+ }
+}

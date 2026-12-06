@@ -12,7 +12,7 @@ class CatalogTest(unittest.TestCase):
         spec = importlib.util.spec_from_file_location('rewards', SCRIPT)
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
-        data = 'ns.Data.RepFactions = { { id = 1, name = "One", side = "Alliance", rewards = {} }, { id = 2, name = "New" } }'
+        data = 'ns.Data.RepFactions = { { id = 1, name = "One", side = "Alliance" }, { id = 2, name = "New" } }'
         self.assertEqual(module.discover_factions(data), {1: 'One', 2: 'New'})
         with self.assertRaises(ValueError):
             module.discover_factions(data.replace('id = 2', 'id = 1'))
@@ -213,7 +213,7 @@ class UpdateCliTest(unittest.TestCase):
             wrapper = "import runpy,sys,urllib.request,io; urllib.request.urlopen=lambda *a,**k: io.BytesIO(" + repr(html.encode()) + "); sys.argv=" + repr([str(SCRIPT), '--source', 'forg', '--catalog', str(catalog), '--faction', '2799']) + "; runpy.run_path(" + repr(str(SCRIPT)) + ",run_name='__main__')"
             result = subprocess.run(['python3', '-I', '-c', wrapper], text=True, capture_output=True)
             self.assertEqual(result.returncode, 2, result.stderr)
-            self.assertIn('2799 Theramore Expeditionary Force: added 4; unchanged 0; not in Forever 0; conflicts 0;', result.stdout)
+            self.assertIn('2799 Theramore Expeditionary Force: added 4; unchanged 0; not in Forever 0; vendor not in Forever 0; conflicts 0;', result.stdout)
             self.assertIn('[5] = { 9, 5 }', catalog.read_text())
             self.assertIn('local costs = { 123 }', catalog.read_text())
             self.assertIn('Added: 4', result.stdout)
@@ -241,7 +241,7 @@ class UpdateCliTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             catalog = pathlib.Path(tmp) / 'catalog.lua'
             catalog.write_text('ns.Data.RepRewards = {}')
-            with patch('sys.argv', ['script', '--source', 'forg', '--catalog', str(catalog), '--faction', '809']), contextlib.redirect_stdout(io.StringIO()) as out:
+            with patch('sys.argv', ['script', '--source', 'forg', '--catalog', str(catalog), '--faction', '809']), contextlib.redirect_stdout(io.StringIO()) as out, contextlib.redirect_stderr(io.StringIO()):
                 self.assertEqual(module.main(), 2)
             self.assertIn('809', out.getvalue())
             self.assertIn('missing', out.getvalue())
@@ -260,8 +260,9 @@ class UpdateCliTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             catalog = pathlib.Path(tmp) / 'catalog.lua'
             catalog.write_text('ns.Data.RepRewards = { [2799] = { [5] = { 9 } } }')
-            with patch.object(module, 'fetch', side_effect=[json.dumps(meta), items, sources, json.dumps(meta), html]), patch('sys.argv', ['script', '--catalog', str(catalog), '--faction', '2799']), contextlib.redirect_stdout(io.StringIO()) as out:
+            with patch.object(module, 'fetch', side_effect=[json.dumps(meta), items, sources, json.dumps(meta), html]), patch('sys.argv', ['script', '--catalog', str(catalog), '--faction', '2799', '--foreverdb-cache', tmp]), contextlib.redirect_stdout(io.StringIO()) as out, contextlib.redirect_stderr(io.StringIO()) as err:
                 module.main()
+            self.assertEqual(err.getvalue().count('cache missing'), 1)
             self.assertIn('10', catalog.read_text())
             self.assertIn('5', catalog.read_text())
             self.assertEqual(out.getvalue().count('Source:'), 2)
@@ -292,6 +293,69 @@ class UpdateCliTest(unittest.TestCase):
             with self.assertRaises((ValueError, FileExistsError)):
                 module.write_catalog(path, 'original', 'bad')
             self.assertEqual(path.read_text(), 'updated')
+
+    def test_cenarion_items_without_client_data_are_not_in_forever(self):
+        spec = importlib.util.spec_from_file_location('rewards', SCRIPT)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        for item in (20382, 20506, 20511, 22209, 22214, 22766, 22771):
+            self.assertIn(item, module.NOT_IN_FOREVER)
+
+    def test_factions_without_a_forever_vendor_get_no_rewards(self):
+        spec = importlib.util.spec_from_file_location('rewards', SCRIPT)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        self.assertEqual(module.NO_FOREVER_VENDOR, frozenset({59, 270}))
+        catalog = 'ns.Data.RepRewards = {\n    [609] = {\n        [5] = { 7 },\n    },\n}\n'
+        stats = {'added': 0, 'skipped': 0}
+        merged = module.merge_catalog(catalog, {270: {5: [19766]}, 609: {6: [9]}}, stats, integrated={270: 'Zandalar Tribe', 609: 'Cenarion Circle'})
+        self.assertNotIn('19766', merged)
+        self.assertIn('[6] = { 9 }', merged)
+        self.assertEqual(stats['added'], 1)
+        self.assertEqual(stats['no_vendor'], 1)
+        self.assertNotIn('excluded', stats)
+
+    def test_vendor_skip_lifts_for_items_sold_in_forever(self):
+        spec = importlib.util.spec_from_file_location('rewards', SCRIPT)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        catalog = 'ns.Data.RepRewards = {}'
+        stats = {'added': 0, 'skipped': 0}
+        merged = module.merge_catalog(catalog, {59: {5: [17018, 17051]}}, stats, integrated={59: 'Thorium Brotherhood'}, sold={17051})
+        self.assertIn('[5] = { 17051 }', merged)
+        self.assertNotIn('17018', merged)
+        self.assertEqual(stats['added'], 1)
+        self.assertEqual(stats['no_vendor'], 1)
+
+    def test_base_flag_only_on_money_components(self):
+        spec = importlib.util.spec_from_file_location('rewards', SCRIPT)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        def record(component):
+            return {(1, 2): {'price': {'value': {'components': [component], 'quantity': 1}, 'era': 'forever', 'source': 's', 'verified': False, 'basis': 'undiscounted'}}}
+        module.validate_evidence(record({'kind': 'money', 'amount': 5, 'base': True}))
+        for bad in ({'kind': 'money', 'amount': 5, 'base': False}, {'kind': 'item', 'id': 3, 'amount': 5, 'base': True}, {'kind': 'money', 'amount': 5, 'base': 1}):
+            with self.assertRaises(ValueError):
+                module.validate_evidence(record(bad))
+
+    def test_base_price_round_trips_through_the_catalog(self):
+        spec = importlib.util.spec_from_file_location('rewards', SCRIPT)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        catalog = 'local _, ns = ...\nns.Data = {}\nns.Data.RepRewards = { [609] = { [5] = { 7 } } }\nns.Data.RepRewardCosts = {}\n'
+        price = {'value': {'components': [{'kind': 'money', 'amount': 75000, 'base': True}], 'quantity': 1}, 'era': 'forever', 'source': 's', 'verified': False, 'basis': 'undiscounted'}
+        updated, conflicts = module.update_catalog_evidence(catalog, {(609, 7): {'price': price}})
+        self.assertEqual(conflicts, [])
+        self.assertIn('ns.Data.RepRewardCosts[609][7] = { { kind = "money", amount = 75000, base = true }, quantity = 1 }', updated)
+        self.assertEqual(module.runtime_evidence(updated)[(609, 7)]['price']['value'], price['value'])
+        sourced = dict(price, value={'components': [{'kind': 'money', 'amount': 70000}], 'quantity': 1}, verified=True, basis='unknown')
+        replaced, conflicts = module.update_catalog_evidence(updated, {(609, 7): {'price': sourced}})
+        self.assertEqual(conflicts, [])
+        self.assertEqual(module.catalog_evidence(replaced)[(609, 7)]['price']['value'], sourced['value'])
+        kept, conflicts = module.update_catalog_evidence(replaced, {(609, 7): {'price': price}})
+        self.assertEqual(conflicts, [])
+        self.assertEqual(module.catalog_evidence(kept)[(609, 7)]['price']['value'], sourced['value'])
+
 
 if __name__ == '__main__':
     unittest.main()

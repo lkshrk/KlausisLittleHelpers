@@ -1,6 +1,6 @@
 addon("Features/TurnInRoute/RouteRows.lua")
 local RR = ns.RouteRows
-eq(RR.View({}, { kind = "pickup", emptyMessage = "Index unavailable" }).message.text, "Index unavailable")
+eq(RR.View({}, { emptyMessage = "Index unavailable" }).message.text, "Index unavailable")
 local sw = { name = "Stormwind" }
 eq(RR.StepText({ kind = "flight", from = { name = "Ironforge" }, to = sw }), "Fly Ironforge to Stormwind")
 eq(RR.StepText({ kind = "entrance", from = { name = "Dire Maul entrance" }, to = sw }), "Enter via Dire Maul entrance")
@@ -24,13 +24,14 @@ end
 local fly = { kind = "flight", from = sw, to = sw }
 local enter = { kind = "entrance", from = { name = "Door" }, to = sw, passed = true }
 local a, b = Leg(1, { enter, fly }, { hint = "Needs the Crescent Key." }), Leg(3, {}, { pickup = true })
-local v = RR.View({ a, b }, { kind = "turnin", tomtom = true })
+local v = RR.View({ a, b }, { tomtom = true })
 eq(v.state, "active"); eq(v.count, "2 stops left"); eq(#v.blocks, 2); eq(v.blocks[1].current, true)
 eq(v.blocks[1].steps[1].passed, true); eq(v.blocks[1].steps[2].mark, true, "> on the first unpassed step")
 eq(v.blocks[1].stop.mark, nil); eq(v.blocks[1].hint, "Needs the Crescent Key.")
 eq(v.blocks[2].hint, nil, "hint only on the arrow's leg"); eq(v.blocks[2].stop.number, 3, "numbers keep gaps")
+eq(v.blocks[2].stop.pickup, nil, "a block carries no pickup flag")
 fly.passed = true
-v = RR.View({ a, b }, { kind = "turnin" })
+v = RR.View({ a, b }, {})
 eq(v.blocks[1].stop.mark, true, "> moves to the stop when every step is passed")
 local marks = 0
 for _, blk in ipairs(v.blocks) do
@@ -38,7 +39,7 @@ for _, blk in ipairs(v.blocks) do
     for _, st in ipairs(blk.steps) do if st.mark then marks = marks + 1 end end
 end
 eq(marks, 1, "exactly one mark")
-v = RR.View({ a, b }, { arrowLeg = b, kind = "pickup" })
+v = RR.View({ a, b }, { arrowLeg = b })
 eq(v.blocks[2].current, true); eq(v.blocks[2].stop.mark, true, "a leg without shown steps marks its stop")
 eq(v.blocks[1].hint, nil)
 a.done = true
@@ -46,17 +47,18 @@ eq(RR.View({ a, b }, { arrowLeg = a }).blocks[1].leg, b, "a done arrow leg falls
 b.done = true
 v = RR.View({ a, b }, { finished = true, kind = "pickup" })
 eq(v.state, "finished"); eq(v.count, nil); eq(v.stopTip, nil); eq(v.message.title, "Route complete.")
-eq(v.message.text, "Refresh routes the next quests you can pick up."); eq(v.refreshTip, "Route the quests you can pick up again.")
-eq(RR.View({}, { kind = "turnin" }).message.text, "Nothing to turn in.")
-v = RR.View({ Leg(2) }, { paused = true, kind = "turnin" })
+eq(v.message.text, "Refresh routes your next turn-ins.", "a pickup kind reads as turn-ins"); eq(v.refreshTip, "Route your turn-ins again.")
+eq(RR.View({}, { kind = "pickup" }).message.text, "Nothing to turn in.")
+eq(RR.View({}, {}).message.text, "Nothing to turn in.")
+v = RR.View({ Leg(2) }, { paused = true })
 eq(v.banner, "Paused until you leave the instance")
 local tip = RR.Tooltip(Leg(4, {}, { pickup = true, hint = "Inside." }), { tomtom = true, paused = false })
-eq(tip[1].left, "4. NPC4"); eq(tip[2].grey, true); eq(tip[3].left, "Pick up: Q4"); eq(tip[5].left, "Inside.")
+eq(tip[1].left, "4. NPC4"); eq(tip[2].grey, true); eq(tip[3].left, "Turn in: Q4", "no Pick up rows"); eq(tip[5].left, "Inside.")
 eq(tip[7].left, "Click: point the TomTom arrow here."); eq(tip[8].left, "Ctrl+click: skip this stop."); eq(tip[8].green, true)
 tip = RR.Tooltip(Leg(5), { tomtom = true, paused = true })
 eq(tip[3].left, "Turn in: Q5"); eq(tip[#tip].left, "Ctrl+click: skip this stop."); eq(tip[#tip - 1].left, " ", "no Click line while paused")
 local fallback = Leg(9, { { kind = "ground" } }, { quests = {}, levels = false })
-v = RR.View({ fallback }, { kind = "turnin" })
+v = RR.View({ fallback }, {})
 eq(v.blocks[1].quests[1].title, "Quest 9")
 eq(v.blocks[1].quests[1].level, false)
 eq(#v.blocks[1].steps, 0)

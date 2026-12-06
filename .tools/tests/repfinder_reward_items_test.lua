@@ -32,6 +32,7 @@ eq(quality, 3, "loaded quality is returned")
 items.Get(11)
 eventFrame.scripts.OnEvent(eventFrame, "ITEM_DATA_LOAD_RESULT", 11, false)
 eq(items.Get(11), "Item unavailable", "failed item is honest")
+eq(items.Failed(11), true, "a failed item reports it"); eq(items.Failed(10), false, "a loaded item is not failed"); eq(items.Failed(999), false)
 _G.C_Item.RequestLoadItemDataByID = function(id)
     info[id] = "Instant reward"
     eventFrame.scripts.OnEvent(eventFrame, "ITEM_DATA_LOAD_RESULT", id, true)
@@ -47,6 +48,7 @@ local count = #requests
 items.Get(13)
 eq(#requests, count, "success without data does not loop")
 items.Retry(11)
+eq(items.Failed(11), false, "a retried item is no longer failed")
 items.Get(11)
 eq(requests[#requests], 11, "failed items may be retried")
 info[11] = "Recovered"

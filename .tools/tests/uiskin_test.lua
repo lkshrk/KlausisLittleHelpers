@@ -3,7 +3,7 @@ local env = F.Install()
 local register
 _G.EllesmereUI = { RegisterSkin = function(_, fn) register = fn end }
 addon("Core/UI.lua"); addon("Core/Skin.lua")
-for _, f in ipairs({ "Palette", "Textures", "Button", "IconButton", "RequirementLine" }) do addon("Core/UI/" .. f .. ".lua") end
+for _, f in ipairs({ "Palette", "Textures", "Style", "Button", "IconButton", "RequirementLine" }) do addon("Core/UI/" .. f .. ".lua") end
 local UI = ns.UI
 ok(register, "skin registered")
 eq(UI.Skinned(), false)

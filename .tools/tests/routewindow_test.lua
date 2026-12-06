@@ -9,13 +9,12 @@ addon('Features/TurnInRoute/RouteLeg.lua'); addon('Features/TurnInRoute/RouteWin
 local settings = { windowPoint = { 'CENTER', 'CENTER', 35, -45 } }
 ns.GetSettings = function() return settings end
 local calls = {}
-local canReattach = true
 local roles = {}
 local originalText = ns.UI.Style.Text
-ns.UI.Style.Text = function(parent, role, layer) local fs = originalText(parent, role, layer); roles[fs] = role; return fs end
+ns.UI.Style.Text = function(parent, role, color, layer) local fs = originalText(parent, role, color, layer); roles[fs] = color and (role .. " " .. color) or role; return fs end
 local scrolls, realScroll = {}, ns.UI.ScrollArea
 ns.UI.ScrollArea = function(...) local area = realScroll(...); scrolls[area] = true; return area end
-local win = ns.RouteWindow.Create({ canReattach = function() return canReattach end, onArrow = function(l) calls.arrow = l end, onSkip = function(l) calls.skip = l end,
+local win = ns.RouteWindow.Create({ onArrow = function(l) calls.arrow = l end, onSkip = function(l) calls.skip = l end,
     onRefresh = function() calls.refresh = true end, onStop = function() calls.stop = true end,
     onSettings = function() calls.settings = true end })
 ns.UI.ScrollArea = realScroll
@@ -23,113 +22,18 @@ ok(scrolls[win.scroll], 'route owns the shared scroll area it constructed')
 local function leg(n, name, zone)
     return { number = n, stop = { name = name or 'NPC', zone = zone or 'Zone', quests = { 'Quest' }, questIds = { n } }, steps = {} }
 end
-local parent = CreateFrame('Frame', nil, UIParent)
-parent:SetSize(800, 496); parent.GetLeft = function() return 100 end; parent.GetRight = function() return 900 end
-UIParent:SetWidth(1400)
-win:Attach(parent)
-local point, relative, relativePoint = win.frame:GetPoint(1)
-eq(point, 'TOPLEFT', 'route attaches to the right when it fits')
-eq(relative, parent); eq(relativePoint, 'TOPRIGHT')
-parent.GetLeft = function() return 500 end; parent.GetRight = function() return 1300 end
-env.Fire(win.frame, 'OnUpdate')
-point, relative, relativePoint = win.frame:GetPoint(1)
-eq(point, 'TOPRIGHT', 'route moves left when the right side does not fit'); eq(relative, parent); eq(relativePoint, 'TOPLEFT')
-win.frame.GetLeft = function(self)
-    local p, rel, _, x = self:GetPoint(1)
-    if rel == parent then return (parent:GetLeft() * 1.5 - self:GetWidth() * 0.75) / 0.75 end
-    if p == 'TOPLEFT' then return x end
-    return 0
-end
-win.frame.GetTop = function(self)
-    local _, rel, _, _, y = self:GetPoint(1)
-    if rel == parent then return 720 / 0.75 end
-    return y
-end
-parent.GetEffectiveScale = function() return 1.5 end
-win.frame.GetEffectiveScale = function() return 0.75 end
-rawset(UIParent, 'GetEffectiveScale', function() return 1 end)
-local beforeX, beforeY = win.frame:GetLeft() * 0.75, win.frame:GetTop() * 0.75
-win:Show(); parent:Hide()
-point, relative = win.frame:GetPoint(1)
-eq(point, 'TOPLEFT'); eq(relative, UIParent, 'closing Rep Finder detaches from its frame'); eq(win:IsShown(), true)
-local _, _, _, x, y = win.frame:GetPoint(1)
-eq(x * 0.75, beforeX, 'detach preserves physical left coordinate')
-eq(y * 0.75, beforeY, 'detach preserves physical top coordinate')
-eq(settings.windowPoint[3], 35); eq(settings.windowPoint[4], -45)
-win:Detach()
-point, relative, _, x, y = win.frame:GetPoint(1)
-eq(point, 'CENTER'); eq(relative, UIParent); eq(x, 35); eq(y, -45, 'independent route restores saved standalone position')
-parent:Show(); win:Attach(parent); parent:Hide()
-parent:Show(); point, relative = win.frame:GetPoint(1)
-eq(point, 'TOPRIGHT'); eq(relative, parent, 'reopening Rep Finder reattaches the visible route')
-parent:Hide(); canReattach = false; parent:Show()
-_, relative = win.frame:GetPoint(1)
-eq(relative, UIParent, 'unrelated or inactive routes remain detached')
-canReattach = true
-parent:Hide(); parent:Show()
-_, relative = win.frame:GetPoint(1)
-eq(relative, UIParent, 'rejected reattachment does not survive later reopenings')
-win:Attach(parent); env.combat = true; parent:Hide(); parent:Show()
-_, relative = win.frame:GetPoint(1)
-eq(relative, parent, 'combat defers position changes')
-env.combat = false; env.FireEvent('PLAYER_REGEN_ENABLED')
-_, relative = win.frame:GetPoint(1)
-eq(relative, parent, 'reopening in combat attaches after combat')
-parent:Hide(); win:Hide(); parent:Show(); win:Show()
-_, relative = win.frame:GetPoint(1)
-eq(relative, parent, 'hidden route reattaches when shown after Rep Finder reopens')
-env.combat = true; parent:Hide()
-beforeX, beforeY = win.frame:GetLeft() * 0.75, win.frame:GetTop() * 0.75
-parent.GetLeft = function() return 600 end
-parent.GetRight = function() return 1400 end
-parent:Show(); parent:Hide()
-env.combat = false; env.FireEvent('PLAYER_REGEN_ENABLED')
-_, relative, _, x, y = win.frame:GetPoint(1)
-eq(relative, UIParent, 'repeated close detaches after combat')
-eq(x * 0.75, beforeX, 'repeated close preserves original left')
-eq(y * 0.75, beforeY, 'repeated close preserves original top')
-parent:Show(); win:Attach(parent); env.combat = true; parent:Hide()
-beforeX, beforeY = win.frame:GetLeft() * 0.75, win.frame:GetTop() * 0.75
-parent.GetLeft = function() return 700 end
-parent.GetRight = function() return 1500 end
-parent:Show(); canReattach = false
-env.combat = false; env.FireEvent('PLAYER_REGEN_ENABLED')
-_, relative, _, x, y = win.frame:GetPoint(1)
-eq(relative, UIParent, 'combat placement rechecks route eligibility after combat')
-eq(x * 0.75, beforeX, 'ineligible deferred reattachment preserves left')
-eq(y * 0.75, beforeY, 'ineligible deferred reattachment preserves top')
-canReattach = true
-win:Attach(parent); env.combat = true; parent:Hide(); parent:Show(); win:Hide()
-beforeX, beforeY = win.frame:GetLeft() * 0.75, win.frame:GetTop() * 0.75
-env.combat = false; env.FireEvent('PLAYER_REGEN_ENABLED')
-_, relative, _, x, y = win.frame:GetPoint(1)
-eq(relative, UIParent, 'hidden deferred route remains detached')
-eq(x * 0.75, beforeX, 'hidden deferred reattachment preserves left')
-eq(y * 0.75, beforeY, 'hidden deferred reattachment preserves top')
-win:Hide()
-parent:Show(); win:Attach(parent); win:Show()
-env.Fire(win.frame.titleBar, 'OnDragStart')
-point, relative = win.frame:GetPoint(1)
-eq(relative, parent, 'drag starts without jumping to standalone position'); eq(point, 'TOPRIGHT')
-win:Detach()
-_, relative = win.frame:GetPoint(1)
-eq(relative, parent, 'replacement during drag does not restore old position')
-env.Fire(win.frame.titleBar, 'OnDragStop')
-parent:Hide(); point, relative = win.frame:GetPoint(1)
-eq(relative, parent, 'closing after drag does not restore an old position'); eq(point, 'TOPRIGHT')
-parent:Show(); env.Fire(win.frame, 'OnUpdate')
-point, relative = win.frame:GetPoint(1)
-eq(relative, parent); eq(point, 'TOPRIGHT', 'manual drag does not reattach on reopen')
-win:Hide()
+eq(win.Attach, nil, "the route window attaches to no other window"); eq(win.Detach, nil); eq(win.PlacementIntent, nil)
+local point, relative, _, x, y = win.frame:GetPoint(1)
+eq(point, 'CENTER'); eq(relative, UIParent); eq(x, 35); eq(y, -45, 'the route window opens at its saved position')
 local a, b = leg(1), leg(2)
 win:Render(ns.RouteRows.View({ a, b }, {}), {})
 eq(win.frame.title.text, 'Quest Route'); eq(win.frame.width, 270); eq(win.frame.titleBar.height, 26)
 eq(win.frame:GetScript('OnKeyDown'), nil); eq(win.count.text, '2 stops left')
-eq(roles[win.count], 'muted', 'route footer uses muted role')
+eq(roles[win.count], 'small grey', 'route footer is small grey')
 eq(roles[win.message.title], 'body', 'route message uses body role')
 eq(roles[win.blocks[1].npc], 'body', 'route NPC uses body role')
-eq(roles[win.blocks[1].zone], 'muted', 'route zone uses muted role')
-eq(roles[win.blocks[1].hint], 'caption', 'route hint uses caption role')
+eq(roles[win.blocks[1].zone], 'small grey', 'route zone is small grey')
+eq(roles[win.blocks[1].hint], 'small', 'route hint uses the small role')
 eq(win.blocks[1].hl.alpha, 0.8); eq(win.blocks[2].hl.shown, false)
 eq(win.blocks[1].mark.text, '>'); eq(win.refresh.width, 72); eq(win.stop.width, 56)
 win:Show(); win.frame.close:GetScript('OnClick')(win.frame.close); eq(win:IsShown(), false)
@@ -141,6 +45,7 @@ win:Render(ns.RouteRows.View({}, { finished = true }), {})
 eq(win.stop.shown, false); eq(win.refresh.shown, true); eq(win.count.shown, false); eq(win.message.title.text, 'Route complete.')
 win:Render(ns.RouteRows.View({ a }, { paused = true }), {})
 eq(win.banner.shown, true); eq(win.banner.text.text, 'Paused until you leave the instance')
+eq(win.banner.icon.atlas, nil); eq(win.banner.icon.file, 'Interface\\LFGFrame\\LFGIcon-Dungeon', 'without the atlas the banner shows the LFG dungeon icon, never nothing')
 a.stop.hint = 'Use the side entrance'
 win:Render(ns.RouteRows.View({ a }, {}), {})
 eq(win.banner.shown, false, 'resume hides the pause banner')
@@ -172,7 +77,7 @@ win:Render(ns.RouteRows.View({ travel }, {}), {})
 eq(block.steps[1].icon.shown, false, 'missing hearth icon is hidden')
 local stepText = block.steps[1].text
 local bodyStyle = ns.UI.Style.Text(UIParent, 'body')
-local captionStyle = ns.UI.Style.Text(UIParent, 'caption')
+local captionStyle = ns.UI.Style.Text(UIParent, 'small')
 local function sameStyle(actual, expected, label)
     for i = 1, 3 do eq(actual.font[i], expected.font[i], label .. ' font') end
     for i = 1, 4 do eq(actual.textColor[i], expected.textColor[i], label .. ' color') end
@@ -219,10 +124,10 @@ local noop = function() end
 local oldHook, oldWipe = _G.hooksecurefunc, _G.wipe
 _G.hooksecurefunc = noop
 _G.wipe = function(t) for k in pairs(t) do t[k] = nil end return t end
-local meta = { kind = 'pickup', keys = { 'repfinder' } }
-ns.RouteState = { legs = {}, Meta = function() return meta end, SetMeta = function(keys, kind) meta = { keys = keys, kind = kind } end,
+local meta = { keys = { 'quests' } }
+ns.RouteState = { legs = {}, Meta = function() return meta end, SetMeta = function(keys) meta = { keys = keys } end,
     Start = noop, SetStart = noop, Waypoints = noop, SetWaypoints = noop, Save = noop }
-ns.RouteSources = { Intent = function() return 0 end, WaypointSteps = function() return {} end, FilterPickup = function() return true end }
+ns.RouteSources = { Intent = function() return 0 end, WaypointSteps = function() return {} end }
 ns.RouteShortestPath = { Attach = noop, Using = function() return false end }
 ns.RouteView = { Attach = noop, Init = noop, Draw = noop }
 ns.RouteWaypoints = { Attach = noop, Init = noop, Has = function() return false end, ArrowLeg = noop,
@@ -236,31 +141,16 @@ local planner = ns.RoutePlanner
 planner.Init({ hbd = {} })
 local plan = { start = {}, route = { { stop = { name = 'NPC', quests = { 'Q' }, questIds = { 1 } }, steps = {} } } }
 planner.Start(plan, {})
-planner.AttachRepFinder(parent)
 env.Fire(plannerWin.frame.titleBar, 'OnDragStart')
-local function planningCallback() planner.Start(plan, {}) end
-planningCallback()
+planner.Start(plan, {})
 local dragPoint, dragRelative = plannerWin.frame:GetPoint(1)
-eq(dragRelative, parent, 'planner completion during drag preserves the moving frame')
+eq(dragRelative, UIParent, 'planner completion during drag keeps the moving frame')
 env.Fire(plannerWin.frame.titleBar, 'OnDragStop')
 eq(settings.windowPoint[1], dragPoint, 'drag stop saves the actual dragged anchor')
-planner.AttachRepFinder(parent)
-parent:Hide(); plannerWin:Hide(); parent:Show()
-ns.RouteSources.Get = function(key)
-    if key == 'repfinder' then return { refresh = function() planner.Start(plan, { preservePlacement = true }) end } end
-end
-planner.RefreshRoute()
-_, dragRelative = plannerWin.frame:GetPoint(1)
-eq(dragRelative, parent, 'refresh reopens a hidden route with its attachment')
-parent:Hide(); parent:Show()
-_, dragRelative = plannerWin.frame:GetPoint(1)
-eq(dragRelative, parent, 'refresh retains attachment across later reopenings')
-env.combat = true
-parent:Hide(); parent:Show()
-planner.Start(plan, {})
-env.combat = false; env.FireEvent('PLAYER_REGEN_ENABLED')
-_, dragRelative = plannerWin.frame:GetPoint(1)
-eq(dragRelative, UIParent, 'actual route replacement in combat cancels deferred attachment')
+settings.windowPoint = { 'TOP', 'TOP', 12, -34 }
+planner.RestorePosition()
+local rp, rrel, rrp, rx, ry = plannerWin.frame:GetPoint(1)
+eq(rp, 'TOP'); eq(rrel, UIParent); eq(rrp, 'TOP'); eq(rx, 12); eq(ry, -34, "the route window moves to the profile's saved point")
 ns.RouteWindow.Create = actualCreate
 _G.hooksecurefunc, _G.wipe = oldHook, oldWipe
 _G.geterrorhandler = savedErrorHandler

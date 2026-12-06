@@ -14,7 +14,8 @@ local function Stub(values)
 end
 
 local scripts, hooks, timers = {}, {}, {}
-local frame = setmetatable({ SetScript = function(_, name, fn) scripts[name] = fn end },
+local watchedEvents = {}
+local frame = setmetatable({ SetScript = function(_, name, fn) scripts[name] = fn end, RegisterEvent = function(_, e) watchedEvents[e] = true end },
     { __index = function() return function() end end })
 local function RunTimers()
     local due = timers
@@ -260,9 +261,10 @@ ok(resultMessage:find("2 turn-ins have no known location.", 1, true), "SPF succe
 ok(resultMessage:find(", guided by Shortest Path.", 1, true), resultMessage)
 ok(watched ~= nil, "accepted journey is watched")
 eq(RP.UsingShortestPath(), true, "accepted SPF journey owns guidance")
-eq(ns.RouteState.Meta().kind, "pickup")
+eq(ns.RouteState.Meta().kind, nil, "a source registered with kind pickup plans as a plain source")
 eq(ns.RouteState.Meta().keys[1], "pending")
-ok(ns.RouteSources.Get("pending").refresh ~= nil, "source refresh is retained")
+eq(ns.RouteSources.Get("pending").refresh, nil, "a source keeps no refresh of its own")
+eq(ns.RouteSources.Get("pending").kind, nil, "nor a kind")
 eq(next(valid), nil, "handoff removes KLH TomTom waypoints")
 activeSettings.useShortestPath = false
 if RP.SettingsChanged then RP.SettingsChanged() end
@@ -295,7 +297,7 @@ assert(watched)("foreign")
 eq(shown, false, "Shortest Path fallback keeps the hidden window hidden")
 eq(valid[foreignWaypoint], nil, "fallback honors replace waypoint preference")
 eq(RP.UsingShortestPath(), false, "foreign replacement switches to fallback")
-eq(charStore.turnInRoute.route.kind, "pickup", "fallback saves the original kind")
+eq(charStore.turnInRoute.route.kind, nil, "fallback saves no route kind")
 eq(charStore.turnInRoute.route.keys[1], "pending", "fallback saves the original source")
 do
 local fallbackUIDs, fallbackCount = {}, 0
@@ -1145,13 +1147,13 @@ RP.Start(TwoLegs(), { waypoints = "add" })
 eq(shown, true, "a new route reopens the window")
 winOpts.onStop()
 eq(shown, false, "stop hides the window")
-local pickupRefresh = 0
-RP.RegisterSource("repfinder", { kind = "pickup", refresh = function() pickupRefresh = pickupRefresh + 1 end })
-ns.RouteState.SetMeta({ "repfinder" }, "pickup")
+local sourceRefresh = 0
+RP.RegisterSource("legacy", { kind = "pickup", refresh = function() sourceRefresh = sourceRefresh + 1 end, collect = function() return {} end })
+ns.RouteState.SetMeta({ "legacy" })
 winOpts.onRefresh()
-eq(pickupRefresh, 1, "pickup refresh calls the registered source")
-ns.RouteState.SetMeta(nil, "turnin")
-RP.ShowEmpty("turnin")
+eq(sourceRefresh, 0, "Refresh plans turn-ins, never a source's own refresh")
+ns.RouteState.SetMeta(nil)
+RP.ShowEmpty()
 eq(view.state, "empty"); eq(view.message.text, "Nothing to turn in.")
 local alignment = TwoLegs()
 local aligned = alignment.route[1].stop
@@ -1242,14 +1244,11 @@ eq(RP.Active(), false, "last turn-in ends the route")
 eq(charStore.turnInRoute.route, nil, "and clears the saved route")
 eq(printed[1], "Route complete.")
 
-local pickupPlan = { start = Point("start", "Start", 0, 0), route = { Leg("Giver", 9.5, { 8 }), Leg("Nia", 9.7, { 9 }) } }
-pickupPlan.route[1].stop.pickup = true
-RP.Start(pickupPlan, { waypoints = false })
-Fire("QUEST_ACCEPTED", 9)
-eq(#entries, 2, "accepting a quest of a turn-in leg keeps the leg")
-Fire("QUEST_ACCEPTED", 8)
-eq(#entries, 1, "accepting the quest of a pickup leg drops the leg")
-ok(entries[1].stop.name == "Nia", "the turn-in leg stays")
+local acceptPlan = { start = Point("start", "Start", 0, 0), route = { Leg("Giver", 9.5, { 8 }), Leg("Nia", 9.7, { 9 }) } }
+acceptPlan.route[1].stop.pickup = true
+RP.Start(acceptPlan, { waypoints = false })
+eq(watchedEvents.QUEST_ACCEPTED, nil, "accepting a quest removes no stop"); eq(watchedEvents.QUEST_TURNED_IN, true)
+eq(#entries, 2)
 RP.Abort()
 
 local acceptedLog = C_QuestLog
@@ -1260,28 +1259,28 @@ Stub({ C_QuestLog = {
 local acceptedPlan = { start = Point("start", "Start", 0, 0), route = { Leg("Giver", 9.5, { 8 }), Leg("Nia", 9.7, { 9 }) } }
 acceptedPlan.route[1].stop.pickup = true
 RP.Start(acceptedPlan, { waypoints = false })
-eq(#entries, 1, "a pickup accepted while planning is left out of the route")
-ok(entries[1].stop.name == "Nia", "a turn-in leg in the log stays")
-_G.C_QuestLog = acceptedLog
+eq(#entries, 2, "a stop whose quest is in the log stays in the route")
+eq(charStore.turnInRoute.route.legs[1].stop.pickup, nil, "the saved route keeps no pickup flag")
+local legacy = charStore.turnInRoute.route
+legacy.kind = "pickup"
 RP.Abort()
-
-local restorePlan = { start = Point("start", "Start", 0, 0), route = { Leg("Giver", 9.5, { 8 }), Leg("Other", 9.6, { 10 }), Leg("Nia", 9.7, { 9 }) } }
-restorePlan.route[1].stop.pickup, restorePlan.route[2].stop.pickup = true, true
-RP.Start(restorePlan, { waypoints = false })
-eq(charStore.turnInRoute.route.legs[1].stop.pickup, true, "the saved route keeps the pickup flag")
-eq(charStore.turnInRoute.route.legs[3].stop.pickup, nil)
-local savedPickup = charStore.turnInRoute.route
-RP.Abort()
-charStore.turnInRoute.route = savedPickup
-local questLog = C_QuestLog
-Stub({ C_QuestLog = {
-    IsQuestFlaggedCompleted = function() return false end,
-    GetLogIndexForQuestID = function(id) return (id == 8 or id == 9) and 1 or nil end,
-} })
+charStore.turnInRoute.route = legacy
 RP.Restore()
-eq(#entries, 2, "restore drops a pickup leg whose quest is in the log")
-ok(entries[1].stop.name == "Other" and entries[2].stop.name == "Nia", "turn-in legs in the log stay")
-_G.C_QuestLog = questLog
+eq(#entries, 0, "a saved pickup route from an older version is not restored")
+eq(charStore.turnInRoute.route, nil, "and is dropped")
+RP.Abort()
+legacy.kind = nil
+legacy.legs[1].stop.pickup = true
+charStore.turnInRoute.route = legacy
+RP.Restore()
+eq(#entries, 0, "a legacy untyped pickup route is not restored")
+eq(charStore.turnInRoute.route, nil, "the untyped pickup route is dropped")
+legacy.legs[1].stop.pickup = nil
+local oldTurnIn = { start = legacy.start, legs = legacy.legs, kind = "turnin", faction = 576 }
+charStore.turnInRoute.route = oldTurnIn
+RP.Restore()
+eq(#entries, 2, "a turn-in route saved by an older version still restores")
+_G.C_QuestLog = acceptedLog
 RP.Abort()
 
 RP.RegisterSource("givers", { title = "Givers", noun = { "quest giver", "quest givers" }, empty = "No quest giver to route to.",
@@ -1302,7 +1301,7 @@ RP.RegisterSource("givers", { title = "Givers", noun = { "quest giver", "quest g
     collect = function() return { { name = "Near", mapID = 1, x = 0.01, y = 0, quests = { "Q" }, questIds = { 11 }, pickup = true } } end })
 RP.PlanSources({ "givers" }, {}, function(message) nounMessage = message end)
 eq(nounMessage, "Route to 1 quest giver, under a minute.", "a short route says so")
-ok(entries[1] and entries[1].stop.pickup and entries[1].quests[1].title == "Q", "a pickup stop says what to pick up")
+ok(entries[1] and entries[1].stop.pickup == nil and entries[1].quests[1].title == "Q", "a stop flagged pickup routes as a plain stop")
 RP.Abort()
 RP.RegisterSource("plain", { title = "Plain", collect = function() return { { name = "Nowhere", quests = { "Q", "R" }, questIds = { 11, 12 } } } end })
 RP.PlanSources({ "plain" }, {}, function(message) nounMessage = message end)

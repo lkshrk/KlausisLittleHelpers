@@ -1,7 +1,7 @@
 local F = assert(loadfile(".tools/tests/frames.lua"))()
 local env = F.Install()
 addon("Core/UI.lua"); addon("Core/Skin.lua")
-for _, f in ipairs({ "Palette", "Textures", "Button", "IconButton" }) do addon("Core/UI/" .. f .. ".lua") end
+for _, f in ipairs({ "Palette", "Textures", "Style", "Button", "IconButton" }) do addon("Core/UI/" .. f .. ".lua") end
 local UI = ns.UI
 local skinned = {}
 UI.SkinButton = function(b) skinned[b] = true end
@@ -69,12 +69,19 @@ do
     eq(select(4, plain.icon:GetPoint(1)), 0, "icons without a measured glyph stay centred"); eq(plain.icon.width, 14, "no native size, drawn at the slot")
 end
 i:SetIcon("gear"); i:SetActive(false)
-eq(i.icon.file, "Interface\\WorldMap\\GEAR_64GREY"); eq(i.icon.alpha, 0.5); eq(i.ring.desaturated, true)
+eq(i.icon.file, "Interface\\WorldMap\\GEAR_64GREY"); eq(i.icon.alpha, 0.35); eq(i.ring.desaturated, true); eq(ns.UI.IDLE_ALPHA, 0.6); eq(ns.UI.DISABLED_ALPHA, 0.35)
 p:SetPressed(false); near(p.label.textColor[1], P.text2[1], "unpressed")
 local fixed = UI.Button(UIParent, { text = "A very long label", width = 50 })
 eq(fixed.width, 50); eq(fixed.label.width, 26, "label constrained to the button"); eq(fixed.label.wordWrap, false)
 ok(UI.Button(UIParent), "nil opts")
 ok(UI.IconButton(UIParent), "nil opts icon button")
+local dotted = UI.IconButton(UIParent, { icon = "mapPin", dot = true, size = 20 })
+eq(dotted.iconName, nil); eq(dotted.icon.colorTexture[1], 1, "dot = true: a plain dot without the art"); eq(dotted.icon.width, UI.Textures.DOT); ok(dotted.icon.shown ~= false)
+local blank = UI.IconButton(UIParent, { icon = "mapPin", size = 20 })
+eq(blank.icon.shown, false, "without dot the icon hides")
+env.atlases["Waypoint-MapPin-Untracked"] = {}
+dotted:SetIcon("mapPin"); eq(dotted.icon.atlas, "Waypoint-MapPin-Untracked"); eq(dotted.icon.width, 14, "the art replaces the dot")
+env.atlases["Waypoint-MapPin-Untracked"] = nil
 local taps, tipOn = 0, "tip"
 local ib = UI.IconButton(UIParent, { icon = "gear", tooltip = function() return tipOn end, color = { 0.2, 0.4, 0.6 }, onClick = function() taps = taps + 1 end })
 env.Fire(ib, "OnClick"); eq(taps, 1)
@@ -99,13 +106,13 @@ env.Fire(soft, "OnLeave"); eq(soft.mouseOver, false)
 near(soft.icon.vertexColor[1], 0.2, "leave keeps the pressed colour"); near(soft.icon.vertexColor[2], 0.4); near(soft.icon.alpha, 1, "leave keeps the pressed alpha")
 env.Fire(soft, "OnEnter"); soft:SetPressed(false); near(soft.icon.vertexColor[1], 0.2, "unpressed while hovered keeps hover"); near(soft.icon.alpha, 1)
 env.Fire(soft, "OnLeave"); near(soft.icon.vertexColor[1], P.text2[1], "leave after unpress idles"); near(soft.icon.vertexColor[3], P.text2[3]); near(soft.icon.alpha, 0.8, "idle alpha after leave")
-soft:SetActive(false); near(soft.icon.alpha, 0.5, "disabled alpha")
-soft:SetPressed(true); near(soft.icon.alpha, 0.5, "disabled ignores pressed")
+soft:SetActive(false); near(soft.icon.alpha, 0.35, "disabled alpha")
+soft:SetPressed(true); near(soft.icon.alpha, 0.35, "disabled ignores pressed")
 soft:SetIconSize(22); eq(soft.icon.width, 22); eq(soft.icon.height, 22)
 local plainIdle = UI.IconButton(UIParent, { icon = "gear" })
 near(plainIdle.icon.vertexColor[1], 1, "default idle stays white"); near(plainIdle.icon.alpha, 1)
-eq(UI.TextWidth(UI.Font(UIParent, 13)), 0)
-local tw = UI.Font(UIParent, 13); tw:SetText("abcd"); eq(UI.TextWidth(tw), 20, "unbounded text width")
+eq(UI.TextWidth(UI.Font(UIParent, 12)), 0)
+local tw = UI.Font(UIParent, 12); tw:SetText("abcd"); eq(UI.TextWidth(tw), 20, "unbounded text width")
 local function fade(btn)
     for _, region in ipairs({ btn:GetRegions() }) do region:SetAlpha(0) end
 end

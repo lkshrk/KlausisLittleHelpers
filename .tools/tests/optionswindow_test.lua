@@ -132,6 +132,7 @@ local ran, err = pcall(function()
     addon("Core/UI/Palette.lua")
     addon("Core/UI/Button.lua")
     addon("Core/UI/Style.lua")
+    addon("Core/UI/Menu.lua")
     addon("Core/UI/ScrollArea.lua")
     addon("Core/Widgets.lua")
     addon("Core/OptionsModel.lua")
@@ -185,7 +186,8 @@ local ran, err = pcall(function()
     local Win = ns.OptionsWindow
     local iconClose
     local resolveClose = true
-    ns.UI.Textures = { Resolve = function(name) return resolveClose and name == "close" end }
+    ns.UI.Textures = { Resolve = function(name) return resolveClose and name == "close" end,
+        Apply = function() return false end, DrawSize = function(_, size) return size end }
     ns.UI.IconButton = function(parent, opts)
         iconClose = CreateFrame("Button", nil, parent)
         iconClose.iconName, iconClose.width, iconClose.height = opts.icon, opts.size, opts.size

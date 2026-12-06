@@ -1,7 +1,7 @@
 local F = assert(loadfile(".tools/tests/frames.lua"))()
 local env = F.Install()
 addon("Core/UI.lua"); addon("Core/Skin.lua")
-for _, f in ipairs({ "Palette", "Textures", "ListRow", "GroupHeader" }) do addon("Core/UI/" .. f .. ".lua") end
+for _, f in ipairs({ "Palette", "Textures", "Style", "ListRow", "GroupHeader" }) do addon("Core/UI/" .. f .. ".lua") end
 local UI, P = ns.UI, ns.UI.Palette
 local function near(a, b, msg) ok(math.abs(a - b) < 1e-6, (msg or "near") .. ": " .. tostring(a) .. " ~= " .. tostring(b)) end
 local function edge(f)
@@ -23,14 +23,14 @@ local r2 = UI.ListRow(UIParent, { width = 330, iconSize = 30, rightWidth = 50, h
 eq(r2.height, 40); eq(r2.slot.width, 50); eq(r2.icon.width, 30); eq(r2.width, 330)
 local r = UI.ListRow(UIParent, { width = 330, onClick = function() picked = picked + 1 end })
 near(r.title.textColor[1], P.text[1], "idle title"); near(r.sub.textColor[1], P.text3[1], "idle sub")
-near(edge(r)[1], P.lineSoft[1], "idle border"); eq(r.title.font[2], 15.5); eq(r.sub.font[2], 13)
+near(edge(r)[1], P.lineSoft[1], "idle border"); eq(select(2, r.title:GetFont()), 16, "heading title"); eq(select(2, r.sub:GetFont()), 12, "body sub")
 eq(r.title.wordWrap, false)
 ok(r.extra and r.extra.kind == "Frame", "extra frame")
 eq(r.icon.points[1][1], "LEFT"); eq(r.icon.points[1][4], 6, "icon 6 px in")
 env.Fire(r, "OnEnter"); near(edge(r)[1], P.line[1], "hover border")
 env.Fire(r, "OnLeave"); near(edge(r)[1], P.lineSoft[1], "leave border")
 r:SetSelected(true, 0.56, 0.77, 0.42)
-near(r.selBg.colorTexture[1], 0.56, "sel colour"); near(r.selBg.colorTexture[4], 0.12, "sel bg alpha")
+near(r.selBg.colorTexture[1], 0.56, "sel colour"); near(r.selBg.colorTexture[4], ns.UI.SELECTED_ALPHA, "the shared selection alpha")
 near(edge(r)[2], 0.77, "sel border colour"); near(edge(r)[4], 0.6, "sel border alpha")
 local l1, s1 = r.selBg:GetDrawLayer()
 local found

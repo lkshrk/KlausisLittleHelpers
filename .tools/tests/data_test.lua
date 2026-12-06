@@ -29,7 +29,7 @@ local n = 0; for _ in pairs(S) do n = n + 1 end; eq(n, 15, "sealed crate count")
 eq(ns.Data.UnlabeledCrate.itemID, 248549); eq(ns.Data.UnlabeledCrate.labeled, false); eq(ns.Data.DeliveryReceipt, 262902)
 addon("Features/RepFinder/Data/Factions.lua")
 local F = ns.Data.RepFactions
-eq(#F, 8)
+eq(#F, 32)
 eq(F[1].id, 2765); eq(F[2].id, 2747); eq(F[3].id, 2819)
 eq(F[4].id, 2799); eq(F[4].side, "Alliance"); eq(F[5].id, 2798); eq(F[5].side, "Horde")
 eq(F[6].id, 576); eq(F[7].id, 809); eq(F[8].id, 529)

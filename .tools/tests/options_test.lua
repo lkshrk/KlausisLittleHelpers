@@ -299,14 +299,17 @@ local optFeatures = {
     P = { key = "P", title = "Plain", tab = "helpers", alwaysOn = true, optional = { "TomTom" } },
     R = { key = "R", title = "Reasoned", tab = "helpers", alwaysOn = true, optional = { "TomTom", "Auctionator" }, optionalReason = "waypoints" },
     N = { key = "N", title = "None", tab = "helpers", alwaysOn = true },
+    T = { key = "T", title = "Tabled", tab = "helpers", alwaysOn = true, optional = { "Questie", "TomTom", "BtWQuests", "Carbonite" },
+        optionalReason = { TomTom = "waypoints", BtWQuests = "quest chain names", Carbonite = "waypoints" } },
 }
-ns.FEATURE_CLIENTS.P, ns.FEATURE_CLIENTS.R, ns.FEATURE_CLIENTS.N = "all", "all", "all"
+ns.FEATURE_CLIENTS.P, ns.FEATURE_CLIENTS.R, ns.FEATURE_CLIENTS.N, ns.FEATURE_CLIENTS.T = "all", "all", "all", "all"
 local function optText(loaded)
-    local tt = ns.BuildOptionsTable(optFeatures, { "P", "R", "N" }, { isForever = true,
+    local tt = ns.BuildOptionsTable(optFeatures, { "P", "R", "N", "T" }, { isForever = true,
         isLoaded = function(n) return loaded[n] == true end,
         title = function(n) return ({ TomTom = "|cffffffffTom|rTom" })[n] end })
     local g = tt.args.helpers.args
-    return g.P.args.optional and g.P.args.optional.name, g.R.args.optional and g.R.args.optional.name, g.N.args.optional
+    return g.P.args.optional and g.P.args.optional.name, g.R.args.optional and g.R.args.optional.name, g.N.args.optional,
+        g.T.args.optional and g.T.args.optional.name
 end
 local p1, r1, n1 = optText({})
 eq(p1, "Uses TomTom if installed (not loaded).", "no reason: neutral line")
@@ -316,6 +319,15 @@ local p2, r2 = optText({ TomTom = true, Auctionator = true })
 eq(p2, "Uses TomTom if installed."); eq(r2, "Uses TomTom, Auctionator if installed.")
 local _, r3 = optText({ TomTom = true })
 eq(r3, "Install Auctionator for waypoints.", "only missing addons named")
+local _, _, _, o1 = optText({})
+eq(o1, "Install TomTom, Carbonite for waypoints. Install BtWQuests for quest chain names. Uses Questie if installed (not loaded).",
+    "per-addon reasons: grouped by reason, addons without one listed last")
+local _, _, _, o2 = optText({ Questie = true, TomTom = true, Carbonite = true })
+eq(o2, "Install BtWQuests for quest chain names.", "per-addon reasons: only the missing addon's reason")
+local _, _, _, o3 = optText({ TomTom = true, BtWQuests = true, Carbonite = true })
+eq(o3, "Uses Questie, TomTom, BtWQuests, Carbonite if installed (not loaded).", "per-addon reasons: a missing addon without one keeps the neutral line")
+local _, _, _, o4 = optText({ Questie = true, TomTom = true, BtWQuests = true, Carbonite = true })
+eq(o4, "Uses Questie, TomTom, BtWQuests, Carbonite if installed.", "per-addon reasons: all loaded")
 
 local sectioned = {
     S1 = { key = "S1", title = "First", tab = "qol", section = "Dungeons & Raids", alwaysOn = true },

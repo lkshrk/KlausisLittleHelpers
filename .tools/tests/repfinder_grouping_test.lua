@@ -14,32 +14,29 @@ eq(g.zones[3].name, "Other", "an in-progress quest without a giver lands in Othe
 eq(#g.repeatable, 1); eq(g.repeatable[1].id, 4)
 eq(#g.later, 2); eq(g.later[1].id, 5); eq(g.later[2].id, 7)
 eq(g.available, 3, "one-time quests that can start now"); eq(g.open, 8)
+eq(g.repeatableNow, 1, "a repeatable that can start now")
+eq(L.Group({ R(9, "A", 1, { repeatable = true, canStart = false, inProgress = true }) }).repeatableNow, 0, "a repeatable in the log is not counted")
+eq(L.Group({ R(9, "A", 1, { repeatable = true, canStart = false }) }).repeatableNow, 0, "a locked repeatable is not counted")
 eq(L.FirstQuest(g), 1, "the first quest that can start, not the one in progress")
 eq(L.FirstQuest(L.Group({ R(9, nil, nil, { canStart = false }) })), 9)
 eq(L.FirstQuest(L.Group({})), nil)
 local o = L.OrderFactions({ { key = "a", open = 0, available = 0 }, { key = "b", open = 3, available = 1 },
     { key = "c", open = 2, available = 2 }, { key = "d", open = 1, available = 0 } })
 eq(o[1].key, "c"); eq(o[2].key, "b"); eq(o[3].key, "d"); eq(o[4].key, "a")
-eq(#L.FactionsFor("Alliance"), 7); eq(L.IsLive(ns.Data.RepFactions[8], 9100), false)
+local allianceCount = 0
+for _, f in ipairs(ns.Data.RepFactions) do if f.side == nil or f.side == "Alliance" then allianceCount = allianceCount + 1 end end
+ok(allianceCount < #ns.Data.RepFactions, "the catalog has a Horde-only faction to leave out")
+eq(#L.FactionsFor("Alliance"), allianceCount); eq(L.IsLive(ns.Data.RepFactions[8], 9100), false)
+local wardens = L.FactionById(2641)
+local missions = {}
+for id = 81730, 81747 do missions[#missions + 1] = id end
+for id = 81855, 81874 do if id ~= 81862 and id ~= 81869 then missions[#missions + 1] = id end end
+for _, id in ipairs({ 81786, 81787, 81788, 81789, 81817, 81820, 81826, 81830, 81832, 81833, 81834, 81835, 81837, 81838, 81839, 81850, 81851, 81852 }) do missions[#missions + 1] = id end
+eq(#missions, 54, "the 54 Emerald Wardens missions")
+for _, id in ipairs(missions) do eq(L.IsLive(wardens, id), false, id .. " has no ForeverDB data") end
+for _, id in ipairs({ 81729, 81790, 81862, 81869, 81875, 82068 }) do eq(L.IsLive(wardens, id), true, id .. " is not a mission") end
 local og = L.Group({ R(20, "Other", 50), R(21, nil, nil) })
 eq(#og.zones, 2, "a real zone named Other stays apart from the giver-less fallback")
 eq(og.zones[1].name, "Other"); eq(og.zones[1].quests[1].id, 20); eq(og.zones[1].unknown, nil)
 eq(og.zones[2].name, "Other"); eq(og.zones[2].quests[1].id, 21); eq(og.zones[2].unknown, true)
 
-local function F(id, extra)
-    local fm = { faction = { id = id }, available = 0 }
-    for k, v in pairs(extra or {}) do fm[k] = v end
-    return fm
-end
-local list = { F(1, { available = 2 }), F(2), F(3, { exalted = true, available = 4 }), F(4, { allDone = true }), F(5, { available = 1 }) }
-local groups = L.OverviewGroups(list, false)
-eq(#groups, 3, "three groups")
-eq(groups[1].name, "Quests available"); eq(groups[2].name, "Nothing to pick up right now"); eq(groups[3].name, "Completed")
-eq(#groups[1].factions, 2); eq(groups[1].factions[1].faction.id, 1); eq(groups[1].factions[2].faction.id, 5, "model order kept")
-eq(#groups[2].factions, 2, "all quests done but not Exalted is nothing to pick up"); eq(groups[2].factions[2].faction.id, 4)
-eq(groups[3].factions[1].faction.id, 3, "Exalted is completed even with quests left")
-groups = L.OverviewGroups(list, true)
-eq(#groups, 2, "Hide completed drops the Completed group"); eq(groups[2].key, "idle")
-groups = L.OverviewGroups({ F(1) }, false)
-eq(#groups, 1, "empty groups are left out"); eq(groups[1].key, "idle")
-eq(#L.OverviewGroups(nil, false), 0)

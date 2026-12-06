@@ -1,12 +1,13 @@
 local F = assert(loadfile(".tools/tests/frames.lua"))()
 local env = F.Install()
-addon("Core/UI.lua"); addon("Core/Skin.lua"); addon("Core/UI/Palette.lua"); addon("Core/UI/ScrollArea.lua"); addon("Core/ListWindow.lua")
+addon("Core/UI.lua"); addon("Core/Skin.lua"); addon("Core/UI/Palette.lua"); addon("Core/UI/Textures.lua"); addon("Core/UI/Style.lua"); addon("Core/UI/Menu.lua"); addon("Core/UI/ScrollArea.lua"); addon("Core/ListWindow.lua")
 local UI, P = ns.UI, ns.UI.Palette
 local function near(a, b, msg) ok(math.abs(a - b) < 1e-6, (msg or "near") .. ": " .. tostring(a) .. " ~= " .. tostring(b)) end
 
 local MOCKUP = {
     bg = "#0e1116", panel = "#13171d", raise = "#181d25", line = "#262d38", lineSoft = "#1c222b",
-    text = "#e7eaef", text2 = "#a2abb8", text3 = "#687282", good = "#57d16a", red = "#ff2020", gold = "#c79a2e",
+    text = "#e7eaef", text2 = "#a2abb8", text3 = "#687282", good = "#57d16a", red = "#ff2020", gold = "#c79a2e", repeatable = "#66b3ff",
+    warn = "#ff8700",
 }
 for key, hex in pairs(MOCKUP) do
     local want = { UI.Hex(hex) }

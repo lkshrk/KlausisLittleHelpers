@@ -53,6 +53,25 @@ class PriceMergeTest(unittest.TestCase):
             self.assertEqual(records[(1, 2)]['price']['value']['components'], [item, money])
             self.assertEqual(incoming['value']['components'], [money, item])
 
+    def test_unknown_basis_is_not_a_conflict_with_the_same_value(self):
+        value = price({'kind': 'money', 'amount': 10})
+        for old_basis, new_basis in (('unknown', 'undiscounted'), ('undiscounted', 'unknown')):
+            old = evidence(value, 'manual', 'hand', verified=False, basis=old_basis)
+            records, conflicts = rewards.merge_evidence({(1, 2): {'price': old}}, {(1, 2): {'price': evidence(value, 'forever', 'new', basis=new_basis)}})
+            self.assertEqual((records[(1, 2)]['price'], conflicts), (old, []))
+        old = evidence(value, 'forever', 'old', basis='discounted')
+        _, conflicts = rewards.merge_evidence({(1, 2): {'price': old}}, {(1, 2): {'price': evidence(value, 'forever', 'new')}})
+        self.assertEqual(len(conflicts), 1)
+
+    def test_known_basis_upgrades_unknown_in_the_same_era(self):
+        value = price({'kind': 'money', 'amount': 10})
+        old = evidence(value, 'forever', 'old', basis='unknown')
+        new = evidence(value, 'forever', 'new')
+        records, conflicts = rewards.merge_evidence({(1, 2): {'price': old}}, {(1, 2): {'price': new}})
+        self.assertEqual((records[(1, 2)]['price'], conflicts), (new, []))
+        records, _ = rewards.merge_evidence({(1, 2): {'price': old}}, {(1, 2): {'price': evidence(value, 'forever', 'new', verified=False)}})
+        self.assertEqual(records[(1, 2)]['price'], old)
+
     def test_standing_precedence_and_conflicts(self):
         old = evidence(5, 'classic', 'old', basis='not_applicable')
         new = evidence(6, 'forever', 'new', basis='not_applicable')
@@ -172,13 +191,13 @@ ns.Data.RepRewardCosts = { [1] = { [2] = { { kind = "money", amount = 9 } } } }
                 rewards.write_catalog(path, 'original', 'updated')
             self.assertEqual(path.read_text(), 'editor change')
 
-    def test_documented_classic_price_keeps_unknown_basis(self):
+    def test_argent_classic_fallback_prices_are_confirmed_by_foreverdb(self):
         catalog = (SCRIPT.parents[1] / 'Features/RepFinder/Data/Rewards.lua').read_text()
-        entry = rewards.catalog_evidence(catalog)[(529, 13724)]['price']
-        self.assertEqual((entry['era'], entry['basis'], entry['verified']), ('classic', 'unknown', True))
-        newer = evidence(price({'kind': 'money', 'amount': 100}), 'forever', 'fixture')
-        merged, _ = rewards.merge_evidence({(529, 13724): {'price': entry}}, {(529, 13724): {'price': newer}})
-        self.assertEqual(merged[(529, 13724)]['price'], newer)
+        records = rewards.catalog_evidence(catalog)
+        for item in (13724, 13810, 13813, 13482, 19216, 19328, 19442, 19205, 19217, 19329):
+            entry = records[(529, item)]['price']
+            self.assertEqual((entry['era'], entry['basis'], entry['verified'], entry['source']), ('forever', 'undiscounted', True, 'ForeverDB.net (build 1.60.1.71139), https://foreverdb.net'))
+        self.assertEqual(records[(529, 13724)]['price']['value'], price({'kind': 'money', 'amount': 6000}, quantity=5))
 
     def test_source_addition_preserves_attribution(self):
         base = 'local _, ns = ...\nns.Data = {}\nns.Data.RepRewards = { [1] = { [5] = { 2 } } }\nns.Data.RepRewardCosts = {}\n'
@@ -201,6 +220,31 @@ ns.Data.RepRewardCosts = { [1] = { [2] = { { kind = "money", amount = 9 } } } }
             path.write_text('local _, ns = ...\nns.Data = {}\nns.Data.RepRewards = {}\nns.Data.RepRewardCosts = {}\n-- KLH_EVIDENCE_BEGIN broken\n')
             result = subprocess.run(['python3', '-I', str(SCRIPT), '--catalog', str(path), '--source', 'forg', '--faction', '529', '--dry-run'], capture_output=True, text=True)
             self.assertEqual(result.returncode, 1, result.stderr)
+
+    def test_currency_costs_round_trip(self):
+        base = '''local _, ns = ...
+ns.Data = {}
+ns.Data.RepRewards = { [1] = { [6] = { 2, 3 } } }
+ns.Data.RepRewardCosts = { [1] = { [2] = { { kind = "currency", id = 3402, amount = 1200 } } } }
+'''
+        favor = evidence(price({'kind': 'currency', 'id': 3402, 'amount': 15}), 'forever', 'fixture')
+        updated, conflicts = rewards.update_catalog_evidence(base, {(1, 3): {'price': favor}})
+        self.assertEqual(conflicts, [])
+        records = rewards.catalog_evidence(updated)
+        self.assertEqual(records[(1, 2)]['price']['value']['components'], [{'kind': 'currency', 'id': 3402, 'amount': 1200}])
+        self.assertEqual(records[(1, 3)]['price'], favor)
+        self.assertIn('{ kind = "currency", id = 3402, amount = 15 }', updated)
+        with self.assertRaises(ValueError):
+            rewards.merge_evidence({}, {(1, 2): {'price': evidence(price({'kind': 'currency', 'amount': 1}), 'forever', 'fixture')}})
+
+    def test_source_of_hand_price_is_recorded_without_redefining_it(self):
+        base = 'local _, ns = ...\nns.Data = {}\nns.Data.RepRewards = { [1] = { [5] = { 2 } } }\nns.Data.RepRewardCosts = { [1] = { [2] = { { kind = "money", amount = 9 } } } }\n'
+        records = rewards.runtime_evidence(base)
+        records[(1, 2)]['price'].update(era='forever', source='fixture vendor', verified=True)
+        updated = rewards.render_evidence(base, rewards.runtime_evidence(base), records)
+        self.assertNotIn('RepRewardCosts[1][2] =', updated.split(rewards.EVIDENCE_BEGIN, 1)[1])
+        self.assertEqual(rewards.catalog_evidence(updated)[(1, 2)]['price']['source'], 'fixture vendor')
+        self.assertEqual(rewards.update_catalog_evidence(updated, {})[0], updated)
 
     def test_damaged_begin_marker_rejected(self):
         base = 'local _, ns = ...\nns.Data = {}\nns.Data.RepRewards = { [1] = { [5] = { 2 } } }\nns.Data.RepRewardCosts = {}\n'

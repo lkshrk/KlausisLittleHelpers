@@ -14,7 +14,7 @@ function M.Install(db, states, frameEnv)
         if saved[name] == nil then saved[name] = { rawget(_G, name) } end
         _G[name] = value
     end
-    local h = { modules = {}, done = {}, standing = {}, timers = {} }
+    local h = { modules = {}, done = {}, log = {}, complete = {}, standing = {}, timers = {} }
     h.standing[576] = { reaction = 4, currentStanding = 2862, currentReactionThreshold = 0, nextReactionThreshold = 3000 }
 
     local pointers = {}
@@ -46,7 +46,8 @@ function M.Install(db, states, frameEnv)
         h.modules[name] = h.modules[name] or {}
         return h.modules[name]
     end })
-    Set("C_QuestLog", { IsQuestFlaggedCompleted = function(id) return h.done[id] == true end, IsOnQuest = function() return false end })
+    Set("C_QuestLog", { IsQuestFlaggedCompleted = function(id) return h.done[id] == true end, IsOnQuest = function(id) return h.log[id] == true end,
+        IsComplete = function(id) return h.complete[id] == true end })
     Set("C_Item", {
         GetItemNameByID = function(id) return id == 900 and "Pouch" or nil end,
         GetItemCount = function() return 2 end,

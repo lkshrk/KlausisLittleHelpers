@@ -18,6 +18,7 @@ R.WatchEvents()
 ok(eventFrame.registered.BAG_UPDATE_DELAYED, "bag changes refresh costs")
 ok(eventFrame.registered.CURRENCY_DISPLAY_UPDATE, "currency changes refresh costs")
 ok(eventFrame.registered.PLAYER_MONEY, "money changes refresh costs")
+ok(eventFrame.registered.UNIT_QUEST_LOG_CHANGED, "objective progress refreshes the turn-in icons")
 local a = { faction = { id = 1 }, rewards = { [5] = { 10 }, [8] = { 11 } }, recs = {} }
 local b = { faction = { id = 2 }, rewards = { [6] = { 20 } }, recs = {} }
 R.window = { model = { factions = { a, b }, byId = { [1] = a, [2] = b } }, page = { fm = b }, IsShown = function() return true end }

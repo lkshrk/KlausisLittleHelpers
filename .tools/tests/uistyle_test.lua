@@ -17,30 +17,44 @@ eq(stretch.fontObject, normalFont, "every button template uses the shared label 
 eq(stretch.highlightFontObject, highlightFont, "every button template uses the shared pressed font")
 eq(stretch.disabledFontObject, disableFont, "every button template uses the shared disabled font")
 _G.GameFontNormal, _G.GameFontHighlight, _G.GameFontDisable = nil, nil, nil
-eq(ns.RepFinder.UI.Style.Font, S.Font); eq(ns.RepFinder.UI.Style.SEP, " \194\183 ")
+eq(ns.RepFinder.UI.Style.Text, S.Text); eq(ns.RepFinder.UI.Style.SEP, " \194\183 ")
+eq(S.Font, nil, "no public font object entry point"); eq(S.SetFont, nil); eq(S.SetTextStyle, nil)
 local originalAccent = ns.UI.Accent
 ns.UI.Accent = function() return 0.3, 0.4, 0.5 end
 eq(select(2, S.Color("accent")), 0.4, "accent resolves dynamically")
 ns.UI.Accent = function() return 0.6, 0.7, 0.8 end
 eq(select(2, S.Color("accent")), 0.7, "accent is not cached")
 ns.UI.Accent = originalAccent
+local EXPECT = { title = { "GameFontNormalHuge", 20, 0.82 }, heading = { "GameFontNormalLarge", 16, 0.82 }, body = { "GameFontHighlight", 12, 1 },
+    small = { "GameFontHighlightSmall", 10, 1 }, count = { "NumberFontNormal", 14, 1 } }
+for role, want in pairs(EXPECT) do
+    eq(S.ROLES[role][1], want[1], role .. " font object")
+    local fs = S.Text(UIParent, role)
+    eq(fs.font[2], want[2], role .. " fallback size"); eq(fs.textColor[2], want[3], role .. " default colour")
+end
 local title = S.Text(UIParent, "title")
-eq(title.font[2], 20, "title fallback size")
-eq(title.textColor[1], 1); eq(title.textColor[2], 0.82)
-local body = S.Text(UIParent, "body", "ARTWORK")
+eq(title.layer, "OVERLAY"); eq(title.justifyH, "LEFT")
+local body = S.Text(UIParent, "body", nil, "ARTWORK")
 eq(body.layer, "ARTWORK"); eq(body.font[2], 12); eq(body.textColor[1], 1)
 local native = {}; _G.GameFontHighlightSmall = native
-local caption = S.Text(UIParent, "caption")
-eq(caption.fontObject, native, "native caption font")
+local small = S.Text(UIParent, "small")
+eq(small.fontObject, native, "native small font")
 _G.DISABLED_FONT_COLOR = { r = 0.2, g = 0.3, b = 0.4 }
-S.SetTextStyle(caption, "muted"); eq(caption.textColor[1], 0.2)
-local fallback = S.Text(UIParent, "unknown"); eq(fallback.font[2], 12)
-local addonBody = S.Text(UIParent, "addon-body"); eq(addonBody.font[2], 12)
-local addonCaption = S.Text(UIParent, "addon-caption"); eq(addonCaption.fontObject, native)
-S.SetTextStyle(body, "body", "GameFontNormalLarge", "red"); eq(body.font[2], 16); eq(body.textColor[2], 0.1)
-local accent = S.Font(UIParent, "GameFontHighlight", "accent")
-local restyled = S.Font(UIParent, "GameFontHighlight", "accent")
-S.SetFont(restyled, "GameFontHighlight", "red")
+S.SetText(small, "small", "grey"); eq(small.textColor[1], 0.2, "colour argument")
+eq(S.SetText(body, "heading", "red"), body, "SetText returns the string"); eq(body.font[2], 16); eq(body.textColor[2], 0.1)
+ok(not pcall(S.Text, UIParent, "caption"), "an unknown role is refused")
+ok(not pcall(S.Text, UIParent, "body", "purple"), "an unknown colour is refused")
+_G.ITEM_QUALITY_COLORS = { [3] = { r = 0, g = 0.44, b = 0.87 } }
+eq(select(3, S.QualityColor(3)), 0.87, "quality colour"); eq(select(3, S.QualityColor(9)), 1, "unknown quality is white")
+eq(select(2, S.QualityColor(false)), 1, "no quality is white")
+eq(select(4, S.QualityColor(3)), true, "a known quality says so"); eq(select(4, S.QualityColor(9)), false, "an unknown one does not")
+_G.issecretvalue = function(v) return v == 3 end
+eq(select(3, S.QualityColor(3)), 1, "a secret quality is white"); eq(select(4, S.QualityColor(3)), false)
+_G.issecretvalue = nil
+_G.ITEM_QUALITY_COLORS = nil
+local accent = S.Text(UIParent, "body", "accent")
+local restyled = S.Text(UIParent, "body", "accent")
+S.SetText(restyled, "body", "red")
 register({ GetAccentColor = function() return 0.21, 0.43, 0.65 end })
 eq(accent.textColor[1], 0.21, "existing accent text follows late skin")
 eq(accent.textColor[2], 0.43, "existing accent text updates all channels")

@@ -111,6 +111,7 @@ local ran, err = pcall(function()
     addon("Core/UI/Palette.lua")
     addon("Core/UI/Button.lua")
     addon("Core/UI/Style.lua")
+    addon("Core/UI/Menu.lua")
     local styleButton = ns.UI.Style.Button
     ns.UI.Style.Button = function(...)
         local button = styleButton(...)

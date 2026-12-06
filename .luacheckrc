@@ -1,7 +1,7 @@
 std = "lua51"
 max_line_length = false
 unused_args = false
-exclude_files = { "Libs/**", ".release/**", ".ctxtmp/**", ".worktrees/**" }
+exclude_files = { "Libs/**", ".release/**", ".ctxtmp/**", ".worktrees/**", ".superpowers/**" }
 read_globals = {
     "STANDARD_TEXT_FONT", "GameTooltip", "MenuUtil",
     "CreateFrame", "C_Timer", "InCombatLockdown", "IsInInstance", "GetInstanceInfo", "ReloadUI", "geterrorhandler", "hooksecurefunc",

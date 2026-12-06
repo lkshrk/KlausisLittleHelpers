@@ -1,7 +1,7 @@
 local F = assert(loadfile(".tools/tests/frames.lua"))()
 local env = F.Install()
 addon("Core/UI.lua"); addon("Core/Skin.lua")
-for _, f in ipairs({ "Palette", "Textures", "IconButton", "Window" }) do addon("Core/UI/" .. f .. ".lua") end
+for _, f in ipairs({ "Palette", "Textures", "Style", "IconButton", "Window" }) do addon("Core/UI/" .. f .. ".lua") end
 local UI, P = ns.UI, ns.UI.Palette
 local function near(a, b, msg) ok(math.abs(a - b) < 1e-6, (msg or "near") .. ": " .. tostring(a) .. " ~= " .. tostring(b)) end
 local settings = { Demo = { windowPoint = "broken" } }
@@ -18,9 +18,9 @@ eq(scaled:GetScale(), 0.8, "scale applies to the whole window"); eq(scaled.width
 eq(w.points[1][1], "CENTER", "malformed saved point centres the window")
 ok(w.body ~= nil and w.title.text == "Rep Finder")
 eq(w.close.template, "UIPanelCloseButtonNoScripts", "unskinned close is Blizzard's")
-eq(w.strata, "HIGH"); eq(w.toplevel, true); eq(w.movable, true); eq(w.clamped, true); eq(_G.KLHDemoWindow, w)
+eq(w.strata, "MEDIUM", "below the world map (HIGH)"); eq(w.toplevel, true); eq(w.movable, true); eq(w.clamped, true); eq(_G.KLHDemoWindow, w)
 eq(w.titleBar.height, 40); eq(w.titleBar.parent, w); eq(w.body.parent, w)
-eq(w.title.font[2], 13); near(w.title.textColor[1], P.text2[1], "title colour")
+eq(select(2, w.title:GetFont()), 12, "body title"); near(w.title.textColor[1], P.text2[1], "title colour")
 eq(w.titleBar.drag[1], "LeftButton"); eq(w.close.width, 24)
 local function solid(f, color)
     for _, c in ipairs(f.children) do

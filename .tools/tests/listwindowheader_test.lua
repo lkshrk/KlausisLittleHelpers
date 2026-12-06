@@ -20,6 +20,7 @@ local areas, realScroll = {}, UI.ScrollArea
 UI.ScrollArea = function(...) local area = realScroll(...); areas[area] = true; return area end
 local plain = ns.CreateListWindow({ key = "Plain", title = "Plain", buttons = { { close = true, onClick = function() end } } })
 plain:Build()
+eq(plain.frame.strata, "MEDIUM", "below the world map (HIGH)"); eq(plain.frame.toplevel, true, "still raises among KLH windows")
 UI.ScrollArea = realScroll
 local title, panel, divider
 for _, child in ipairs(plain.header.children) do

@@ -1,22 +1,50 @@
-addon("Features/RepFinder/Data/Factions.lua"); addon("Features/RepFinder/Data/QuestFixes.lua"); addon("Features/RepFinder/Data/Hints.lua")
+addon("Features/RepFinder/Data/Factions.lua"); addon("Features/RepFinder/Data/QuestFixes.lua"); addon("Features/RepFinder/Data/Hints.lua"); addon("Features/RepFinder/Logic/Grouping.lua")
 local F, H = ns.Data.RepFactions, ns.Data.RepHints
-local LABELS = { Friendly = true, Honored = true, Revered = true, Exalted = true }
-eq(#F, 8); eq(F[1].id, 2765); eq(F[8].notLive[2][2], 9378)
+eq(#F, 32); eq(F[1].id, 2765); eq(F[8].notLive[2][2], 9378)
 for _, f in ipairs(F) do
     eq(f.color, nil, f.name .. " has no colour of its own")
     ok(type(f.icon) == "string" and f.icon:find("^Interface\\Icons\\"), f.name .. " icon")
     ok(type(f.home) == "string" and #f.home > 0, f.name .. " home"); ok(type(f.start) == "number", f.name .. " start")
-    for label, list in pairs(f.rewards) do ok(LABELS[label] and #list > 0, f.name .. " " .. label) end
+    eq(f.rewards, nil, f.name .. " reward items live in Rewards.lua")
 end
-eq(F[7].note, "Libram turn-ins give the Arcanum of Focus, Rapidity and Protection."); eq(next(F[7].rewards), nil)
-eq(F[5].rewards.Friendly[1], "Darkspear Voodoo Seal"); eq(#F[5].rewards.Honored, 4)
-eq(F[6].rewards.Exalted[1], "Defender of the Timbermaw")
+local kindOf = {}
+for _, id in ipairs({ 2765, 2747, 2819, 2778, 2779, 2758, 2826, 2782, 2827, 2641, 2740, 2787 }) do kindOf[id] = "forever" end
+for _, id in ipairs({ 2799, 2798 }) do kindOf[id] = "battlegrounds" end
+for _, id in ipairs({ 2586, 2587 }) do kindOf[id] = "writs" end
+local kindKeys = {}
+for _, k in ipairs(ns.RepFinderLogic.OVERVIEW_KINDS) do kindKeys[k.key] = true end
+for _, f in ipairs(F) do
+    ok(kindKeys[f.group], f.name .. " has a known group")
+    eq(f.group, kindOf[f.id] or "classic", f.name .. " group")
+end
+eq(F[7].note, "Libram turn-ins give the Arcanum of Focus, Rapidity and Protection.")
 eq(F[2].start, -3400); eq(F[6].start, -42000); eq(F[1].start, 0)
 eq(ns.Data.RepQuestFixes[93828].minRep[2], 0)
 eq(ns.Data.RepQuestFixes[98918].quest.npc, 275273)
+for _, id in ipairs({ 99199, 99200 }) do eq(ns.Data.RepQuestFixes[id].side, "Horde", id .. " side") end
+for _, id in ipairs({ 92646, 92700, 93735, 92551 }) do eq(ns.Data.RepQuestFixes[id].side, "both", id .. " side (ForeverDB)") end
+for _, id in ipairs({ 96241, 96259, 96260, 96294 }) do eq(ns.Data.RepQuestFixes[id].notRaces[1], "Tauren", id .. " excludes Tauren") end
+for id, faction in pairs({ [96602] = 2740, [98476] = 2787 }) do eq(ns.Data.RepQuestFixes[id].maxRep[1], faction, id .. " cap faction"); eq(ns.Data.RepQuestFixes[id].maxRep[2], 9000, id .. " cap Honored") end
+local CC = { [9248] = 9000, [8548] = 3000, [8572] = 9000, [8574] = 21000, [8573] = 42000 }
+for id, value in pairs(CC) do eq(ns.Data.RepQuestFixes[id].minRep[1], 609, id .. " Cenarion gate"); eq(ns.Data.RepQuestFixes[id].minRep[2], value, id .. " Cenarion standing") end
+for _, f in ipairs(F) do
+    for _, range in ipairs(f.notLive or {}) do
+        for id, fix in pairs(ns.Data.RepQuestFixes) do
+            local own = (fix.minRep and fix.minRep[1] == f.id) or (fix.maxRep and fix.maxRep[1] == f.id)
+            for _, reward in ipairs(fix.rep or {}) do own = own or reward[1] == f.id end
+            ok(not (own and id >= range[1] and id <= range[2]), id .. " has no fix inside the notLive ranges of " .. f.name)
+        end
+    end
+end
+ok(H[12238] and H[12238].text:find("Maraudon") and H[12238].text:find("Theradras"), "Zaetar's Spirit appears in Maraudon after Theradras")
 ok(H[244425] and H[244425] == H[249722], "both Matriarch ids share a hint")
 eq(H[14368].entrance.mapID, 1444); eq(H[14368].entrance.instanceID, 429); eq(H[14382].entrance.instanceID, 429); eq(H[14368].entrance.x, 0.590); eq(H[14382].entrance.y, 0.450)
 eq(H[235903].entrance, nil)
+ok(H[276170] and H[276170].text:find("Sky Enclave"), "Belanaa Windveil is in the Sky Enclave"); eq(H[276170].entrance, nil)
+ok(H[252085] and H[252085].text:find("Violet Citadel"), "Archmage Celindra is in the Violet Citadel")
+ok(H[268425] and H[268425].text:find("inn"), "Ranath Nightstride is in the inn")
+ok(H[264265] and H[264265].text:find("Silver Enclave"), "Magus Olvek is in the Silver Enclave")
+ok(H[269127] and H[269127].text:find("sewer gate"), "Image of Archmage Modera is at the sewer gate")
 for id, h in pairs(H) do
     ok(type(h.text) == "string" and #h.text > 20, id .. " text")
     local e = h.entrance
@@ -24,3 +52,72 @@ for id, h in pairs(H) do
 end
 eq(F[1].upcoming, nil, "Guardians of Hyjal has no raid announcement")
 eq(F[3].id, 2819); eq(F[3].upcoming, nil, "The Watchers have no raid announcement")
+local NEW = {
+    [2778] = "Windshapers", [2779] = "High Order", [2758] = "Nightclaw Druids", [2826] = "Brotherhood of the Horse",
+    [2782] = "Bolder'ok Clan", [2827] = "Powderfuse", [2641] = "Emerald Wardens", [2740] = "Kirin Tor",
+    [2787] = "Earthen Ring", [630] = "Ravasaur Trainers", [2586] = "Azeroth Commerce Authority", [2587] = "Durotar Supply and Logistics",
+}
+local seen, byId = {}, {}
+for _, f in ipairs(F) do
+    ok(not seen[f.id], f.id .. " is unique"); seen[f.id] = true; byId[f.id] = f
+    ok(f.noQuests == nil or f.noQuests == true, f.name .. " noQuests")
+    ok(f.side == nil or f.side == "Alliance" or f.side == "Horde", f.name .. " side")
+end
+for id, name in pairs(NEW) do eq(byId[id] and byId[id].name, name, id .. " name") end
+local NO_QUESTS = { [2586] = true, [2587] = true, [2641] = true, [270] = true, [749] = true }
+for id, f in pairs(byId) do eq(f.noQuests, NO_QUESTS[id], f.name .. " noQuests only where no quest is live") end
+eq(byId[2641].note, "Its missions are not in WoW Forever."); ok(#byId[2641].notLive > 0, "Emerald Wardens keeps its notLive record")
+eq(byId[2586].note, "Reputation comes from Craftsman's Writs and Waylaid Crates."); eq(byId[2587].note, byId[2586].note)
+eq(byId[2827].start, 500); eq(byId[2778].side, "Horde"); eq(byId[2779].side, "Alliance"); eq(byId[2827].side, nil)
+local WAVE2 = {
+    { 609, "Cenarion Circle" }, { 910, "Brood of Nozdormu" }, { 270, "Zandalar Tribe" }, { 59, "Thorium Brotherhood" },
+    { 471, "Wildhammer Clan" }, { 93, "Magram Clan Centaur" }, { 92, "Gelkis Clan Centaur" }, { 349, "Ravenholdt" },
+    { 87, "Bloodsail Buccaneers" }, { 589, "Wintersaber Trainers" }, { 749, "Hydraxian Waterlords" }, { 909, "Darkmoon Faire" },
+}
+for i, want in ipairs(WAVE2) do eq(F[20 + i].id, want[1], want[2] .. " in display order"); eq(F[20 + i].name, want[2], want[1] .. " name") end
+eq(byId[471].side, "Alliance"); eq(byId[589].side, "Alliance"); eq(byId[609].side, nil); eq(byId[87].side, nil)
+local function covered(f, id)
+    for _, r in ipairs(f.notLive or {}) do if id >= r[1] and id <= r[2] then return true end end
+    return false
+end
+for _, id in ipairs({ 8556, 8558, 8579, 8595, 8689, 8712, 8733, 8736, 8742, 8743, 8791, 8801, 8802, 8446, 8447, 9023 }) do ok(covered(byId[609], id), id .. " is not live for the Cenarion Circle") end
+for _, id in ipairs({ 8548, 8572, 8574, 8687, 8731, 8737, 8739, 8740, 8770, 8787, 8800, 8804, 8319, 8829, 8856, 9338, 8304, 9248, 9419, 28, 8382, 8496 }) do ok(not covered(byId[609], id), id .. " stays listed for the Cenarion Circle") end
+for _, id in ipairs({ 8305, 8519, 8544, 8555, 8562, 8575, 8669, 8728, 8730, 8733, 8736, 8741, 8761, 8784, 8789, 8791, 8801, 8802, 9250, 9271 }) do ok(covered(byId[910], id), id .. " is not live for the Brood") end
+for _, id in ipairs({ 8286, 8288, 8301, 8302, 8303 }) do ok(not covered(byId[910], id), id .. " (Baristolth) stays listed for the Brood") end
+eq(byId[910].start, -42000); eq(byId[93].start, 2000); eq(byId[92].start, 2000); eq(byId[471].start, 150)
+ok(byId[87].start < 0, "Bloodsail starts below Neutral")
+addon("Features/RepFinder/Logic/Standing.lua")
+local bloodsail = ns.RepFinderLogic.Standing(nil, byId[87].start)
+eq(bloodsail.label, "Hated", "Bloodsail's start is labelled by its tier"); eq(bloodsail.reaction, 1); eq(bloodsail.cur, 35500)
+ok(byId[909].note:find("^In town one week a month%."), "Darkmoon Faire says when it is in town")
+local fx = ns.Data.RepQuestFixes
+local MAGRAM = { 92841, 92844, 92846, 92847, 92873, 92893, 92894, 93066, 93072, 93129, 93188, 93196 }
+local GELKIS = { 93034, 93035, 93037, 93041, 93044, 93045, 93058, 93062, 93122, 93125, 93128 }
+for _, id in ipairs(MAGRAM) do eq(fx[id] and fx[id].minRep[1], 93, id .. " Magram gate"); eq(fx[id] and fx[id].minRep[2], 9000, id .. " needs Magram Honored") end
+for _, id in ipairs(GELKIS) do eq(fx[id] and fx[id].minRep[1], 92, id .. " Gelkis gate"); eq(fx[id] and fx[id].minRep[2], 9000, id .. " needs Gelkis Honored") end
+for _, id in ipairs({ 92743, 92754, 92818, 92755, 92814, 92817, 1367, 1368, 1382, 1385 }) do eq(fx[id], nil, id .. " keeps Questie's data") end
+for _, id in ipairs({ 92841, 92844, 92846, 92847, 92873, 92893, 92894, 93066, 93196, 93035, 93037, 93044, 93045, 93062, 93125, 96782 }) do
+    eq(fx[id] and fx[id].side, "both", id .. " side (ATT and ForeverDB)")
+end
+eq(fx[93122] and fx[93122].side, nil, "Checking Things Out keeps Questie's mask (no Forever sighting of its giver)")
+for _, fix in pairs(fx) do ok(not (fix.maxRep and (fix.maxRep[1] == 92 or fix.maxRep[1] == 93)), "the centaur rivalry gates no quest") end
+for _, id in ipairs({ 8041, 8240, 9208, 9210, 8053, 8184, 8195 }) do ok(covered(byId[270], id), id .. " is not live for the Zandalar Tribe") end
+for _, id in ipairs({ 6642, 6646, 7604, 7736, 7737, 8241, 8242, 8858 }) do ok(covered(byId[59], id), id .. " is not live for the Thorium Brotherhood") end
+for _, id in ipairs({ 7652, 7659, 7701, 7704, 7722, 7729 }) do ok(not covered(byId[59], id), id .. " stays listed for the Thorium Brotherhood") end
+for _, id in ipairs({ 6641, 6647, 7735, 7738, 8240, 8243, 8857, 8859 }) do ok(not covered(byId[59], id), id .. " is outside the Thorium range edges") end
+ok(covered(byId[749], 7486), "7486 is not live for the Hydraxian Waterlords")
+for _, id in ipairs({ 7485, 7487 }) do ok(not covered(byId[749], id), id .. " is outside the Hydraxian range") end
+for _, f in ipairs({ 471, 93, 92, 349, 87, 589, 909 }) do eq(byId[f].notLive, nil, byId[f].name .. " has no quest marked not live") end
+for _, npc in ipairs({ 14829, 14832, 14833, 14841 }) do
+    ok(H[npc] and H[npc].text:find("Elwynn Forest") and H[npc].text:find("Mulgore"), npc .. " hint names both faire sites")
+    eq(H[npc].entrance, nil, npc .. " has no entrance")
+end
+ok(H[14829] == H[14833], "the faire givers share one hint")
+local RAID_NOTES = {
+    [270] = "Most of its reputation came from Zul'Gurub. Neither Zul'Gurub nor its quests are in WoW Forever.",
+    [749] = "Most of its reputation came from Molten Core. Neither Molten Core nor its quest is in WoW Forever.",
+}
+for id, note in pairs(RAID_NOTES) do
+    eq(byId[id].noQuests, true, byId[id].name .. " lists no quests"); ok(#byId[id].notLive > 0, byId[id].name .. " keeps its notLive record")
+    eq(byId[id].note, note, byId[id].name .. " note")
+end

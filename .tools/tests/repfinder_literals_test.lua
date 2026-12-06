@@ -1,0 +1,100 @@
+local W = assert(loadfile(".tools/tests/repfinder_walk.lua"))()
+
+local function Args(call)
+    local out, depth, start, quote = {}, 0, 2, nil
+    for i = 2, #call - 1 do
+        local c = call:sub(i, i)
+        if quote then
+            if c == quote then quote = nil end
+        elseif c == "\"" or c == "'" then quote = c
+        elseif c == "(" or c == "{" then depth = depth + 1
+        elseif c == ")" or c == "}" then depth = depth - 1
+        elseif c == "," and depth == 0 then
+            out[#out + 1] = call:sub(start, i - 1):match("^%s*(.-)%s*$")
+            start = i + 1
+        end
+    end
+    out[#out + 1] = call:sub(start, #call - 1):match("^%s*(.-)%s*$")
+    return out
+end
+
+local function Literal(arg)
+    return arg and arg:match("^%-?%d*%.?%d+$") and tonumber(arg) or nil
+end
+
+local COLOUR_CALLS = { { "SetColorTexture", 4 }, { "SetVertexColor", 4 }, { "SetStatusBarColor", 4 }, { "SetColor", 4 }, { "UI%.Solid", 6 }, { "UI%.Border", 5 }, { "UI%.PanelFill", 4 } }
+
+local function Scan(text)
+    local found = {}
+    local function Flag(what) found[#found + 1] = what end
+    for call in text:gmatch("SetAlpha(%b())") do
+        local a = Literal(Args(call)[1])
+        if a and a ~= 0 and a ~= 1 then Flag("SetAlpha " .. a) end
+    end
+    for _, spec in ipairs(COLOUR_CALLS) do
+        for call in text:gmatch(spec[1] .. "(%b())") do
+            local a = Literal(Args(call)[spec[2]])
+            if a and a ~= 0 and a ~= 1 then Flag(spec[1]:gsub("%%", "") .. " alpha " .. a) end
+        end
+    end
+    for call in text:gmatch("UI%.PanelFill(%b())") do
+        local fallback = Args(call)[3] or ""
+        if fallback:find("^{") then
+            local a = Literal(Args("(" .. fallback:sub(2, -2) .. ")")[4])
+            if a and a ~= 0 and a ~= 1 then Flag("UI.PanelFill fallback alpha " .. a) end
+        end
+    end
+    for names, values in ("\n" .. text):gmatch("\n%s*local ([%w_, ]+) = ([^\n]+)") do
+        local list, i = Args("(" .. values:gsub("%s*%-%-.*$", "") .. ")"), 0
+        for name in names:gmatch("[%w_]+") do
+            i = i + 1
+            if (name:find("ALPHA$") or name:find("WASH$")) and Literal(list[i]) then Flag("local " .. name .. " = " .. list[i]) end
+        end
+    end
+    for call in text:gmatch("SetTextColor(%b())") do
+        if Literal(Args(call)[1]) then Flag("SetTextColor " .. Args(call)[1]) end
+    end
+    return found
+end
+
+local ALLOW = W.Allow({
+    { "Core/UI/Button.lua: SetColorTexture alpha 0.16", "the primary button variant's fill, not used by the Rep Finder" },
+    { "Core/UI/Button.lua: SetColor alpha 0.6", "the primary button variant's border, not used by the Rep Finder" },
+    { "Core/UI/ListRow.lua: local SEL_BORDER_ALPHA = 0.6", "the list window's selected border, outside the Rep Finder" },
+    { "Core/UI/GroupHeader.lua: SetColor alpha 0.6", "the list window's group header border, outside the Rep Finder" },
+    { "Core/UI/GroupHeader.lua: UI.Border alpha 0.6", "the list window's group header border, outside the Rep Finder" },
+    { "Core/UI/Window.lua: UI.Border alpha 0.15", "the shared window's faint frame border" },
+    { "Core/UI/Menu.lua: UI.Border alpha 0.25", "the unskinned menu's fallback border" },
+})
+
+local seeded = table.concat(Scan(table.concat({
+    "t:SetAlpha(0.4)", "t:SetAlpha(1)", "t:SetAlpha(UI.IDLE_ALPHA)",
+    "t:SetColorTexture(1, 1, 1, 0.12)", "t:SetColorTexture(1, 1, 1, UI.HOVER_ALPHA)",
+    "local FILL_ALPHA = 0.6", "local GAP, SEL_WASH = 4, 0.15", "local X_ALPHA = UI.TILE_ALPHA",
+    "UI.PanelFill(f, \"BACKGROUND\", { 0.1, 0.1, 0.1, 0.8 })", "UI.PanelFill(f, \"BACKGROUND\", P.raise, 0.5)",
+    "UI.PanelFill(f, \"BACKGROUND\", P.raise, UI.TILE_ALPHA)", "fs:SetTextColor(1, 0.82, 0)", "fs:SetTextColor(S.Color(\"gold\"))", "local inset = ICON_INSET * 0.08",
+}, "\n")), "; ")
+eq(seeded, "SetAlpha 0.4; SetColorTexture alpha 0.12; UI.PanelFill alpha 0.5; UI.PanelFill fallback alpha 0.8; local FILL_ALPHA = 0.6; local SEL_WASH = 0.15; SetTextColor 1",
+    "seeded: literal alphas, alpha and wash constants and literal text colours are flagged; named values and arithmetic pass")
+
+local paths = { "Core/UI.lua" }
+local toc = assert(io.open("KlausisLittleHelpers.toc", "r"))
+for line in toc:lines() do
+    local path = line:match("^(Core\\UI\\[^\\]+%.lua)") or line:match("^(Features\\RepFinder\\UI\\[^\\]+%.lua)")
+    if path then paths[#paths + 1] = (path:gsub("\\", "/")) end
+end
+toc:close()
+ok(#paths > 30, "the scan covers Core/UI and the Rep Finder UI: " .. #paths)
+
+local offenders = {}
+for _, path in ipairs(paths) do
+    local f = assert(io.open(path, "r"))
+    local text = f:read("*a")
+    f:close()
+    for _, what in ipairs(Scan(text)) do
+        local key = path .. ": " .. what
+        if not ALLOW.Match(key) then offenders[#offenders + 1] = key end
+    end
+end
+ok(#offenders == 0, "literal alphas and colours outside the design constants: " .. table.concat(offenders, "; "))
+ok(#ALLOW.Unused() == 0, "stale literal allowlist entries: " .. table.concat(ALLOW.Unused(), "; "))

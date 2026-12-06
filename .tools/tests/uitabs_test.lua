@@ -99,8 +99,8 @@ eq(broken.highlightLocked, true, "and its pressed highlight")
 
 Load(true)
 addon("Features/RepFinder/Logic/Standing.lua"); addon("Features/RepFinder/Logic/Grouping.lua"); addon("Features/RepFinder/State.lua")
-addon("Features/RepFinder/Route.lua")
-for _, f in ipairs({ "Style", "Crest", "TopFrame", "ChainList", "QuestRow", "ZoneHeader", "QuestList", "DetailPage", "RewardsPage", "FactionPage" }) do
+addon("Features/RepFinder/Map.lua"); addon("Features/RepFinder/MapMarks.lua")
+for _, f in ipairs({ "Style", "Crest", "TopFrame", "QuestRow", "StepRow", "ZoneHeader", "QuestList", "ItemEntry", "DetailBody", "DetailMapButton", "DetailPage", "EmptyState", "RewardsPage", "FactionPage" }) do
     addon("Features/RepFinder/UI/" .. f .. ".lua")
 end
 ns.GetSettings = function() return { collapsed = {} } end
@@ -111,16 +111,16 @@ register(SR)
 local q = { id = 100, name = "Q100", rep = 100, requirements = {}, items = {}, chain = {}, giver = { name = "G", zone = "Felwood" }, canStart = true }
 page:Update({ faction = { id = 576, name = "Timbermaw Hold", icon = "x" }, standing = { label = "Neutral", reaction = 4, cur = 1, max = 3000 },
     recs = { [100] = q }, total = 1, done = 0, available = 1, groups = { zones = { { name = "Felwood", quests = { q } } }, repeatable = {}, later = {} } },
-    { selected = { [576] = 100 }, expanded = {}, detailChain = {} })
-eq(SR.tabs[page.questsButton], 1, "Quests is an EUI tab")
-eq(SR.tabs[page.rewardsButton], 1, "Rewards is an EUI tab")
-eq(SR.selection[page.questsButton], true, "Quests shows selected on the quests view")
-eq(SR.selection[page.rewardsButton], false)
+    { selected = { [576] = 100 }, expanded = {} })
+eq(SR.tabs[page.questsButton], nil, "Quests is a button like Factions, not an EUI tab")
+eq(SR.buttons[page.questsButton], true); eq(SR.buttons[page.rewardsButton], true)
+eq(page.questsButton.highlightLocked, true, "Quests shows pressed on the quests view")
+eq(page.rewardsButton.highlightLocked, false)
 env.Fire(page.rewardsButton, "OnClick")
-eq(SR.selection[page.questsButton], false, "selection follows the view to Rewards")
-eq(SR.selection[page.rewardsButton], true)
+eq(page.questsButton.highlightLocked, false, "the pressed state follows the view to Rewards")
+eq(page.rewardsButton.highlightLocked, true)
 env.Fire(page.questsButton, "OnClick")
-eq(SR.selection[page.questsButton], true, "and back to Quests")
+eq(page.questsButton.highlightLocked, true, "and back to Quests")
 
 _G.EllesmereUI = nil
 env.Restore()

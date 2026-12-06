@@ -263,7 +263,10 @@ end
 
 local Button = Inherit(Frame)
 Mix(Button, Enable)
-function Button:SetText(s) self.text = s ~= nil and tostring(s) or "" end
+function Button:SetText(s)
+    self.text = s ~= nil and tostring(s) or ""
+    if self.Text then self.Text:SetText(self.text) end
+end
 function Button:GetText() return self.text end
 function Button:GetFontString() return self.Text end
 function Button:GetTextWidth() return #(self.text or "") * 5 end
@@ -366,8 +369,10 @@ local function Tooltip()
     function tip.GetOwner() return t.owner end
     function tip.IsOwned(_, owner) return t.owner == owner end
     function tip.SetText(_, text) t.text, t.lines = text, { { left = text } } end
-    function tip.AddLine(_, text) t.lines[#t.lines + 1] = { left = text } end
-    function tip.AddDoubleLine(_, left, right) t.lines[#t.lines + 1] = { left = left, right = right } end
+    function tip.AddLine(_, text, r, g, b) t.lines[#t.lines + 1] = { left = text, r = r, g = g, b = b } end
+    function tip.AddDoubleLine(_, left, right, lr, lg, lb, rr, rg, rb)
+        t.lines[#t.lines + 1] = { left = left, right = right, r = lr, g = lg, b = lb, rightColor = { rr, rg, rb } }
+    end
     function tip.SetItemByID(_, id) t.itemID = id end
     function tip.Show() t.shown = true end
     function tip.Hide()
@@ -450,9 +455,30 @@ function F.Install()
     Set("CreateFrame", function(kind, name, parent, template)
         local o = New(kind, name, parent, template)
         if template and template:find("BackdropTemplate") then Mix(o, Backdrop) end
+        if template == "UIMenuButtonStretchTemplate" then o.Text = o:CreateFontString(nil, "OVERLAY") end
         if template == "UIPanelButtonTemplate" then
             for _, k in ipairs({ "Left", "Middle", "Right" }) do o[k] = o:CreateTexture(nil, "BACKGROUND") end
             o.Text = o:CreateFontString(nil, "OVERLAY")
+        end
+        if template == "SearchBoxTemplate" then
+            for _, k in ipairs({ "Left", "Middle", "Right" }) do o[k] = o:CreateTexture(nil, "BACKGROUND") end
+            o.searchIcon = o:CreateTexture(nil, "OVERLAY")
+            o.Instructions = o:CreateFontString(nil, "ARTWORK")
+            o.clearButton = New("Button", nil, o)
+            o.clearButton:Hide()
+            local function Clear(self) self:ClearFocus() end
+            o.scripts.OnTextChanged = function(self)
+                self.Instructions:SetShown((self:GetText() or "") == "")
+                self.clearButton:SetShown(self:HasFocus() or (self:GetText() or "") ~= "")
+            end
+            o.scripts.OnEscapePressed = Clear
+            o.scripts.OnEnterPressed = Clear
+            o.clearButton.scripts.OnClick = function(self)
+                local box = self:GetParent()
+                box:SetText("")
+                box:ClearFocus()
+                box.scripts.OnTextChanged(box, false)
+            end
         end
         env.frames[#env.frames + 1] = o
         if name then Set(name, o) end

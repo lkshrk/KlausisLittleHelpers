@@ -3,8 +3,8 @@ local env = F.Install()
 local register
 _G.EllesmereUI = { RegisterSkin = function(_, fn) register = fn end }
 addon("Core/UI.lua"); addon("Core/Skin.lua")
-for _, f in ipairs({ "Palette", "Textures", "Style", "Button", "IconButton", "ProgressBar", "GroupHeader",
-    "RequirementLine", "Toast", "ScrollArea" }) do addon("Core/UI/" .. f .. ".lua") end
+for _, f in ipairs({ "Palette", "Textures", "Style", "Menu", "Button", "IconButton", "ProgressBar", "GroupHeader",
+    "RequirementLine", "ScrollArea" }) do addon("Core/UI/" .. f .. ".lua") end
 addon("Core/ListWindow.lua")
 ns.GetSettings = function() return {} end
 local UI = ns.UI
@@ -57,13 +57,10 @@ local bar = UI.ProgressBar(UIParent, { width = 100 }); bar:SetValue(1, 2)
 local tinted = UI.ProgressBar(UIParent, { width = 100, color = { 0.9, 0.8, 0.7 } }); tinted:SetValue(1, 2)
 local icon = UI.IconButton(UIParent, { icon = "info" }); icon:SetPressed(true)
 local header = UI.GroupHeader(UIParent, { text = "Later", count = 2 })
-local hovered = UI.RequirementLine(UIParent, { width = 200 }); hovered:Set("Quest", true); hovered:SetHover(true)
 local plainLine = UI.RequirementLine(UIParent, { width = 200 }); plainLine:Set("Quest", true)
-local toast = UI.Toast(UIParent); toast:Flash("Saved")
-local warn = UI.Toast(UIParent); warn:Flash("Oops", 1, 0, 0)
 local primary = UI.Button(UIParent, { text = "Go", variant = "primary" })
 local pressed = UI.Button(UIParent, { text = "Tab" }); pressed:SetPressed(true)
-local accentText = UI.Style.Font(UIParent, "GameFontHighlight", "accent")
+local accentText = UI.Style.Text(UIParent, "body", "accent")
 
 register(Facade(true))
 eq(subscribed, 1, "subscribes to the facade once")
@@ -90,14 +87,7 @@ sameAccent(header.mark.textColor, "group header mark follows the accent")
 local boxEdge
 for _, c in ipairs(header.box.children) do if c.layer == "BORDER" then boxEdge = c end end
 sameAccent(boxEdge and boxEdge.colorTexture, "group header box border follows the accent")
-sameAccent(hovered.text.textColor, "hovered requirement line follows the accent")
 near(plainLine.text.textColor[1], 1, "an idle requirement line stays white"); near(plainLine.text.textColor[2], 1)
-local edge
-for _, c in ipairs(toast.children) do if c.layer == "BORDER" then edge = c end end
-sameAccent(edge and edge.colorTexture, "toast border follows the accent")
-local warnEdge
-for _, c in ipairs(warn.children) do if c.layer == "BORDER" then warnEdge = c end end
-near(warnEdge.colorTexture[1], 1, "a toast with its own colour keeps it"); near(warnEdge.colorTexture[2], 0)
 sameAccent(primary.bg.colorTexture, "primary button follows the accent")
 sameAccent(pressed.label.textColor, "pressed button label follows the accent")
 sameAccent(accentText.textColor, "accent text follows the accent")
@@ -123,9 +113,9 @@ local before = ReadsPerChange()
 ok(before > 0, "a looks change reads the accent")
 for _ = 1, 3 do
     list:SetEntries(entries)
-    bar:SetValue(1, 3); icon:SetPressed(true); header:SetCount(4); hovered:SetHover(true)
-    toast:Flash("Again"); primary:SetText("Go"); pressed:SetPressed(true)
-    UI.Style.SetFont(accentText, "GameFontHighlight", "accent")
+    bar:SetValue(1, 3); icon:SetPressed(true); header:SetCount(4)
+    primary:SetText("Go"); pressed:SetPressed(true)
+    UI.Style.SetText(accentText, "body", "accent")
 end
 eq(ReadsPerChange(), before, "redraws and reused rows add no listeners")
 local runs = {}
@@ -152,7 +142,22 @@ ok(menu and menu:IsShown(), "the fallback menu opens")
 accent = { 0.7, 0.1, 0.9 }
 FireLooks()
 sameAccent(menu.buttons[1].text.textColor, "the open menu's active entry follows the accent")
+sameAccent(menu.buttons[1].check.vertexColor, "the radio check takes the accent too")
 near(menu.buttons[2].text.textColor[1], 1, "other entries stay white")
+UI.DropdownMenu(anchor, menuItems)
+UI.DropdownMenu(anchor, { { text = "One", isActive = true }, { text = "Hide", checked = true } })
+sameAccent(menu.buttons[2].check.vertexColor, "the check takes the accent while skinned")
+accent = { 0.3, 0.8, 0.2 }
+FireLooks()
+sameAccent(menu.buttons[2].check.vertexColor, "and follows it on a looks change")
+local menuHover
+for _, c in ipairs(menu.buttons[1].children) do if c.layer == "HIGHLIGHT" then menuHover = c end end
+near(menuHover.colorTexture[4], UI.HOVER_ALPHA, "menu rows use the shared hover wash")
+UI.CloseMenus()
+UI.DropdownMenu(anchor, { { text = "One", isActive = true }, { divider = true }, { text = "Hide", checked = false } })
+sameAccent(menu.buttons[2].rule.colorTexture, "the menu divider takes the accent while skinned")
+near(menu.buttons[2].rule.colorTexture[4], 0.5, "at 0.5 like the header rules")
+UI.CloseMenus()
 
 _G.EllesmereUI = nil
 env.Restore()

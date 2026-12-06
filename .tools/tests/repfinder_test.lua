@@ -7,7 +7,7 @@ local db = {
     [102] = { name = "Done", reputationReward = { { 576, 75 } } },
     [103] = { name = "Wrong race", reputationReward = { { 576, 75 } } },
     [104] = { name = "Gated", reputationReward = { { 576, 75 } }, requiredMinRep = { 576, 3000 } },
-    [105] = { name = "Other faction", reputationReward = { { 92, 75 } } },
+    [105] = { name = "Other faction", reputationReward = { { 21, 75 } } },
     [117] = { name = "Fixed gate", reputationReward = { { 576, 40 } } },
     [118] = { name = "Fixed repeat", reputationReward = { { 576, 40 } } },
     [119] = { name = "Burrow job", reputationReward = { { 2747, 40 } } },
@@ -15,10 +15,14 @@ local db = {
     [133] = { name = "No reward in Questie" },
     [150] = { name = "Sweetpaw Jam", reputationReward = { { 576, 30 } }, preQuestSingle = { 151 } },
     [151] = { name = "Of Friend and Fur" },
+    [160] = { name = "Lead-in", reputationReward = { { 576, 50 } } },
+    [161] = { name = "Middle", reputationReward = { { 576, 60 } }, preQuestSingle = { 160 }, requiredLevel = 42 },
+    [162] = { name = "Follow-up", reputationReward = { { 576, 70 } }, preQuestSingle = { 161 } },
+    [163] = { name = "Honored task", reputationReward = { { 576, 80 } }, preQuestSingle = { 162 }, requiredMinRep = { 576, 3000 } },
 }
-local states = { [101] = 7, [102] = 1, [103] = 6, [104] = 9, [125] = 2 }
+local states = { [101] = 7, [102] = 1, [103] = 6, [104] = 9, [125] = 2, [160] = 1, [162] = 7, [163] = 9 }
 local h = fx.Install(db, states, env)
-h.done[102] = true
+h.done[102], h.done[160] = true, true
 local savedGlobals = {}
 for _, k in ipairs({ "geterrorhandler", "UISpecialFrames", "hooksecurefunc" }) do savedGlobals[k] = { rawget(_G, k) } end
 local caught
@@ -28,16 +32,20 @@ _G.hooksecurefunc = function() end
 
 addon("Core/Core.lua"); addon("Core/UI.lua"); addon("Core/Skin.lua")
 ns.IS_FOREVER = true
-for _, f in ipairs({ "Palette", "Textures", "Style", "Button", "IconButton", "ScrollArea", "ProgressBar", "ListRow", "GroupHeader",
-    "Section", "RequirementLine", "Toast", "Window" }) do
+for _, f in ipairs({ "Palette", "Textures", "Style", "Menu", "Button", "IconButton", "ScrollArea", "ProgressBar", "ListRow", "GroupHeader",
+    "Section", "RequirementLine", "Window" }) do
     addon("Core/UI/" .. f .. ".lua")
 end
 for _, f in ipairs({ "Data/Factions", "Data/QuestFixes", "Data/Hints", "Logic/Standing", "Logic/Requirements", "Logic/Chains",
-    "Logic/Grouping", "Givers", "Questie", "RewardItems", "Model", "State", "Route", "UI/Style", "UI/Crest", "UI/TopFrame", "UI/FactionCard", "UI/Overview", "UI/ChainList", "UI/QuestRow", "UI/ZoneHeader", "UI/QuestList",
-    "UI/DetailPage", "UI/RewardsPage", "UI/FactionPage", "UI/Window", "Events", "RepFinder" }) do
+    "Logic/Grouping", "Givers", "Questie", "ChainNames", "RewardItems", "Model", "State", "Map", "MapMarks", "UI/Style", "UI/Crest", "UI/TopFrame", "UI/FactionRow", "UI/SearchBox", "UI/FilterButton", "UI/HideToggle", "UI/Overview", "UI/QuestRow", "UI/StepRow", "UI/ZoneHeader", "UI/QuestList",
+    "UI/ItemEntry", "UI/DetailBody", "UI/DetailMapButton", "UI/DetailPage", "UI/EmptyState", "UI/RewardsPage", "UI/FactionPage", "UI/Window", "Events", "RepFinder" }) do
     addon("Features/RepFinder/" .. f .. ".lua")
 end
 local R = ns.RepFinder
+local function Starred(id)
+    for _, v in ipairs(R.Favourites()) do if v == id then return true end end
+    return false
+end
 local settings, charData = {}, {}
 ns.CharData = function(key) charData[key] = charData[key] or {}; return charData[key] end
 ns.GetSettings = function(key) settings[key] = settings[key] or {}; return settings[key] end
@@ -45,15 +53,13 @@ local printed = {}
 ns.Print = function(msg) printed[#printed + 1] = msg end
 ns.CreateListWindow = function() error("the rep finder must not build a list window") end
 local travelCalls, travelOpts = 0, nil
-local sources, planned = {}
+local sources = {}
 ns.RouteSources = { CancelPlanning = function() end }
 ns.RoutePlanner = {
     RegisterSource = function(k, s) sources[k] = s end,
     Ready = function() return true end,
     Intent = function() return 1 end,
     Active = function() return false end,
-    ShowEmpty = function(kind, keys, message) planned = { empty = message, kind = kind, keys = keys } end,
-    PlanSources = function(keys, _, done) planned = { keys = keys, stops = sources.repfinder.collect() }; done("Route: 1 quest giver.", true) end,
     TravelTimes = function(points, opts)
         travelCalls, travelOpts = travelCalls + 1, opts
         local out = {}
@@ -63,7 +69,8 @@ ns.RoutePlanner = {
 }
 
 local spec = ns.features.RepFinder
-eq(spec.optionalReason, nil, "optional Questie is not described as providing waypoints")
+eq(spec.optionalReason.Questie, "the quest lists", "a missing Questie reads Install Questie for the quest lists")
+eq(spec.optionalReason.TomTom, "waypoints"); eq(spec.optionalReason.BtWQuests, "quest chain names")
 local pending = {}
 local clock = _G.C_Timer
 local originalAfter = clock.After
@@ -78,35 +85,25 @@ local stale = pending[#pending].run
 R.SelectionOpened()
 stale()
 eq(R.view.faction, 576, "reopening invalidates old timer")
+R.SetSearch("timber")
 R.SelectionClosed()
 pending[#pending].run()
-eq(R.view.faction, nil, "closed selection expires")
-local meta, active = { kind = "turnin", faction = 576 }, true
-ns.RouteState = { Meta = function() return meta end, Start = function() return active end }
+eq(R.view.faction, nil, "closed selection expires"); eq(R.view.search, nil, "and the search clears with it")
+R.SetSearch("timber"); R.SelectionOpened(); eq(R.view.search, nil, "opening the window starts without a search")
+ns.RouteState = { Meta = function() return { kind = "turnin", faction = 576 } end, Start = function() return true end }
 R.OpenFaction(576)
-local count = #pending
-R.SelectionClosed()
-eq(#pending, count, "matching turn-in route suspends expiry immediately")
-R.RouteChanged()
-eq(#pending, count, "matching route suspends expiry")
-active = false
-R.RouteChanged()
-eq(pending[#pending].delay, 300, "route end starts a fresh timeout")
-pending[#pending].run()
-eq(R.view.faction, nil, "selection expires after route ends")
-R.OpenFaction(576)
-active, meta.faction = true, 92
 R.SelectionClosed()
 pending[#pending].run()
-eq(R.view.faction, nil, "another faction route does not extend selection")
+eq(R.view.faction, nil, "a running route no longer holds the closed selection")
+eq(R.RouteChanged, nil)
 ns.RouteState = nil
 clock.After = originalAfter
 ok(spec ~= nil, "feature registered")
 eq(ns.FEATURE_CLIENTS.RepFinder, "forever"); eq(spec.alwaysOn, true); eq(spec.tab, "helpers"); eq(spec.title, "Rep Finder")
-eq(spec.launcher.text, "Rep Finder"); eq(spec.requires, nil); eq(spec.optional[1], "Questie"); eq(spec.optional[2], "TomTom")
+eq(spec.launcher.text, "Rep Finder"); eq(spec.requires, nil); eq(spec.optional[1], "Questie"); eq(spec.optional[2], "TomTom"); eq(spec.optional[3], "BtWQuests")
 eq(spec.commands[1], "rep"); eq(spec.options, nil, "no options page"); eq(spec.disable, nil)
-eq(spec.description, "Lists the reputation quests you can still do for the Forever endgame factions, with what each one needs, and routes you to their quest givers.")
-eq(spec.help, "Open with /klh rep, a key binding or the helpers menu. Click a faction to see its quests, and a quest to see what it needs. Route takes you to its quest giver; Route all routes you to every quest you can pick up.")
+eq(spec.description, "Lists the reputation quests you can still do for the WoW Forever, Classic, battleground and Merchant's Favor factions, with what each one needs, marks their NPCs on the map and shows each faction's rewards.")
+eq(spec.help, "Open with /klh rep, a key binding or the helpers menu. Click a faction to see its quests, and a quest to see what it needs. The map pin marks its NPC; the pin above the list marks the NPCs of every quest you can pick up.")
 
 eq(R.MissingApi({ QuestieDB = {}, ZoneDB = {}, DistanceUtils = {} }), "QuestieDB.QuestPointers")
 eq(R.MissingApi({ QuestieDB = { QuestPointers = {} }, ZoneDB = {}, DistanceUtils = {} }), "QuestieDB.DoableStates")
@@ -177,7 +174,8 @@ local QDB = h.modules.QuestieDB
 local fullPointers = QDB.QuestPointers
 QDB.QuestPointers = nil
 spec.enable({})
-eq(sources.repfinder ~= nil, true, "the route source registers")
+eq(next(sources), nil, "the Rep Finder registers no route source")
+for _, name in ipairs({ "RouteQuest", "RouteAll", "RegisterRouteSource" }) do eq(R[name], nil, name .. " is gone") end
 eq(R.window, nil, "no window before the first open")
 local scrolls, realScroll = {}, ns.UI.ScrollArea
 ns.UI.ScrollArea = function(...) local area = realScroll(...); scrolls[area] = true; return area end
@@ -186,15 +184,13 @@ ns.UI.ScrollArea = realScroll
 local win = R.window
 ok(scrolls[win.overview.grid], "Rep Finder window owns its constructed overview scroll area")
 eq(printed[1], "Rep Finder: Questie is still loading. Try again in a moment.")
-eq(win.overview.headline.text, printed[1], "the overview shows the notice"); ok(#win.overview.cards > 0, "factions remain accessible")
+eq(win.overview.headline.text, printed[1], "the overview shows the notice"); ok(#win.overview.rows > 0, "factions remain accessible")
 eq(win.shown, true); eq(win.title.text, "Rep Finder"); eq(win:GetName(), "KLHRepFinderWindow"); eq(win:GetScale(), 1, "drawn at scale 1")
 eq(win.width, 800, "the Dungeon Journal's width"); eq(win.height, 496, "and height"); eq(win.titleBar.height, 26)
 eq(#_G.UISpecialFrames, 0, "Escape is the window's own")
 local settingsOpened = {}
 ns.OpenFeatureOptions = function(key) settingsOpened[#settingsOpened + 1] = key end
-ok(win.settings ~= nil, "the title bar has a settings gear")
-env.Fire(win.settings, "OnEnter"); eq(env.tooltip.text, "Settings"); env.Fire(win.settings, "OnLeave")
-env.Fire(win.settings, "OnClick"); eq(settingsOpened[1], "RepFinder", "the gear opens the Rep Finder's settings page")
+eq(win.settings, nil, "no settings gear: the Rep Finder has no options"); eq(#settingsOpened, 0)
 R.Toggle(); eq(win.shown, false, "toggle closes")
 QDB.QuestPointers = {}
 local doable = QDB.DoableStates
@@ -206,10 +202,7 @@ R.Toggle()
 QDB.DoableStates = doable
 QDB.QuestPointers = { [105] = 1 }
 R.Toggle()
-charData.repFinder = { routeFactions = { 576 } }
-planned = nil; sources.repfinder.refresh(); sources.repfinder.refresh(); h.Flush()
-eq(planned.empty, "Rep Finder: Questie has no reputation quests for these factions. Update Questie or KLH.", "empty production index shows its notice")
-eq(planned.kind, "pickup"); eq(planned.keys[1], "repfinder")
+h.Flush()
 eq(win.overview.headline.text, "Rep Finder: Questie has no reputation quests for these factions. Update Questie or KLH.", "an empty index is a notice")
 R.Toggle()
 QDB.QuestPointers = fullPointers
@@ -225,27 +218,26 @@ R.Toggle()
 eq(R.window, win, "the window is built once")
 eq(#printed, 0, "no notice with the full API")
 eq(win.overview.headline.text, "Loading quests from Questie...")
-planned = nil; sources.repfinder.refresh(); h.Flush()
-ok(planned ~= nil, "refresh joins production index already in progress")
+h.Flush()
 eq(win.overview.headline.shown, true); eq(win.page.shown, false); eq(win.overview.message.shown, false)
 eq(travelOpts.hearth, true, "travel options follow the Turn-in Route settings"); eq(travelOpts.teleports, false)
 local card
 for _, f in ipairs(env.frames) do
-    if f.crest and f.shown and type(f.name) == "table" and f.name.text == "Timbermaw Hold" then card = f end
+    if f.star and f.shown and type(f.name) == "table" and f.name.text == "Timbermaw Hold" then card = f end
 end
 env.Fire(card, "OnClick"); eq(R.view.faction, 576); eq(win.page.shown, true); eq(ns.GetSettings("RepFinder").lastFaction, 576)
 eq(win.overview.shown, false)
 eq(win.page.detail.title.text, "Pouches", "first available quest selected")
 local tm = win.model.byId[576]
 eq(tm.recs[102], nil, "completed quests are dropped"); eq(tm.recs[103], nil, "wrong race is dropped"); eq(tm.recs[105], nil, "only wanted factions")
-eq(tm.recs[104].reason, "Needs Friendly", "a reputation gate names the standing")
+eq(tm.recs[104].reason, "Requires Friendly", "a reputation gate names the standing")
 eq(tm.recs[117].state, "open"); eq(tm.recs[117].canStart, false, "a corrected gate blocks a quest Questie calls available")
-eq(tm.recs[117].reason, "Needs Friendly")
+eq(tm.recs[117].reason, "Requires Friendly")
 eq(tm.recs[118].repeatable, true, "a corrected repeatable flag")
 eq(tm.recs[125].inProgress, true); eq(tm.recs[125].reason, nil, "a quest in the log is never blocked")
 eq(tm.recs[130].canStart, true, "a quest missing from Questie is listed and open"); eq(tm.recs[130].level, 50)
 eq(tm.recs[133].rep, 70, "a reward fix indexes a quest Questie gives no reward")
-eq(win.model.byId[2747].recs[119].reason, "Needs Unfriendly", "an undiscovered faction uses its start standing")
+eq(win.model.byId[2747].recs[119].reason, "Requires Unfriendly", "an undiscovered faction uses its start standing")
 
 local additions = { [900001] = 2765, [900002] = 2819 }
 for id, faction in pairs(additions) do
@@ -288,13 +280,44 @@ local builds, build, built = 0, R.BuildModel, nil
 R.BuildModel = function() builds = builds + 1; built = build(); return built end
 R.Toggle()
 eq(builds, 1, "one render per open"); eq(win.model, built, "win.model is the rendered model")
-env.Fire(win.overview.hide, "OnClick"); eq(ns.GetSettings("RepFinder").hideFinished, true); eq(builds, 1, "Hide completed redraws without a rebuild")
-eq(win.overview.hide.pressed, true)
-env.Fire(win.overview.hide, "OnClick"); eq(ns.GetSettings("RepFinder").hideFinished, false)
+local realMenu = ns.UI.DropdownMenu
+ns.UI.DropdownMenu = function() end
+env.Fire(win.overview.hide, "OnClick")
+eq(ns.GetSettings("RepFinder").hideFinished, true); eq(builds, 1, "Hide completed redraws without a rebuild")
+eq(win.overview.filter.text, "Show: All"); eq(win.overview.hide.on, true); eq(R.OverviewFilter(), "all", "the filter choice stays")
+env.Fire(win.overview.hide, "OnClick"); eq(ns.GetSettings("RepFinder").hideFinished, false); eq(win.overview.filter.text, "Show: All"); eq(win.overview.hide.on, false)
+local stepTo = R.StepTarget(win.model, -1)
+ok(stepTo, "the back arrow has a target"); eq(R.view.faction, nil, "asking for the target opens nothing")
+env.Fire(win.overview.prev, "OnEnter")
+eq(env.tooltip.lines[1].left, "Previous faction"); eq(env.tooltip.lines[2].left, win.model.byId[stepTo].faction.name, "the arrow names the faction it opens")
+env.Fire(win.overview.prev, "OnLeave")
+ns.UI.DropdownMenu = realMenu
+env.Fire(card.star, "OnClick"); eq(Starred(576), true, "the star adds a favourite"); eq(builds, 1, "starring redraws without a rebuild")
+eq(win.overview.shown, true, "starring does not open the faction"); eq(win.overview.rows[1].fm.faction.id, 576, "and moves it to the shelf")
+env.Fire(win.overview.rows[1].star, "OnClick"); eq(Starred(576), false)
+win.overview.search.box:SetText("timber"); env.Fire(win.overview.search.box, "OnTextChanged", true)
+eq(R.view.search, "timber"); eq(builds, 1, "search redraws from the cached model")
+eq(#win.overview.rows, 1); eq(win.overview.rows[1].fm.faction.id, 576, "search narrows the list")
+env.Fire(win.overview.search.box, "OnEscapePressed"); eq(R.view.search, nil, "Escape clears the search")
+ok(#win.overview.rows > 1, "and restores the list")
+local kind = win.overview.headers[1].key
+env.Fire(win.overview.headers[1], "OnClick"); eq(R.IsKindCollapsed(kind), true, "a group header collapses its kind")
+eq(win.overview.headers[1].collapsed, true); env.Fire(win.overview.headers[1], "OnClick"); eq(R.IsKindCollapsed(kind), false)
+local realDropdown = ns.UI.DropdownMenu
+local menuItems
+ns.UI.DropdownMenu = function(_, items) menuItems = items end
+env.Fire(win.overview.filter, "OnClick"); menuItems[2].onClick()
+eq(R.OverviewFilter(), "discovered"); eq(win.overview.filter.text, "Show: Discovered"); eq(builds, 1, "filters redraw without a rebuild")
+env.Fire(win.overview.filter, "OnClick"); menuItems[1].onClick(); eq(R.OverviewFilter(), "all")
+ns.UI.DropdownMenu = realDropdown
 env.Fire(card, "OnClick"); eq(win.page.fm.faction.id, 576, "a card click opens the faction")
-local order = win.model.factions
+local order = ns.RepFinderLogic.OverviewLayout(win.model.factions, R.OverviewOptions()).order
 env.Fire(win.page.next, "OnClick")
-eq(R.view.faction, order[2].faction.id, "the arrow steps to the next faction"); eq(win.page.fm.faction.id, order[2].faction.id)
+local at
+for i, fm in ipairs(order) do if fm.faction.id == 576 then at = i end end
+ok(at, "576 is in the display order")
+local nextId = order[at % #order + 1].faction.id
+eq(R.view.faction, nextId, "the arrow steps to the next faction in display order"); eq(win.page.fm.faction.id, nextId)
 env.Fire(win.page.prev, "OnClick"); eq(R.view.faction, 576)
 env.Fire(win.page.home, "OnClick"); eq(R.view.faction, nil, "home shows the overview"); eq(win.overview.shown, true)
 env.Fire(win.overview.next, "OnClick"); eq(R.view.faction, order[1].faction.id, "next on the overview opens the first faction")
@@ -305,70 +328,126 @@ env.Fire(card, "OnClick")
 local function RowOf(id)
     for _, row in ipairs(win.page.rows) do if row.rec and row.rec.id == id then return row end end
 end
-eq(RowOf(101), nil, "the later group starts collapsed")
+eq(RowOf(104), nil, "the later group starts collapsed")
 env.Fire(win.page:Header("later"), "OnClick")
-eq(R.IsCollapsed("later"), false, "the header click stores the collapse"); ok(RowOf(101), "and the rows follow")
+eq(R.IsCollapsed("later"), false, "the header click stores the collapse"); ok(RowOf(104), "and the rows follow")
+eq(RowOf(101), nil, "a chain step blocked only by the step before it is no row of its own")
 eq(win.page:Header("later").collapsed, false)
-env.Fire(RowOf(101), "OnClick"); eq(R.view.selected[576], 101, "a row click selects"); eq(win.page.detail.title.text, "More Pouches")
-env.Fire(RowOf(101).chainButton, "OnClick"); eq(R.view.expanded[101], true, "the chain button expands the row")
-ok(#win.page.steps >= 2 and #win.page.steps == #RowOf(101).rec.chain, "and its steps show as rows in the list")
-env.Fire(win.page.detail.chainToggle, "OnClick"); eq(R.view.detailChain[101], true, "the detail chain toggles")
+env.Fire(RowOf(100), "OnClick"); eq(R.view.selected[576], 100, "a row click selects"); eq(win.page.detail.title.text, "Pouches")
+eq(R.view.expanded[100], true, "and expands the row's chain")
+ok(#win.page.steps >= 2 and #win.page.steps == #RowOf(100).rec.entry.chain, "its steps show as rows in the list")
+local selectStep, spied = R.SelectStep, nil
+R.SelectStep = function(factionId, id) spied = { factionId, id }; return selectStep(factionId, id) end
+env.Fire(win.page.steps[2], "OnClick"); eq(R.view.selected[576], 101, "a step click selects the later step"); eq(R.view.expanded[100], true, "and leaves the chain open")
+R.SelectStep = selectStep
+eq(spied and spied[2], 101, "a step row selects through R.SelectStep"); eq(spied and spied[1], 576)
+env.Fire(RowOf(100), "OnClick"); eq(R.view.expanded[100], nil, "a click on the open chain's row collapses it"); eq(R.view.selected[576], 100, "and selects the row's quest")
+env.Fire(RowOf(100).chainButton, "OnClick"); eq(R.view.expanded[100], true); eq(R.view.selected[576], 100, "the chain icon opens it and selects its first open step")
+env.Fire(RowOf(100).chainButton, "OnClick"); eq(R.view.expanded[100], nil, "the chain icon collapses it")
+env.Fire(RowOf(100), "OnClick"); eq(R.view.expanded[100], true)
+local middle = RowOf(161)
+ok(middle, "a chain with a done lead-in lists its current step"); eq(RowOf(162), nil); eq(RowOf(163), nil)
+eq(middle.rec.chainRep.remaining, 210); eq(middle.rep.text, "+210", "the row shows the chain still to earn from the model")
+eq(middle.chainButton.shown, true); eq(middle.title.text, "Middle", "without BtWQuests the title is the quest")
+env.Fire(middle, "OnClick"); eq(R.view.expanded[160], true, "the row expands the chain keyed by its head")
+eq(R.view.expanded[100], nil, "and the other open chain collapses")
+local kinds = {}
+for i, st in ipairs(win.page.steps) do kinds[i] = st.markKind end
+eq(table.concat(kinds, ","), "done,current,todo,gate", "the markers follow the real model")
+eq(win.page.steps[1].rep.text, "+" .. R.StepRep(160, 576), "a done step's rep comes from R.StepRep"); eq(win.page.steps[1].rep.text, "+50")
+local gated = win.page.steps[4]
+ok(gated.step.gateReason, "the own gate carries its reason")
+env.Fire(gated, "OnEnter"); eq(env.tooltip.lines[2].left, gated.step.gateReason, "the lock's tooltip names the gate"); env.Fire(gated, "OnLeave")
 env.Fire(win.page.home, "OnClick"); eq(win.overview.shown, true, "Factions goes back to the overview")
 eq(builds, 1, "view actions redraw the cached model and never rebuild it")
+env.Fire(win.overview.filter, "OnClick"); eq(ns.UI.IsMenuOpen(win.overview.filter), true, "the Show menu opens")
+R.Toggle(); eq(win.shown, false); eq(ns.UI.IsMenuOpen(), false, "hiding the window closes the Show menu")
+R.Toggle(); env.Fire(win.overview.filter, "OnClick"); eq(ns.UI.IsMenuOpen(win.overview.filter), true)
+R.OpenFaction(576); R.Redraw(); eq(win.page.shown, true); eq(ns.UI.IsMenuOpen(), false, "the faction page closes the Show menu")
+R.ShowOverview(); R.Redraw()
+local expiry, timerAfter = {}, _G.C_Timer.After
+_G.C_Timer.After = function(delay, fn) expiry[#expiry + 1] = fn end
+win.overview.search.box:SetText("timber"); env.Fire(win.overview.search.box, "OnTextChanged", true)
+R.OpenFaction(576); R.Redraw(); eq(R.view.search, "timber", "a faction opened from a search keeps it")
+R.Toggle(); eq(win.shown, false); expiry[#expiry]()
+_G.C_Timer.After = timerAfter
+R.Toggle(); eq(win.overview.shown, true, "after the expiry the window opens on the overview")
+eq(win.overview.search.box.text, "", "with an empty box"); eq(R.view.search, nil)
+win.overview.search.box:SetText("timber"); env.Fire(win.overview.search.box, "OnTextChanged", true)
+R.Toggle(); R.Toggle(); eq(win.overview.search.box.text, "", "a quick reopen starts without the search too")
+local typing = win.overview.search.box
+typing:SetFocus(); typing:SetText("timber "); env.Fire(typing, "OnTextChanged", true)
+R.Render(); eq(typing.text, "timber ", "a data refresh keeps the typed text and its trailing space")
+eq(typing:HasFocus(), true, "and the focus"); eq(R.view.search, "timber")
+env.Fire(typing, "OnEscapePressed"); typing:ClearFocus()
 env.Fire(card, "OnClick")
+local addonLoaded = ns.AddonLoaded
+ns.AddonLoaded = function(name) return name == "BtWQuests" or addonLoaded(name) end
+_G.BtWQuestsCharacters = { GetPlayer = function() return {} end }
+_G.BtWQuestsDatabase = {
+    GetQuestItem = function(_, id) return id >= 160 and id <= 163 and { item = { type = "chain", id = 7 } } or nil end,
+    GetChainName = function(_, id) return id == 7 and "The Middle Way" or nil end,
+}
+R.Render()
+middle = RowOf(161)
+eq(middle.title.text, "The Middle Way", "the title is the BtWQuests chain name"); eq(middle.rec.chainName, "The Middle Way")
+eq(middle.sub.text, "|cff808080Next:|r Middle", "line 2 names the next quest"); eq(middle.subState.text, " \194\183 Level 42", "then its level")
+eq(middle.subState.shown, true)
+ns.AddonLoaded, _G.BtWQuestsCharacters, _G.BtWQuestsDatabase = addonLoaded, nil, nil
+R.view.expanded[160] = nil; R.Render()
 
-R.Select(576, 150); R.Render()
+R.SelectStep(576, 150); R.Render()
 local jam = win.page.detail.reqLines[1]
+env.Fire(win.page.next, "OnEnter"); eq(env.tooltip.lines[1].left, "Next faction")
+eq(env.tooltip.lines[2].left, win.model.byId[R.StepTarget(win.model, 1)].faction.name, "the faction page arrows name their target too")
+env.Fire(win.page.next, "OnLeave")
 eq(win.page.detail.title.text, "Sweetpaw Jam")
-eq(jam.text.text, "Complete Of Friend and Fur (available now)", "an outside prerequisite says it is available")
+eq(jam.text.text, "Complete Of Friend and Fur"); eq(jam.outsideIcon.icon.iconName, "questAvailable", "an outside prerequisite shows it can be picked up")
 local ar, ag, ab = ns.UI.Accent()
 local function Tinted(c, r, g, b) return math.abs(c[1] - r) < 1e-6 and math.abs(c[2] - g) < 1e-6 and math.abs(c[3] - b) < 1e-6 end
 local own = { jam.text.textColor[1], jam.text.textColor[2], jam.text.textColor[3] }
-ok(not Tinted(jam.text.textColor, ar, ag, ab), "a routable line starts untinted")
-env.Fire(jam, "OnEnter"); eq(GameTooltip:IsShown(), true); eq(env.tooltip.text, "Route to Ekkal", "the line offers the route")
-ok(Tinted(jam.text.textColor, ar, ag, ab), "hovering a routable line tints its text with the accent")
-env.Fire(jam, "OnLeave"); ok(Tinted(jam.text.textColor, own[1], own[2], own[3]), "leaving restores its own colour")
-planned = nil
-env.Fire(jam, "OnMouseUp", "RightButton"); eq(planned, nil, "a right click does not route")
-env.Fire(jam, "OnMouseUp", "MiddleButton"); eq(planned, nil, "a middle click does not route")
+ok(not Tinted(jam.text.textColor, ar, ag, ab), "a clickable line starts untinted")
+env.Fire(jam, "OnEnter"); eq(GameTooltip:IsShown(), true); eq(env.tooltip.lines[1].left, "Mark on the map"); eq(env.tooltip.lines[2].left, "Ekkal (Azshara)", "the line offers its giver on the map")
+ok(Tinted(jam.text.textColor, own[1], own[2], own[3]), "hovering keeps the line's own colour; the wash shows the hover")
+env.Fire(jam, "OnLeave"); ok(Tinted(jam.text.textColor, own[1], own[2], own[3]), "and leaving keeps it")
+local showPrereq, marked
+showPrereq, R.ShowPrereqOnMap = R.ShowPrereqOnMap, function(req) marked = req end
+env.Fire(jam, "OnMouseUp", "RightButton"); eq(marked, nil, "a right click shows nothing")
+env.Fire(jam, "OnMouseUp", "MiddleButton"); eq(marked, nil, "a middle click shows nothing")
 env.Fire(jam, "OnMouseUp", "LeftButton")
-eq(#planned.stops, 1, "routing the prerequisite plans one stop"); eq(planned.stops[1].name, "Ekkal")
-eq(planned.stops[1].questIds[1], 151); eq(planned.stops[1].quests[1], "Of Friend and Fur"); eq(planned.stops[1].pickup, true)
-eq(win.toast.text.text, "Route: 1 quest giver.", "and toasts the result")
-eq(charData.repFinder.routeFactions[1], 576, "routing records the selected faction per character")
-sources.repfinder.refresh()
-local refreshed = {}
-for _, stop in ipairs(planned.stops) do refreshed[stop.questIds[1]] = true end
-ok(refreshed[130], "refresh uses the real model's available quest")
-ok(not refreshed[100], "refresh excludes a quest already in the log")
-ok(not refreshed[101], "refresh excludes the real model's blocked quest")
+eq(marked.questId, 151, "a click marks the prerequisite's giver on the map"); eq(marked.giver.name, "Ekkal")
 states[151] = 2; R.Render(); jam = win.page.detail.reqLines[1]
-eq(jam.text.text, "Complete Of Friend and Fur (in progress)"); planned = nil
-env.Fire(jam, "OnMouseUp", "LeftButton"); eq(planned, nil, "a prerequisite in the log does not route")
+eq(jam.outsideIcon.icon.iconName, "questInProgress"); marked = nil
+env.Fire(jam, "OnMouseUp", "LeftButton"); eq(marked, nil, "a prerequisite in the log is not clickable")
 states[151] = 26; R.Render(); jam = win.page.detail.reqLines[1]
-eq(jam.text.text, "Complete Of Friend and Fur (not available yet)")
-env.Fire(jam, "OnMouseUp", "LeftButton"); eq(planned, nil, "an unavailable prerequisite does not route")
+eq(jam.outsideIcon.shown, false, "a prerequisite not available yet has only the line's own lock")
+env.Fire(jam, "OnMouseUp", "LeftButton"); eq(marked, nil, "an unavailable prerequisite is not clickable")
 local flat = { jam.text.textColor[1], jam.text.textColor[2], jam.text.textColor[3] }
-env.Fire(jam, "OnEnter"); eq(GameTooltip:IsShown(), false, "and offers no route")
-ok(Tinted(jam.text.textColor, flat[1], flat[2], flat[3]), "a non-routable line gets no hover tint"); env.Fire(jam, "OnLeave")
+env.Fire(jam, "OnEnter"); eq(GameTooltip:IsShown(), false, "and offers nothing")
+ok(Tinted(jam.text.textColor, flat[1], flat[2], flat[3]), "a line that is not clickable gets no hover tint"); env.Fire(jam, "OnLeave")
 states[151] = nil
-R.Select(576, 101); R.Render()
+R.SelectStep(576, 101); R.Render()
 eq(win.page.detail.reqLines[1].text.text, "Complete Pouches", "a prerequisite in the faction's set has no state")
-env.Fire(win.page.detail.reqLines[1], "OnMouseUp", "LeftButton"); eq(planned, nil)
+env.Fire(win.page.detail.reqLines[1], "OnMouseUp", "LeftButton"); eq(marked, nil)
+R.ShowPrereqOnMap = showPrereq
 
-local showOnMap, routeQuest, routeAll = R.ShowOnMap, R.RouteQuest, R.RouteAll
-local routed, routedAll
-R.ShowOnMap = function(rec) return "Showing " .. rec.giver.name .. " on the map." end
-R.RouteQuest = function(rec, toast) routed = rec; toast("Route: 1 quest giver.") end
-R.RouteAll = function(fm, toast) routedAll = fm; toast("Route: 2 quest givers.") end
+local showOnMap, markAll = R.ShowOnMap, R.MarkAll
+marked = nil
+local savedTomTom = rawget(_G, "TomTom")
+_G.TomTom = { AddWaypoint = function() end }
+local mapped
+R.ShowOnMap = function(rec) mapped = rec end
+local onDone
+R.MarkAll = function(fm, redraw) marked, onDone = fm, redraw end
 env.Fire(win.page.detail.mapButton, "OnClick")
-eq(win.toast.text.text, "Showing Ekkal on the map.", "Show on Map toasts its result"); eq(win.toast.shown, true)
+eq(mapped.giver.name, "Ekkal", "the map pin shows the quest on the map")
 eq(RowOf(130).routeButton, nil, "rows carry no route button")
-env.Fire(RowOf(130), "OnClick"); env.Fire(win.page.detail.routeButton, "OnClick"); eq(routed.id, 130, "Route in the detail routes the selected quest")
-eq(win.toast.text.text, "Route: 1 quest giver.")
-env.Fire(win.page.routeAll, "OnClick"); eq(routedAll.faction.id, 576, "Route all routes the faction")
-eq(win.toast.text.text, "Route: 2 quest givers.")
-R.ShowOnMap, R.RouteQuest, R.RouteAll = showOnMap, routeQuest, routeAll
+env.Fire(win.page.markAll, "OnClick"); eq(marked.faction.id, 576, "the mark control marks the faction")
+ok(not win.page.markAll.pressed, "the mark control is never pressed")
+eq(type(onDone), "function", "the window passes a redraw for a deferred add")
+marked = nil; env.Fire(win.page.markAll, "OnClick"); eq(marked.faction.id, 576, "a second click marks again, never clears")
+R.ShowOnMap, R.MarkAll = showOnMap, markAll
+_G.TomTom = savedTomTom
 h.Flush()
 
 local before = #env.timers
@@ -387,6 +466,11 @@ testRec.startItem = { id = 987654, name = "Loading item..." }
 env.FireEvent("GET_ITEM_INFO_RECEIVED", 987654, true); h.Flush()
 eq(builds, 1, "quest start item completion refreshes the model")
 testRec.startItem = oldStart
+local fmExtra = win.model.byId[576].extra
+win.model.byId[576].extra = { [9001] = { id = 9001, items = { { id = 987655, name = "Loading item..." } } } }
+builds = 0; env.FireEvent("GET_ITEM_INFO_RECEIVED", 987655, true); h.Flush()
+eq(builds, 1, "an outside chain step's item refreshes the model")
+win.model.byId[576].extra = fmExtra
 local calls0 = travelCalls
 env.FireEvent("BAG_UPDATE_DELAYED"); h.Flush(); eq(travelCalls, calls0, "a bag refresh reuses the travel times")
 before, builds = #env.timers, 0

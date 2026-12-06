@@ -5,7 +5,18 @@ for id, amount in pairs({ [274415] = 5, [262801] = 15, [254134] = 10, [274424] =
     local component = prices and prices[2747] and prices[2747][id] and prices[2747][id][1]
     ok(component and component.kind == "item" and component.id == 263439 and component.amount == amount, "verified bead cost " .. id)
 end
-ok(not (prices and prices[2765] and prices[2765][274379]), "unknown price remains absent")
+for id, amount in pairs({ [274379] = 100000, [274025] = 250000 }) do
+    local cost = prices[2765] and prices[2765][id]
+    ok(cost and #cost == 1 and cost[1].kind == "money" and cost[1].amount == amount and cost[1].base == true, "Guardians client base price " .. id)
+end
+for id = 275586, 275597 do
+    local cost = prices[609] and prices[609][id]
+    ok(cost and #cost == 1 and cost[1].kind == "money" and cost[1].amount == 75000 and cost[1].base == true, "client base price " .. id)
+end
+ok(prices[609][275580][1].base == nil, "an observed price is not a base price")
+for _, key in ipairs({ { 2819, 275968 }, { 576, 21326 }, { 529, 12698 }, { 2586, 280449 } }) do
+    ok(not (prices[key[1]] and prices[key[1]][key[2]]), "no vendor evidence, no price " .. key[2])
+end
 for id, amount in pairs({ [13724] = 6000, [13482] = 15000, [19216] = 22000, [19328] = 22000, [19442] = 100000, [19205] = 40000, [19217] = 40000, [19329] = 40000, [13810] = 6000, [13813] = 6000 }) do
     local components = prices and prices[529] and prices[529][id]
     local component = components and components[1]
@@ -43,8 +54,8 @@ local expected = {
     [2819] = { [5] = { 275968, 275969, 275970, 275971 }, [6] = { 275972, 275973, 275974, 275975, 277153, 277519 }, [7] = { 275976, 275977, 275979, 275980 }, [8] = { 275981, 275982, 275983, 275984 } },
     [2799] = { [5] = { 271905, 271904 }, [6] = { 271916, 271920, 271911 }, [8] = { 271941, 271946, 271955, 276504 } },
     [2798] = { [5] = { 272059, 272062 }, [6] = { 272071, 272075, 272067 }, [8] = { 272096, 272098, 272105, 276502 } },
-    [576] = { [5] = { 22392, 20253, 20254, 13484 }, [6] = { 19445, 19202, 19326, 19215 }, [7] = { 228982, 19204, 19218, 19327, 251470, 251469 }, [8] = { 21326 } },
-    [529] = { [5] = { 13724 }, [6] = { 19446, 19216, 19442, 19328, 19203, 13482, 22014 }, [7] = { 19447, 19217, 13810, 13813, 19329, 12698, 19205, 22704 }, [8] = { 22703 } },
+    [576] = { [5] = { 22392, 20253, 20254, 13484 }, [6] = { 19445, 19202, 19326, 19215 }, [7] = { 19204, 19218, 19327, 251470, 251469 }, [8] = { 21326 } },
+    [529] = { [5] = { 13724 }, [6] = { 19446, 19216, 19442, 19328, 19203, 13482, 22014 }, [7] = { 19447, 19217, 13810, 13813, 19329, 12698, 19205 } },
 }
 for faction, standings in pairs(expected) do
     for standing, items in pairs(standings) do
@@ -73,3 +84,83 @@ end
 local brazier = prices[529] and prices[529][22014]
 ok(brazier and brazier[1].kind == "money" and brazier[1].amount == 1333333 and brazier.quantity == 1,
     "Hallowed Brazier has its undiscounted Forever vendor price")
+local function HasReward(faction, standing, item)
+    for _, id in ipairs((rewards[faction] or {})[standing] or {}) do
+        if id == item then return true end
+    end
+    return false
+end
+for _, case in ipairs({
+    { 2827, 276200, 5, "money", nil, 27439 }, { 2827, 276199, 7, "money", nil, 100000 },
+    { 2787, 276976, 5, "money", nil, 100000 },
+    { 2740, 276984, 5, "money", nil, 100000 }, { 2740, 285327, 8, "money", nil, 250000 },
+    { 2758, 276929, 5, "money", nil, 950 }, { 2758, 276928, 6, "money", nil, 1250 },
+    { 2758, 280347, 7, "money", nil, 5000 }, { 2758, 280363, 8, "money", nil, 2846 },
+    { 2586, 262902, 5, "currency", 3402, 15 }, { 2586, 270888, 6, "currency", 3402, 1200 },
+    { 2586, 250364, 6, "currency", 3402, 180 }, { 2586, 284664, 7, "currency", 3402, 1500 },
+    { 2586, 262765, 8, "currency", 3402, 200 }, { 2586, 262766, 8, "currency", 3402, 6000 },
+    { 2587, 262896, 6, "currency", 3402, 15 }, { 2587, 270887, 6, "currency", 3402, 1200 },
+    { 2587, 264221, 6, "currency", 3402, 270 }, { 2587, 262764, 8, "currency", 3402, 200 },
+}) do
+    local faction, item, standing, kind, id, amount = case[1], case[2], case[3], case[4], case[5], case[6]
+    ok(HasReward(faction, standing, item), "wave 1 reward " .. item .. " for faction " .. faction .. " standing " .. standing)
+    local cost = prices[faction] and prices[faction][item]
+    local part = cost and cost[1]
+    ok(part and #cost == 1 and part.kind == kind and part.id == id and part.amount == amount, "wave 1 cost " .. item)
+end
+ok(HasReward(2586, 8, 280449) and not (prices[2586] and prices[2586][280449]), "Skyborne Tabard has no known seller or price")
+ok(not HasReward(2587, 8, 280449), "Skyborne Tabard is an Azeroth Commerce Authority reward only")
+eq(#rewards[2586][6], 100, "Azeroth Commerce Authority Honored rewards")
+eq(#rewards[2587][6], 100, "Durotar Supply and Logistics Honored rewards")
+eq(#rewards[2758][5] + #rewards[2758][6], 48, "Nightclaw Druids recipes")
+for _, faction in ipairs({ 2778, 2779, 2826, 2782, 2641, 630 }) do
+    ok(rewards[faction] == nil and prices[faction] == nil, "no sourced rewards for faction " .. faction)
+end
+for _, case in ipairs({
+    { 609, 275580, 5, 75000 }, { 609, 275599, 6, 75000 }, { 609, 275586, 5, 75000 }, { 609, 275597, 6, 75000 },
+    { 609, 20733, 6, 100000 },
+}) do
+    local faction, item, standing, amount = case[1], case[2], case[3], case[4]
+    ok(HasReward(faction, standing, item), "wave 2 reward " .. item .. " for faction " .. faction .. " standing " .. standing)
+    local cost = prices[faction] and prices[faction][item]
+    if amount then
+        ok(cost and #cost == 1 and cost[1].kind == "money" and cost[1].amount == amount, "wave 2 cost " .. item)
+    else
+        ok(cost == nil, "wave 2 unknown cost stays absent " .. item)
+    end
+end
+for _, item in ipairs({ 20382, 20506, 22209, 22766 }) do
+    for standing = 1, 8 do ok(not HasReward(609, standing, item), "Cenarion Circle item not in Forever " .. item) end
+end
+for _, key in ipairs({ { 609, 22310 }, { 609, 22772 }, { 609, 22773 }, { 609, 22312 }, { 609, 22683 }, { 609, 22774 }, { 529, 22704 }, { 529, 22703 }, { 576, 228982 } }) do
+    for standing = 1, 8 do ok(not HasReward(key[1], standing, key[2]), "reward not obtainable in Forever left out " .. key[2]) end
+    ok(not (prices[key[1]] and prices[key[1]][key[2]]), "and has no cost " .. key[2])
+end
+ok(rewards[529][8] == nil, "Argent Dawn has no Exalted reward left")
+local sources = ns.Data.RepRewardSources
+ok(type(sources) == "table", "reward acquisition table exists")
+for _, case in ipairs({
+    { 2819, 275968, 97235, "A Ring of Gems" }, { 2819, 275969, 97235, "A Ring of Gems" }, { 2819, 275970, 97235, "A Ring of Gems" },
+    { 2819, 275971, 97235, "A Ring of Gems" }, { 2819, 277519, 97266, "First One's Free" }, { 2798, 276502, 98916, "Take Full Control" },
+    { 2799, 276504, 98917, "Darkspear Island Domination" }, { 576, 21326, 8481, "The Root of All Evil" },
+}) do
+    local source = sources[case[1]] and sources[case[1]][case[2]]
+    ok(source and source.kind == "quest" and source.quest == case[3] and source.name == case[4], "quest reward " .. case[2])
+end
+local drop = sources[529] and sources[529][12698]
+ok(drop and drop.kind == "drop" and drop.quest == nil, "Dawnbringer Shoulders is a world drop")
+for faction, items in pairs(sources) do
+    for item in pairs(items) do
+        local listed = false
+        for _, ids in pairs(rewards[faction] or {}) do
+            for _, id in ipairs(ids) do if id == item then listed = true end end
+        end
+        ok(listed, "acquisition entry " .. item .. " is a catalog reward")
+    end
+end
+for _, item in ipairs({ 22219, 22221, 229897 }) do
+    for standing = 1, 8 do ok(not HasReward(609, standing, item), "Cenarion Circle item without a live seller left out " .. item) end
+end
+for _, faction in ipairs({ 910, 270, 59, 471, 93, 92, 349, 87, 589, 749, 909 }) do
+    ok(next(rewards[faction] or {}) == nil and next(prices[faction] or {}) == nil, "no known rewards for faction " .. faction)
+end

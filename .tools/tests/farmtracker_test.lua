@@ -99,9 +99,9 @@ local good, problem = pcall(function()
         Accent = function() return 0, 1, 0 end,
         Palette = { bg = { 0.1, 0.2, 0.3 }, line = { 0.2, 0.3, 0.4 },
             panel = { 0.3, 0.4, 0.5 }, lineSoft = { 0.4, 0.5, 0.6 }, text2 = { 0.7, 0.8, 0.9 } },
-        Style = { Font = function(parent, object, color)
+        Style = { Text = function(parent, role, color)
             local fs = parent:CreateFontString()
-            fs.fontObject, fs.color = object, color
+            fs.role, fs.color = role, color or "white"
             return fs
         end },
         Font = function(parent, size, r, g, b)
@@ -194,7 +194,7 @@ local good, problem = pcall(function()
     eq(back.fillAlpha, 0.7, "and stays translucent, with EUI too")
     for i = 1, 3 do eq(title.fallback[i], ns.UI.Palette.panel[i], "without EUI the title strip keeps the palette panel") end
     eq(title.fillAlpha, 0.7, "the title strip stacks over the background at its own alpha")
-    eq(watcher.texts[1].fontSize, 13, "watcher heading uses window typography")
+    eq(watcher.texts[1].fontSize, 12, "watcher heading uses window typography")
     eq(watcher.texts[1].rgb[1], ns.UI.Palette.text2[1], "watcher heading uses window text color")
     local controls = {}
     for _, f in ipairs(frames) do if f.kind == "Button" and f.parent == watcher then controls[#controls + 1] = f end end

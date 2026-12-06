@@ -191,25 +191,23 @@ RP.PlanSources({ "restore-empty" }, {})
 eq(view.state, "finished", "empty collection retains finished state")
 RP.Abort()
 
-local pickup = OldRoute()
-pickup.legs[1].stop.pickup = true
-pickup.faction = 576
-Restore(pickup)
-eq(ns.RouteState.Meta().kind, "pickup")
-eq(ns.RouteState.Meta().faction, 576, "saved route restores its faction")
+local legacyFaction = OldRoute()
+legacyFaction.faction = 576
+Restore(legacyFaction)
+eq(ns.RouteState.Meta().faction, nil, "a saved Rep Finder faction is not read")
+eq(ns.RouteState.Meta().kind, nil)
 ns.RouteState.Save(false)
-eq(charStore.turnInRoute.route.faction, 576, "saved route retains its faction")
-eq(ns.RouteState.Meta().keys[1], "repfinder")
+eq(charStore.turnInRoute.route.faction, nil, "nor saved again")
 eq(entries[1].leg.stop.levels[1], false)
 RP.Abort()
 local tele = OldRoute()
 tele.legs[1].steps[1].kind, tele.legs[1].steps[1].spellID = "teleport", 3561
 tele.legs[1].stop.entrance = Point("entrance", "Raid entrance", 0.3, 0.3)
 tele.legs[1].stop.entrance.raid = true
-ns.RouteState.SetMeta({ "turnin" }, "turnin")
+ns.RouteState.SetMeta({ "turnin" })
 RP.Start({ start = tele.start, route = tele.legs }, { waypoints = false })
 eq(charStore.turnInRoute.route.legs[1].steps[1].spellID, 3561)
-eq(charStore.turnInRoute.route.kind, "turnin")
+eq(charStore.turnInRoute.route.kind, nil, "a saved route has no kind")
 local savedTeleport = charStore.turnInRoute.route
 eq(savedTeleport.legs[1].steps[3].from.raid, true, "saves synthetic raid entrance step")
 RP.Abort()
@@ -307,43 +305,6 @@ RP.Abort()
 eq(type(winOpts.onRefresh), "function")
 eq(winOpts.onStop, RP.Abort)
 eq(type(winOpts.onSettings), "function")
-local refreshStops = { { name = "Giver", mapID = 1, x = 0.5, y = 0.5, quests = { "A" }, questIds = { 41 }, pickup = true } }
-RP.RegisterSource("refresh-pickup", { kind = "pickup", collect = function() return refreshStops end,
-    refresh = function() RP.PlanSources({ "refresh-pickup" }, {}) end })
-RP.PlanSources({ "refresh-pickup" }, {})
-ok(RP.Active(), "pickup route starts")
-local failedRefresh = false
-RP.RegisterSource("failed-pickup", { kind = "pickup", collect = function()
-    if failedRefresh then error("collect failed") end
-    return refreshStops
-end, refresh = function() RP.PlanSources({ "failed-pickup" }, {}) end })
-RP.PlanSources({ "failed-pickup" }, {})
-failedRefresh = true
-winOpts.onRefresh()
-ok(RP.Active(), "failed pickup refresh preserves old route")
-RP.RegisterSource("unknown-pickup", { kind = "pickup", collect = function() return {}, 1 end })
-RP.PlanSources({ "unknown-pickup" }, {})
-ok(RP.Active(), "unknown pickup replacement preserves old route")
-RP.PlanSources({ "refresh-pickup" }, {})
-refreshStops = {}
-winOpts.onRefresh()
-eq(RP.Active(), false, "successful empty pickup refresh clears old route")
-eq(view.state, "empty", "empty pickup refresh displays empty state")
-local pickupRefresh = 0
-RP.RegisterSource("empty-pickup-test", {
-    kind = "pickup", collect = function() return {} end,
-    refresh = function()
-        pickupRefresh = pickupRefresh + 1
-        RP.PlanSources({ "empty-pickup-test" }, {})
-    end,
-})
-RP.PlanSources({ "empty-pickup-test" }, {})
-eq(shown, true, "initial empty request opens the window")
-eq(view.message.text, "No quests to pick up.")
-winOpts.onRefresh()
-winOpts.onRefresh()
-eq(pickupRefresh, 2, "repeated empty pickup refreshes retain their source")
-eq(turnInRefresh, 1, "empty pickup refreshes do not route turn-ins")
 RP.RegisterSource("all-failed-test", { title = "Broken source", collect = function() error("unavailable") end })
 local failedMessage = RP.PlanSources({ "all-failed-test" }, {})
 eq(view.message.text, "Couldn't read quests from Broken source.", "failed collection displays the actual error")
@@ -355,7 +316,6 @@ eq(view.message.text, "Nothing to turn in.")
 eq(shown, true, "empty planning opens the window")
 winOpts.onRefresh()
 eq(turnInRefresh, 2, "fresh empty turn-in refresh uses the turn-in handler")
-eq(pickupRefresh, 2, "fresh empty turn-in refresh does not use the old pickup source")
 local function Far()
     return { { name = "Far", mapID = 1, x = 10, y = 0, quests = { "Q" }, questIds = { 1 } } }
 end
@@ -485,11 +445,14 @@ end
 ns.ShortestPath.Available = function() return true end
 local settingsChanges, originalChanged = 0, RP.SettingsChanged
 RP.SettingsChanged = function() settingsChanges = settingsChanges + 1 end
+local restores, originalRestore = 0, RP.RestorePosition
+RP.RestorePosition = function() restores = restores + 1 end
 shortestOption.set(nil, false)
 eq(settingsChanges, 1, "option applies journey setting immediately")
 routeSpec.onReset()
 eq(settingsChanges, 2, "profile changes apply journey setting")
-RP.SettingsChanged = originalChanged
+eq(restores, 1, "a profile switch or reset moves the route window to the profile's position")
+RP.SettingsChanged, RP.RestorePosition = originalChanged, originalRestore
 for _, key in ipairs({ "useHearth", "useTeleports", "waypoints" }) do
     eq(routeOptions[key].disabled(), false, key .. " enabled without Shortest Path")
 end
@@ -553,11 +516,10 @@ eq(type(text), "string"); ok(text:find("^Add keeps"), text)
 eq(group.args.waypoints.disabled(), false)
 ns.GetSettings = originalSettings
 
-local pending, cancelled, orderedStops = {}, 0, nil
+local pending, cancelled = {}, 0
 ns.ShortestPath = {
     Available = function() return true end,
-    Order = function(start, stops, done)
-        orderedStops = stops
+    Order = function(start, _, done)
         eq(start.mapID, 1); eq(start.x, 0.2); eq(start.y, 0.3)
         pending[#pending + 1] = done
         return function() cancelled = cancelled + 1 end
@@ -565,26 +527,6 @@ ns.ShortestPath = {
 }
 _G.C_Map.GetBestMapForUnit = function() return 1 end
 _G.C_Map.GetPlayerMapPosition = function() return { GetXY = function() return 0.2, 0.3 end } end
-local accepted = {}
-_G.C_QuestLog.GetLogIndexForQuestID = function(id) return accepted[id] and 1 or nil end
-RP.RegisterSource("merged-pickups", { kind = "pickup", collect = function() return {
-    { name = "Giver", mapID = 1, x = 0.5, y = 0.5, quests = { "First", "Second", "Third" },
-        questIds = { 101, 102, 103 }, levels = { 11, 22, 33 }, pickup = true },
-} end })
-for _, id in ipairs({ 101, 102 }) do
-    RP.PlanSources({ "merged-pickups" }, {}, function() end)
-    accepted[id] = true
-    local plan = RP.Plan(RP.Collect({ "merged-pickups" }), {})
-    pending[#pending](plan)
-    local stop = ns.RouteState.Saved().legs[1].stop
-    eq(#stop.questIds, 2, "accepted quest alone is removed from merged pickup")
-    eq(stop.questIds[1], id == 101 and 102 or 101, "remaining quest id stays aligned")
-    eq(stop.quests[1], id == 101 and "Second" or "First", "remaining quest name stays aligned")
-    eq(stop.levels[1], id == 101 and 22 or 11, "remaining quest level stays aligned")
-    RP.Abort()
-    accepted[id] = nil
-end
-_G.C_QuestLog.GetLogIndexForQuestID = function() return nil end
 pending = {}
 local results = {}
 local available = ns.ShortestPath.Available
@@ -613,63 +555,6 @@ ns.ShortestPath.Start = function(_, _, done)
     response = done
     return function() cancelled = cancelled + 1 end
 end
-accepted[101] = true
-_G.C_QuestLog.GetLogIndexForQuestID = function(id) return accepted[id] and 1 or nil end
-local realTravelPlan = ns.RouteTravel.Plan
-local fallbackFirst
-ns.RouteTravel.Plan = function(stops, opts)
-    fallbackFirst = stops[1] and stops[1].questIds[1]
-    return realTravelPlan(stops, opts)
-end
-RP.PlanSources({ "merged-pickups" }, { useShortestPath = false }, function() end)
-ns.RouteTravel.Plan = realTravelPlan
-eq(fallbackFirst, 102, "fallback receives only unaccepted quests")
-local filteredFallback = ns.RouteState.Saved().legs[1].stop
-eq(filteredFallback.questIds[1], 102, "fallback plans only unaccepted quests")
-RP.Abort()
-accepted = {}
-local submittedPickups
-ns.ShortestPath.Watch = function() return function() end end
-ns.ShortestPath.CancelOwned = function() end
-ns.ShortestPath.Status = function() return "owned" end
-ns.ShortestPath.Start = function(plan, _, done)
-    local stop = plan.route[1].stop
-    submittedPickups = { id = stop.questIds[1], name = stop.quests[1] }
-    done(true)
-end
-accepted[101] = true
-_G.C_QuestLog.GetLogIndexForQuestID = function(id) return accepted[id] and 1 or nil end
-RP.PlanSources({ "merged-pickups" }, {}, function() end)
-local pickupPlan = RP.Plan(orderedStops, {})
-pending[#pending](pickupPlan)
-eq(submittedPickups.id, 102, "SPF receives only unaccepted pickups")
-eq(submittedPickups.name, "Second", "SPF pickup names stay aligned")
-RP.Abort()
-submittedPickups = nil
-accepted[102], accepted[103] = true, true
-local priorPending = #pending
-RP.PlanSources({ "merged-pickups" }, {}, function() end)
-eq(#pending, priorPending, "all accepted pickups do not order SPF")
-eq(submittedPickups, nil, "all accepted pickups do not start SPF")
-accepted = {}
-local popupData, navigated = nil, false
-_G.StaticPopupDialogs = {}
-_G.StaticPopup_Show = function(_, _, _, data) popupData = data; return {} end
-_G.StaticPopup_Hide = function() end
-ns.ShortestPath.Start = function(_, confirm, done)
-    confirm({}, function(yes) navigated = yes; done(yes, "declined") end)
-    return function() end
-end
-RP.PlanSources({ "merged-pickups" }, {}, function() end)
-pickupPlan = RP.Plan(orderedStops, {})
-pending[#pending](pickupPlan)
-accepted[101] = true
-popupData.reply(true)
-eq(navigated, false, "acceptance during confirmation prevents stale SPF journey")
-eq(ns.RouteState.Saved().legs[1].stop.questIds[1], 102, "confirmation fallback replans remaining pickups")
-RP.Abort()
-_G.StaticPopupDialogs, _G.StaticPopup_Show, _G.StaticPopup_Hide = nil, nil, nil
-accepted = {}
 _G.C_QuestLog.GetLogIndexForQuestID = function() return nil end
 pending = {}
 ns.ShortestPath.Start = function(_, _, done)
@@ -719,31 +604,6 @@ eq(stop.wx, 500); eq(stop.wy, 500); eq(stop.instance, 0)
 eq(stop.quests[1], "Q1"); eq(stop.questIds[1], 1)
 eq(saved.start.kind, "start"); eq(saved.start.wx, 0); eq(saved.start.wy, 0); eq(saved.start.instance, 0)
 RP.Abort()
-RP.PlanSources({ "x" }, { useShortestPath = false }, function() end)
-local activeBefore = ns.RouteState.Saved()
-local activeQuest = activeBefore.legs[1].stop.questIds[1]
-local starts = 0
-local api = _G.ShortestPathForever.API
-api.Journey = function() return { owner = "other", goal = { map = 1, x = 0.1, y = 0.2 } } end
-api.JourneyState = function() return { busy = true, owner = "other" } end
-api.NavigateRoute = function() starts = starts + 1; return true end
-local pendingPopup
-Stub({ StaticPopupDialogs = {}, StaticPopup_Show = function(_, _, _, data) pendingPopup = data; return {} end,
-    StaticPopup_Hide = function() end })
-addon("Features/RepFinder/Route.lua")
-local rep = ns.RepFinder
-rep.RegisterRouteSource()
-rep.index = {}
-rep.BuildModel = function() return { loading = true } end
-charStore.repFinder = { routeFactions = { 576 } }
-RP.PlanSources({ "x" }, {}, function() end)
-while update do update() end
-ok(pendingPopup, "real adapter awaits replacement confirmation")
-rep.RefreshPickups()
-pendingPopup.reply(true)
-eq(starts, 0, "failed pickup refresh prevents a stale SPF journey")
-ok(RP.Active(), "failed pickup refresh keeps the active route")
-eq(ns.RouteState.Saved().legs[1].stop.questIds[1], activeQuest, "failed pickup refresh retains active route legs")
 RP.Abort()
 ns.ShortestPath = nil
 for k, savedGlobal in pairs(touched) do _G[k] = savedGlobal[1] end

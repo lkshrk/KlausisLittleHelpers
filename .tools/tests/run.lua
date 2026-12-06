@@ -42,6 +42,24 @@ local function NewEnv()
     return env
 end
 
+local function Snapshot()
+    local copy = {}
+    for k, v in pairs(_G) do copy[k] = v end
+    return copy
+end
+
+local function RestoreGlobals(copy)
+    local changed = {}
+    for k in pairs(_G) do
+        if copy[k] == nil then changed[#changed + 1] = k end
+    end
+    for _, k in ipairs(changed) do _G[k] = nil end
+    for k, v in pairs(copy) do
+        if rawget(_G, k) ~= v then _G[k] = v end
+    end
+end
+
+local baseline = Snapshot()
 for _, file in ipairs(arg) do
     current = file
     local env = NewEnv()
@@ -58,6 +76,7 @@ for _, file in ipairs(arg) do
         local good, problem = pcall(frames.AfterFile)
         if not good then fail("restore frames", tostring(problem)) end
     end
+    RestoreGlobals(baseline)
 end
 current = nil
 
