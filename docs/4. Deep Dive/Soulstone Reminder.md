@@ -6,8 +6,8 @@ Soulstone Reminder (feature key `SoulstoneReminder`, Forever only, QoL tab, sect
 
 ## Files
 
-- **`Modules/SoulstoneLogic.lua`** (`ns.Soulstone`): pure. `Evaluate(snap)` returns the banner `rows` (`"No Soulstone on healer"`, then "Put your soulstone on <suggest>" when you are the ready warlock, then one "Ready: <name without realm>" per other ready warlock), the announce line and the whispers, or `nil`. `NewTracker()` keeps the 30 min cooldown of other warlocks by GUID. `NewThrottle()` allows chat once per trigger and at most once per 60 s.
-- **`Modules/SoulstoneReminder.lua`**: reads the roster, auras, bags and item cooldown, listens to events, draws the banner and sends chat.
+- **`Features/Soulstone/SoulstoneLogic.lua`** (`ns.Soulstone`): pure. `Evaluate(snap)` returns the banner `rows` (`"No Soulstone on healer"`, then "Put your soulstone on <suggest>" when you are the ready warlock, then one "Ready: <name without realm>" per other ready warlock), the announce line and the whispers, or `nil`. `NewTracker()` keeps the 30 min cooldown of other warlocks by GUID. `NewThrottle()` allows chat once per trigger and at most once per 60 s.
+- **`Features/Soulstone/SoulstoneReminder.lua`**: reads the roster, auras, bags and item cooldown, listens to events, draws the banner and sends chat.
 - Tests: `.tools/tests/soulstone_test.lua` (decision, tracker, throttle), `.tools/tests/soulstonewiring_test.lua` (events, banner, chat, options) and `.tools/tests/soulstonecomms_test.lua` (peer HELLO messages and lowest-GUID sender election). `.tools/tests/livefeature_test.lua` covers the live switch.
 
 ## Rules

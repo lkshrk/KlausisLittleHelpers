@@ -32,14 +32,20 @@ graph LR
 | File | Purpose |
 |---|---|
 | `scripts/check.sh` | Full local check. Exit status is 1 if any step failed. |
-| `scripts/test.sh` | Runs every `.tools/tests/*_test.lua` through `lua5.1 .tools/tests/run.lua`. |
+| `scripts/test.sh` | Runs every `.tools/tests/*_test.lua` through `lua5.1 .tools/tests/run.lua`, then the Python tests. |
+| `scripts/libs.sh`, `scripts/externals.sh` | Fetch the pinned `.pkgmeta` libraries into `Libs/`. |
 | `scripts/sync.sh` | Copies the addon into the live AddOns folders. |
 | `scripts/errors.sh` | Prints `!BugGrabber` errors. |
 | `scripts/ui-source.sh` | Clones and searches Blizzard's UI source, and fetches the WoW API annotations for the editor. |
 | `scripts/release.sh` | Tags and pushes a release. |
 | `scripts/taxi-data.py`, `scripts/writ-data.py` | Data generators (see [Data and Generators](<Data and Generators.md>)). |
+| `scripts/rep-quests.py`, `scripts/rep_quests_readers.py` | Rep Finder report of open reputation quests and a per-faction quest list (see [Data and Generators](<Data and Generators.md>)). |
+| `scripts/rep-rewards.py`, `scripts/rep_rewards_sources.py`, `scripts/rep_rewards_evidence.py` | Rep Finder reward catalog updater, its sourced tables and its reviewed evidence. |
+| `scripts/foreverdb.py`, `scripts/foreverdb_client.py` | Cached ForeverDB.net lookups. |
+| `scripts/media/*.svg` | Sources of the PNG icons in `Media/`. |
 | `.tools/check-toc.lua`, `.tools/errors.lua` | Lua helpers for `check.sh` and `errors.sh`. |
-| `.tools/tests/run.lua` and 49 `*_test.lua` files | Test runner and tests. |
+| `.tools/tests/run.lua`, 118 `*_test.lua` and 6 `*_test.py` files | Test runner and tests. |
+| `.tools/tests/frames.lua`, `repfinder_window_fixture.lua`, `repfinder_walk.lua`, `routefiles.lua`, `fixtures/` | Shared test helpers and fixtures. |
 | `.luarc.json` | LuaLS settings: Lua 5.1, the addon and test globals, and `~/.local/share/wow/vscode-wow-api/Annotations` as library. |
 | `lefthook.yml` | Git hooks. |
 | `.github/workflows/check.yml`, `release.yml` | CI and release. |
@@ -61,11 +67,15 @@ After checking that the library folders exist, these steps all run even after a 
 2. `lua5.1 .tools/check-toc.lua KlausisLittleHelpers.toc`: every TOC path exists, and every tracked `.lua` file outside `scripts/`, `tests/`, `Libs/`, `.tools/` is listed.
 3. `scripts/test.sh`.
 4. `luacheck --no-color -q .` if installed, else "luacheck not installed, skipped".
-5. A grep for non-ASCII bytes in `*.lua`, `*.toc`, `*.sh`, `*.py` and `*.md` (excluding `Libs/`).
+5. A grep for non-ASCII bytes in `*.lua`, `*.toc`, `*.sh`, `*.py`, `*.md` and `*.xml` (excluding `Libs/`).
 
 ### `scripts/test.sh`
 
-There are 50 `.tools/tests/*_test.lua` files. `.tools/tests/run.lua` loads each test file into its own environment. The environment inherits `_G` and adds `eq(a, b, msg)`, `ok(cond, msg)`, `find(list, field, value, pred)`, `has(...)`, a fresh `ns = { Data = {} }`, and `addon(path)`, which runs a repository file with `("KlausisLittleHelpers", ns)` as its varargs. Failures print `FAIL ...` to stderr; every failing assertion in a file is reported, then the runner exits with 1. Success prints `PASS <files> files, <assertions> assertions`.
+There are 118 `.tools/tests/*_test.lua` files. `.tools/tests/run.lua` loads each test file into its own environment. The environment inherits `_G` and adds `eq(a, b, msg)`, `ok(cond, msg)`, `find(list, field, value, pred)`, `has(...)`, a fresh `ns = { Data = {} }`, and `addon(path)`, which runs a repository file with `("KlausisLittleHelpers", ns)` as its varargs (`Core/Core.lua` also loads `Core/Schema.lua` first). Failures print `FAIL ...` to stderr; every failing assertion in a file is reported, then the runner exits with 1. Success prints `PASS <files> files, <assertions> assertions`.
+
+Every test file starts from the same globals: the runner snapshots `_G` before the first file and, after each file (even when it errors), removes the top-level keys the file added and restores the ones it replaced. A field changed inside a shared global table is not restored; tests restore those themselves or through `frames.lua`, whose `AfterFile` hook the runner calls. `runner_test.lua` runs a seeded leaking file through the runner to prove this.
+
+After the Lua tests, `test.sh` runs the Python tests with `python3 -I`: `writ_data_test.py`, `repfinder_catalog_test.py`, `repfinder_price_merge_test.py`, `repfinder_rewards_sources_test.py`, `repfinder_quests_script_test.py` and `foreverdb_script_test.py` (with `foreverdb_fixtures.json`).
 
 ### `scripts/sync.sh retail|forever|all [--dry-run]`
 
@@ -91,6 +101,23 @@ Finds `<WOW_DIR>/<flavor>/WTF/Account/*/SavedVariables/!BugGrabber.lua` and runs
 3. Re-checks `origin` and computes the next version from the latest `X.Y.Z` tag (SemVer without a `v` prefix, starting at `0.0.0`; a `v` given on the command line is dropped). Refuses an existing local or remote tag.
 4. Asks for confirmation, creates an annotated tag, and pushes the branch and the tag.
 5. It prints the Actions URL. The workflow publishes later.
+
+### Design guards
+
+Each guard proves itself on a seeded violation inside its test, and names every exception with a reason; an exception that nothing matches fails as stale.
+
+- `repfinder_design_walk_test.lua` walks `KLHRepFinderWindow` with every atlas, with none and skinned, in the quests and rewards views. Every labelled button is a 22 px `UIMenuButtonStretchTemplate` button; icon buttons are 16 or 20 px; every hover wash is white at `UI.HOVER_ALPHA` over the full frame and clears on leave; every region and fill alpha is on the alpha scale; no atlas is drawn above its native size; no shown texture is blank or keeps an earlier name's art; the done check and the lock appear only in their listed places; disabled controls dim to `UI.DISABLED_ALPHA`.
+- `repfinder_tooltip_shape_test.lua` hovers every frame of the window (plain, skinned, cut text forced, without TomTom, rewards view) and checks the tooltip shape: an action is a gold verb and grey lines, data a gold subject and white lines, plain tooltips only on the listed overflow and state hits, and the game's item tooltip only on item entries, reward rows and prices.
+- `repfinder_layout_constants_test.lua`: content edges, bottoms, header labels, header heights and nav gaps use the `R.UI.Layout` constants, and group and row gaps are exactly `GROUP_GAP` and `ROW_GAP` in the overview, quest list and rewards, including collapsed groups, the empty Favourites hint and a repeatables-only faction.
+- `repfinder_literals_test.lua` scans `Core/UI.lua`, `Core/UI/` and the Rep Finder UI for literal alphas, `*_ALPHA`/`*_WASH` number constants and literal text colours.
+- `textures_test.lua`: every atlas entry declares its native size unless it is listed stretch art, every entry without a file names its plain fallback, addon media is ours and exists, and no Rep Finder or `Core/UI` file hard-codes a texture path, atlas literal or file id.
+- `ui_button_contract_test.lua`: every `Style.Button` call in the Rep Finder uses the stretch template at 22 px and no `tab`, every `UI.IconButton` call there is 16 or 20 px, and raw buttons elsewhere are counted per file.
+- `typescale_test.lua`: no font call outside `UI.Style` in the Rep Finder and `Core/UI`, and the built window uses only the five text roles.
+- `standalone_test.lua`: no EllesmereUI reference outside the two allowed files.
+
+### Rep Finder data scripts
+
+See [Data and Generators](<Data and Generators.md>) for `scripts/rep-quests.py`, `scripts/rep-rewards.py` and `scripts/foreverdb.py`.
 
 ## CI and Release Workflows
 
@@ -120,15 +147,16 @@ Run `lefthook install` once per clone. Do not skip hooks with `--no-verify` (pro
 ## Implementation Notes
 
 - **Lint config**: `.luacheckrc` excludes `Libs/**` and `.release/**`, sets `max_line_length = false`, `unused_args = false`. Read-only WoW globals are listed, and the addon's own globals are `KLH`, `KLH_Store`, `SlashCmdList` (legacy globals are retained for tests), `SLASH_KLH1..3`. Test files may use `eq`, `ok`, `find`, `has`, `addon` and the global `ns`.
-- **Why tests stub globals**: tests that touch game APIs save the globals they replace and restore them at the end, because each test file runs in an environment that falls back to `_G`.
-- **Test inventory** (selected files), by area: farm tracker (`farmlogic`, `farmtracker`), Core (`minimapbutton`, `core`, `slash`, `options`, `settingsentry`, `ui`, `uistyle`, `listwindow`, `livefeature`), routes (`routegraph`, `routeheap`, `routeopts`, `routeplanner`, `routerows`, `routewindow`, `routesplit`, `routewiring`, `routeevents`, `routequestie`, `routedraw`, `turnin`, `teleports`), writs (`cover`, `plan`, `tiebreak`, `candidates`, `observe`, `planner`, `plannerevents`, `writlearner`, `optimal`, `writdepth`, `writdepthqueue`, `writdepthwiring`, `writuse`, `writhistory`, `pricecheck`, `market`), RestedXP Quest Sync (`questsync`, `questsynccap`), Soulstone Reminder (`soulstone`, `soulstonewiring`, `soulstonecomms`), Layer Change Prompt (`layerprompt`), TustUI XP bar (`xpbar`), data (`data`, `retaildata`), structure (`standalone`).
-- `standalone_test.lua` reads the TOC and fails if any Core, Modules or Data file mentions `EllesmereUI`, `EUI.` or `EUI_CLIENT_BLOCKED`, except `Modules/TustUIXPBar.lua`.
+- **Why tests stub globals**: each test file runs in an environment that falls back to `_G`. The runner restores top-level globals after each file; fields inside shared tables are the test's own job.
+- **Stub frames**: `.tools/tests/frames.lua` installs a fake `CreateFrame` and texture, font string and atlas stubs that record points, sizes, colours, alphas and scripts. `repfinder_window_fixture.lua` builds the whole Rep Finder window on them (`Build({ atlases = "all", skinned = true })` returns `win`, `fm`, `rec`, `R`, `ns`, `env` and `Done()`; load it with `setfenv(loadfile(...), getfenv(1))()`). `repfinder_walk.lua` names frames by their parent field (`Label`), classifies rows and controls (`Kind`) and builds allowlists that fail when an entry goes unused (`Allow`).
+- **Test inventory**, by area: farm tracker (`farmlogic`, `farmtracker`), Core (`core`, `slash`, `bindings`, `livefeature`, `schema`, `storage`, `storage_contract`, `minimapbutton`), options (`options`, `optionsmodel`, `optionswindow`, `settingsentry`, `widgets`), shared UI (`ui`, `uibutton`, `uifont`, `uilistrow`, `uilooks`, `uiscroll`, `uisection`, `uiskin`, `uistyle`, `uisurfaces`, `uitabs`, `uiwindow`, `palette`, `textures`, `frames`, `listwindow`, `listwindow_button`, `listwindowheader`), routes (`routegraph`, `routeheap`, `routeopts`, `routeplanner`, `routerows`, `routewindow`, `routesplit`, `routewiring`, `routeevents`, `routequestie`, `routedraw`, `shortestpath`, `turnin`, `teleports`), writs (`cover`, `plan`, `tiebreak`, `candidates`, `observe`, `planner`, `plannerevents`, `writlearner`, `optimal`, `writdepth`, `writdepthqueue`, `writdepthwiring`, `writuse`, `writhistory`, `writsnapshot`, `writmode_tabs`, `writtarget_skin`, `pricecheck`, `market`), Rep Finder (every `repfinder_*` file, listed in [Rep Finder](<Rep Finder.md>)), RestedXP Quest Sync (`questsync`, `questsynccap`), Soulstone Reminder (`soulstone`, `soulstonewiring`, `soulstonecomms`), Layer Change Prompt (`layerprompt`), TustUI XP bar (`xpbar`), data (`data`, `retaildata`), structure and tooling (`standalone`, `typescale`, `ui_button_contract`, `externals`, `check_script`, `runner`).
+- `standalone_test.lua` reads the TOC and fails if any Core, Features or Data file it lists mentions `EllesmereUI`, `EUI.` or `EUI_CLIENT_BLOCKED`, except `Features/TustUIXPBar/TustUIXPBar.lua` and `Core/Skin.lua`.
 - `renovate.json5` configures dependency updates.
 
 ## Dependencies
 
-- Required locally: `bash`, `lua5.1`, `luac5.1`, `git`, `svn` (libraries), `rsync` (sync).
-- Optional: `luacheck`, `lefthook`, `gitleaks`, `shellcheck`, `yq`, `actionlint`, `python3` (generators), `gh` (release workflow runs it in CI).
+- Required locally: `bash`, `lua5.1`, `luac5.1`, `python3` (the Python tests in `test.sh`), `git`, `svn` (libraries), `rsync` (sync).
+- Optional: `luacheck`, `lefthook`, `gitleaks`, `shellcheck`, `yq`, `actionlint`, `rsvg-convert` (icons), `gh` (release workflow runs it in CI).
 - CI: GitHub Actions, BigWigs packager.
 
 ## Testing
@@ -137,7 +165,7 @@ The tests themselves are described per component in the other deep-dive files. C
 
 ## Potential Improvements
 
-- Frame code (map markers, ListWindow rows) is only covered through pure helpers such as `ns.ListWindowLayout`; a fake `CreateFrame` could cover the rest.
+- The map markers and route lines are only covered through pure helpers and stubbed HereBeDragons; the stub frames cover the windows but not what the game draws.
 - `sync.sh` and `errors.sh` default to a fixed `WOW_DIR` path on one machine. Both print an error when the folder or SavedVariables are missing, but the path itself is not discoverable.
 
 The options model, widgets and settings window have dedicated offline tests, alongside the feature options tree tests.

@@ -6,8 +6,8 @@ Farm Tracker shows a movable text watcher for fishing and farming on retail and 
 
 ## Files
 
-- **`Modules/FarmTrackerLogic.lua`**: `ns.FarmLogic`, the pure session, history, sorting and display calculations.
-- **`Modules/FarmTracker.lua`**: `ns.FarmTracker`, events, area persistence, watcher, commands and options.
+- **`Features/FarmTracker/FarmTrackerLogic.lua`**: `ns.FarmLogic`, the pure session, history, sorting and display calculations.
+- **`Features/FarmTracker/FarmTracker.lua`**: `ns.FarmTracker`, events, area persistence, watcher, commands and options.
 - **`Core/UI.lua`**: shared number and money formatting and watcher widgets.
 - **`.tools/tests/farmlogic_test.lua`**, **`.tools/tests/farmtracker_test.lua`**: logic and event integration tests.
 

@@ -2,7 +2,7 @@
 
 ## Overview
 
-RestedXP Quest Sync (`Modules/QuestieRXPSync.lua`, feature key `QuestieRXPSync`, title "RestedXP Quest Sync", Forever only) keeps the quest tracker (Questie's, or the default tracker without Questie) in step with the current RestedXP guide. It tracks the quests the guide mentions and untracks all other quests. It changes nothing while the RestedXP guide window is closed.
+RestedXP Quest Sync (`Features/QuestSync/QuestieRXPSync.lua`, feature key `QuestieRXPSync`, title "RestedXP Quest Sync", Forever only) keeps the quest tracker (Questie's, or the default tracker without Questie) in step with the current RestedXP guide. It tracks the quests the guide mentions and untracks all other quests. It changes nothing while the RestedXP guide window is closed.
 
 ## Responsibilities
 
@@ -25,7 +25,7 @@ stateDiagram-v2
 
 ## Key Files
 
-- **`Modules/QuestieRXPSync.lua`**: the whole feature.
+- **`Features/QuestSync/QuestieRXPSync.lua`**: the whole feature.
 - **`.tools/tests/questsync_test.lua`**: behavior test with stubbed timers and quest log.
 - **`.tools/tests/questsynccap_test.lua`**: the watch limit and the guide-order priority.
 

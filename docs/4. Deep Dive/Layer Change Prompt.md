@@ -10,7 +10,7 @@ Blizzard anchors the prompt in its `OnLoad` 30/55 px above `ChatAlertFrame`, whi
 
 ## Files
 
-- **`Modules/LayerPrompt.lua`** (`ns.LayerPrompt`):
+- **`Features/LayerPrompt/LayerPrompt.lua`** (`ns.LayerPrompt`):
   - a holder frame on UIParent (250x50, strata DIALOG), placed from `pos` or at `TOP` 0/-320 (below Blizzard's confirm StaticPopup at `TOP` -135, which shares the DIALOG strata);
   - `LP.Apply()` anchors the prompt's `TOP` to the holder's `TOP` (it grows downward) and sets the prompt and `ShardTransferImminentMinimizeButton` to strata DIALOG; the minimize button follows because Blizzard anchors it to the prompt;
   - an `OnShow` hook on the prompt runs `Apply` every time it shows;

@@ -9,6 +9,8 @@ The Route Planner (feature key `TurnInRoute`, title "Turn-in Route", Forever onl
 - `Features/TurnInRoute/RouteTravel.lua`, `RouteState.lua`, `RouteSources.lua`, `RouteShortestPath.lua`: travel planning, saved legs and metadata, stop sources, and Shortest Path guiding.
 - `Features/TurnInRoute/RouteRows.lua`, `RouteLeg.lua`, `RouteWindow.lua`: pure view model, leg blocks and Quest Route window.
 - `Features/TurnInRoute/RouteDraw.lua`: map lines and numbered markers, `ns.RouteView`.
+- `Features/TurnInRoute/RoutePause.lua`: the instance pause and entrance passing, `ns.RoutePause`.
+- `Features/TurnInRoute/ShortestPath.lua`: the adapter for the optional Shortest Path Forever addon, `ns.ShortestPath`.
 - `Features/TurnInRoute/RouteWaypoints.lua`: TomTom waypoints, their callbacks and the arrow, `ns.RouteWaypoints`.
 - `Features/TurnInRoute/TurnInRoute.lua`: the feature itself, the two stop sources, the world map button, options, `ns.TurnInRoute`.
 - Data: `ns.TaxiPaths` and `ns.Transports` (`Data/TaxiPaths.lua`), `ns.Teleports` (`Data/Teleports.lua`), `ns.Data.Writs`.
@@ -56,6 +58,8 @@ graph TB
 - **`Features/TurnInRoute/RouteTravel.lua`**, **`RouteState.lua`**, **`RouteSources.lua`**, **`RouteShortestPath.lua`**: `ns.RouteTravel`, `ns.RouteState`, `ns.RouteSources`, `ns.RouteShortestPath`.
 - **`Features/TurnInRoute/RouteRows.lua`**, **`RouteLeg.lua`**, **`RouteWindow.lua`**: `ns.RouteRows` builds the view model, `RouteLeg.lua` renders leg blocks, and `ns.RouteWindow` owns the window.
 - **`Features/TurnInRoute/RouteDraw.lua`**: `ns.RouteView` (`Attach`, `Init`, `Draw`, `QueueDraw`). Ground legs are solid yellow bows (a quadratic curve bulging 10% of the leg's length to the left of the travel direction, drawn as 16 pieces; purely visual, since the game gives addons no walking path); flights (blue) and boats (teal) are dotted (4 px dot, 5 px gap, kept in screen pixels at any map zoom): flights along the real flight path from `Data/TaxiPaths.lua`, with the dot pattern carried across the path's bends so the spacing stays even, and boats straight from dock to dock. Each dotted segment is clipped to the canvas plus a 50 screen px margin (`V.Clip`), and the dot phase advances over the skipped length, so a zoomed-in map makes only the visible dots and the spacing stays even across the clip edge. Every point converts with its own instance (`GetZoneCoordinatesFromWorldInstance`; both ends of a boat or ground bow use their own), so the Azeroth world map shows both continents in place. Without that HereBeDragons function a point whose instance differs from the map's (`GetWorldCoordinatesFromZone(0.5, 0.5, mapID)`) is off the map. Lines and markers sit on two layers of the map canvas that `RaiseLayers` puts above the highest other map frame (other addons stack their pins up to level ~3000; capped at 9900) when the map ID changes or the map is shown, not on zoom redraws: lines first, the numbered markers just above. The markers are our own frames, scaled to a constant screen size, not shared map pins.
+- **`Features/TurnInRoute/RoutePause.lua`**: `ns.RoutePause`, loaded before the planner. A stop may carry `entrance = { mapID, x, y, name, instanceID }`, visited first and passed on entering the instance whose id is `instanceID`, a `zone` the route list shows when the client lacks its map, and a `hint` text. Inside an instance the arrow and Shortest Path pause and the window shows the stop hint; they resume on leaving. Leaving before a stop is done re-arms its passed entrance.
+- **`Features/TurnInRoute/ShortestPath.lua`**: `ns.ShortestPath` (`Available`, `Status`, `Watch`, `CancelOwned`, `Start`, `Order`), used only when `ShortestPathForever.API` (version 1 or 2) has every function it needs.
 - **`Features/TurnInRoute/RouteWaypoints.lua`**: `ns.RouteWaypoints` (`Attach`, `Init`, `Has`, `AddLeg`, `RemoveLeg`, `RemoveRoute`, `ClearAll`, `ArrowTo`, `FollowArrow`, `OnTaxiTaken`).
 - **`Features/TurnInRoute/TurnInRoute.lua`**: feature registration, `T.ReadyWrits`, `T.WritQuestIds`, `T.MissingQuestieApi`, `T.MenuItems`, `T.Plan`.
 - **`Data/TaxiPaths.lua`**: `ns.TaxiPaths[from][to] = { yards, stopSeconds, { x1, y1, x2, y2, ... } }` in HereBeDragons world coordinates, plus `ns.Transports`: 13 entries of `{ docks = { { instance, wx, wy, side? }, ... }, legs = { yards... }, stops = seconds }`.
@@ -90,6 +94,7 @@ graph TB
 | `RP.Start(plan, { waypoints })`, `RP.WaypointSteps(mode, hasOldRoute)` | Install a route and manage TomTom. |
 | `RP.Restore()`, `RP.RestoreKeep(questIds, isCompleted)` | Restore a saved route. |
 | `RP.Abort()`, `RP.Active()`, `RP.Init(opts)` | Control and setup (`opts.hbd`, `opts.onRefresh`). |
+| `RP.TravelTimes(points, opts)` | Travel time from the player to each point, for the Rep Finder. |
 
 ### `ns.TurnInRoute`
 
@@ -125,11 +130,15 @@ Vertices are: start, stops, taxi nodes per continent, docks, shortcut landings. 
 
 ### Showing and progress
 
-Each leg has `number`, `stop`, `steps`, `transit` (TomTom waypoints for flight and boat steps) and an optional `uid` (stop waypoint). `RouteRows.View` builds the window model, using `W.ArrowLeg()` to identify the current leg. It displays active, paused, finished and empty states; a paused route shows an instance banner. Refresh replans turn-ins or asks the pickup source to refresh its next quests, according to the route kind. X hides the window without ending the route; Stop ends it, and Escape does not close it. Clicking a leg aims the arrow at it; its remove action drops the leg (`DropLeg`). Lines use `CreateLine` on a frame over the map canvas and are redrawn after a map change, canvas scale change or frame resize (queued with `C_Timer.After(0, ...)` in `RouteView.QueueDraw`). Markers are circle-masked frames placed with `HereBeDragons-Pins-2.0` and clustered when they overlap (labels like `1-3` or `1/4`).
+Each leg has `number`, `stop`, `steps`, `transit` (TomTom waypoints for flight and boat steps) and an optional `uid` (stop waypoint). `RouteRows.View` builds the window model, using `W.ArrowLeg()` to identify the current leg. It displays active, paused, finished and empty states; a paused route shows an instance banner. Refresh replans the turn-ins (`T.Plan(nil)`). A saved route of the removed pickup kind is dropped on restore. X hides the window without ending the route; Stop ends it, and Escape does not close it. Clicking a leg aims the arrow at it; its remove action drops the leg (`DropLeg`). Lines use `CreateLine` on a frame over the map canvas and are redrawn after a map change, canvas scale change or frame resize (queued with `C_Timer.After(0, ...)` in `RouteView.QueueDraw`). Markers are circle-masked frames placed with `HereBeDragons-Pins-2.0` and clustered when they overlap (labels like `1-3` or `1/4`).
 
 ### Options (`TurnInRoute` feature)
 
-Defaults `useHearth = false`, `useTeleports = false`, `waypoints = "add"`. Options: Use Hearthstone, Use Mage Teleports, and a TomTom waypoint mode select (add or replace) that is disabled when TomTom is not loaded.
+Defaults `useHearth = false`, `useTeleports = false`, `useShortestPath = true`, `waypoints = "add"`. Options: Use Hearthstone, Use Mage Teleports, Use Shortest Path, and a TomTom waypoint mode select (add or replace) that is disabled when TomTom is not loaded.
+
+### Travel times for other features
+
+`RP.TravelTimes(points, opts)` (`RouteTravel.lua`) returns the travel time from the player to each `{ mapID, x, y }` point over the same travel graph, or nil without HereBeDragons or a player position. The Rep Finder uses it to time quest givers and drop NPCs with the Turn-in Route's hearth and teleport settings.
 
 ## Dependencies
 
@@ -152,6 +161,7 @@ Defaults `useHearth = false`, `useTeleports = false`, `waypoints = "add"`. Optio
 - `routewiring_test.lua`: stubs the game API and HereBeDragons, then covers restore with and without TomTom, `RestoreKeep`, `PlanSources` messages, the hearth and cooldown rules and `Plan` with a stubbed world.
 - `routeheap_test.lua`: heap `Dijkstra` and incremental `G.TwoOpt` against the old scan and full-recompute versions on 200 random inputs each.
 - `turnin_test.lua`: `T.ReadyWrits`, `T.WritQuestIds`, `T.MenuItems`.
+- `shortestpath_test.lua`: the Shortest Path Forever adapter.
 - `retaildata_test.lua`: no flight or teleport data on retail.
 
 The map drawing and markers have no tests.

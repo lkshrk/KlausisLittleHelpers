@@ -1,0 +1,156 @@
+# Deep Dive: Rep Finder
+
+## Overview
+
+The Rep Finder (feature key `RepFinder`, title "Rep Finder", Forever only, `alwaysOn`) lists the reputation quests the player can still do for 32 factions: WoW Forever, Classic, battleground and Merchant's Favor (writ) factions, each shown only to the side that can earn it. It shows what each quest needs, folds quest chains into one entry, marks quest givers and drop NPCs on the map, and lists each faction's rewards by standing.
+
+It needs no other addon to load. `Questie` gives the quest lists, `TomTom` the waypoints and `BtWQuests` the chain names; all three are `optional`. Without Questie the window still opens and shows the factions, standings and rewards, with a notice instead of quests.
+
+Open it with `/klh rep`, the key binding "Toggle Rep Finder" (Key Bindings, section Klausi's Little Helpers) or the "Rep Finder" entry of the helpers menu. It has no options page.
+
+The files are in `Features/RepFinder/`:
+
+- `Data/`: faction identity, quest fixes, reward catalog and giver hints.
+- `Logic/`: pure standing, requirement, chain and grouping rules, `ns.RepFinderLogic` (`L`).
+- `Questie.lua`, `Givers.lua`, `ChainNames.lua`, `RewardItems.lua`: readers of Questie, BtWQuests and the item cache.
+- `Model.lua`, `State.lua`, `Map.lua`, `MapMarks.lua`, `Events.lua`, `RepFinder.lua`: the model, view state, map actions, refresh and registration, all on `ns.RepFinder` (`R`).
+- `UI/`: the window and its components, `R.UI`.
+
+## Responsibilities
+
+- Index Questie's quests by reputation reward and build one record per quest that is not done and not gone.
+- Correct Questie where it is wrong for WoW Forever (`Data/QuestFixes.lua`), and skip quest ids that are not live.
+- Work out each quest's requirements (level, standing, earlier quests, start item) and whether it can be picked up now.
+- Fold quest chains into one entry and name them from BtWQuests when it is loaded.
+- Time each giver from the player with the Turn-in Route's travel graph and sort by travel time.
+- Show an overview of all factions, a faction page with its quests and quest details, and a rewards page.
+- Mark one quest's NPC, or every NPC of the quests to pick up, on the map.
+
+## Architecture
+
+```mermaid
+graph TB
+    RF["RepFinder.lua: registration, Toggle, Render, Redraw"]
+    EV["Events.lua: throttled refresh"]
+    MO["Model.lua: BuildModel, travel times"]
+    QU["Questie.lua: index, records, states"]
+    GI["Givers.lua: givers, finishers, drop sources, hints"]
+    CN["ChainNames.lua: BtWQuests chain names"]
+    RI["RewardItems.lua: item data loads"]
+    LO["Logic: Standing, Requirements, Chains, Grouping, PostRace"]
+    ST["State.lua: view and settings"]
+    MP["Map.lua and MapMarks.lua"]
+    UI["UI: window, overview, faction page"]
+    DA["Data: Factions, QuestFixes, Rewards, Hints"]
+    QS["Questie: QuestieDB, ZoneDB, DistanceUtils"]
+    RP["RoutePlanner.TravelTimes"]
+    TT["TomTom"]
+
+    RF --> MO
+    RF --> UI
+    EV --> RF
+    MO --> QU
+    MO --> LO
+    MO --> CN
+    MO --> RI
+    MO --> RP
+    QU --> GI
+    QU --> QS
+    QU --> DA
+    LO --> DA
+    UI --> ST
+    UI --> MP
+    MP --> TT
+```
+
+## Key Files
+
+- **`RepFinder.lua`**: `ns.RegisterFeature`, `R.Toggle` (opens in combat too), `R.Render` (rebuilds the model, on data events, open and reset) and `R.Redraw` (redraws the cached model, on view actions). A model error shows "Rep Finder: couldn't read Questie (...)." and goes to the error handler.
+- **`Events.lua`**: `R.WatchEvents`. Quest, faction, bag, zone, level, money, currency and item events queue one refresh after 0.5 s while the window is shown, deferred in combat through `UI.Defer`. Quest, faction and zone events also reset the travel times (`R.Retime`). Item events refresh only when the item belongs to a shown quest or reward.
+- **`Questie.lua`**: `R.Connect`, `R.MissingApi`, `R.StartIndex`/`R.BuildIndex`, `R.Static`, `R.State`, `R.Record`, `R.FactionQuests`, `R.ChainContext`, `R.StepRep`, `R.Prereqs`, `R.ApplyFix`.
+- **`Givers.lua`**: `R.GiverOf`, `R.FinisherOf`, `R.ItemDrop`, `R.PickDrop`, `R.DropOf`, `R.HintFor`.
+- **`ChainNames.lua`**: `R.NameChains`, `R.ChainName`, `R.WatchChainNames`.
+- **`RewardItems.lua`**: `R.RewardItems` (`Get`, `Failed`, `Retry`, `SetChanged`).
+- **`Model.lua`**: `R.BuildModel`, `R.Retime`, `R.UpdateTravel`, `R.TravelTime`, `R.Today`.
+- **`State.lua`**: the view (`R.view`) and the settings accessors.
+- **`Map.lua`**, **`MapMarks.lua`**: map actions.
+- **`Logic/Standing.lua`**, **`Requirements.lua`**, **`Chains.lua`**, **`Grouping.lua`**, **`PostRace.lua`**: `ns.RepFinderLogic`, no game calls.
+
+## Data
+
+All four data files are hand-maintained Lua tables; every value names its source in [rep-finder-gates.md](../rep-finder-gates.md) or [rep-finder-rewards.md](../rep-finder-rewards.md).
+
+- **`Data/Factions.lua`**: `ns.Data.RepFactions`, the 32 factions in display order. Each has `id`, `name`, `group` (its kind: `forever`, `classic`, `cities`, `writs` or `battlegrounds`), an optional `side`, `icon` (a faction's only identity in the UI), `home` zone and `start` (standing before discovery). Optional fields: `notLive` (quest id ranges that are not in WoW Forever), `note` (shown in the faction page header), `noQuests = true` (a faction with no reputation quests in Forever) and `upcoming = { text, date = { year, month, day } }` for announced content, shown through that day.
+- **`Data/QuestFixes.lua`**: `ns.Data.RepQuestFixes`, per-quest corrections over QuestieDB Forever, written with small helpers: `minRep`, `repeatable`, `side` (a quest Questie masks to the wrong race), `notRaces` (races that can never take it), `maxRep` (dropped at or above a standing unless it is in the log), `startItem` (with an optional `dropFrom` NPC), `starter` (a giver NPC for a Questie quest without one), plus `rep` rewards and whole `quest` entries for quests Questie lacks. `notRaces` and `maxRep` are checked in `L.FixGate` before Questie's verdict.
+- **`Data/Rewards.lua`**: `ns.Data.RepRewards` (item ids by faction and standing id 5 to 8), `ns.Data.RepRewardCosts` (money, item or currency costs per item; a money cost with `base = true` is a client base price, marked `*` on the Rewards page) and `ns.Data.RepRewardSources` (a reward without a vendor: `{ kind = "quest", quest, name }` or `{ kind = "drop" }`). Updated by `scripts/rep-rewards.py` (see [Data and Generators](<Data and Generators.md>)).
+- **`Data/Hints.lua`**: `ns.Data.RepHints`, keyed by giver NPC id: a short `text` and an optional `entrance = { mapID, x, y, name, instanceID }` that the map uses when the client lacks the giver's map.
+
+## Implementation Notes
+
+### Index and records (`Questie.lua`)
+
+`enable` calls `R.Connect(QuestieLoader)`, which imports `QuestieDB`, `ZoneDB` and `DistanceUtils`. The first open starts `R.StartIndex`: it checks the Questie API (`R.MissingApi`), then walks every quest in `QuestieDB.QuestPointers` (plus fix-only quests) in steps of 500 per frame and keeps those that reward one of the factions. Until the index is ready the window shows "Loading quests from Questie...". A missing loader or API, or an empty index, becomes a notice in the window and in chat.
+
+`R.State(id)` maps Questie's `IsDoableVerbose` state to `open`, `log`, `progress`, `blocked`, `dropped` or `excluded`, after the fix gates. A quest Questie rejects for its race but a `side` fix opens runs the remaining Questie checks through `L.PostRace` (class, exclusiveTo, disabledByQuest, availableUntilCompleted, skill, spell, max level).
+
+`R.Record` builds a quest record: name, rep for the faction and losses to other factions, repeatable flag, prerequisites, giver, level, objective text, next quest in the chain, required items, and for an item-start quest the start item and where it drops (`dropFrom`: the fix's NPC, else QuestieDB's item `npcDrops`, else `objectDrops`, picked by `R.PickDrop`: most spawns, then lowest id). A quest in the log gets its finisher and whether it is complete.
+
+### Model (`Model.lua`)
+
+`R.BuildModel` builds one faction model (`fm`) per faction of the player's side:
+
+- Each record is decorated with its requirements (`L.Requirements`), `inProgress`, `canStart`, the first unmet reason, `awaitsItem` (not in progress, and the start item is the only unmet requirement), its chain and chain rep, and its hint.
+- Chain steps that give the faction no reputation get records in `fm.extra`; they are not counted. `R.Rec(fm, id)` looks in `fm.recs`, then `fm.extra`.
+- `L.FoldChains` folds each chain into one entry (`rec.entry`: head key, chain, branch steps, members, own gates). `fm.entries` and `fm.memberOf` hold the result.
+- `R.UpdateTravel` times every giver and located drop NPC with `ns.RoutePlanner.TravelTimes`, using the Turn-in Route's hearth and teleport settings. Times are cached until `R.Retime`.
+- `L.Group` sorts entries into zones (by travel time), repeatables and later quests, and counts `available` (one-time quests to pick up now) and `repeatableNow`.
+- Each `fm` also gets its standing, rewards, next reward group, `repNow`, `discovered`, `upcoming`, `allDone` and `exalted`. `L.OrderFactions` puts factions with open quests first.
+
+Without quest data a fallback model keeps the factions, standings and rewards with the notice in `questsUnavailable`.
+
+### Map and marking (`Map.lua`, `MapMarks.lua`)
+
+- `R.MapNpc(rec)`: the finisher while in progress, else the giver, else a located drop NPC. `R.MapPoint(npc, hint)` returns the NPC's point when the client knows its map, else the hint's entrance with the title "<NPC> via <Entrance>".
+- `R.ShowOnMap(rec)` adds a TomTom waypoint (the arrow only when no route uses it), or without TomTom sets the game's own user waypoint, and opens the world map. It runs through `UI.Defer`. `R.ShowPrereqOnMap(req)` does the same for an earlier quest outside the faction that can be picked up now.
+- `R.MarkTargets(fm)` lists one point per located giver of a quest to pick up and per located drop NPC of a quest awaiting its item (no repeatables), and counts targets without a map point. `R.MarkAll` adds a TomTom waypoint for each one that is not already a waypoint. It never removes waypoints. TomTom's `WaypointAdded` and `WaypointRemoved` callbacks redraw the shown window once per frame, so the mark count follows waypoints changed anywhere.
+
+### State and settings (`State.lua`)
+
+- `R.view` holds the open faction, the selected quest per faction, the expanded chain (at most one), the search text and the step trail. The open faction is kept five minutes after the window closes. The search clears on each open.
+- Profile settings (`ns.GetSettings("RepFinder")`): `lastFaction`, `hideFinished` (Hide completed: hides Exalted factions and factions whose quests are all done) and `collapsed` (quest list headers by key: `repeatable`, `later`, `zone:<name>`; repeatable and later start collapsed).
+- Per character (`ns.CharData("repFinder")`, not touched by profile switches): `favourites` (faction ids in star order), `filter` (`all`, `discovered` or `quests`) and `kindCollapsed` (overview groups).
+- `R.SelectRow`, `R.ToggleChain` and `R.SelectStep` change the selection; opening a chain selects its first step not done. `R.Reconcile` keeps the view valid after each model build. `R.StepFaction` moves to the previous or next faction in the overview order.
+
+### Window (`UI/`)
+
+`R.UI.CreateWindow` builds `KLHRepFinderWindow` (800x496, `UI.Window`) in the Dungeon Journal's style. Escape closes it from any page. With EllesmereUI loaded its controls are skinned through `Core/Skin.lua`; otherwise Blizzard atlases are used, each with a plain fallback.
+
+- **Overview** (`Overview.lua`, `FactionRow.lua`, `SearchBox.lua`, `FilterButton.lua`, `HideToggle.lua`): a header with the summary, a search box, the "Show: <filter>" button (All, Discovered, To pick up now) and the Hide completed eye. Below it the Favourites shelf (always shown) and one collapsible group per kind, laid out by `L.OverviewLayout` in two columns. A faction row shows its icon, name, standing bar, a status icon with a count, and the rep to earn now; the star adds it to Favourites. Search and the shelf ignore the filter and Hide completed.
+- **Faction page** (`FactionPage.lua`, `TopFrame.lua`, `Crest.lua`): the nav row (arrows, Factions, Quests, Rewards), a header with the crest, name, home, standing bar, note and upcoming text, then the Quests or Rewards view. A faction that lists nothing shows `R.UI.EmptyState`.
+- **Quest list** (`QuestList.lua`, `QuestRow.lua`, `StepRow.lua`, `ZoneHeader.lua`): the done count, the Mark all control with its target count, and the quests by zone, then repeatables and later quests. A chain row expands into its step rows.
+- **Detail** (`DetailPage.lua`, `DetailBody.lua`, `DetailMapButton.lua`, `ItemEntry.lua`): state icon, title, rep, level and zone, the map pin, then Objectives, Start/End, Required items, Notes, Requirements and Reputation. A prerequisite line outside the faction says its state and can mark its giver.
+- **Rewards** (`RewardsPage.lua`): items grouped by standing with their costs; prices you cannot afford are red. Item data loads through `R.RewardItems`, at most 8 requests at a time with a 15 s timeout.
+
+Shared geometry and text roles are in `UI/Style.lua` (`R.UI.Layout`, `R.UI.Style`). The window uses the core components of `Core/UI/` (see [UI and ListWindow](<UI and ListWindow.md>)).
+
+## Dependencies
+
+- Internal: `ns.UI` and `Core/UI/` components, `Core/Skin.lua`, `ns.RoutePlanner.TravelTimes`, `ns.GetSettings`, `ns.CharData`, `ns.RegisterSlashCommand`, `Bindings.xml`.
+- External: Questie (`QuestieDB`, `ZoneDB`, `DistanceUtils`), TomTom (optional), BtWQuests (optional, read in `pcall`, never loaded by KLH), WoW quest, reputation, item, currency, map and calendar APIs.
+
+## Testing
+
+- Logic: `repfinder_standing_test`, `repfinder_requirements_test`, `repfinder_chains_test`, `repfinder_fold_test`, `repfinder_leadin_chain_test`, `repfinder_grouping_test`, `repfinder_overview_logic_test`.
+- Data: `repfinder_data_test`, `repfinder_rewards_test`.
+- Questie, model and state: `repfinder_test`, `repfinder_questie_test`, `repfinder_model_test`, `repfinder_state_test`, `repfinder_chainnames_test`, `repfinder_reward_items_test`, `repfinder_reward_model_test`, `repfinder_reward_events_test`.
+- Map: `repfinder_map_test`, `repfinder_mapmarks_test`.
+- UI components: `repfinder_factionrow_test`, `repfinder_filterbutton_test`, `repfinder_hidetoggle_test`, `repfinder_searchbox_test`, `repfinder_overview_test`, `repfinder_row_test`, `repfinder_steprow_test`, `repfinder_zoneheader_test`, `repfinder_itementry_test`, `repfinder_detail_test`, `repfinder_page_test`, `repfinder_empty_state_test`, `repfinder_rewards_ui_test`, `repfinder_layout_test`.
+- Design guards over the whole window: `repfinder_design_walk_test`, `repfinder_tooltip_shape_test`, `repfinder_layout_constants_test`, `repfinder_literals_test`, plus `typescale_test`, `textures_test` and `ui_button_contract_test` (see [Tooling and Tests](<Tooling and Tests.md>)).
+- Updaters (Python): `repfinder_catalog_test.py`, `repfinder_price_merge_test.py`, `repfinder_rewards_sources_test.py`, `repfinder_quests_script_test.py`.
+
+The tests use stub frames (`.tools/tests/frames.lua`) and do not prove what the game draws; check the window in game after UI changes.
+
+## Potential Improvements
+
+- Quest data depends on QuestieDB Forever; each wrong value needs a sourced fix in `Data/QuestFixes.lua`.
+- Travel times come from the Turn-in Route graph and share its estimates.
