@@ -22,7 +22,7 @@ for close, tag, attrs, selfClose in xml:gsub("<!%-%-.-%-%->", ""):gmatch("<(/?)(
 end
 eq(#stack, 0, "every tag is closed"); eq(rootCount, 1, "one root element")
 ok(xml:find("^%s*<Bindings>"), "the root is Bindings")
-eq(#bindings, 2, "two bindings")
+eq(#bindings, 3, "three bindings")
 
 local b = bindings[1]
 eq(b.name, "KLH_TOGGLE_REPFINDER")
@@ -33,6 +33,20 @@ local books = bindings[2]
 eq(books.name, "KLH_TOGGLE_BOOKS")
 eq(books.category, "BINDING_HEADER_KLH", "the books binding shares the section")
 eq(_G["BINDING_NAME_" .. books.name], "Toggle Library Books", "books binding label")
+
+local hubBinding = bindings[3]
+eq(hubBinding.name, "KLH_TOGGLE_HUB")
+eq(hubBinding.category, "BINDING_HEADER_KLH", "the hub binding shares the section")
+eq(_G["BINDING_NAME_" .. hubBinding.name], "Toggle Klausi's Little Helpers", "hub binding label")
+local hubBody = xml:match('<Binding name="KLH_TOGGLE_HUB"[^>]*>(.-)</Binding>')
+ok(hubBody ~= nil, "hub binding has a run line")
+eq(hubBody and hubBody:match("^%s*(.-)%s*$"), 'KLH.RunCommand("")')
+local hubToggles = 0
+ns.Hub = { Toggle = function() hubToggles = hubToggles + 1 end }
+ns.Print = function() end
+assert(loadstring(hubBody or ""))()
+eq(hubToggles, 1, "the binding toggles the hub")
+ns.Hub = nil
 
 local body = xml:match('<Binding name="KLH_TOGGLE_REPFINDER"[^>]*>(.-)</Binding>')
 ok(body ~= nil, "binding has a run line")

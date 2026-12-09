@@ -22,7 +22,7 @@ The Rep Tracker follows a reputation farm on WoW Forever. It is a second mode of
 
 ## Sessions
 
-`/klh repfarm` or the minimap menu entry "Toggle rep tracking" starts and stops a session. `/klh repfarm <faction>` starts or switches with a faction picked by name prefix or id. `/klh rep` is the Rep Finder, so the command has its own name. The feature is Forever only (`RepTracker` is `"forever"` in `ns.FEATURE_CLIENTS`).
+`/klh repfarm`, Start and Stop on the Helpers page or "Track this faction" on a Rep Finder faction page starts a session (`RT.Track(factionID)` switches a running one; the button keeps its label; `R.TrackState` is `switch` when the session tracks another faction or none yet, and its tooltip then reads "The running session switches to <faction>."; it is hidden while Rep Tracker is off or failed). `/klh repfarm <faction>` starts or switches with a faction picked by name prefix or id. `/klh rep` is the Rep Finder, so the command has its own name. The feature is Forever only (`RepTracker` is `"forever"` in `ns.FEATURE_CLIENTS`).
 
 - A session keeps running across zone changes, `/reload` and relog. Time merges on logout, and offline time is not counted.
 - It pauses itself after the idle minutes (default 5, 0 = never) without a reputation gain or a looted turn-in item. The pause button resumes it.
@@ -33,7 +33,7 @@ The Rep Tracker follows a reputation farm on WoW Forever. It is a second mode of
 
 The title reads "Reputation - waiting for a kill" until a faction is set. The first readable gain that is not a quest turn-in sets it. A gain whose signal is secret or unreadable never sets it. Later gains for other factions do not switch it.
 
-A click on the title opens a menu: the factions gained this session first, then the factions of `ns.Data.RepFactions` for your side, then "Automatic". A hand-set faction adds " (set)" to the title and holds until you stop or pick Automatic. Every faction that changes during the session is recorded, so switching later shows full numbers. Any faction can be tracked. Turn-in values exist only for factions with turn-ins.
+A left-click on the title opens the tracked faction on the Reputation page of the hub (the page as is without a faction); a right-click opens a menu (`titleClick(button, mouseButton)`; the tooltip's `titleDetail` is a list of two grey lines): the factions gained this session first, then the factions of `ns.Data.RepFactions` for your side, then "Automatic". A hand-set faction adds " (set)" to the title and holds until you stop or pick Automatic. Every faction that changes during the session is recorded, so switching later shows full numbers. Any faction can be tracked. Turn-in values exist only for factions with turn-ins.
 
 ## Gains
 

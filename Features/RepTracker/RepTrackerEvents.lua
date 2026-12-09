@@ -34,7 +34,9 @@ function E.Redraw()
     redrawPending = true
     _G.C_Timer.After(0, function()
         redrawPending = false
-        if E.Store().session then ns.UI.Watcher.Refresh() end
+        if not E.Store().session then return end
+        ns.UI.Watcher.Refresh()
+        if ns.Hub then ns.Hub.Refresh() end
     end)
 end
 

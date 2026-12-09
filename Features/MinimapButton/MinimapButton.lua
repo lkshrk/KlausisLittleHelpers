@@ -2,8 +2,7 @@ local _, ns = ...
 
 local name = "KlausisLittleHelpers"
 local iconPath = "Interface\\Icons\\INV_Pet_MechanicalSquirrel"
-local tooltipLines = { "Klausi's Little Helpers", "Left-click: settings", "Right-click: helpers", "Drag: move" }
-local compartmentFrame
+local tooltipLines = { "Klausi's Little Helpers", "Left-click: open", "Right-click: settings", "Drag: move" }
 local icon
 
 local function Settings()
@@ -12,24 +11,21 @@ local function Settings()
     return settings
 end
 
-local function OnClick(frame, button)
+local function OnClick(_, button)
     if button == "LeftButton" then
-        ns.OpenOptions()
+        ns.RunCommand("")
     elseif button == "RightButton" then
-        local items = ns.Launchers()
-        if #items == 0 then items = { { text = "No helpers available", title = true } } end
-        ns.UI.ContextMenu(frame, items)
+        ns.OpenOptions()
     end
 end
 
 function KLH_OnAddonCompartmentClick(_, button)
     if not ns.IsRunning("MinimapButton") then return end
-    OnClick(_G.AddonCompartmentFrame or compartmentFrame, button)
+    OnClick(nil, button)
 end
 
 function KLH_OnAddonCompartmentEnter(_, frame)
     if not ns.IsRunning("MinimapButton") then return end
-    compartmentFrame = frame
     local lines = {}
     for i, text in ipairs(tooltipLines) do lines[i] = { left = text, header = i == 1 } end
     ns.UI.ShowLinesTooltip(frame, lines)
@@ -43,8 +39,8 @@ end
 ns.RegisterFeature({
     key = "MinimapButton",
     title = "Minimap Button",
-    description = "Adds a minimap button for settings and helpers.",
-    help = "A round button on the minimap: left-click opens these settings, right-click lists the helpers you can open. Drag it along the minimap edge to move it.",
+    description = "Adds a minimap button that opens Klausi's Little Helpers and its settings.",
+    help = "Left-click opens Klausi's Little Helpers, right-click these settings. Drag it along the minimap edge to move it.",
     tab = "qol",
     alwaysOn = true,
     enable = function()

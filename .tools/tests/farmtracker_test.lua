@@ -145,6 +145,7 @@ local good, problem = pcall(function()
     addon("Features/FarmTracker/FarmTrackerLogic.lua")
     addon("Features/FarmTracker/FarmTrackerLoot.lua")
     addon("Features/FarmTracker/FarmTracker.lua")
+    addon("Features/FarmTracker/FarmTrackerHub.lua")
     local spec = ns.features.FarmTracker
     ok(spec ~= nil, "registers")
     eq(spec.tab, "helpers"); ok(spec.alwaysOn, "always on"); eq(spec.title, "Farm Tracker")
@@ -214,7 +215,7 @@ local good, problem = pcall(function()
     eq(watcher.texts[1].role, "body", "watcher heading uses window typography")
     eq(watcher.texts[1].rgb[1], ns.UI.Palette.text2[1], "watcher heading uses window text color")
     local controls = {}
-    for _, f in ipairs(frames) do if f.kind == "Button" and f.parent == watcher then controls[#controls + 1] = f end end
+    for _, f in ipairs(frames) do if f.kind == "Button" and f.parent == watcher and f ~= watcher.titleButton then controls[#controls + 1] = f end end
     eq(#controls, 3, "watcher has three controls")
     eq(controls[3].shown, false, "the switch hides while one mode runs")
     for _, control in ipairs(controls) do
@@ -705,6 +706,62 @@ local good, problem = pcall(function()
     eq(W.Shown(), "farm", "the stopped rep mode hands over to farming")
     FT.Stop()
     eq(W.Shown(), nil)
+
+    FT.ToggleFarming()
+    local titleButton = FT.Watcher().titleButton
+    ok(titleButton and titleButton.shown, "the farm title is a button")
+    local hubCalls, priorHub = {}, ns.Hub
+    ns.Hub = { Open = function(section, target) hubCalls[#hubCalls + 1] = { section, target }; return true end }
+    titleButton.scripts.OnClick(titleButton, "LeftButton")
+    titleButton.scripts.OnClick(titleButton, "RightButton")
+    eq(#hubCalls, 2, "title opens Helpers: a left and a right click each open the hub")
+    for i = 1, 2 do eq(hubCalls[i][1], "helpers"); eq(hubCalls[i][2], nil) end
+    ns.Hub = nil
+    titleButton.scripts.OnClick(titleButton, "LeftButton")
+    eq(#hubCalls, 2, "without the hub the click does nothing")
+    ns.Hub = priorHub
+    FT.Stop()
+    local hub = spec.hub
+    local function State() local text, color = hub.helper.state(); return text, color end
+    if FT.Current() then FT.Stop() end
+    eq(State(), nil, "hub: no state without a session")
+    eq(hub.helper.running(), false, "hub: not running")
+    eq(hub.running(), nil, "hub: no running entry")
+    local refreshed = 0
+    ns.Hub = { Refresh = function() refreshed = refreshed + 1 end }
+    local function Changes(fn, msg)
+        local was = refreshed
+        fn()
+        ok(refreshed > was, msg)
+    end
+    Changes(function() hub.helper.toggle() end, "hub: refreshed on start")
+    ok(FT.Current() and FT.Current().kind == "farm", "hub: toggle starts farming")
+    local text, color = State()
+    eq(text, "Farming"); eq(color, "green")
+    eq(hub.helper.running(), true)
+    local entry = hub.running()
+    eq(entry.text, "Farming"); eq(entry.section, "helpers")
+    Changes(function() FT.TogglePause() end, "hub: refreshed on pause")
+    text, color = State()
+    eq(text, "Paused"); eq(color, "grey")
+    eq(hub.running().text, "Farming (paused)")
+    Changes(function() FT.TogglePause() end, "hub: refreshed on resume")
+    Changes(function() hub.helper.toggle() end, "hub: refreshed on stop")
+    eq(FT.Current(), nil, "hub: toggle stops farming")
+    fire("UNIT_SPELLCAST_CHANNEL_START", "player", "guid", 131474)
+    ok(FT.Current() and FT.Current().kind == "fish", "hub: a cast starts fishing")
+    text, color = State()
+    eq(text, "Fishing"); eq(color, "green")
+    eq(hub.running().text, "Fishing", "hub: the running entry follows the kind")
+    FT.TogglePause()
+    eq(hub.running().text, "Fishing (paused)")
+    FT.TogglePause()
+    printed = nil
+    hub.helper.toggle()
+    eq(FT.Current(), nil, "hub: toggle stops a fishing session")
+    eq(printed, nil, "hub: no stop-it-first message")
+    ns.Hub = nil
+    ok(spec.help:find("Helpers page", 1, true), "help names the Helpers page")
 end)
 
 for _, k in ipairs(names) do _G[k] = saved[k] end

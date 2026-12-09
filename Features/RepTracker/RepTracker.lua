@@ -18,6 +18,7 @@ local Number, Text = ns.Plain.Number, ns.Plain.Text
 
 local function Notify()
     if ns.NotifyOptionsChanged then ns.NotifyOptionsChanged() end
+    if ns.Hub then ns.Hub.Refresh() end
 end
 
 local function Refresh()
@@ -50,12 +51,22 @@ function RT.TogglePause()
     if not session then return end
     if session.paused then S.Resume(store, now) else S.Pause(store, now) end
     ns.UI.Watcher.Refresh()
+    Notify()
 end
 
 function RT.SetFaction(factionID)
     S.SetFaction(E.Store(), factionID)
     E.FactionChanged()
     Refresh()
+end
+
+function RT.Track(factionID)
+    if RT.Current() then
+        RT.SetFaction(factionID)
+        ns.UI.Watcher.Started("rep")
+    else
+        RT.Start(factionID)
+    end
 end
 
 local function Resolve(text)
@@ -95,12 +106,7 @@ function RT.Toggle(rest)
     end
     local id = Resolve(rest)
     if not id then return end
-    if session then
-        RT.SetFaction(id)
-        ns.UI.Watcher.Started("rep")
-    else
-        RT.Start(id)
-    end
+    RT.Track(id)
 end
 
 local function Also(session, tracked)
@@ -202,7 +208,12 @@ function RT.MenuItems()
     return items
 end
 
-local function TitleClick(button)
+local function TitleClick(button, mouseButton)
+    if mouseButton ~= "RightButton" and ns.Hub then
+        local session = RT.Current()
+        local faction = session and session.faction
+        if ns.Hub.Open("reputation", faction and { faction = faction } or nil) then return end
+    end
     menuAnchor = menuAnchor or _G.CreateFrame("Frame", nil, button:GetParent())
     menuAnchor:ClearAllPoints()
     menuAnchor:SetPoint("TOPLEFT", button, "TOPLEFT", 0, 0)
@@ -214,13 +225,17 @@ local MODE = {
     label = "Reputation",
     pauseDetail = "Time and reputation are not counted while paused.",
     stopDetail = "Ends this reputation session.",
-    titleVerb = "Choose faction",
-    titleDetail = "Tracks another faction's reputation.",
+    titleVerb = "Open Reputation",
+    titleDetail = { "Shows the tracked faction in Klausi's Little Helpers.", "Right-click: choose faction." },
     title = Title,
     view = View,
     titleClick = TitleClick,
     running = function() return RT.Current() ~= nil end,
-    tick = function() return E.Tick() end,
+    tick = function()
+        local changed = E.Tick()
+        if changed and ns.Hub then ns.Hub.Refresh() end
+        return changed
+    end,
     paused = function()
         local session = RT.Current()
         return session ~= nil and session.paused == true
@@ -229,6 +244,32 @@ local MODE = {
     stop = function() RT.Stop() end,
 }
 RT.MODE = MODE
+
+local function HubToday()
+    local session = RT.Current()
+    local id = session and session.faction
+    if not id or not I.TurnIns(id) then return end
+    local model = RT.Model()
+    local value = model and ns.RepTrackerLines.HeldValue(model)
+    if not value or value <= 0 then return end
+    return { { text = "+" .. ns.UI.FormatNumber(value) .. " rep in held hand-in items (" .. model.name .. ")",
+        color = "green", section = "reputation", target = { faction = id } } }
+end
+
+local function HubState()
+    local session = RT.Current()
+    if not session then return end
+    if session.paused then return "Paused", "grey" end
+    return "Tracking", "green"
+end
+
+local function HubRunning()
+    local session = RT.Current()
+    if not session then return end
+    local suffix = session.paused and " (paused)" or ""
+    if not session.faction then return { text = "Rep tracking" .. suffix, section = "helpers" } end
+    return { text = "Rep: " .. NameOf(session.faction) .. suffix, section = "reputation", target = { faction = session.faction } }
+end
 
 function RT.ResetFaction()
     local session = RT.Current()
@@ -247,15 +288,29 @@ ns.RegisterFeature({
     title = "Rep Tracker",
     tab = "helpers",
     description = "Tracks a reputation farm: rep per hour, turn-in items and time to the next standing.",
-    help = "/klh repfarm or the minimap menu starts and stops a session. The first faction that gains reputation from"
-        .. " a kill is tracked; /klh repfarm <faction> or a click on the title picks one. Held items include the bank"
-        .. " once you have opened it.",
+    help = "/klh repfarm or Start on the Helpers page starts and stops a session. The first faction that gains"
+        .. " reputation from a kill is tracked; /klh repfarm <faction>, Track this faction on a Rep Finder faction"
+        .. " page or a right-click on the title picks one. Held items include the bank once you have opened it.",
     commands = { "repfarm" },
     alwaysOn = true,
     optional = { "Questie" },
     optionalReason = { Questie = "turn-in values" },
     defaults = { recentMinutes = 10, idleMinutes = 5 },
     launcher = { text = "Toggle rep tracking", onClick = RT.Toggle },
+    hub = {
+        today = HubToday,
+        helper = {
+            state = HubState,
+            running = function() return RT.Current() ~= nil end,
+            toggle = function() RT.Toggle() end,
+            open = function()
+                local session = RT.Current()
+                local faction = session and session.faction
+                ns.Hub.Open("reputation", faction and { faction = faction } or nil)
+            end,
+        },
+        running = HubRunning,
+    },
     enable = function()
         if enabled or not _G.CreateFrame then return end
         enabled = true

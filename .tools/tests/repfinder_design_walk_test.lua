@@ -15,7 +15,11 @@ local function FullFrame(t)
     return true
 end
 
-local CONTROLS = W.Allow({
+local HUB = assert(loadfile(".tools/tests/hub_walk_lists.lua"))()
+local Join = HUB.Join
+local Seeds = setfenv(assert(loadfile(".tools/tests/hub_walk_seeds.lua")), getfenv(1))()
+
+local CONTROLS = W.Allow(Join({
     { "factionRow", "overview row, a flat 384x26 tile" },
     { "questRow", "quest log row, 36 px" },
     { "stepRow", "chain step line, 18 px" },
@@ -26,9 +30,8 @@ local CONTROLS = W.Allow({
     { "lossButton", "reputation loss icon in a row, 12 or 14 px" },
     { "repBox", "hover target over a quest row's rep text" },
     { "loss", "the detail page's loss icon, 14 px" },
-    { "close", "the window close button: Blizzard's close template, or EUI's 24 px close glyph while skinned" },
     { "clearButton", "SearchBoxTemplate's own clear button" },
-})
+}, HUB.controls))
 local CONTROL_OK = {
     factionRow = function(o) return o.width == 384 and o.height == 26 end,
     questRow = function(o) return o.height == 36 end,
@@ -41,8 +44,12 @@ local CONTROL_OK = {
     repBox = function(o) return o.height == math.ceil(o:GetParent().rep:GetStringHeight()) end,
     loss = function(o) return o.width == 14 and o.height == 14 end,
     close = function(o) return o.template == "UIPanelCloseButtonNoScripts" or (o.SetIconSize ~= nil and o.height == 24) end,
+    ["lines[]"] = function(o, L) return o.width == 149 and o.height == L.HEADER_H end,
+    ["runLines[]"] = function(o, L) return o.width == 149 and o.height == L.HEADER_H end,
+    settings = function(o) return o.SetIconSize ~= nil and o.width == 24 and o.height == 24 end,
     clearButton = function(o) return o.parent and o.parent.template == "SearchBoxTemplate" end,
     bookRow = function(o) return o.height == 36 end,
+    ["rows[]"] = function(o, L) return o.height == L.HEADER_H end,
 }
 
 local function Controls(root, allow, L)
@@ -51,9 +58,11 @@ local function Controls(root, allow, L)
         if o.kind ~= "Button" and o.kind ~= "CheckButton" then return end
         local label, kind = W.Label(o), W.Kind(o)
         local size = tostring(o.width) .. "x" .. tostring(o.height)
-        if label == "close" and allow.Match("close") then
-            if not CONTROL_OK.close(o, L) then bad[#bad + 1] = path .. " close at " .. size end
-            return
+        for _, named in ipairs({ "close", "settings" }) do
+            if label == named and allow.Match(named) then
+                if not CONTROL_OK[named](o, L) then bad[#bad + 1] = path .. " " .. named .. " at " .. size end
+                return
+            end
         end
         if o.template == STRETCH then
             if o.height ~= 22 then bad[#bad + 1] = path .. " stretch button at " .. size end
@@ -96,7 +105,7 @@ local function Washes(root, allow, UI, selectedAlpha, fire)
         end
         local wash = (o.kind == "Button" or o.kind == "Frame") and (o.hl or o.wash)
         if wash and wash.kind == "Texture" and o.scripts.OnEnter and not o.inert and W.Visible(o, root) then
-            local selected = o.selected and true or false
+            local selected = (o.selected or (o.current and W.Label(o) == "lines[]")) and true or false
             fire(o, "OnEnter")
             if wash.shown == false then bad[#bad + 1] = path .. " no wash on hover" end
             local want = selected and selectedAlpha or UI.HOVER_ALPHA
@@ -247,12 +256,13 @@ local BOOK_LISTS = assert(loadfile(".tools/tests/design_walk_lists.lua"))()(W)
 
 local function Walk(fx, lists, run, what, L, Check)
     local UI, T = fx.ns.UI, fx.ns.UI.Textures
-    Check(Controls(fx.win, lists.controls, L), what .. "controls off the 22 px stretch, icon or listed sizes")
-    Check(Washes(fx.win, lists.highlights, UI, UI.SELECTED_ALPHA, fx.env.Fire), what .. "hover washes")
-    Check(Alphas(fx.win, lists.alphas, UI, run.skinned and "skinned" or run.name), what .. "alphas off the scale")
-    if run.atlases == "all" then Check(NativeCaps(fx.win, T), what .. "atlases above native") end
-    if (not run.atlases or run.atlases == "none") and not run.skinned then Check(Blanks(fx.win, lists.blanks, T), what .. "blank or stale textures") end
-    Check(Meanings(fx.win, lists.meaning, T), what .. "done or lock art used for another meaning")
+    local root = fx.hub or fx.win
+    Check(Controls(root, lists.controls, L), what .. "controls off the 22 px stretch, icon or listed sizes")
+    Check(Washes(root, lists.highlights, UI, UI.SELECTED_ALPHA, fx.env.Fire), what .. "hover washes")
+    Check(Alphas(root, lists.alphas, UI, run.skinned and "skinned" or run.name), what .. "alphas off the scale")
+    if run.atlases == "all" then Check(NativeCaps(root, T), what .. "atlases above native") end
+    if (not run.atlases or run.atlases == "none") and not run.skinned then Check(Blanks(root, lists.blanks, T), what .. "blank or stale textures") end
+    Check(Meanings(root, lists.meaning, T), what .. "done or lock art used for another meaning")
 end
 
 local seeded = false
@@ -272,18 +282,7 @@ for _, run in ipairs(RUNS) do
         ok(found:find("unlisted control 24x24", 1, true), "seeded: an ad hoc icon button is flagged")
         ok(found:find("raw 22 px button", 1, true), "seeded: a raw 22 px button is flagged")
 
-        local wseed = CreateFrame("Frame", nil, UIParent)
-        local hw = wseed:CreateTexture(nil, "HIGHLIGHT"); hw:SetColorTexture(1, 1, 1, 0.1); hw:SetAllPoints(wseed)
-        local inset = wseed:CreateTexture(nil, "HIGHLIGHT"); inset:SetColorTexture(1, 1, 1, UI.HOVER_ALPHA)
-        inset:SetPoint("TOPLEFT", wseed, "TOPLEFT", 0, -2); inset:SetPoint("BOTTOMRIGHT", wseed, "BOTTOMRIGHT", 0, 2)
-        local row = CreateFrame("Button", nil, wseed); row.hl = row:CreateTexture(nil, "BACKGROUND"); row.hl:SetColorTexture(1, 1, 1, 0.2); row.hl:SetAllPoints(row); row.hl:Hide()
-        row:SetScript("OnEnter", function(self) self.hl:Show() end)
-        row:SetScript("OnLeave", function() end)
-        found = table.concat(Washes(wseed, W.Allow({}), UI, UI.SELECTED_ALPHA, fx.env.Fire), "; ")
-        ok(found:find("wash colour", 1, true), "seeded: a literal hover alpha is flagged: " .. found)
-        ok(found:find("wash inset", 1, true), "seeded: an inset wash is flagged")
-        ok(found:find("hover wash alpha 0.2", 1, true), "seeded: a row's own hover alpha is flagged")
-        ok(found:find("wash stays after leave", 1, true), "seeded: a wash that never clears is flagged")
+        Seeds({ Controls = Controls, Washes = Washes, W = W, UI = UI, L = L, Fire = fx.env.Fire })
 
         local aseed = CreateFrame("Frame", nil, UIParent)
         aseed:CreateTexture():SetAlpha(0.4)
@@ -349,14 +348,19 @@ for _, run in ipairs(RUNS) do
         local done = Assets(T, { "stepCheck", "stepDone", "met" })
         ok(hide and not done[hide.icon.file or hide.icon.atlas or ""], "the Hide completed toggle never falls back to the done check")
     end
-    local idleBad, idleSeen = IdleDisabled(fx.win, UI)
+    local idleBad, idleSeen = IdleDisabled(fx.hub, UI)
     Check(idleBad, "idle and disabled rendering")
     ok(idleSeen.icon >= 4, run.name .. ": the walk reached the icon buttons: " .. idleSeen.icon)
     eq(idleSeen.face, 2, run.name .. ": the mark control and the eye toggle carry a face")
     fx.win.page.detail:Update(fx.fm.recs[103], fx.fm, { selected = { [576] = 103 } })
-    Check(Meanings(fx.win, MEANING, T), "blocked quest detail: done or lock art used for another meaning")
+    Check(Meanings(fx.hub, MEANING, T), "blocked quest detail: done or lock art used for another meaning")
     fx.win.page:SetView("rewards")
     Walk(fx, RF_LISTS, run, "rewards view: ", L, Check)
+    local running = {}
+    for i = 1, 14 do running[i] = { text = "Running " .. i } end
+    fx.hub.rail:Update(fx.ns.Hub.Sections(), "reputation", {}, running)
+    ok(fx.hub.rail.more:IsShown() and fx.hub.rail.more:GetText():find("more", 1, true), run.name .. ": the rail shows its +N more line")
+    Walk(fx, RF_LISTS, run, "rail overflow: ", L, Check)
     fx.Done()
 end
 
@@ -383,6 +387,9 @@ for _, run in ipairs(BOOK_RUNS) do
     Walk(fx, BOOK_LISTS, run, "all handed in: ", UI.Layout, Check)
     fx.Done()
 end
+
+setfenv(assert(loadfile(".tools/tests/repfinder_track_guards.lua")), getfenv(1))().Design({ Build = Build, W = W, Walk = Walk, Report = Report, Controls = Controls, lists = RF_LISTS })
+setfenv(assert(loadfile(".tools/tests/hub_pages_guards.lua")), getfenv(1))().Design({ W = W, Walk = Walk, Report = Report, Controls = Controls })
 
 Report(CONTROLS.Unused(), "stale control allowlist entries")
 Report(HIGHLIGHTS.Unused(), "stale highlight allowlist entries")

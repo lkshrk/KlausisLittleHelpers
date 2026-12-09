@@ -77,11 +77,17 @@ local seeded = table.concat(Scan(table.concat({
 eq(seeded, "SetAlpha 0.4; SetColorTexture alpha 0.12; UI.PanelFill alpha 0.5; UI.PanelFill fallback alpha 0.8; local FILL_ALPHA = 0.6; local SEL_WASH = 0.15; SetTextColor 1",
     "seeded: literal alphas, alpha and wash constants and literal text colours are flagged; named values and arithmetic pass")
 
+local function TocPath(line)
+    return line:match("^(Core\\UI\\[^\\]+%.lua)") or line:match("^(Features\\RepFinder\\UI\\[^\\]+%.lua)")
+        or line:match("^(Features\\Books\\UI\\[^\\]+%.lua)") or line:match("^(Core\\Hub\\[^\\]+%.lua)") or line:match("^(Features\\RepTracker\\[^\\]+%.lua)")
+end
+eq(TocPath("Core\\Hub\\Seed.lua"), "Core\\Hub\\Seed.lua", "seeded: a Core/Hub file is in scope")
+eq(table.concat(Scan("rail:SetAlpha(0.4)"), "; "), "SetAlpha 0.4", "seeded: a Hub file with a literal alpha is flagged")
+eq(ALLOW.Match("Core/Hub/Seed.lua: SetAlpha 0.4"), false, "and no allowlist entry covers it")
 local paths = { "Core/UI.lua" }
 local toc = assert(io.open("KlausisLittleHelpers.toc", "r"))
 for line in toc:lines() do
-    local path = line:match("^(Core\\UI\\[^\\]+%.lua)") or line:match("^(Features\\RepFinder\\UI\\[^\\]+%.lua)")
-        or line:match("^(Features\\Books\\UI\\[^\\]+%.lua)") or line:match("^(Features\\RepTracker\\[^\\]+%.lua)")
+    local path = TocPath(line)
     if path then paths[#paths + 1] = (path:gsub("\\", "/")) end
 end
 toc:close()
@@ -89,6 +95,9 @@ ok(#paths > 30, "the scan covers Core/UI and the Rep Finder UI: " .. #paths)
 local bookPaths = 0
 for _, path in ipairs(paths) do if path:find("^Features/Books/UI/") then bookPaths = bookPaths + 1 end end
 eq(bookPaths, 4, "the scan covers the book window UI")
+local hubPaths = {}
+for _, path in ipairs(paths) do if path:find("^Core/Hub/") then hubPaths[#hubPaths + 1] = path end end
+eq(table.concat(hubPaths, ","), "Core/Hub/Contract.lua,Core/Hub/Hub.lua,Core/Hub/Rail.lua,Core/Hub/Window.lua,Core/Hub/Today.lua,Core/Hub/Helpers.lua", "the scan covers the hub files")
 local repTrackerPaths = 0
 for _, path in ipairs(paths) do if path:find("^Features/RepTracker/") then repTrackerPaths = repTrackerPaths + 1 end end
 ok(repTrackerPaths >= 7, "the scan covers the Rep Tracker: " .. repTrackerPaths)

@@ -171,6 +171,9 @@ function R.UI.FactionPage(body, handlers)
     page.rewardsButton = R.UI.Style.Button(page.nav, { text = "Rewards", width = VIEW_W, template = STRETCH, onClick = function() page:SetView("rewards") end })
     page.rewardsButton:SetPoint("TOPRIGHT", page, "TOPRIGHT", -R.UI.Layout.PAD, -R.UI.Layout.NAV_TOP)
     page.questsButton:SetPoint("RIGHT", page.rewardsButton, "LEFT", -Lay.NAV_GAP, 0)
+    page.trackButton = R.UI.TrackButton(page.nav, { onTrack = Relay(handlers, "onTrack") })
+    page.actions = R.UI.PageActions(page.nav, page.questsButton)
+    page.actions:Add("track", page.trackButton, 1)
     page.rewards = R.UI.RewardsPage(page)
     page.rewards:SetPoint("TOPLEFT", page, "TOPLEFT", R.UI.Layout.PAD, -R.UI.Layout.CONTENT_TOP)
     page.rewards:SetPoint("BOTTOMRIGHT", page, "BOTTOMRIGHT", -R.UI.Layout.PAD, DETAIL_BOTTOM)
@@ -202,6 +205,7 @@ function R.UI.FactionPage(body, handlers)
         self.fm = fm
         local shown, sel = SelectedView(fm, view)
         UpdateHeader(self, fm)
+        self.actions:Refresh(fm)
         self.shownView = shown
         self:BuildList(fm, shown)
         if same then self.list:SetScroll(offset) else self.list:ScrollToTop() end

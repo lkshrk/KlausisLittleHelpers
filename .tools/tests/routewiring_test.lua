@@ -213,8 +213,35 @@ ok(entries[1].leg.uid ~= nil and entries[2].leg.uid ~= nil, "legs hold their sto
 eq(#entries[1].leg.transit, 1); eq(#entries[2].leg.transit, 0)
 eq(charStore.turnInRoute.route.waypoints, true, "route re-saved with the waypoint flag")
 eq(#charStore.turnInRoute.route.legs, 2)
+eq(RP.LegCount(), 2, "LegCount counts the legs left")
+shown = false
+RP.ShowWindow()
+eq(shown, true, "ShowWindow shows the Quest Route window while a route is active")
+local hubRefreshes = 0
+ns.Hub = { Refresh = function() hubRefreshes = hubRefreshes + 1 end }
+firstLeg, secondLeg = entries[1].leg, entries[2].leg
+winOpts.onSkip(firstLeg)
+eq(RP.LegCount(), 1, "a visited leg no longer counts")
+ok(hubRefreshes > 0, "and the hub was refreshed")
+hubRefreshes = 0
+winOpts.onArrow(secondLeg)
+ok(hubRefreshes > 0, "a render with the route's legs refreshes the hub")
+hubRefreshes = 0
 RP.Abort()
+ok(hubRefreshes > 0, "clearing the route refreshes the hub")
+eq(RP.LegCount(), 0, "and leaves no legs")
+ns.Hub = nil
 eq(RP.Active(), false)
+eq(RP.LegCount(), 0)
+shown = nil
+RP.ShowWindow()
+ok(not shown, "ShowWindow does nothing without a route")
+hubRefreshes = 0
+ns.Hub = { Refresh = function() hubRefreshes = hubRefreshes + 1 end }
+Restore(OldRoute())
+ok(hubRefreshes > 0, "a restored route refreshes the hub")
+ns.Hub = nil
+RP.Abort()
 
 wipe(log)
 _G.TomTom = nil

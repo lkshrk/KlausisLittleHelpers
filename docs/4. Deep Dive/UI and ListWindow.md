@@ -4,7 +4,7 @@
 
 `Core/UI.lua` is the helper table `ns.UI`. The shared components in `Core/UI/` (one file each, all on `ns.UI`) and the optional EllesmereUI skin in `Core/Skin.lua` build on it. `Core/ListWindow.lua` makes the draggable, scrollable list window used by the Writ & Crate Planner, plus a small button widget and the pure height calculation `ns.ListWindowLayout`.
 
-The Quest Route window (`Features/TurnInRoute/RouteWindow.lua`, see [Route Planner](Route%20Planner.md)), the Rep Finder window (see [Rep Finder](<Rep Finder.md>)) and the Library Books window (see [Library Books](<Library Books.md>)) are built on `UI.Window`. A component starts in a feature's `UI/` folder and moves to `Core/UI/` when a second feature needs it. Windows and features use these components and menus, never EllesmereUI's directly.
+The Quest Route window (`Features/TurnInRoute/RouteWindow.lua`, see [Route Planner](Route%20Planner.md)), the hub window `KLHHubWindow`, which holds the Rep Finder page (see [Core](<Core.md>) and [Rep Finder](<Rep Finder.md>)), and, as its Books page, Library Books (see [Library Books](<Library Books.md>)) are built on `UI.Window`. A component starts in a feature's `UI/` folder and moves to `Core/UI/` when a second feature needs it. Windows and features use these components and menus, never EllesmereUI's directly.
 
 ## Responsibilities
 
@@ -138,7 +138,7 @@ Pure. `rowHeights` are the heights of the rows (each plus a 4 px gap), `chrome` 
 
 `ui_test.lua` stubs `InCombatLockdown`, `geterrorhandler` and `CreateFrame`, then checks that `UI.Defer` runs at once out of combat, queues in combat, keeps only the latest function per key, and runs on regen; it also checks `UI.Accent` and the `UI.SetArrowTexture` fallbacks. `listwindow_test.lua` covers `ns.ListWindowLayout` (fit, scroll, exact fit, no maximum, minimum viewport) the row icon (shown, tinted and hidden again) and the column alignment (one edge over pinned and list rows, widths re-measured at align time, button rows left alone); `listwindow_button_test.lua` and `listwindowheader_test.lua` cover its buttons and header.
 
-The components are built on stub frames from `.tools/tests/frames.lua` (`frames_test.lua` tests the stubs): `uibutton_test`, `uifont_test`, `uilistrow_test`, `uilooks_test`, `uiscroll_test`, `uisection_test`, `uiskin_test`, `uistyle_test`, `uisurfaces_test`, `uitabs_test`, `uiwindow_test`, `palette_test` and `textures_test`. The design guards (`typescale_test`, `ui_button_contract_test`, `repfinder_literals_test` and the Rep Finder window walks) are described in [Tooling and Tests](<Tooling and Tests.md>). The stubs do not prove what the game draws.
+The components are built on stub frames from `.tools/tests/frames.lua` (`frames_test.lua` tests the stubs): `uibutton_test`, `uifont_test`, `uilistrow_test`, `uilooks_test`, `uiscroll_test`, `uisection_test`, `uiskin_test`, `uistyle_test`, `uisurfaces_test`, `uitabs_test`, `uiwindow_test`, `palette_test` and `textures_test`. The design guards (`typescale_test`, `ui_button_contract_test`, `repfinder_literals_test` and the hub window walks) are described in [Tooling and Tests](<Tooling and Tests.md>). The stubs do not prove what the game draws.
 
 ## Potential Improvements
 

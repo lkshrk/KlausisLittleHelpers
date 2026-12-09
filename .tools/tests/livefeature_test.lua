@@ -32,15 +32,20 @@ local good, problem = pcall(function()
     ns.RegisterFeature(Spec("Gated", { requires = { "Missing" }, disable = function() calls[#calls + 1] = "-Gated" end }))
 
     eq(ns.IsRunning("Live"), false)
+    local hubRefreshes = 0
+    ns.Hub = { Refresh = function() hubRefreshes = hubRefreshes + 1 end }
     ns.GetSettings("Live").enabled = true
     ns.ApplyFeature("Live")
     eq(calls[1], "+Live", "live feature starts"); eq(ns.IsRunning("Live"), true)
+    eq(hubRefreshes, 1, "starting a feature refreshes the hub")
     eq(ns.WasEnabledAtLoad("Live"), true, "alias shares the running state")
     ns.ApplyFeature("Live")
-    eq(#calls, 1, "already running: no second enable")
+    eq(#calls, 1, "already running: no second enable"); eq(hubRefreshes, 1, "and no refresh")
     ns.GetSettings("Live").enabled = nil
     ns.ApplyFeature("Live")
     eq(calls[2], "-Live", "live feature stops"); eq(ns.IsRunning("Live"), false)
+    eq(hubRefreshes, 2, "stopping a feature refreshes the hub")
+    ns.Hub = nil
     ns.ApplyFeature("Live")
     eq(#calls, 2, "already stopped: no second disable")
 

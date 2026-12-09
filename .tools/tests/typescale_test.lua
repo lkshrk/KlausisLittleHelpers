@@ -12,6 +12,9 @@ local function Read(path)
     return text
 end
 
+local function InScope(path)
+    return path:find("^Features/RepFinder/") or path:find("^Features/Books/") or path:find("^Core/UI/[^/]+%.lua$") or path:find("^Core/Hub/")
+end
 local scanned, all = {}, {}
 local toc = io.open("KlausisLittleHelpers.toc", "r")
 ok(toc, "toc readable")
@@ -20,8 +23,7 @@ for line in toc:lines() do
     if path then
         path = path:gsub("\\", "/")
         all[#all + 1] = path
-        local inScope = path:find("^Features/RepFinder/") or path:find("^Features/Books/") or path:find("^Core/UI/[^/]+%.lua$")
-        if inScope and not SKIP[path] then scanned[#scanned + 1] = { path = path, text = Read(path) } end
+        if InScope(path) and not SKIP[path] then scanned[#scanned + 1] = { path = path, text = Read(path) } end
     end
 end
 toc:close()
@@ -32,6 +34,9 @@ ok(#scanned > 20, "the scan covers the Rep Finder and Core/UI files")
 local bookScanned = 0
 for _, s in ipairs(scanned) do if s.path:find("^Features/Books/") then bookScanned = bookScanned + 1 end end
 eq(bookScanned, 8, "the scan covers the book feature")
+local hubScanned = {}
+for _, s in ipairs(scanned) do if s.path:find("^Core/Hub/") then hubScanned[#hubScanned + 1] = s.path end end
+eq(table.concat(hubScanned, ","), "Core/Hub/Contract.lua,Core/Hub/Hub.lua,Core/Hub/Rail.lua,Core/Hub/Window.lua,Core/Hub/Today.lua,Core/Hub/Helpers.lua", "the scan covers the hub files")
 
 local function Args(call)
     local out, depth, start, quote = {}, 0, 2, nil
@@ -104,6 +109,9 @@ for _, case in ipairs(NEGATIVE) do
     else eq(found, "", "scan accepts literal roles and colon SetText") end
 end
 
+ok(InScope("Core/Hub/Seed.lua"), "seeded: a Core/Hub file is in scope")
+ok(#Scan('S.Text(row, "muted")') > 0, "seeded: a Hub file with an unknown role is flagged")
+
 local offenders = {}
 for _, file in ipairs(scanned) do
     for _, what in ipairs(Scan(file.text)) do offenders[#offenders + 1] = file.path .. ": " .. what end
@@ -163,7 +171,12 @@ local function Walk(frame, path)
         Walk(child, where)
     end
 end
-Walk(win, "KLHRepFinderWindow")
+local stray = CreateFrame("Frame", nil, UIParent)
+stray:CreateFontString():SetFont("Fonts\\FRIZQT__.TTF", 11, "")
+Walk(stray, "seed")
+ok(#strays == 1, "seeded: a string with its own font is flagged: " .. table.concat(strays, "; "))
+strays, seen = {}, 0
+Walk(fixture.hub, "KLHHubWindow")
 ok(seen > 40, "the walk reached the window's strings: " .. seen)
 ok(#strays == 0, "strings off the type scale: " .. table.concat(strays, "; "))
 
@@ -187,16 +200,17 @@ local books = setfenv(assert(loadfile(".tools/tests/books_window_fixture.lua")),
 books.Mixed()
 ok(books.win.hint and books.win.hint.shown, "a hint block is open for the book window walk")
 strays, seen = {}, 0
-Walk(books.win, "KLHBookWindow")
+Walk(books.hub, "KLHHubWindow")
 ok(seen > 30, "the walk reached the book window's strings: " .. seen)
 ok(#strays == 0, "book window strings off the type scale: " .. table.concat(strays, "; "))
 local bookRow = books.win.rows[1]
 eq(Size(bookRow.title), 12, "book title is body"); eq(Size(bookRow.sub), 10, "book line 2 is small")
 eq(Size(books.win.header.count), 10, "the book count is small")
+eq(Size(books.win.hint.title), 12, "the hint title is body")
 books.AllHidden()
 ok(books.win.empty.shown, "the empty state shows")
 strays, seen = {}, 0
-Walk(books.win, "KLHBookWindow")
+Walk(books.hub, "KLHHubWindow")
 ok(#strays == 0, "book window empty state off the type scale: " .. table.concat(strays, "; "))
 eq(Size(books.win.empty.heading), 16, "the empty state heading is a heading")
 books.Done()

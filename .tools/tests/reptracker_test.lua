@@ -411,11 +411,42 @@ options.idleMinutes.set(nil, 5)
 
 local title = W.Frame().titleButton
 ok(title:IsShown(), "the title is a button")
-eq(RT.MODE.titleVerb, "Choose faction"); eq(RT.MODE.titleDetail, "Tracks another faction's reputation.")
+eq(RT.MODE.titleVerb, "Open Reputation")
+eq(RT.MODE.titleDetail[1], "Shows the tracked faction in Klausi's Little Helpers."); eq(RT.MODE.titleDetail[2], "Right-click: choose faction.")
 env.Fire(title, "OnEnter")
-eq(env.tooltip.lines[1].left, "Choose faction"); eq(env.tooltip.lines[2].left, "Tracks another faction's reputation.")
+eq(env.tooltip.lines[1].left, "Open Reputation"); eq(env.tooltip.lines[2].left, RT.MODE.titleDetail[1]); eq(env.tooltip.lines[3].left, RT.MODE.titleDetail[2])
 env.Fire(title, "OnLeave")
-env.Fire(title, "OnClick")
+do
+    local opens, menus = {}, 0
+    ns.Hub = { Open = function(section, target) opens[#opens + 1] = { section, target }; return true end }
+    local realMenu = ns.UI.DropdownMenu
+    ns.UI.DropdownMenu = function(...) menus = menus + 1; return realMenu(...) end
+    env.Fire(title, "OnClick", "LeftButton")
+    eq(#opens, 1, "title left opens the faction"); eq(opens[1][1], "reputation"); eq(opens[1][2].faction, RT.Current().faction)
+    eq(menus, 0, "a left click opens no menu")
+    ns.UI.CloseMenus()
+    env.Fire(title, "OnClick", "RightButton")
+    eq(menus, 1, "right keeps the menu"); eq(#opens, 1, "and records no Open")
+    ns.UI.CloseMenus()
+    local curSession = RT.Current()
+    local faction = curSession.faction
+    curSession.faction = nil
+    env.Fire(title, "OnClick", "LeftButton")
+    eq(#opens, 2); eq(opens[2][1], "reputation"); eq(opens[2][2], nil, "no faction: no target")
+    curSession.faction = faction
+    ns.Hub.Open = function() opens[#opens + 1] = { "refused" }; return false end
+    menus = 0
+    env.Fire(title, "OnClick", "LeftButton")
+    eq(menus, 1, "left click falls back to the faction menu when the section does not open")
+    ns.UI.CloseMenus()
+    menus, opens[#opens] = 0, nil
+    ns.Hub = nil
+    env.Fire(title, "OnClick", "LeftButton")
+    eq(menus, 1, "left click with ns.Hub nil opens the faction menu"); eq(#opens, 2, "and records no Open")
+    ns.UI.CloseMenus()
+    ns.UI.DropdownMenu = realMenu
+end
+env.Fire(title, "OnClick", "RightButton")
 local menu
 for _, f in ipairs(env.frames) do if f.strata == "FULLSCREEN_DIALOG" and f:IsShown() then menu = f end end
 ok(menu ~= nil, "a title click opens the dropdown")
@@ -624,5 +655,107 @@ do
     modeRep.tick = repTick
     Wn.Refresh = realRefresh
     RT.Stop()
+end
+do
+    local hub = ns.features.RepTracker.hub
+    local I, Lines = ns.RepTrackerItems, ns.RepTrackerLines
+    factions[529] = { name = "Argent Dawn", standing = 0 }
+    listed[#listed + 1] = 529
+    ns.RepTrackerEvents.RebuildNames()
+    local opens, refreshed = {}, 0
+    ns.Hub = { Open = function(section, target) opens[#opens + 1] = { section, target }; return true end,
+        Refresh = function() refreshed = refreshed + 1 end }
+    ok(ns.features.RepTracker.help:find("Helpers page", 1, true), "help names the Helpers page")
+
+    ok(RT.Current() == nil, "no session to start")
+    eq(hub.today(), nil, "no today line without a session")
+    eq(hub.running(), nil, "no running entry without a session")
+    eq(hub.helper.state(), nil); eq(hub.helper.running(), false)
+
+    local started = {}
+    local Wn = ns.UI.Watcher
+    local realStarted = Wn.Started
+    Wn.Started = function(key) started[#started + 1] = key; return realStarted(key) end
+    RT.Track(529)
+    eq(RT.Current().faction, 529, "Track starts a session on the faction")
+    ok(RT.Current().manual, "and pins it")
+    eq(started[1], "rep", "and shows the rep mode")
+    local text, color = hub.helper.state()
+    eq(text, "Tracking"); eq(color, "green"); eq(hub.helper.running(), true)
+    local entry = hub.running()
+    eq(entry.text, "Rep: Argent Dawn"); eq(entry.section, "reputation"); eq(entry.target.faction, 529)
+    hub.helper.open()
+    eq(opens[#opens][1], "reputation"); eq(opens[#opens][2].faction, 529, "Open goes to the session faction")
+
+    local realTurnIns, realHeld = I.TurnIns, Lines.HeldValue
+    eq(hub.today(), nil, "no today line while the turn-ins are unknown")
+    I.TurnIns = function(id) if id == 529 then return nil end end
+    eq(hub.today(), nil, "nil without turn-ins")
+    I.TurnIns = function(id) if id == 529 then return {} end end
+    Lines.HeldValue = function() return 1250 end
+    local line = hub.today()[1]
+    eq(line.text, "+1,250 rep in held hand-in items (Argent Dawn)"); eq(line.color, "green")
+    eq(line.section, "reputation"); eq(line.target.faction, 529)
+    Lines.HeldValue = function() return 0 end
+    eq(hub.today(), nil, "nil at 0")
+    Lines.HeldValue = realHeld
+    I.TurnIns = realTurnIns
+
+    refreshed = 0
+    RT.TogglePause()
+    text, color = hub.helper.state()
+    eq(text, "Paused"); eq(color, "grey")
+    eq(hub.running().text, "Rep: Argent Dawn (paused)")
+    ok(refreshed >= 1, "pausing refreshes the hub")
+    RT.TogglePause()
+
+    started = {}
+    RT.Track(576)
+    eq(RT.Current().faction, 576, "Track on a running session sets the faction")
+    ok(RT.Current().manual, "manual")
+    eq(started[1], "rep", "and shows the rep mode")
+    Wn.Started = realStarted
+    RT.Stop()
+    ok(RT.Current() == nil)
+    hub.helper.toggle()
+    ok(RT.Current() ~= nil, "toggle starts a session")
+    hub.helper.toggle()
+    ok(RT.Current() == nil, "toggle stops it")
+    RT.Start()
+    RT.Current().faction = nil
+    entry = hub.running()
+    eq(entry.text, "Rep tracking"); eq(entry.section, "helpers"); eq(entry.target, nil, "no faction yet")
+    RT.Stop()
+    refreshed = 0
+    RT.Start(529)
+    ok(refreshed >= 1, "Start refreshes the hub")
+    refreshed = 0
+    RT.SetFaction(576)
+    ok(refreshed >= 1, "SetFaction refreshes the hub")
+    refreshed = 0
+    RT.MODE.stop()
+    ok(refreshed >= 1, "the rep mode's stop refreshes the hub")
+    ok(RT.Current() == nil)
+
+    local Ev = ns.RepTrackerEvents
+    local realTick, hubCalls = Ev.Tick, 0
+    ns.Hub.Refresh = function() hubCalls = hubCalls + 1 end
+    Ev.Tick = function() return true end
+    eq(RT.MODE.tick(), true); eq(hubCalls, 1, "a tick that changed something refreshes the hub")
+    Ev.Tick = function() return false end
+    eq(RT.MODE.tick(), false); eq(hubCalls, 1, "a quiet tick does not")
+    Ev.Tick = realTick
+
+    hubCalls = 0
+    Ev.Redraw()
+    Settle()
+    eq(hubCalls, 0, "a coalesced redraw without a session does not refresh the hub")
+    RT.Start(529)
+    hubCalls = 0
+    Ev.Redraw(); Ev.Redraw()
+    Settle()
+    eq(hubCalls, 1, "a coalesced redraw with a session refreshes the hub once")
+    RT.Stop()
+    ns.Hub = nil
 end
 env.Restore()

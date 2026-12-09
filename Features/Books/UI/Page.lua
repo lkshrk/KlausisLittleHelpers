@@ -5,16 +5,9 @@ ns.Books = ns.Books or {}
 local B = ns.Books
 B.UI = B.UI or {}
 
-local WIDTH, HEIGHT, TITLE_HEIGHT = 420, 496, 26
 local MAP_KEY, MARKS_KEY, PIN_KEY = "KLH_BooksMap", "KLH_BooksMarks", "KLH_BooksPin"
 local ALL_DONE = "Every book is handed in."
-
-function B.View()
-    local view = ns.CharData("books")
-    if view.hideDone == nil then view.hideDone = false end
-    if type(view.collapsed) ~= "table" then view.collapsed = {} end
-    return view
-end
+local LIST_W = 392
 
 local function GroupCount(g, view)
     if view.hideDone and g.shown < g.total then return g.shown .. "/" .. g.total end
@@ -26,14 +19,35 @@ local function AllHidden(model, view)
     return view.hideDone and (p.total or 0) > 0 and p.handedIn == p.total
 end
 
+local function PaneWidth(pageWidth)
+    return pageWidth - 3 * UI.Layout.PAD - LIST_W
+end
+
+local function OpenBook(selected, model, groups)
+    if not selected then return nil end
+    for _, g in ipairs(groups) do
+        if not g.collapsed then
+            for _, book in ipairs(g.rows) do
+                local state = model.states[book.quest]
+                if book.quest == selected and B.UI.Openable(book, state) then return { book = book, state = state } end
+            end
+        end
+    end
+    return nil
+end
+
+local function Top()
+    return -(B.UI.HeaderHeight() + UI.Layout.ROW_GAP)
+end
+
 local function List(win, handlers)
     local Lay = UI.Layout
     local area = UI.ScrollArea(win.body)
-    area:SetPoint("TOPLEFT", win.body, "TOPLEFT", Lay.PAD, -(B.UI.HeaderHeight() + Lay.ROW_GAP))
-    area:SetPoint("BOTTOMRIGHT", win.body, "BOTTOMRIGHT", -Lay.PAD, Lay.BOTTOM)
+    area:SetPoint("TOPLEFT", win.body, "TOPLEFT", Lay.PAD, Top())
+    area:SetPoint("BOTTOMLEFT", win.body, "BOTTOMLEFT", Lay.PAD, Lay.BOTTOM)
+    area:SetWidth(LIST_W)
     local function NewHeader(parent) return UI.ZoneHeader(parent, handlers.onCollapse) end
     local function NewRow(parent) return B.UI.BookRow(parent, handlers) end
-    local function NewHint(parent) return B.UI.HintBlock(parent, handlers) end
 
     local function Place(state, frame, x, height)
         frame:ClearAllPoints()
@@ -41,31 +55,25 @@ local function List(win, handlers)
         state.y = state.y + height
     end
 
-    local function AddRows(state, g, model)
+    local function AddRows(state, g, model, open)
         for i, book in ipairs(g.rows) do
             if i > 1 then state.y = state.y + Lay.ROW_GAP end
             local bookState = model.states[book.quest]
             local openable = B.UI.Openable(book, bookState)
-            local open = win.selected == book.quest and openable
+            local isOpen = open ~= nil and open.book.quest == book.quest
             local row = area:Acquire("row", NewRow)
             row:SetRowWidth(state.width)
-            row:Update(book, bookState, { openable = openable, selected = open })
+            row:Update(book, bookState, { openable = openable, selected = isOpen })
             win.rows[#win.rows + 1] = row
+            win.rowTops[book.quest] = state.y
             Place(state, row, 0, row:GetHeight())
-            if open then
-                local block = area:Acquire("hint", NewHint)
-                local indent = B.UI.HintIndent()
-                win.hint = block
-                Place(state, block, indent, block:Update(B.UI.HintItems(book, bookState), state.width - indent))
-            end
         end
     end
 
-    function area:Build(model, view, groups)
+    function area:Build(model, view, groups, open)
         self:ReleaseAll()
-        win.rows, win.headers, win.hint = {}, {}, nil
-        local width = self:ContentWidth()
-        local state = { y = 0, width = width > 0 and width or WIDTH - 2 * Lay.PAD }
+        win.rows, win.headers, win.rowTops = {}, {}, {}
+        local state = { y = 0, width = self:ContentWidth() }
         for _, g in ipairs(groups) do
             if g.total > 0 or #g.rows > 0 then
                 if state.y > 0 then state.y = state.y + Lay.GROUP_GAP end
@@ -77,7 +85,7 @@ local function List(win, handlers)
                 Place(state, h, 0, h:GetHeight())
                 if not g.collapsed and #g.rows > 0 then
                     state.y = state.y + Lay.ROW_GAP
-                    AddRows(state, g, model)
+                    AddRows(state, g, model, open)
                 end
             end
         end
@@ -86,8 +94,11 @@ local function List(win, handlers)
     return area
 end
 
-function B.CreateWindow()
-    local win
+function B.CreatePage(host, width, height)
+    local win = CreateFrame("Frame", nil, host)
+    win:SetAllPoints(host)
+    win:SetSize(width, height)
+    win.body = win
     local function Redraw()
         if win.model then win:Render(win.model) end
     end
@@ -120,16 +131,26 @@ function B.CreateWindow()
             Redraw()
         end,
     }
-    win = UI.Window({ name = "KLHBookWindow", title = "Library Books", settingsKey = "Books",
-        width = WIDTH, height = HEIGHT, titleHeight = TITLE_HEIGHT })
     win.header = B.UI.Header(win.body, handlers)
     win.header:SetPoint("TOPLEFT", win.body, "TOPLEFT", 0, 0)
     win.header:SetPoint("TOPRIGHT", win.body, "TOPRIGHT", 0, 0)
+    local Lay = UI.Layout
     win.list = List(win, handlers)
-    win.rows, win.headers = {}, {}
+    win.rows, win.headers, win.rowTops = {}, {}, {}
+    win.detail = UI.ScrollArea(win.body)
+    win.detail:SetPoint("TOPLEFT", win.body, "TOPLEFT", Lay.PAD + LIST_W + Lay.PAD, Top())
+    win.detail:SetPoint("BOTTOMRIGHT", win.body, "BOTTOMRIGHT", -Lay.PAD, Lay.BOTTOM)
+    win.detail:SetWidth(PaneWidth(width))
+    win.hint = B.UI.HintBlock(win.detail.content, handlers)
+    win.hint:SetPoint("TOPLEFT", win.detail.content, "TOPLEFT", 0, 0)
+    win.hint:Hide()
+    win.detail:Hide()
+    win.emptyArea = CreateFrame("Frame", nil, win.body)
+    win.emptyArea:SetPoint("TOPLEFT", win.body, "TOPLEFT", Lay.PAD, Top())
+    win.emptyArea:SetPoint("BOTTOMRIGHT", win.body, "BOTTOMRIGHT", -Lay.PAD, Lay.BOTTOM)
     win.empty = UI.EmptyState(win.body)
-    win.empty:SetPoint("CENTER", win.list, "CENTER", 0, 0)
-    win:HookScript("OnHide", function()
+    win.empty:SetPoint("CENTER", win.emptyArea, "CENTER", 0, 0)
+    win:SetScript("OnHide", function()
         if UI.IsMenuOpen(win.header.route) then UI.CloseMenus() end
     end)
 
@@ -139,8 +160,10 @@ function B.CreateWindow()
         self.header:Update(model, view)
         if AllHidden(model, view) then
             self.list:ReleaseAll()
-            self.rows, self.headers, self.hint = {}, {}, nil
+            self.rows, self.headers = {}, {}
             self.list:Hide()
+            self.focus = nil
+            self:UpdateDetail(nil)
             self.empty:Set({ icon = UI.Textures.NAMES.loreBook.file, heading = ALL_DONE })
             self.empty:Show()
             return
@@ -150,8 +173,29 @@ function B.CreateWindow()
         local groups = ns.BooksLogic.Groups(model.books, model.states,
             { continent = model.facts.continent, hideDone = view.hideDone, collapsed = view.collapsed })
         local offset = self.list:GetScroll()
-        self.list:Build(model, view, groups)
-        self.list:SetScroll(offset)
+        local open = OpenBook(self.selected, model, groups)
+        self.list:Build(model, view, groups, open)
+        self.list:SetScroll(self.rowTops[self.focus] or offset)
+        self.focus = nil
+        self:UpdateDetail(open)
+    end
+
+    function win:Focus(quest)
+        self.selected, self.focus = quest, quest
+    end
+
+    function win:UpdateDetail(open)
+        self.detail:SetShown(open ~= nil)
+        if not open then
+            self.hint:Hide()
+            if not self.selected then self.paneQuest = nil end
+            return
+        end
+        local paneHeight = self.hint:Update(B.UI.HintItems(open.book, open.state), self.detail:ContentWidth(), open.book.name)
+        self.hint:Show()
+        self.detail:SetContentHeight(paneHeight + Lay.BOTTOM)
+        if self.paneQuest ~= open.book.quest then self.detail:ScrollToTop() end
+        self.paneQuest = open.book.quest
     end
 
     UI.OnLooksChanged(function()
@@ -159,3 +203,13 @@ function B.CreateWindow()
     end)
     return win
 end
+
+B.HubSection = {
+    id = "books", group = "track", order = 20, title = "Books",
+    build = function(h, w, ht)
+        B.window = B.CreatePage(h, w, ht)
+        return B.window
+    end,
+    show = function(_, target) B.ShowPage(target) end,
+    count = function() return B.HubCount() end,
+}

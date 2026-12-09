@@ -292,6 +292,17 @@ eq(cell.textColor[1], green, "a row cell takes its colour")
 ok(frame.titleButton:IsShown() and frame.titleButton.mouse, "a title click mode puts the header on a button")
 env.Fire(frame.titleButton, "OnClick")
 eq(clicked, frame.titleButton, "clicking the title calls titleClick")
+do
+    local reg = {}
+    for _, c in ipairs(frame.titleButton.clicks or {}) do reg[c] = true end
+    ok(reg.LeftButtonUp and reg.RightButtonUp, "title registers both buttons")
+    local got, original = nil, R.titleClick
+    R.titleClick = function(_, mouseButton) got = mouseButton end
+    env.Fire(frame.titleButton, "OnClick", "RightButton")
+    eq(got, "RightButton", "the mouse button reaches titleClick")
+    R.titleClick = original
+    ok(frame.titleButton.scripts.OnDragStart and frame.titleButton.scripts.OnDragStop, "the drag scripts stay")
+end
 local title = frame.titleButton
 ok(HasWash(title), "the title hovers with the shared wash")
 eq(title.height, 14, "at the header's full line height")
@@ -305,6 +316,13 @@ eq(env.tooltip.shown, true)
 eq(env.tooltip.lines[1].left, "Choose faction"); eq(env.tooltip.lines[1].r, gr, "a gold verb")
 eq(env.tooltip.lines[2].left, R.titleDetail); eq(env.tooltip.lines[2].r, yr, "a grey detail")
 env.Fire(title, "OnLeave"); eq(env.tooltip.shown, false, "leaving hides it")
+R.titleDetail = { "First detail.", "Second detail." }
+env.Fire(title, "OnEnter")
+eq(#env.tooltip.lines, 3, "a list detail gives a tooltip of 3 lines")
+eq(env.tooltip.lines[2].left, "First detail."); eq(env.tooltip.lines[2].r, yr)
+eq(env.tooltip.lines[3].left, "Second detail."); eq(env.tooltip.lines[3].r, yr, "each detail line is grey")
+env.Fire(title, "OnLeave")
+R.titleDetail = "Tracks another faction's reputation."
 local narrow = title.width
 R.isPaused = true; W.Refresh()
 eq(frame.header.text, "Rep (Paused)")

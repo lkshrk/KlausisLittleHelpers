@@ -1,14 +1,23 @@
 local Build = setfenv(assert(loadfile(".tools/tests/repfinder_window_fixture.lua")), getfenv(1))()
 local W = assert(loadfile(".tools/tests/repfinder_walk.lua"))()
 
+local HUB = assert(loadfile(".tools/tests/hub_walk_lists.lua"))()
+
+local function Join(...)
+    local out = {}
+    for _, list in ipairs({ ... }) do
+        for _, entry in ipairs(list) do out[#out + 1] = entry end
+    end
+    return out
+end
+
 local ROWS = { factionRow = true, questRow = true, stepRow = true, rewardRow = true, zoneHeader = true, bookRow = true }
-local PLAIN = W.Allow({
+local PLAIN = W.Allow(Join({
     { "upcomingHit", "overflow: the faction page's cut upcoming text" },
     { "nameHit", "overflow: a cut reputation line faction name" },
-    { "titleHit", "overflow: the detail page's cut title, its state and meta in grey" },
     { "nextHit", "overflow: the faction page's cut note" },
     { "countHit", "a single state: N of M quests completed" },
-})
+}, HUB.plain))
 local ITEM = W.Allow({
     { "itemEntry", "the game's item tooltip for a required item" },
     { "rewardRow", "the game's item tooltip for a reward" },
@@ -42,7 +51,7 @@ local function Shape(o, call, plain, item, titleOnly)
         if not item.Match(key) then return "item tooltip on " .. key end
         return nil
     end
-    if plain.Match(label) then return nil end
+    if call.kind == "plain" and plain.Match(label) then return nil end
     if call.kind == "plain" then return "plain tooltip on " .. key .. ": " .. tostring(call.text) end
     local lines = call.lines or {}
     if not (lines[1] and lines[1].gold) then return "no gold title on " .. key .. ": " .. tostring(lines[1] and lines[1].left) end
@@ -91,6 +100,10 @@ local function Seeded(fx)
     Control("greyData", false, function(self) UI.ShowLinesTooltip(self, { { left = "Subject", gold = true }, { left = "detail", grey = true } }) end)
     Control("goodData", false, function(self) UI.ShowLinesTooltip(self, { { left = "Subject", gold = true }, { left = "data" }, { left = "hint", grey = true } }) end)
     Control("goodAction", true, function(self) UI.ShowLinesTooltip(self, { { left = "Mark", gold = true }, { left = "NPC", grey = true } }) end)
+    seed.lines = {}
+    local railLine = CreateFrame("Button", nil, seed)
+    railLine:SetScript("OnEnter", function(self) UI.ShowTooltip(self, "Reputation") end)
+    seed.lines[1] = railLine
     local row = CreateFrame("Button", nil, seed)
     row.content, row.statusIcon = CreateFrame("Frame", nil, row), row:CreateTexture()
     row.star = UI.IconButton(row, { icon = "gear", size = 16, onClick = function() end,
@@ -106,6 +119,14 @@ local function Seeded(fx)
     ok(not found:find("goodData", 1, true), "a data tooltip with a white line and a grey secondary line passes")
     ok(not found:find("goodAction", 1, true), "a gold verb with a grey line passes")
     ok(found:find("action line 2 not grey on iconButton", 1, true), "seeded: a row's clickable icon control follows the action rule")
+    seed.lines[2] = CreateFrame("Button", nil, seed)
+    seed.lines[2]:SetScript("OnEnter", function(self) UI.ShowLinesTooltip(self, { { left = "Reputation", gold = true }, { left = "data" } }) end)
+    seed.lines[3] = CreateFrame("Button", nil, seed)
+    seed.lines[3]:SetScript("OnEnter", function(self) UI.ShowLinesTooltip(self, { { left = "data" } }) end)
+    local listed = table.concat((Hover(seed, fire, UI, W.Allow({ { "lines[]", "seed" } }), W.Allow({}), W.Allow({}))), "; ")
+    ok(listed:find("no gold title on lines[]", 1, true), "seeded: a listed label does not exempt a lines tooltip without a gold title: " .. listed)
+    ok(found:find("plain tooltip on lines[]", 1, true), "seeded: a plain tooltip on an unlisted rail line is flagged")
+    ok(not table.concat((Hover(seed, fire, UI, W.Allow({ { "lines[]", "seed" } }), W.Allow({}), W.Allow({}))), "; "):find("plain tooltip on lines[]", 1, true), "a listed rail line passes")
     ok(not found:find("repBox", 1, true), "a row's hover box that only forwards the click stays a data tooltip")
 end
 
@@ -115,7 +136,7 @@ for _, run in ipairs({ { name = "plain" }, { name = "skinned", skinned = true } 
     local UI, fire = fx.ns.UI, fx.env.Fire
     if not seeded then seeded = true; Seeded(fx) end
     local function Pass(what)
-        local bad, seen = Hover(fx.win, fire, UI, PLAIN, ITEM, TITLE_ONLY)
+        local bad, seen = Hover(fx.hub, fire, UI, PLAIN, ITEM, TITLE_ONLY)
         ok(seen > 15, run.name .. ": " .. what .. " tooltips were shown: " .. seen)
         ok(#bad == 0, run.name .. ": " .. what .. " tooltip shapes: " .. table.concat(bad, "; "))
     end
@@ -129,17 +150,23 @@ for _, run in ipairs({ { name = "plain" }, { name = "skinned", skinned = true } 
     Pass("without TomTom")
     fx.win.page:SetView("rewards")
     Pass("rewards view")
+    local running = {}
+    for i = 1, 14 do running[i] = { text = "Running " .. i } end
+    fx.hub.rail:Update(fx.ns.Hub.Sections(), "reputation", {}, running)
+    ok(fx.hub.rail.more:IsShown(), run.name .. ": the rail shows its +N more line")
+    ok(not (fx.hub.rail.more.scripts and fx.hub.rail.more.scripts.OnEnter), run.name .. ": the +N more line has no tooltip")
+    Pass("rail overflow")
     fx.Done()
 end
 
-local BOOK_PLAIN, BOOK_ITEM, BOOK_TITLE_ONLY = W.Allow({}), W.Allow({}), W.Allow({})
+local BOOK_PLAIN, BOOK_ITEM, BOOK_TITLE_ONLY = W.Allow(HUB.plain), W.Allow({}), W.Allow({})
 local BuildBooks = setfenv(assert(loadfile(".tools/tests/books_window_fixture.lua")), getfenv(1))()
 for _, run in ipairs({ { name = "books", atlases = "all" }, { name = "books, skinned", atlases = "none", skinned = true },
     { name = "books without the planner", atlases = "all", planner = false } }) do
     local fx = BuildBooks(run)
     local UI, fire = fx.ns.UI, fx.env.Fire
     local function Pass(what, least)
-        local bad, seen = Hover(fx.win, fire, UI, BOOK_PLAIN, BOOK_ITEM, BOOK_TITLE_ONLY)
+        local bad, seen = Hover(fx.hub, fire, UI, BOOK_PLAIN, BOOK_ITEM, BOOK_TITLE_ONLY)
         ok(seen >= least, run.name .. ": " .. what .. " tooltips were shown: " .. seen)
         ok(#bad == 0, run.name .. ": " .. what .. " tooltip shapes: " .. table.concat(bad, "; "))
     end
@@ -162,3 +189,6 @@ ok(#PLAIN.Unused() == 0, "stale plain tooltip allowlist entries: " .. table.conc
 ok(#ITEM.Unused() == 0, "stale item tooltip allowlist entries: " .. table.concat(ITEM.Unused(), ", "))
 ok(#TITLE_ONLY.Unused() == 0, "stale title-only tooltip allowlist entries: " .. table.concat(TITLE_ONLY.Unused(), ", "))
 ok(#BOOK_PLAIN.Unused() == 0 and #BOOK_ITEM.Unused() == 0 and #BOOK_TITLE_ONLY.Unused() == 0, "stale book window tooltip allowlist entries")
+
+setfenv(assert(loadfile(".tools/tests/repfinder_track_guards.lua")), getfenv(1))().Tooltips({ Build = Build, Hover = Hover, plain = PLAIN, item = ITEM, titleOnly = TITLE_ONLY })
+setfenv(assert(loadfile(".tools/tests/hub_pages_guards.lua")), getfenv(1))().Tooltips({ W = W, Hover = Hover })

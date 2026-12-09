@@ -4,9 +4,17 @@
 
 Small helpers for questing, routes and professions. Runs on **retail** and **WoW Forever**. Open it with `/klh` or the minimap button.
 
+## The window
+
+`/klh`, the minimap button (left-click) or the key binding "Toggle Klausi's Little Helpers" opens one window with a rail of pages. `/klh settings`, a right-click on the minimap button or the gear in the window opens the settings.
+
+- **Today** lists what is ready now (reputation quests to pick up, quests ready to turn in, books to hand in) and what is running (a farm or rep session, a route). Click a line to open its page.
+- **Helpers** lists every helper with its state, Start and Stop for the ones that run, Open and a gear for its settings. A helper that needs an addon says which; one that is off says "Off".
+- **Reputation** is the Rep Finder, below.
+
 ## Rep Finder (WoW Forever)
 
-Every reputation quest you can still do, in one window.
+Every reputation quest you can still do, on the Reputation page of the Klausi's Little Helpers window.
 
 - **32 factions**: the new WoW Forever factions, every Classic reputation faction (Cenarion Circle, Timbermaw Hold, Argent Dawn, Thorium Brotherhood, the centaur clans, Bloodsail Buccaneers, Darkmoon Faire and more), the battleground factions and the two Merchant's Favor factions.
 - **Faction overview**: factions sorted into groups, favourites on top, a search box, and a filter for all factions, the ones you have met, or only those with a quest to pick up now. One click hides Exalted and finished factions.
@@ -17,16 +25,17 @@ Every reputation quest you can still do, in one window.
 - **Map marking**: mark one quest giver, or every giver you can visit now with Mark all (Mark all needs TomTom).
 - **Rewards** of each faction by standing, with prices and whether you can afford them, and the vendors that sell them with a pin to mark each on the map.
 - Quests that are not in WoW Forever, or not for your side or race, are hidden.
-- Open it with `/klh rep`, a key binding or the minimap menu.
+- Open it with `/klh rep`, a key binding or the Reputation page of the window. The rail lists the pages; Reputation shows how many quests you can pick up now.
+- **Track this faction** on a faction's page starts a rep session for it, or switches the running one (see the Rep Tracker).
 
 ## Library Books (WoW Forever)
 
-All 40 library books in one window, so you can see what is left to find.
+All 40 library books on one page of the KLH window, so you can see what is left to find.
 
-- Open it with `/klh books`, the key binding "Toggle Library Books" or the helpers menu.
+- Open it with `/klh books`, the key binding "Toggle Library Books", the Books page in the window's list or Open on the Helpers page. The list shows how many books you have handed in.
 - Books are grouped by continent, yours first, then "Other zones".
 - A row's icon shows whether the book is still to find, in your bags or quest log, or handed in. Books that are not in WoW Forever yet are dimmed.
-- Click a row for its hint, the path to it, other reported spots, and "Use it from your bags." or "Hand it in at <NPC>.".
+- Click a row and its hint, the path to it, other reported spots, and "Use it from your bags." or "Hand it in at <NPC>." show beside the list.
 - The pin on a row marks the book on the map.
 - The header counts your books. Hover it for found, handed in and the next reward.
 - **Mark all** adds every missing book as a waypoint (needs TomTom).
@@ -35,13 +44,13 @@ All 40 library books in one window, so you can see what is left to find.
 
 ## Rep Tracker (WoW Forever)
 
-Follows a reputation farm while you play. Open it with `/klh repfarm`, optionally with a faction name or id.
+Follows a reputation farm while you play. Open it with `/klh repfarm` (optionally with a faction name or id), Start on the Helpers page or Track this faction on a Rep Finder faction page.
 
 - It uses the Farm Tracker's watcher. While both run, a switch icon in the header flips between them.
 - The summary shows your standing, elapsed time and rep gained as "this session (all time)", rep per hour and the rep in the turn-in items you hold.
 - "To <next standing>" and "To Exalted" show the time left. A "with turn-ins" line below counts the rep of the items you hold, and an "items" line shows how many of the main turn-in item you hold and need (or the rep, when every turn-in is capped).
 - Item rows show what you looted, hold, still need and what a hand-in gives.
-- Click the title to pick a faction, or leave it on Automatic.
+- Left-click the title to open the tracked faction on the Reputation page; right-click it to pick a faction, or leave it on Automatic. The Farm Tracker's title opens the Helpers page.
 - Pause and stop icons sit in the header. It pauses by itself after a few idle minutes, and a session survives /reload and relog.
 
 ## Other helpers
@@ -52,10 +61,10 @@ Follows a reputation farm while you play. Open it with `/klh repfarm`, optionall
 - **RestedXP Quest Sync** (Forever): keeps your quest tracker on the current RestedXP guide.
 - **Soulstone Reminder** (Forever): warns when a soulstone is ready and no healer has one.
 - **Layer Change Prompt** (Forever): moves the layer change prompt where you want it (Shift-drag).
-- **Farm Tracker** (retail and Forever): tracks fishing and farming sessions with loot and per-area history.
+- **Farm Tracker** (retail and Forever): tracks fishing and farming sessions with loot and per-area history. A click on its watcher title opens the Helpers page.
 - **Rep Tracker** and **Library Books** (Forever): see their sections above.
 - **TustUI Enhanced XP Bar** (retail and Forever): session XP and XP/hour on TustUI's XP bar.
-- **Minimap Button** (retail and Forever): settings on left-click, the helpers menu on right-click, also in the addon compartment.
+- **Minimap Button** (retail and Forever): left-click opens the window, right-click the settings, also in the addon compartment.
 
 ## Optional addons
 

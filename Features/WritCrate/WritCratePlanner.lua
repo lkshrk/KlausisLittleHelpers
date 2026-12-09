@@ -1960,7 +1960,7 @@ ns.RegisterFeature({
     title = "Writ & Crate Planner",
     tab = "helpers",
     description = "Plans the cheapest Craftsman's Writs and Waylaid Crates for a trade camp reputation or Merchant's Favor target from Auctionator prices, and turns the plan into an Auctionator shopping list.",
-    help = "Finds the cheapest writs, crates and delivery receipts for a reputation or Merchant's Favor target from your saved Auctionator prices. Open it from the helpers menu or /klh writs. At the auction house, enter a target and click Search for live listings. Away from the auction house, browse the last completed result of this session. Create macros adds macros that apply receipts and fill crates.",
+    help = "Finds the cheapest writs, crates and delivery receipts for a reputation or Merchant's Favor target from your saved Auctionator prices. Open it from the Helpers page or /klh writs. At the auction house, enter a target and click Search for live listings. Away from the auction house, browse the last completed result of this session. Create macros adds macros that apply receipts and fill crates.",
     launcher = { text = "Writ & Crate Planner", onClick = function()
         local auc = Api()
         if auc and auc.GetAuctionPriceByItemID and auc.CreateShoppingList and auc.ConvertToSearchString then

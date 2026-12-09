@@ -1,0 +1,214 @@
+local _, ns = ...
+
+local Contract = ns.HubContract
+
+local Hub = { UI = {} }
+ns.Hub = Hub
+
+local entries = {}
+local sections = {}
+local byId = {}
+
+local groupRank = {}
+for i, g in ipairs(Contract.GROUPS) do groupRank[g.id] = i end
+
+function Hub.RegisterSection(section, featureKey)
+    local good, err = Contract.Validate({ section = section })
+    assert(good, err)
+    local first = byId[section.id]
+    assert(not first, "hub: duplicate section " .. section.id .. " (already registered by " .. (first and first.owner or "the core") .. ")")
+    local row = { section = section, owner = featureKey }
+    byId[section.id] = row
+    sections[#sections + 1] = row
+end
+
+function Hub.AddFeature(spec)
+    local good, err = Contract.Validate(spec.hub)
+    local id = spec.hub and type(spec.hub.section) == "table" and spec.hub.section.id
+    assert(good, "feature " .. tostring(spec.key) .. (id and (" section " .. tostring(id)) or "") .. ": " .. tostring(err))
+    if spec.hub and spec.hub.section then Hub.RegisterSection(spec.hub.section, spec.key) end
+    entries[#entries + 1] = { key = spec.key, spec = spec, hub = spec.hub or {} }
+end
+
+function Hub.Entries()
+    local copy = {}
+    for i, e in ipairs(entries) do copy[i] = e end
+    return copy
+end
+
+function Hub.Sections()
+    local list = {}
+    for _, row in ipairs(sections) do
+        if not row.owner or (ns.IsRunning(row.owner) and not ns.EnableFailed(row.owner)) then list[#list + 1] = row.section end
+    end
+    table.sort(list, function(a, b)
+        if a.group ~= b.group then return groupRank[a.group] < groupRank[b.group] end
+        if a.order ~= b.order then return a.order < b.order end
+        return a.id < b.id
+    end)
+    return list
+end
+
+function Hub.Call(fn, ...)
+    if type(fn) ~= "function" then return false end
+    local args, n = { ... }, select("#", ...)
+    return xpcall(function() return fn(unpack(args, 1, n)) end, geterrorhandler())
+end
+
+local win, ready, currentId, refreshQueued
+local pages = {}
+
+local function Find(list, id)
+    for _, s in ipairs(list) do
+        if s.id == id then return s end
+    end
+end
+
+local function Counts(list)
+    local counts = {}
+    for _, s in ipairs(list) do
+        if s.count then
+            local good, text = Hub.Call(s.count)
+            if good and type(text) == "string" then counts[s.id] = text end
+        end
+    end
+    return counts
+end
+
+local function Running()
+    local list = {}
+    for _, e in ipairs(entries) do
+        if e.hub.running and ns.IsRunning(e.key) and not ns.EnableFailed(e.key) then
+            local good, entry = Hub.Call(e.hub.running)
+            if good and type(entry) == "table" and type(entry.text) == "string" then list[#list + 1] = entry end
+        end
+    end
+    return list
+end
+
+local function DrawRail(list)
+    list = list or Hub.Sections()
+    win.rail:Update(list, currentId, Counts(list), Running())
+end
+
+local function Escape()
+    local row = byId[currentId]
+    local page = pages[currentId]
+    if not (row and page and row.section.onEscape) then return false end
+    local good, handled = Hub.Call(row.section.onEscape, page)
+    return good and handled == true
+end
+
+local function Reshow()
+    if not Hub.IsShown() then return end
+    local page, row = pages[currentId], byId[currentId]
+    if not page or page:IsShown() then return end
+    page:Show()
+    Hub.Call(row.section.show, page, nil)
+    DrawRail()
+end
+
+local function Window()
+    if not win then
+        -- Deferred: showing the page inside the window's OnShow would fire the page's OnShow twice.
+        win = Hub.UI.CreateWindow({ onEscape = Escape, onShow = function() C_Timer.After(0, Reshow) end })
+    end
+    return win
+end
+
+local function Build(section)
+    local host = Window().pageHost
+    local good, page = Hub.Call(section.build, host, host:GetWidth(), host:GetHeight())
+    if not good then return nil end
+    if type(page) ~= "table" or not page.Hide then
+        geterrorhandler()("hub: section " .. section.id .. " build returned no frame")
+        return nil
+    end
+    local own = page:GetScript("OnHide")
+    -- An ancestor hide marks the page hidden too, before its own handler can error.
+    page:SetScript("OnHide", function(self, ...)
+        self:Hide()
+        if own then return own(self, ...) end
+    end)
+    page:Hide()
+    pages[section.id] = page
+    return page
+end
+
+local function BuildHidden(section, old)
+    local host = Window().pageHost
+    host:Hide()
+    local page = Build(section)
+    if page and old then old:Hide() end
+    host:Show()
+    if not page and old then Reshow() end
+    return page
+end
+
+function Hub.Open(sectionId, target)
+    local list = Hub.Sections()
+    local section
+    if sectionId == nil then
+        section = Find(list, ns.CharData("hub").section) or list[1]
+    else
+        section = Find(list, sectionId)
+    end
+    if not section then
+        local row = sectionId ~= nil and byId[sectionId]
+        if row then ns.Print(row.section.title .. " is not available.") end
+        return false
+    end
+    local old = Hub.IsShown() and pages[currentId] or nil
+    local page = pages[section.id] or BuildHidden(section, old)
+    if not page then return false end
+    ready = true
+    currentId = section.id
+    if old and old ~= page then old:Hide() end
+    ns.CharData("hub").section = section.id
+    page:Show()
+    win:Show()
+    Hub.Call(section.show, page, target)
+    DrawRail(list)
+    return true
+end
+
+function Hub.IsShown()
+    return (ready and win:IsShown()) and true or false
+end
+
+function Hub.Current()
+    return Hub.IsShown() and currentId or nil
+end
+
+function Hub.Toggle(sectionId)
+    if Hub.IsShown() and (sectionId == nil or sectionId == currentId) then
+        win:Hide()
+    else
+        Hub.Open(sectionId)
+    end
+end
+
+function Hub.Refresh()
+    if refreshQueued or not Hub.IsShown() then return end
+    refreshQueued = true
+    C_Timer.After(0, function()
+        refreshQueued = false
+        if not Hub.IsShown() then return end
+        local list = Hub.Sections()
+        if not Find(list, currentId) then
+            if not Hub.Open() then win:Hide() end
+            return
+        end
+        DrawRail(list)
+        local row = byId[currentId]
+        if row and row.section.refresh then Hub.Call(row.section.refresh, pages[currentId]) end
+    end)
+end
+
+function Hub.RestorePosition()
+    if win then win:RestorePosition() end
+end
+
+function Hub.Frame()
+    return ready and win or nil
+end

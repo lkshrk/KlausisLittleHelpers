@@ -4,9 +4,9 @@
 
 The Rep Finder (feature key `RepFinder`, title "Rep Finder", Forever only, `alwaysOn`) lists the reputation quests the player can still do for 32 factions: WoW Forever, Classic, battleground and Merchant's Favor (writ) factions, each shown only to the side that can earn it. It shows what each quest needs, folds quest chains into one entry, marks quest givers and drop NPCs on the map, and lists each faction's rewards by standing.
 
-It needs no other addon to load. `Questie` gives the quest lists, `TomTom` the waypoints and `BtWQuests` the chain names; all three are `optional`. Without Questie the window still opens and shows the factions, standings and rewards, with a notice instead of quests.
+It needs no other addon to load. `Questie` gives the quest lists, `TomTom` the waypoints and `BtWQuests` the chain names; all three are `optional`. Without Questie the page still opens and shows the factions, standings and rewards, with a notice instead of quests.
 
-Open it with `/klh rep`, the key binding "Toggle Rep Finder" (Key Bindings, section Klausi's Little Helpers) or the "Rep Finder" entry of the helpers menu. It has no options page.
+Open it with `/klh rep`, the key binding "Toggle Rep Finder" (Key Bindings, section Klausi's Little Helpers) or the Reputation page of the hub window (`/klh`, then the rail). It opens the Reputation page of the hub window (`KLHHubWindow`, see [Core](<Core.md>)); it has no window of its own and no options page.
 
 The files are in `Features/RepFinder/`:
 
@@ -14,7 +14,7 @@ The files are in `Features/RepFinder/`:
 - `Logic/`: pure standing, requirement, chain and grouping rules, `ns.RepFinderLogic` (`L`).
 - `Questie.lua`, `Givers.lua`, `ChainNames.lua`, `RewardItems.lua`: readers of Questie, BtWQuests and the item cache.
 - `Model.lua`, `State.lua`, `Map.lua`, `MapMarks.lua`, `Events.lua`, `RepFinder.lua`: the model, view state, map actions, refresh and registration, all on `ns.RepFinder` (`R`).
-- `UI/`: the window and its components, `R.UI`.
+- `UI/`: the Reputation page (`Page.lua`) and its components, `R.UI`.
 
 ## Responsibilities
 
@@ -40,7 +40,7 @@ graph TB
     LO["Logic: Standing, Requirements, Chains, Grouping, PostRace"]
     ST["State.lua: view and settings"]
     MP["Map.lua and MapMarks.lua"]
-    UI["UI: window, overview, faction page"]
+    UI["UI: page, overview, faction page"]
     DA["Data: Factions, QuestFixes, Rewards, Hints"]
     QS["Questie: QuestieDB, ZoneDB, DistanceUtils"]
     RP["RoutePlanner.TravelTimes"]
@@ -65,8 +65,8 @@ graph TB
 
 ## Key Files
 
-- **`RepFinder.lua`**: `ns.RegisterFeature`, `R.Toggle` (opens in combat too), `R.Render` (rebuilds the model, on data events, open and reset) and `R.Redraw` (redraws the cached model, on view actions). A model error shows "Rep Finder: couldn't read Questie (...)." and goes to the error handler.
-- **`Events.lua`**: `R.WatchEvents`. Quest, faction, bag, zone, level, money, currency and item events queue one refresh after 0.5 s while the window is shown, deferred in combat through `UI.Defer`. Quest, faction and zone events also reset the travel times (`R.Retime`). Item events refresh only when the item belongs to a shown quest or reward.
+- **`RepFinder.lua`**: `ns.RegisterFeature`, `R.Toggle` (`ns.Hub.Toggle("reputation")`, opens in combat too), `R.ShowPage(target)` (the section's `show`), `R.Render` (rebuilds the model, on data events, open and reset, then asks `ns.Hub.Refresh()`) and `R.Redraw` (redraws the cached model, on view actions). A model error shows "Rep Finder: couldn't read Questie (...)." and goes to the error handler.
+- **`Events.lua`**: `R.WatchEvents`. Quest, faction, bag, zone, level, money, currency and item events queue one refresh after 0.5 s while the page is shown, deferred in combat through `UI.Defer`. Quest, faction and zone events also reset the travel times (`R.Retime`). Item events refresh only when the item belongs to a shown quest or reward.
 - **`RepQuests.lua`**: `ns.RepQuests.Ensure(onDone, quiet)` and `Repeatables(factionID)`, the index offered to the Rep Tracker (`quiet` suppresses the notice). Standing thresholds and colours are in `Core/Reputation.lua`. See [Rep Tracker](<Rep Tracker.md>).
 - **`Questie.lua`**: `R.Connect`, `R.MissingApi`, `R.StartIndex`/`R.BuildIndex`, `R.Static`, `R.State`, `R.Record`, `R.FactionQuests`, `R.ChainContext`, `R.StepRep`, `R.Prereqs`, `R.ApplyFix`.
 - **`Givers.lua`**: `R.GiverOf`, `R.FinisherOf`, `R.ItemDrop`, `R.PickDrop`, `R.DropOf`, `R.HintFor`.
@@ -119,14 +119,20 @@ Without quest data a fallback model keeps the factions, standings and rewards wi
 
 ### State and settings (`State.lua`)
 
-- `R.view` holds the open faction, the selected quest per faction, the expanded chain (at most one), the search text and the step trail. The open faction is kept five minutes after the window closes. The search clears on each open.
+- `R.view` holds the open faction, the selected quest per faction, the expanded chain (at most one), the search text and the step trail. The open faction is kept five minutes after the hub closes or another section is selected. The search clears on each open.
 - Profile settings (`ns.GetSettings("RepFinder")`): `lastFaction`, `hideFinished` (Hide completed: hides Exalted factions and factions whose quests are all done) and `collapsed` (quest list headers by key: `repeatable`, `later`, `zone:<name>`; repeatable and later start collapsed).
 - Per character (`ns.CharData("repFinder")`, not touched by profile switches): `favourites` (faction ids in star order), `filter` (`all`, `discovered` or `quests`) and `kindCollapsed` (overview groups).
 - `R.SelectRow`, `R.ToggleChain` and `R.SelectStep` change the selection; opening a chain selects its first step not done. `R.Reconcile` keeps the view valid after each model build. `R.StepFaction` moves to the previous or next faction in the overview order.
 
-### Window (`UI/`)
+### Page (`UI/`)
 
-`R.UI.CreateWindow` builds `KLHRepFinderWindow` (800x496, `UI.Window`) in the Dungeon Journal's style. Escape closes it from any page. With EllesmereUI loaded its controls are skinned through `Core/Skin.lua`; otherwise Blizzard atlases are used, each with a plain fallback.
+`R.UI.CreatePage(host, width, height)` (`UI/Page.lua`) builds the Reputation page: an unnamed 800x470 frame that fills the hub's page host, in the Dungeon Journal's style. The hub window, title bar, Escape and settings gear are the hub's (see [Core](<Core.md>)); Escape closes the hub from any page, and the Factions button goes back. With EllesmereUI loaded its controls are skinned through `Core/Skin.lua`; otherwise Blizzard atlases are used, each with a plain fallback.
+
+- **Hub section**: `R.HubSection` registers `reputation` (group `track`, order 10, title "Reputation") with `build` = `R.UI.CreatePage`, `show` = `R.ShowPage(target)` and `count` = `R.HubCount`. `R.HubCount()` reads only the cached model: `model.available` (one-time quests to pick up now, repeatables not counted) as a bare number string, nil when 0, before the first open, or while the cached model is outdated.
+- **`R.ShowPage(target)`**: the hub may call `show` again while the page is current (selecting Reputation again, a deep link), so it keeps the view. `R.SelectionOpened()` (clears the search and the step trail) runs only on the first show or after a real close or section switch (an ancestor hide leaves the view open); `target.faction` opens that faction. A page that was hidden since its last render, or shows a notice or loading model rebuilds through `R.Render` (selecting Reputation on a notice retries the build); otherwise it only redraws the cached model.
+- **Hub entries**: `hub.today` lists the total to pick up and up to three starred factions with quests (from the cached model only, so empty until the Reputation page has rendered once in the session); `hub.helper.state` reads "N to pick up". A data event while the page is hidden marks the model outdated (`R.outdated`), and until it is rebuilt all three return nil. When the hub shows another page and the Questie index already exists, a separate queue rebuilds the model once and asks `ns.Hub.Refresh()`, at most once per 5 seconds (the shown page keeps its half second). The rebuild is deferred in combat, so after reopening the hub in combat with an outdated model the Rep Finder numbers on Today, the rail and Helpers stay blank until combat ends; nothing runs while the hub is hidden, and the index is never started from a hub function.
+- **Track this faction** (`UI/TrackButton.lua`, `UI/PageActions.lua`): `R.UI.PageActions(nav, anchor)` lays the faction page's right-aligned nav buttons out by slot (`:Add`, `:Refresh(fm)`; `R.RefreshActions`), and `R.UI.TrackButton` is a 128 px stretch button "Track this faction". `R.TrackState(factionID)` is `none` (Rep Tracker off or failed: hidden), `start`, `switch` (a session tracks another faction or none yet) or `tracking` (inactive); a click on `start` or `switch` calls `RT.Track(factionID)`. Test: `repfinder_track_test.lua`.
+- **Reset**: the view resets only after a real hub close or a switch to another section. An ancestor hide (the UI hidden) or another section's failed build keeps it; the page's `OnHide` tells them apart (it checks again one frame later). It also closes an open Show menu.
 
 - **Overview** (`Overview.lua`, `FactionRow.lua`, `SearchBox.lua`, `FilterButton.lua`): a header with the summary, a search box, the "Show: <filter>" button (All, Discovered, To pick up now) and the Hide completed eye (`UI.HideToggle` in `Core/UI/`). Below it the Favourites shelf (always shown) and one collapsible group per kind, laid out by `L.OverviewLayout` in two columns. A faction row shows its icon, name, standing bar, a status icon with a count, and the rep to earn now; the star adds it to Favourites. Search and the shelf ignore the filter and Hide completed.
 - **Faction page** (`FactionPage.lua`, `TopFrame.lua`, `Crest.lua`): the nav row (arrows, Factions, Quests, Rewards), a header with the crest, name, home, standing bar, note and upcoming text, then the Quests or Rewards view. A faction that lists nothing shows `UI.EmptyState` from `Core/UI/`.
@@ -148,10 +154,10 @@ Shared geometry and text roles are in `UI/Style.lua` (`R.UI.Layout`, which copie
 - Questie, model and state: `repfinder_test`, `repfinder_questie_test`, `repfinder_model_test`, `repfinder_state_test`, `repfinder_chainnames_test`, `repfinder_reward_items_test`, `repfinder_reward_model_test`, `repfinder_reward_events_test`.
 - Map: `repfinder_map_test`, `repfinder_mapmarks_test`.
 - UI components: `repfinder_factionrow_test`, `repfinder_filterbutton_test`, `repfinder_hidetoggle_test`, `repfinder_searchbox_test`, `repfinder_overview_test`, `repfinder_row_test`, `repfinder_steprow_test`, `repfinder_zoneheader_test`, `repfinder_itementry_test`, `questitemcounts_test`, `repfinder_detail_test`, `repfinder_page_test`, `repfinder_empty_state_test`, `repfinder_rewards_ui_test`, `repfinder_layout_test`.
-- Design guards over the whole window: `repfinder_design_walk_test`, `repfinder_tooltip_shape_test`, `repfinder_layout_constants_test`, `repfinder_literals_test`, plus `typescale_test`, `textures_test` and `ui_button_contract_test` (see [Tooling and Tests](<Tooling and Tests.md>)).
+- Design guards over the hub window with the Reputation page (`KLHHubWindow`): `repfinder_design_walk_test`, `repfinder_tooltip_shape_test`, `repfinder_layout_constants_test`, `repfinder_literals_test`, plus `typescale_test`, `textures_test` and `ui_button_contract_test` (see [Tooling and Tests](<Tooling and Tests.md>)).
 - Updaters (Python): `repfinder_catalog_test.py`, `repfinder_price_merge_test.py`, `repfinder_rewards_sources_test.py`, `repfinder_quests_script_test.py`.
 
-The tests use stub frames (`.tools/tests/frames.lua`) and do not prove what the game draws; check the window in game after UI changes.
+The tests use stub frames (`.tools/tests/frames.lua`) and do not prove what the game draws; check the hub window in game after UI changes.
 
 ## Potential Improvements
 

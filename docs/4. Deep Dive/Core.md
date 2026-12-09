@@ -50,6 +50,7 @@ classDiagram
         defaults
         commands
         launcher
+        hub
         enable(settings)
         disable(settings)
         options(settings)
@@ -66,6 +67,7 @@ classDiagram
 - **`Core/Plain.lua`**: `ns.Plain`, the one secret-value guard: `IsSecret`, `Value`, `Number`, `Text` and `Flag`. Each returns nil (or false) for a secret value and always exactly one value.
 - **`Core/Bindings.lua`**, **`Bindings.xml`**: key binding names and bindings.
 - **`Core/Waypoints.lua`**: `ns.Waypoints`, the waypoint provider registry and the facade every feature marks through (see below).
+- **`Core/Hub/`**: the hub window: `Contract.lua`, `Hub.lua`, `Rail.lua`, `Window.lua`, `Today.lua` and `Helpers.lua` (see below).
 - **`Core/Guidance/`**: the four waypoint providers, `TomTom.lua`, `Game.lua`, `EllesmereUI.lua` and `ShortestPath.lua` (see below).
 - **`.tools/tests/core_test.lua`**, **`slash_test.lua`**: tests for the gate, `ShouldEnable`, `RequiresText` and the slash handler.
 - **`.tools/tests/bindings_test.lua`**: `Bindings.xml` is ASCII and well formed, and each binding has its name string.
@@ -76,7 +78,7 @@ classDiagram
 |---|---|
 | `ns.RegisterFeature(spec)` | Asserts `spec.key` (string) and `spec.enable` (function), rejects a duplicate key, returns when `ClientAllows` is false, stores the spec, appends the key to `featureOrder`, and maps each of `spec.commands` (lower case) to the key. |
 | `ns.FEATURE_CLIENTS` | Table `key -> "all" / "forever" / "retail"`. Missing key means no client, and `RegisterFeature` prints a one-time developer error for it. Current: `TustUIXPBar`, `MinimapButton` and `FarmTracker` `"all"`; `QuestieRXPSync`, `TurnInRoute`, `WritCratePlanner`, `SoulstoneReminder`, `LayerPrompt`, `RepFinder`, `RepTracker` and `Books` `"forever"`. |
-| `ns.Launchers()` | Returns menu entries from features whose enable succeeded and have a `launcher`, in registration order. Each launcher has a string `text` and function `onClick`, validated at registration. |
+| `ns.EnableFailed(key)` | True when the feature's `enable` raised an error at login or in `ApplyFeature`. The hub skips such a feature on Today and offers only Settings on Helpers. |
 | `ns.ClientAllows(key, isForever)` | Pure check against `FEATURE_CLIENTS`. |
 | `ns.MissingAddons(spec, isLoaded)` | Returns the names in `spec.requires` that `isLoaded` rejects. |
 | `ns.ShouldEnable(spec, ctx)` | Client allowed, no missing addons, and `alwaysOn` or `ctx.enabled`. |
@@ -86,7 +88,7 @@ classDiagram
 | `ns.ResetFeature(key)` | Sets `profile.features[key] = nil`. Only `core_test.lua` calls it; the options have no per-feature Reset. |
 | `ns.WasEnabledAtLoad(key)` | True if the feature runs: `enable` ran at login (or later through `ApplyFeature`) and `disable` has not run since. |
 | `ns.IsRunning(key)` | Clearer alias of `WasEnabledAtLoad`; use it in new code. |
-| `ns.ApplyFeature(key)` | Only for specs with `disable`: when `ShouldEnable` (client, addons, toggle) and the running state differ, runs `enable` or `disable` under `xpcall` and updates the running state. Other features are left alone. |
+| `ns.ApplyFeature(key)` | Only for specs with `disable`: when `ShouldEnable` (client, addons, toggle) and the running state differ, runs `enable` or `disable` under `xpcall` and updates the running state, then asks `ns.Hub.Refresh()` so the Helpers rows follow. Other features are left alone. |
 | `ns.RegisterSlashCommand(name, fn)` | Adds a sub-command. `/klh name rest` calls `fn(rest)`. Duplicates assert. |
 | `ns.RunCommand(msg)` | The `/klh` handler itself; key bindings call `KLH.RunCommand("<subcommand>")`. |
 | `ns.GetDB()` | Returns the AceDB object (created on first use). |
@@ -110,13 +112,13 @@ The loader frame handles two events. On `ADDON_LOADED` for this addon it calls `
 
 ### Slash command
 
-`SLASH_KLH1 = "/klh"`, `SlashCmdList.KLH = OnSlash`. `OnSlash` splits the message into name and rest. No name opens the options. A known name calls its function. An unknown name whose owner feature is missing addons prints "Title: Requires: ...". Otherwise it prints the list of known commands.
+`SLASH_KLH1 = "/klh"`, `SlashCmdList.KLH = OnSlash`. `OnSlash` splits the message into name and rest. No name opens the hub (`ns.Hub.Toggle()`; the options when the hub is missing) and, once per account (`global.hubIntroShown`), prints a line saying that `/klh` now opens the hub and `/klh settings` the settings. `settings` opens the options. A known name calls its function. An unknown name whose owner feature is missing addons prints "Title: Requires: ...". Otherwise it prints the list of known commands.
 
 Features register their commands from `enable`: `writs` (Writ & Crate Planner), `rep` (Rep Finder), `farm` (Farm Tracker), `repfarm` (Rep Tracker), `books` (Library Books) and `soulstone` (Soulstone Reminder). Because `commandOwner` maps each name in a spec's `commands` to its feature at registration time, the "Requires" message works even when `enable` never ran.
 
 ### Key bindings
 
-`Bindings.xml` (loaded by the game by name, not listed in the TOC) declares the bindings in the game's Key Bindings settings, section `BINDING_HEADER_KLH`. Each binding runs `KLH.RunCommand("<subcommand>")`. `Core/Bindings.lua` sets the header and binding names; today there are two, `KLH_TOGGLE_REPFINDER` ("Toggle Rep Finder") and `KLH_TOGGLE_BOOKS` ("Toggle Library Books"). Both features are Forever only, but the bindings show on retail too: a nil binding name would show the raw action name rather than hide the entry. A subcommand whose feature belongs to the other client prints "Not available on this client." instead of the unknown-command line. `bindings_test.lua` covers them on both clients.
+`Bindings.xml` (loaded by the game by name, not listed in the TOC) declares the bindings in the game's Key Bindings settings, section `BINDING_HEADER_KLH`. Each binding runs `KLH.RunCommand("<subcommand>")`. `Core/Bindings.lua` sets the header and binding names; today there are three, `KLH_TOGGLE_REPFINDER` ("Toggle Rep Finder"), `KLH_TOGGLE_BOOKS` ("Toggle Library Books") and `KLH_TOGGLE_HUB` ("Toggle Klausi's Little Helpers", `KLH.RunCommand("")`, the same path as bare `/klh`). The first two features are Forever only, but the bindings show on retail too: a nil binding name would show the raw action name rather than hide the entry. A subcommand whose feature belongs to the other client prints "Not available on this client." instead of the unknown-command line. `bindings_test.lua` covers them on both clients.
 
 ### Guards for testing
 
@@ -131,6 +133,7 @@ Several pieces check for a global before use (`_G.CreateFrame`, `_G.SlashCmdList
 
 - `core_test.lua`: `MissingAddons`, `ShouldEnable` with each client rule (all, retail, forever), the `FEATURE_CLIENTS` table.
 - `livefeature_test.lua`: `ApplyFeature` and `IsRunning` for a spec with `disable`: it starts and stops once, a spec without `disable` is never switched live, and losing a required addon stops it.
+- `hub_contract_test.lua`, `hub_rail_test.lua`, `hub_window_test.lua`: the hub contract, rail and window (see below).
 - `slash_test.lua`: loads `Core/Core.lua`, registers a feature with a command, and checks the handler output for gated and unknown commands.
 - `settingsentry_test.lua` and `options_test.lua` also load `Core/Core.lua`.
 
@@ -152,7 +155,7 @@ These are not part of the registry, but several features use them. `ns.UI` and t
 
 ### `ns.Waypoints` (`Core/Waypoints.lua`)
 
-Loaded after `Core/UI/` and before `Features/`; the providers in `Core/Guidance/` load right after it, in the TOC order TomTom, Game, EllesmereUI, Shortest Path (EllesmereUI reuses the game provider, so Game loads first). The Rep Finder, the Library Books window and the Turn-in Route mark through it and never touch a waypoint addon themselves. Every mark KLH adds is `from = "KlausisLittleHelpers"`, `persistent = false`; KLH never removes a waypoint it did not add.
+Loaded after `Core/UI/` and before `Features/`; the providers in `Core/Guidance/` load right after it, in the TOC order TomTom, Game, EllesmereUI, Shortest Path (EllesmereUI reuses the game provider, so Game loads first). The Rep Finder, Library Books and the Turn-in Route mark through it and never touch a waypoint addon themselves. Every mark KLH adds is `from = "KlausisLittleHelpers"`, `persistent = false`; KLH never removes a waypoint it did not add.
 
 A provider registers with `Wp.Register(spec)`: `key`, `label`, `order`, `caps = { marks, arrow, arrival }`, `available()` (returns `ok, reason, missing`; `missing` = the addon is not installed), `show(point, title, opts)`, `valid(handle)`, `remove(handle)`, `watch(sink)`, an optional `arrowName`, and as the caps require `mark`, `exists`, `setArrow`, `clearAll` (`marks`) and `arrowEmpty`, `clearArrow` (`arrow`). The sink reports `added`, `removed`, `arrived`, `arrow` and `reloaded`.
 
@@ -179,6 +182,21 @@ A provider registers with `Wp.Register(spec)`: `key`, `label`, `order`, `caps = 
 | `Wp.Listen(owner, handlers)`, `Wp.Watch()` | Sink events fanned out to each owner under `pcall`. A provider keeps one sink, so owners listen here and never call `watch`; watching is retried on every use because a provider's addon may load later. |
 
 The game provider waits one frame on a `USER_WAYPOINT_UPDATED` that leaves no user waypoint, so an arrival (`NAVIGATION_DESTINATION_REACHED`) in the same frame is still reported whether it fires before or after the clear; then it reports `removed` once. A waypoint set by someone else is reported `removed` at once. Each handle reports `arrived` and `removed` at most once.
+
+### The hub (`Core/Hub/`)
+
+`KLHHubWindow` (950x496, `UI.Window`, title "Klausi's Little Helpers", the settings gear opens the options) is the one window sections live in: a 150 px rail on the left and a 800x470 page host at x 150. Loaded after `Core/UI/` and before `Features/`.
+
+- **`Contract.lua`** (`ns.HubContract`): `GROUPS` (`go`, `track`, `tools`, in rail order) and `Validate(hub)`, which rejects unknown fields. A feature spec may carry `hub = { section?, today?, helper?, running? }`; a section is `{ id, group, order, title, build, show, count?, onEscape?, refresh? }`. `ns.RegisterFeature` calls `Hub.AddFeature(spec)`, which asserts on an invalid contract and a duplicate section id.
+- **`Hub.lua`** (`ns.Hub`): `AddFeature`, `RegisterSection`, `Sections()` (those of running features, by group, then `order`, then id), `Entries()`, `Call(fn, ...)` (runs under `xpcall` and `geterrorhandler`), `Open(sectionId?, target?)` (nil opens the last section, `CharData("hub").section`, else the first; a registered section that is not visible prints "<title> is not available." and returns false, an unknown id stays silent), `Toggle(sectionId?)`, `Current()`, `IsShown()`, `Refresh()` (one `C_Timer.After(0)` redraw of the rail and the section's `refresh`), `RestorePosition()` and `Frame()`. A section's page is built once, on first open, through `build(host, width, height)`, and kept. The page sets its `OnHide` with `SetScript` inside `build` and never sets or hooks it afterwards, because the hub wraps that handler once after `build`. `show(page, target)` runs on every open and may run again while its page is current, so it must keep the view. A failed build leaves the previous page shown. A page hidden by an ancestor hide is shown again with the hub. Escape asks the current section's `onEscape(page)`, else closes the hub.
+- **`Rail.lua`** (`ns.Hub.UI.Rail`): group labels over 26 px section lines (the current one selected, its `count` text on the right), and a running block at the bottom from the features' `hub.running` entries, with "+N more" when it does not fit.
+- **`Window.lua`** (`ns.Hub.UI.CreateWindow(hooks)`): builds the window, the rail and the page host. The position is saved as `features.Hub.windowPoint`; the open section per character in `ns.CharData("hub")`.
+
+The Rep Finder owns the `reputation` section and Library Books the `books` section (group `track`, order 20); `Today` and `Helpers` are core sections.
+
+- **`Today.lua`** (`ns.HubToday`, section `today`, group `go`, order 10, title "Today"): `Today.Collect()` asks each running feature that did not fail to start (`ns.IsRunning` and not `ns.EnableFailed`) for its `hub.today()` (a list of `{ text, color?, section?, target? }`) and `hub.running()` (one such entry, or nil), each through `ns.Hub.Call`, and drops malformed entries. The page has two locked `ZoneHeader` groups, "Ready now" and "Running", and the empty state "Nothing ready right now." when both are empty. A line with a `section` is a washed row that opens that section (with `target`) and shows its title on the right; a running entry without a `section` links to Helpers; a line without one is plain text.
+- **`Helpers.lua`** (`ns.HubHelpers`, section `helpers`, group `tools`, order 90, title "Helpers"): `Helpers.Groups()` builds one row per feature entry (those with `hub.helper ~= false`) under the headers Helpers, QoL and 3rd Party, by the feature's `tab`. A row shows the title, the description and a state: "Requires: ..." when addons are missing (nothing else), "Off" when it does not run (Settings only), nothing but Settings when it failed to start, else the `helper.state()` text and colour. A feature with `helper.toggle` and `helper.running` gets Start or Stop; Open calls `helper.open`, else opens the feature's own hub section, else the `spec.launcher.onClick` (unless the helper toggles); the gear opens the feature's options page when it has `options`.
+- **What features report** (`hub = { section?, today?, helper?, running? }`, `helper = { state?, running?, toggle?, open? }`, `helper = false` hides the row): Rep Finder `today` (the total to pick up, plus up to three starred factions with quests, read only from the cached model, so empty until the Reputation page has rendered once in the session) and `helper.state`; Rep Tracker `today` (the rep in held hand-in items), `helper` (Tracking or Paused, Start and Stop, Open on the tracked faction) and `running` ("Rep: <faction>"); Farm Tracker `helper` and `running` ("Farming" or "Fishing", " (paused)") from `FarmTrackerHub.lua`; Turn-in Route `today` (quests ready to turn in by `C_QuestLog.IsComplete`, which can differ from the planner's Questie check), `helper` (stops, Plan or Abort; Open shows the window while a route is active, else plans, and prints the unavailable message when the route is not ready) and `running` ("Route: N stops"); Library Books `today` (books ready to hand in, a ready reward) and `helper.state` (handed in/total). No hub callback touches Questie or the Rep Finder index (`hub_cheap_test.lua`); a feature calls `ns.Hub.Refresh()` when what it reports changes.
 
 ### Shared UI values
 

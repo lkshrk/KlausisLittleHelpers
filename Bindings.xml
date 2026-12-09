@@ -5,4 +5,7 @@
 	<Binding name="KLH_TOGGLE_BOOKS" category="BINDING_HEADER_KLH">
 		KLH.RunCommand("books")
 	</Binding>
+	<Binding name="KLH_TOGGLE_HUB" category="BINDING_HEADER_KLH">
+		KLH.RunCommand("")
+	</Binding>
 </Bindings>

@@ -29,11 +29,24 @@ function RP.Active()
     return #legs > 0
 end
 
+function RP.LegCount()
+    local count = 0
+    for _, leg in ipairs(legs) do
+        if not leg.done then count = count + 1 end
+    end
+    return count
+end
+
+function RP.ShowWindow()
+    if window and #legs > 0 then window:Show() end
+end
+
 local function Render()
     local words = Src.Words(St.Meta().keys)
     window:SetTitle(words.windowTitle)
     window:Render(ns.RouteRows.View(legs, { arrowLeg = W.ArrowLeg(), paused = Pause.IsPaused(), words = words,
         finished = finished, empty = not finished, emptyMessage = emptyMessage, guidance = W.Guidance() }))
+    if ns.Hub then ns.Hub.Refresh() end
 end
 function RP.ShowEmpty(keys, message)
     if finished then return end

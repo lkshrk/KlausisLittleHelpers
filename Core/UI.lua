@@ -131,6 +131,19 @@ function UI.Solid(parent, layer, r, g, b, a)
     return tex
 end
 
+function UI.IsMouseFocus(frame, withChildren)
+    local foci = _G.GetMouseFoci and _G.GetMouseFoci() or { _G.GetMouseFocus and _G.GetMouseFocus() or nil }
+    for _, focus in ipairs(foci) do
+        local f = focus
+        while f do
+            if f == frame then return true end
+            if not withChildren then break end
+            f = f.GetParent and f:GetParent() or nil
+        end
+    end
+    return false
+end
+
 function UI.HoverWash(frame, opts)
     local manual = opts and opts.manual
     local tex = frame:CreateTexture(nil, manual and "BACKGROUND" or "HIGHLIGHT")

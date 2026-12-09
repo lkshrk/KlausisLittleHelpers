@@ -1,10 +1,10 @@
 return function(W)
+    local HUB = assert(loadfile(".tools/tests/hub_walk_lists.lua"))()
     return {
-        controls = W.Allow({
+        controls = W.Allow(HUB.Join({
             { "bookRow", "book row, 36 px" },
             { "zoneHeader", "continent header, Layout.HEADER_H" },
-            { "close", "the window close button: Blizzard's close template, or EUI's 24 px close glyph while skinned" },
-        }),
+        }, HUB.controls)),
         highlights = W.Allow({}),
         alphas = W.Allow({ { "skinned:panelColour", "EUI's panel colour carries its own alpha (the facade's 0.9): title bar and hint tile" } }),
         blanks = W.Allow({}),

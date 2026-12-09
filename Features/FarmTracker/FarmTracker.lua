@@ -120,6 +120,7 @@ end
 
 local function Refresh(show)
     if ns.NotifyOptionsChanged then ns.NotifyOptionsChanged() end
+    if ns.Hub then ns.Hub.Refresh() end
     if show then ns.UI.Watcher.Started("farm") else Redraw() end
 end
 
@@ -157,7 +158,7 @@ function FT.TogglePause()
         current.paused, current.pausedAt = true, now
     end
     current.castPending, current.castStopped = nil, nil
-    Redraw()
+    Refresh()
 end
 
 function FT.ToggleFarming()
@@ -314,6 +315,9 @@ local FARM_MODE = {
     legacyPointKey = KEY,
     pauseDetail = "Time and loot are not counted while paused.",
     stopDetail = "Ends this farming or fishing session.",
+    titleVerb = "Open Helpers",
+    titleDetail = "Shows the Farm Tracker in Klausi's Little Helpers.",
+    titleClick = function() if ns.Hub then ns.Hub.Open("helpers") end end,
     title = Title,
     view = WatcherView,
     running = function() return current ~= nil end,
@@ -328,13 +332,21 @@ ns.RegisterFeature({
     title = "Farm Tracker",
     tab = "helpers",
     description = "A small text watcher for fishing and farming: clocks, totals and what each spot yields.",
-    help = "Casting Fishing starts a fishing session; it ends on a subzone change or when idle. /klh farm or the minimap"
-        .. " button starts and stops farming. One session runs at a time; the stop button on the watcher ends it."
+    help = "Casting Fishing starts a fishing session; it ends on a subzone change or when idle. /klh farm or Start on the Helpers"
+        .. " page (/klh) starts and stops farming. One session runs at a time; the stop button on the watcher ends it."
         .. " Area history is shared by all characters.",
     commands = { "farm" },
     alwaysOn = true,
     defaults = { fishIdleMinutes = 10 },
     launcher = { text = "Toggle farming", onClick = function() FT.ToggleFarming() end },
+    hub = {
+        helper = {
+            state = function() return FT.HubState() end,
+            running = function() return FT.Current() ~= nil end,
+            toggle = function() FT.HubToggle() end,
+        },
+        running = function() return FT.HubRunning() end,
+    },
     enable = function()
         if events or not _G.CreateFrame then return end
         ns.UI.Watcher.RegisterMode("farm", FARM_MODE)

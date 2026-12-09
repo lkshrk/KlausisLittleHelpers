@@ -65,30 +65,41 @@ local function CollectWrits()
     end)
 end
 
+local writIds
+
+local function EachCompleteQuest(isComplete, visit)
+    local Plain = ns.Plain
+    writIds = writIds or T.WritQuestIds(ns.Data.Writs or {})
+    for i = 1, Plain.Number(C_QuestLog.GetNumQuestLogEntries()) or 0 do
+        local info = Plain.Value(C_QuestLog.GetInfo(i))
+        local id = info and not Plain.Flag(info.isHeader) and Plain.Number(info.questID)
+        if id and id > 0 and not writIds[id] and isComplete(id) then visit(info, id) end
+    end
+end
+
+local function QuestieComplete(id)
+    local complete = QuestieDB.IsComplete(id)
+    return complete == 1 or complete == true
+end
+
 local function CollectTurnIns()
     local stops, unknown = {}, 0
-    local skip = T.WritQuestIds(ns.Data.Writs or {})
-    for i = 1, C_QuestLog.GetNumQuestLogEntries() do
-        local info = C_QuestLog.GetInfo(i)
-        local id = info and not info.isHeader and info.questID
-        local complete = id and id > 0 and not skip[id] and QuestieDB.IsComplete(id)
-        if info and (complete == 1 or complete == true) then
-            local quest = QuestieDB.GetQuest(id)
-            local spawn, areaId, name
-            if quest and quest.Finisher then
-                spawn, areaId, name = DistanceUtils.GetNearestFinisherOrStarter(quest.Finisher)
-            end
-            local mapID = spawn and areaId and ZoneDB:GetUiMapIdByAreaId(areaId)
-            if mapID and spawn then
-                stops[#stops + 1] = {
-                    name = name or "?", mapID = mapID, x = spawn[1] / 100, y = spawn[2] / 100,
-                    quests = { info.title or ("Quest " .. id) }, questIds = { id }, levels = { info.level or false },
-                }
-            else
-                unknown = unknown + 1
-            end
+    EachCompleteQuest(QuestieComplete, function(info, id)
+        local quest = QuestieDB.GetQuest(id)
+        local spawn, areaId, name
+        if quest and quest.Finisher then
+            spawn, areaId, name = DistanceUtils.GetNearestFinisherOrStarter(quest.Finisher)
         end
-    end
+        local mapID = spawn and areaId and ZoneDB:GetUiMapIdByAreaId(areaId)
+        if mapID and spawn then
+            stops[#stops + 1] = {
+                name = name or "?", mapID = mapID, x = spawn[1] / 100, y = spawn[2] / 100,
+                quests = { info.title or ("Quest " .. id) }, questIds = { id }, levels = { info.level or false },
+            }
+        else
+            unknown = unknown + 1
+        end
+    end)
     return stops, unknown
 end
 
@@ -152,12 +163,79 @@ local function CreateMapButton()
     lib.SetPoints()
 end
 
+local function PlanAll()
+    if ready then T.Plan(nil) elseif unavailableMessage then ns.Print(unavailableMessage) end
+end
+
+local lastReady, checkQueued
+
+local function LogComplete(id)
+    return ns.Plain.Flag(C_QuestLog.IsComplete(id))
+end
+
+local function ReadyCount()
+    local count = 0
+    EachCompleteQuest(LogComplete, function() count = count + 1 end)
+    lastReady = count
+    return count
+end
+
+local function HubToday()
+    local count = ReadyCount()
+    if count == 0 then return end
+    return { { text = UI.Plural(count, "1 quest ready to turn in", "%d quests ready to turn in"), section = "helpers" } }
+end
+
+local function HubShown()
+    return ns.Hub ~= nil and ns.Hub.IsShown()
+end
+
+local function CheckReady()
+    checkQueued = false
+    if not HubShown() then return end
+    local before = lastReady
+    local count = ReadyCount()
+    if before ~= nil and count ~= before then ns.Hub.Refresh() end
+end
+
+local questLogFrame
+
+local function WatchQuestLog()
+    if questLogFrame then return end
+    local frame = _G.CreateFrame("Frame")
+    questLogFrame = frame
+    for _, event in ipairs({ "QUEST_LOG_UPDATE", "QUEST_ACCEPTED", "QUEST_REMOVED" }) do frame:RegisterEvent(event) end
+    frame:SetScript("OnEvent", function()
+        if checkQueued or not HubShown() then return end
+        checkQueued = true
+        C_Timer.After(0, CheckReady)
+    end)
+end
+
+local function Stops()
+    local count = RP.LegCount()
+    if count > 0 then return UI.Plural(count, "1 stop", "%d stops") end
+end
+
+local function HubRunning()
+    local stops = Stops()
+    if stops then return { text = "Route: " .. stops, section = "helpers" } end
+end
+
 ns.RegisterFeature({
     key = KEY,
     title = "Turn-in Route",
-    launcher = { text = "Turn-in Route", onClick = function()
-        if ready then RouteTurnIns() elseif unavailableMessage then ns.Print(unavailableMessage) end
-    end },
+    launcher = { text = "Turn-in Route", onClick = PlanAll },
+    hub = {
+        today = HubToday,
+        helper = {
+            state = Stops,
+            running = function() return RP.Active() end,
+            toggle = function() if RP.Active() then RP.Abort() else PlanAll() end end,
+            open = function() if RP.Active() then RP.ShowWindow() else PlanAll() end end,
+        },
+        running = HubRunning,
+    },
     tab = "helpers",
     description = "Adds a world map button that draws the fastest route to every quest and writ ready to turn in, with flights, ships and zeppelins, optionally your hearthstone and mage teleports, numbered map markers and waypoints.",
     help = "Plans the fastest route to every quest and writ ready to turn in. Click the checkmark on the world map (right-click to pick Quests or Writs); in the Quest Route window, click a stop to be guided there, Ctrl+click to skip it.",
@@ -189,6 +267,7 @@ ns.RegisterFeature({
         _G.WorldMapFrame:HookScript("OnShow", CreateMapButton)
         if _G.WorldMapFrame:IsShown() then CreateMapButton() end
         ready = true
+        WatchQuestLog()
     end,
     options = function()
         local function Setting(key, order, name, desc)

@@ -106,6 +106,6 @@ function UI.IconButton(parent, opts)
     return b
 end
 
-function UI.SettingsButton(parent, size, onClick)
-    return UI.IconButton(parent, { icon = "gear", size = size, tooltip = "Settings", onClick = function() onClick() end })
+function UI.SettingsButton(parent, size, onClick, tooltip)
+    return UI.IconButton(parent, { icon = "gear", size = size, tooltip = tooltip or "Settings", onClick = function() onClick() end })
 end

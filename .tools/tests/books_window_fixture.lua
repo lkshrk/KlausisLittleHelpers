@@ -1,7 +1,7 @@
 local TT = dofile(".tools/tests/tomtom_stub.lua")
 local CORE = { "Palette", "Textures", "Style", "Button", "IconButton", "ScrollArea", "Menu", "ZoneHeader", "HideToggle", "EmptyState",
     "MarkButton", "RequirementLine", "Window" }
-local FEATURE = { "Data/Books", "Logic", "Route", "UI/Header", "UI/BookRow", "UI/HintBlock", "UI/Window", "Books" }
+local FEATURE = { "Data/Books", "Logic", "Route", "UI/Header", "UI/BookRow", "UI/HintBlock", "UI/Page", "Books" }
 
 local function Facade(accent, looks)
     local function Noop() end
@@ -74,6 +74,9 @@ return function(opts)
     ns.CharData = function(key) charData[key] = charData[key] or {}; return charData[key] end
     ns.Print = function(msg) printed[#printed + 1] = msg end
     ns.RegisterFeature = function(spec) specs[#specs + 1] = spec end
+    local errors = {}
+    SetG("geterrorhandler", function() return function(e) errors[#errors + 1] = tostring(e) end end)
+    local hubfx = setfenv(assert(loadfile(".tools/tests/hub_fixture.lua")), getfenv(1))().Install()
     local route = { active = false, planned = {} }
     ns.RoutePlanner = {
         Ready = function() return opts.planner ~= false end,
@@ -105,11 +108,14 @@ return function(opts)
 
     ns.RegisterSlashCommand = function() end
     for _, spec in ipairs(specs) do if spec.key == "Books" then spec.enable() end end
-    B.Toggle()
+    hubfx.Register(B.HubSection, "Books")
+    hubfx.Probe()
+    hubfx.Other()
+    assert(hubfx.Open("books") and #errors == 0, "books_window_fixture: the Books section did not open: " .. table.concat(errors, "; "))
     for _, fn in ipairs(looks) do fn() end
-    local win = _G.KLHBookWindow
+    local win = B.window
 
-    local fixture = { win = win, B = B, ns = ns, env = env, game = game, tomtom = tomtom, route = route, shows = shows, adds = adds,
+    local fixture = { errors = errors, win = win, hub = hubfx.Frame(), hubfx = hubfx, B = B, ns = ns, env = env, game = game, tomtom = tomtom, route = route, shows = shows, adds = adds,
         settings = settings, printed = printed, charData = charData, skinned = opts.skinned == true }
     function fixture.Refresh()
         local fresh = { Plain = ns.Plain, UI = ns.UI }
@@ -149,6 +155,7 @@ return function(opts)
         B.Rebuild()
     end
     function fixture.Done()
+        eq(#errors, 0, "books_window_fixture: errors under the hub's error handler: " .. tostring(errors[1]))
         ns.Waypoints.Show, ns.Waypoints.AddAll = realShow, realAddAll
         for name, v in pairs(saved) do _G[name] = v[1] end
         saved = {}

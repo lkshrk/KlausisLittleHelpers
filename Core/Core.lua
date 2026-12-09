@@ -160,6 +160,7 @@ function ns.RegisterFeature(spec)
         for _, name in ipairs(spec.commands or {}) do commandOwner[name:lower()] = commandOwner[name:lower()] or spec.key end
         return
     end
+    if ns.Hub then ns.Hub.AddFeature(spec) end
     ns.features[spec.key] = spec
     if spec.defaults then readThrough[spec.key] = ReadThrough(spec.defaults) end
     ns.featureOrder[#ns.featureOrder + 1] = spec.key
@@ -201,14 +202,8 @@ end
 function ns.IsRunning(key)
     return ns.WasEnabledAtLoad(key)
 end
-
-function ns.Launchers()
-    local launchers = {}
-    for _, key in ipairs(ns.featureOrder) do
-        local launcher = ns.features[key].launcher
-        if launcher and ns.IsRunning(key) and not enableFailed[key] then launchers[#launchers + 1] = launcher end
-    end
-    return launchers
+function ns.EnableFailed(key)
+    return enableFailed[key] == true
 end
 
 local function AddonLoaded(name)
@@ -239,7 +234,10 @@ function ns.ApplyFeature(key)
     elseif enabledAtLoad[key] and not should then
         enabledAtLoad[key] = nil
         xpcall(spec.disable, _G.geterrorhandler(), ns.GetSettings(key))
+    else
+        return
     end
+    if ns.Hub then ns.Hub.Refresh() end
 end
 
 if _G.CreateFrame then
@@ -269,10 +267,23 @@ function ns.RegisterSlashCommand(name, fn)
     commandOrder[#commandOrder + 1] = name
 end
 
+local function ShowHubIntro()
+    local ok, store = pcall(ns.GetDB)
+    local global = ok and store and store.global
+    if type(global) ~= "table" or global.hubIntroShown then return end
+    global.hubIntroShown = true
+    ns.Print("/klh and the minimap button now open " .. ns.LABEL .. "; /klh settings or the gear opens the settings.")
+end
+
 local function OnSlash(msg)
     local name, rest = (msg or ""):match("^%s*(%S*)%s*(.-)%s*$")
     if not name or name == "" then
-        ns.OpenOptions()
+        if ns.Hub then
+            ShowHubIntro()
+            ns.Hub.Toggle()
+        else
+            ns.OpenOptions()
+        end
         return
     end
     local fn = commands[name:lower()]
@@ -285,12 +296,12 @@ local function OnSlash(msg)
         ns.Print(owner.title .. ": " .. ns.RequiresText(missing, ns.AddonTitle))
     elseif ownerKey and not ns.ClientAllows(ownerKey, ns.IS_FOREVER) then
         ns.Print("Not available on this client.")
-    elseif #commandOrder == 0 then
-        ns.Print("Unknown command " .. name .. ". /klh opens the options.")
     else
-        ns.Print("Unknown command " .. name .. ". Known: " .. table.concat(commandOrder, ", ") .. ". /klh alone opens the options.")
+        ns.Print("Unknown command " .. name .. ". Known: " .. table.concat(commandOrder, ", ") .. ". /klh alone opens " .. ns.LABEL .. ".")
     end
 end
+
+ns.RegisterSlashCommand("settings", function() ns.OpenOptions() end)
 
 ns.RunCommand = OnSlash
 

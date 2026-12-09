@@ -36,6 +36,7 @@ local function OnProfileSwap()
         local spec = ns.features[key]
         if spec.onReset and ns.IsRunning(key) then spec.onReset() end
     end
+    if ns.Hub then ns.Hub.RestorePosition() end
     ns.NotifyOptionsChanged()
 end
 
@@ -146,7 +147,8 @@ local function AboutText(ctx)
         ns.LABEL .. " " .. (ctx.version or AddonVersion()),
         "Small helpers for questing, routes and professions.",
         "",
-        "/klh opens this window.",
+        "/klh opens Klausi's Little Helpers.",
+        "/klh settings opens this window.",
         "/klh <command> runs a feature command; a wrong name lists the known ones.",
         "A feature whose addons are missing stays greyed with a Requires line.",
         "This window is also under Esc > Options > AddOns.",

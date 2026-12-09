@@ -92,7 +92,7 @@ eq(#specs, 1, "one feature")
 local spec = specs[1]
 eq(spec.key, "Books"); eq(spec.title, "Library Books"); eq(spec.tab, "helpers"); eq(spec.alwaysOn, true)
 eq(spec.description, "Lists the 40 library books of WoW Forever with what you have found and handed in, marks the rest on the map and routes to them.")
-eq(spec.help, "Open with /klh books, a key binding or the helpers menu. The pin on a book marks it; the pin above the list marks every book you still need. Route plans the fastest way to them on this continent or on all.")
+eq(spec.help, "Open with /klh books, a key binding or Open on the Helpers page. The pin on a book marks it; the pin above the list marks every book you still need. Route plans the fastest way to them on this continent or on all.")
 eq(spec.launcher.text, "Library Books"); eq(spec.launcher.onClick, B.Toggle)
 eq(spec.optional[1], "TomTom"); eq(spec.optional[2], "Questie")
 eq(spec.optionalReason.TomTom, "waypoints"); eq(spec.optionalReason.Questie, "routes")
@@ -142,14 +142,20 @@ function window:Hide() self.shown = false end
 function window:IsShown() return self.shown end
 function window:Render(model) self.renders = self.renders + 1; self.model = model end
 
-B.Toggle()
-eq(printed[#printed], "Library Books window is not available.", "no window yet")
-local created = 0
-B.CreateWindow = function() created = created + 1; return window end
+local hubRefreshes, otherPage = 0, false
+ns.Hub = {
+    Toggle = function()
+        if window.shown then window:Hide() else window:Show(); B.ShowPage(nil) end
+    end,
+    IsShown = function() return window.shown or otherPage end,
+    Refresh = function() hubRefreshes = hubRefreshes + 1 end,
+    Current = function() return window.shown and "books" or nil end,
+}
+B.window = window
 
 active = true
 B.Toggle()
-eq(created, 1); eq(window.shown, true, "toggle opens")
+eq(window.shown, true, "toggle opens")
 eq(window.renders, 1, "opening rebuilds and renders")
 eq(#stopped, 0, "the first rebuild has nothing before it and syncs nothing")
 local states = B.States()
@@ -181,7 +187,7 @@ onChanged.fn()
 eq(window.renders, 3, "a waypoint change redraws the shown window")
 
 B.Toggle()
-eq(window.shown, false, "toggle closes"); eq(created, 1, "the window is created once")
+eq(window.shown, false, "toggle closes")
 counts[102] = 1
 frame.OnEvent(frame, "BAG_UPDATE_DELAYED")
 RunTimers()
@@ -259,8 +265,33 @@ for _, book in ipairs(window.model.books) do if book.item == 101 then renamedSho
 eq(renamedShown, "Renamed Book A", "a name read first by a route collect still redraws the window")
 eq(window.renders, rendersNow + 3, "and renders once")
 
-local function FreshBooks()
-    local fresh = { Data = { Books = ns.Data.Books }, RouteTravel = ns.RouteTravel, RouteState = ns.RouteState,
+window:Hide()
+otherPage, active = true, true
+counts[102] = 0
+frame.OnEvent(frame, "BAG_UPDATE_DELAYED")
+RunTimers()
+eq(B.model.states[2], "missing", "the model follows a lost book while another page shows")
+counts[102] = 1
+local rendersHidden, refreshesBefore, stoppedBefore = window.renders, hubRefreshes, #stopped
+frame.OnEvent(frame, "BAG_UPDATE_DELAYED")
+RunTimers()
+eq(stopped[#stopped], 2, "a found book leaves the route while another page shows"); eq(#stopped, stoppedBefore + 1)
+eq(window.renders, rendersHidden, "no render while hidden")
+eq(B.model.states[2], "inBags", "the model stays current")
+eq(hubRefreshes, refreshesBefore + 1, "the rail redraws once")
+frame.OnEvent(frame, "QUEST_LOG_UPDATE")
+RunTimers()
+eq(hubRefreshes, refreshesBefore + 1, "an unchanged model does not redraw the rail")
+completed[2] = true
+frame.OnEvent(frame, "QUEST_TURNED_IN")
+RunTimers()
+eq(B.HubCount(), "2/" .. B.Progress().total, "the count follows a hand-in while another page shows")
+completed[2] = nil
+otherPage, active = false, false
+window:Show()
+
+local function FreshBooks(hub)
+    local fresh = { Hub = hub, Data = { Books = ns.Data.Books }, RouteTravel = ns.RouteTravel, RouteState = ns.RouteState,
         RoutePlanner = ns.RoutePlanner, Print = ns.Print, Waypoints = { OnChanged = function() end, OnProviderChanged = function() end, MapKnown = ns.Waypoints.MapKnown }, Plain = ns.Plain, QuestieReady = ns.QuestieReady, OnQuestieReady = ns.OnQuestieReady }
     local freshSpec
     fresh.RegisterFeature = function(s) freshSpec = s end
@@ -272,11 +303,22 @@ local function FreshBooks()
     return fresh.Books, frames[#frames]
 end
 
+do
+    counts[102] = 0
+    local fresh, freshFrame = FreshBooks({ IsShown = function() return true end, Refresh = function() end })
+    otherPage = true
+    freshFrame.OnEvent(freshFrame, "BAG_UPDATE_DELAYED")
+    RunTimers()
+    eq(fresh.model, nil, "no model is built before the page opens")
+    otherPage = false
+end
+
 active, counts[102] = true, 0
 local loginBooks, loginFrame = FreshBooks()
 local loginWindow = setmetatable({ shown = false, renders = 0 }, { __index = window })
-loginBooks.CreateWindow = function() return loginWindow end
-loginBooks.Toggle()
+loginBooks.window = loginWindow
+loginWindow.shown = true
+loginBooks.ShowPage()
 local before = #stopped
 counts[102] = 1
 loginFrame.OnEvent(loginFrame, "BAG_UPDATE_DELAYED")

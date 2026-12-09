@@ -5,8 +5,6 @@ local R = ns.RepFinder or {}
 ns.RepFinder = R
 R.UI = R.UI or {}
 
-local HEIGHT, TITLE_HEIGHT = 496, 26
-
 local function Then(fn)
     return function(...)
         fn(...)
@@ -14,18 +12,30 @@ local function Then(fn)
     end
 end
 
-function R.UI.CreateWindow()
-    local win
-    win = UI.Window({
-        name = "KLHRepFinderWindow", title = "Rep Finder", settingsKey = "RepFinder",
-        width = R.UI.Layout.WIDTH, height = HEIGHT, titleHeight = TITLE_HEIGHT,
-    })
+function R.UI.CreatePage(host, width, height)
+    local win = CreateFrame("Frame", nil, host)
+    win:SetAllPoints(host)
+    win:SetSize(width, height)
+    win.body = win
     local function CloseFilterMenu()
         if win.overview and UI.IsMenuOpen(win.overview.filter) then UI.CloseMenus() end
     end
-    win:HookScript("OnHide", function()
-        CloseFilterMenu()
+    local function Closed()
+        return not ns.Hub.IsShown() or ns.Hub.Current() ~= R.HubSection.id
+    end
+    local function Close()
+        win.open = false
         R.SelectionClosed()
+    end
+    win:SetScript("OnHide", function()
+        win.stale = true
+        CloseFilterMenu()
+        if not win.open then return end
+        if Closed() then return Close() end
+        -- An ancestor hide or another section's build hides the host; only a later switch makes it a close.
+        C_Timer.After(0, function()
+            if win.open and not win:IsShown() and Closed() then Close() end
+        end)
     end)
     local function Step(delta) if win.model then R.StepFaction(win.model, delta) end end
     local function StepName(delta)
@@ -56,6 +66,10 @@ function R.UI.CreateWindow()
         onMarkAll = Then(function(fm) R.MarkAll(fm, R.Redraw) end),
         onMap = Then(function(rec) R.ShowOnMap(rec) end),
         onPrereqMap = Then(function(req) R.ShowPrereqOnMap(req) end),
+        onTrack = function(fm)
+            ns.RepTracker.Track(fm.faction.id)
+            R.RefreshActions()
+        end,
     })
     win.page:Hide()
 
@@ -76,3 +90,32 @@ function R.UI.CreateWindow()
 
     return win
 end
+
+function R.CurrentModel()
+    local model = R.window and R.window.model
+    if not model then return end
+    if R.outdated then if R.QueueRefresh then R.QueueRefresh() end; return end
+    return model
+end
+
+function R.HubCount()
+    local model = R.CurrentModel()
+    local n = model and model.available
+    if type(n) == "number" and n > 0 then return tostring(n) end
+end
+
+function R.RefreshActions()
+    local page = R.window and R.window.page
+    if page and page:IsShown() and page.fm then page.actions:Refresh(page.fm) end
+end
+
+R.HubSection = {
+    id = "reputation", group = "track", order = 10, title = "Reputation",
+    build = function(h, w, ht)
+        R.window = R.UI.CreatePage(h, w, ht)
+        return R.window
+    end,
+    show = function(_, target) R.ShowPage(target) end,
+    count = R.HubCount,
+    refresh = function() R.RefreshActions() end,
+}

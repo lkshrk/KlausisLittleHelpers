@@ -158,16 +158,24 @@ eq(Hits('t:SetTexture("Interface\\Icons\\X")'), "path"); eq(Hits('t:SetTexture("
 eq(Hits('t:SetAtlas("foo")'), "atlas"); eq(Hits('b:SetNormalAtlas("foo")'), "atlas", "any Set...Atlas call"); eq(Hits('b:SetHighlightAtlas("foo")'), "atlas")
 eq(Hits('t:SetAtlas(name)'), "", "an atlas from a variable is fine"); eq(Hits('UI.SkinMedia("icons\\x")'), "media"); eq(Hits("t:SetTexture(134400)"), "fileid")
 eq(Hits('local c = UI.Hex("#687282"); local x = 0.1234567'), "", "hex colours and decimals are no file ids")
+local function InScope(path)
+    local rep = (path:find("^Features/RepFinder/") or path:find("^Features/Books/")) and not path:find("^Features/[^/]+/Data/")
+    local core = (path:find("^Core/Hub/") or path:find("^Core/UI/[^/]+%.lua$") and path ~= "Core/UI/Textures.lua") or path == "Core/UI.lua"
+    return rep or core
+end
 local files = {}
 for line in io.lines("KlausisLittleHelpers.toc") do
     local path = line:gsub("\r$", ""):gsub("\\", "/")
-    local rep = (path:find("^Features/RepFinder/") or path:find("^Features/Books/")) and not path:find("^Features/[^/]+/Data/")
-    local core = (path:find("^Core/UI/[^/]+%.lua$") and path ~= "Core/UI/Textures.lua") or path == "Core/UI.lua"
-    if rep or core then files[#files + 1] = path end
+    if InScope(path) then files[#files + 1] = path end
 end
+ok(InScope("Core/Hub/Seed.lua"), "seeded: a Core/Hub file is in scope")
+ok(Hits('t:SetTexture("Interface\\\\Icons\\\\x")') ~= "", "seeded: a Hub file with a texture path is flagged")
 ok(#files > 30, "the scan covers the Rep Finder, book window and Core/UI files")
 local bookFiles = 0
 for _, p in ipairs(files) do if p:find("^Features/Books/") then bookFiles = bookFiles + 1 end end
+local hubFiles = {}
+for _, p in ipairs(files) do if p:find("^Core/Hub/") then hubFiles[#hubFiles + 1] = p end end
+eq(table.concat(hubFiles, ","), "Core/Hub/Contract.lua,Core/Hub/Hub.lua,Core/Hub/Rail.lua,Core/Hub/Window.lua,Core/Hub/Today.lua,Core/Hub/Helpers.lua", "the scan covers the hub files")
 eq(bookFiles, 7, "the scan covers the book feature outside its Data folder")
 -- UI.SetArrowTexture's chain (skinned atlas, two dropdown atlases, then a file) has no single Textures name.
 local ALLOW = { ["Core/UI.lua"] = { 'local ARROW_FILE = "Interface\\\\ChatFrame\\\\UI-ChatIcon-ScrollDown-Up"',

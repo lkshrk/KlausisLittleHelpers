@@ -1,76 +1,8 @@
-local TT = dofile(".tools/tests/tomtom_stub.lua")
-local F = assert(loadfile(".tools/tests/frames.lua"))()
-local env = F.Install()
-local fx = assert(loadfile(".tools/tests/fixtures/repfinder_questie.lua"))()
-local db = {
-    [100] = { name = "Pouches", reputationReward = { { 576, 150 } }, objectives = { nil, nil, { { 900 } } } },
-    [101] = { name = "More Pouches", reputationReward = { { 576, 100 } }, preQuestSingle = { 100 } },
-    [102] = { name = "Done", reputationReward = { { 576, 75 } } },
-    [103] = { name = "Wrong race", reputationReward = { { 576, 75 } } },
-    [104] = { name = "Gated", reputationReward = { { 576, 75 } }, requiredMinRep = { 576, 3000 } },
-    [105] = { name = "Other faction", reputationReward = { { 21, 75 } } },
-    [117] = { name = "Fixed gate", reputationReward = { { 576, 40 } } },
-    [118] = { name = "Fixed repeat", reputationReward = { { 576, 40 } } },
-    [119] = { name = "Burrow job", reputationReward = { { 2747, 40 } } },
-    [125] = { name = "In log gate", reputationReward = { { 576, 40 } } },
-    [133] = { name = "No reward in Questie" },
-    [150] = { name = "Sweetpaw Jam", reputationReward = { { 576, 30 } }, preQuestSingle = { 151 } },
-    [151] = { name = "Of Friend and Fur" },
-    [160] = { name = "Lead-in", reputationReward = { { 576, 50 } } },
-    [161] = { name = "Middle", reputationReward = { { 576, 60 } }, preQuestSingle = { 160 }, requiredLevel = 42 },
-    [162] = { name = "Follow-up", reputationReward = { { 576, 70 } }, preQuestSingle = { 161 } },
-    [163] = { name = "Honored task", reputationReward = { { 576, 80 } }, preQuestSingle = { 162 }, requiredMinRep = { 576, 3000 } },
-}
-local states = { [101] = 7, [102] = 1, [103] = 6, [104] = 9, [125] = 2, [160] = 1, [162] = 7, [163] = 9 }
-local h = fx.Install(db, states, env)
-h.done[102], h.done[160] = true, true
-local savedGlobals = {}
-for _, k in ipairs({ "geterrorhandler", "UISpecialFrames", "hooksecurefunc" }) do savedGlobals[k] = { rawget(_G, k) } end
-local caught
-_G.geterrorhandler = function() return function(e) caught = e end end
-_G.UISpecialFrames = {}
-_G.hooksecurefunc = function() end
+local S = setfenv(assert(loadfile(".tools/tests/repfinder_setup.lua")), getfenv(1))()()
+local env, h, db, states, R, TT = S.env, S.h, S.db, S.states, S.R, S.TT
+local Starred, printed, sources, countsDB = S.Starred, S.printed, S.sources, S.countsDB
 
-addon("Core/Reputation.lua"); addon("Core/Core.lua"); addon("Core/UI.lua"); addon("Core/Skin.lua")
-ns.IS_FOREVER = true
-for _, f in ipairs({ "Palette", "Textures", "Style", "Menu", "Button", "IconButton", "ScrollArea", "ProgressBar", "ListRow", "GroupHeader", "ZoneHeader", "HideToggle", "EmptyState", "MarkButton",
-    "Section", "RequirementLine", "Window" }) do
-    addon("Core/UI/" .. f .. ".lua")
-end
-addon("Core/Waypoints.lua"); addon("Core/Guidance/TomTom.lua"); addon("Core/QuestItemCounts.lua")
-for _, f in ipairs({ "Data/Factions", "Data/QuestFixes", "Data/Hints", "Logic/Standing", "Logic/Requirements", "Logic/Chains",
-    "Logic/Grouping", "Givers", "Questie", "ChainNames", "RewardItems", "Model", "State", "Map", "Vendors", "MapMarks", "UI/Style", "UI/Crest", "UI/TopFrame", "UI/FactionRow", "UI/SearchBox", "UI/FilterButton", "UI/Overview", "UI/QuestRow", "UI/StepRow", "UI/QuestList",
-    "UI/ItemEntry", "UI/DetailBody", "UI/DetailMapButton", "UI/DetailPage", "UI/VendorLine", "UI/RewardsPage", "UI/FactionPage", "UI/Window", "Events", "RepFinder" }) do
-    addon("Features/RepFinder/" .. f .. ".lua")
-end
-local R = ns.RepFinder
-local function Starred(id)
-    for _, v in ipairs(R.Favourites()) do if v == id then return true end end
-    return false
-end
-local settings, charData = {}, {}
-ns.CharData = function(key) charData[key] = charData[key] or {}; return charData[key] end
-ns.GetSettings = function(key) settings[key] = settings[key] or {}; return settings[key] end
-local countsDB = { global = {} }
-ns.GetDB = function() return countsDB end
-local printed = {}
-ns.Print = function(msg) printed[#printed + 1] = msg end
-ns.CreateListWindow = function() error("the rep finder must not build a list window") end
-local travelCalls, travelOpts = 0, nil
-local sources = {}
-ns.RoutePlanner = {
-    RegisterSource = function(k, s) sources[k] = s end,
-    Ready = function() return true end,
-    Active = function() return false end,
-    TravelTimes = function(points, opts)
-        travelCalls, travelOpts = travelCalls + 1, opts
-        local out = {}
-        for i in ipairs(points) do out[i] = 120 end
-        return out
-    end,
-}
-
-local spec = ns.features.RepFinder
+local spec = S.spec
 eq(spec.optionalReason.Questie, "the quest lists", "a missing Questie reads Install Questie for the quest lists")
 eq(spec.optionalReason.TomTom, "waypoints"); eq(spec.optionalReason.BtWQuests, "quest chain names")
 local pending = {}
@@ -105,7 +37,7 @@ eq(ns.FEATURE_CLIENTS.RepFinder, "forever"); eq(spec.alwaysOn, true); eq(spec.ta
 eq(spec.launcher.text, "Rep Finder"); eq(spec.requires, nil); eq(spec.optional[1], "Questie"); eq(spec.optional[2], "TomTom"); eq(spec.optional[3], "BtWQuests")
 eq(spec.commands[1], "rep"); eq(spec.options, nil, "no options page"); eq(spec.disable, nil)
 eq(spec.description, "Lists the reputation quests you can still do for the WoW Forever, Classic, battleground and Merchant's Favor factions, with what each one needs, marks their NPCs on the map and shows each faction's rewards.")
-eq(spec.help, "Open with /klh rep, a key binding or the helpers menu. Click a faction to see its quests, and a quest to see what it needs. The map pin marks its NPC; the pin above the list marks the NPCs of every quest you can pick up.")
+eq(spec.help, "Open with /klh rep, a key binding or the Reputation page of Klausi's Little Helpers (/klh). Click a faction to see its quests, and a quest to see what it needs. The map pin marks its NPC; the pin above the list marks the NPCs of every quest you can pick up.")
 
 eq(R.MissingApi({ QuestieDB = {}, ZoneDB = {}, DistanceUtils = {} }), "QuestieDB.QuestPointers")
 eq(R.MissingApi({ QuestieDB = { QuestPointers = {} }, ZoneDB = {}, DistanceUtils = {} }), "QuestieDB.DoableStates")
@@ -172,7 +104,7 @@ eq(R.ShortError({}), "unknown error")
 eq(R.BlockedText, nil, "version A block text is gone"); eq(R.UnmetStanding, nil); eq(R.StandingText, nil)
 
 ns.Data.RepQuestFixes = {}
-local QDB = h.modules.QuestieDB
+local QDB = S.QDB
 local fullPointers = QDB.QuestPointers
 QDB.QuestPointers = nil
 spec.enable({})
@@ -183,17 +115,12 @@ local scrolls, realScroll = {}, ns.UI.ScrollArea
 ns.UI.ScrollArea = function(...) local area = realScroll(...); scrolls[area] = true; return area end
 R.Toggle()
 ns.UI.ScrollArea = realScroll
-local win = R.window
+local win, hub = R.window, ns.Hub.Frame()
 ok(scrolls[win.overview.grid], "Rep Finder window owns its constructed overview scroll area")
 eq(printed[1], "Rep Finder: Questie is still loading. Try again in a moment.")
 eq(win.overview.headline.text, printed[1], "the overview shows the notice"); ok(#win.overview.rows > 0, "factions remain accessible")
-eq(win.shown, true); eq(win.title.text, "Rep Finder"); eq(win:GetName(), "KLHRepFinderWindow"); eq(win:GetScale(), 1, "drawn at scale 1")
-eq(win.width, 800, "the Dungeon Journal's width"); eq(win.height, 496, "and height"); eq(win.titleBar.height, 26)
-eq(#_G.UISpecialFrames, 0, "Escape is the window's own")
-local settingsOpened = {}
-ns.OpenFeatureOptions = function(key) settingsOpened[#settingsOpened + 1] = key end
-eq(win.settings, nil, "no settings gear: the Rep Finder has no options"); eq(#settingsOpened, 0)
-R.Toggle(); eq(win.shown, false, "toggle closes")
+eq(hub.shown, true); eq(#_G.UISpecialFrames, 0, "Escape is the window's own")
+R.Toggle(); eq(hub.shown, false, "toggle closes"); eq(win:IsShown(), false, "and hides the page")
 QDB.QuestPointers = {}
 local doable = QDB.DoableStates
 QDB.DoableStates = nil
@@ -238,7 +165,7 @@ ns.Data.RepQuestFixes = {
     [125] = { minRep = { 576, 3000 } }, [130] = { rep = { { 576, 60 } }, quest = { name = "Not in Questie", npc = 8001, level = 50 } },
     [133] = { rep = { { 576, 70 } } },
 }
-printed = {}
+for i = #printed, 1, -1 do printed[i] = nil end
 ns.GetSettings("TurnInRoute").useHearth, ns.GetSettings("TurnInRoute").useTeleports = true, false
 
 R.Toggle()
@@ -247,7 +174,7 @@ eq(#printed, 0, "no notice with the full API")
 eq(win.overview.headline.text, "Loading quests from Questie...")
 h.Flush()
 eq(win.overview.headline.shown, true); eq(win.page.shown, false); eq(win.overview.message.shown, false)
-eq(travelOpts.hearth, true, "travel options follow the Turn-in Route settings"); eq(travelOpts.teleports, false)
+eq(S.travelOpts.hearth, true, "travel options follow the Turn-in Route settings"); eq(S.travelOpts.teleports, false)
 local card
 for _, f in ipairs(env.frames) do
     if f.star and f.shown and type(f.name) == "table" and f.name.text == "Timbermaw Hold" then card = f end
@@ -294,13 +221,13 @@ ok(R.BuildModel().byId[2819].recs[900002] ~= nil, "rebuilding retains the other 
 
 states[100] = 2; env.FireEvent("QUEST_ACCEPTED"); h.Flush(); eq(win.page.detail.title.text, "Pouches", "selection kept across a refresh")
 eq(win.model.byId[576].recs[100].inProgress, true, "the refresh reads the new state")
-R.Toggle(); eq(win.shown, false); R.Toggle(); eq(win.page.shown, true, "reopens on the same faction")
-env.Fire(win, "OnKeyDown", "ESCAPE"); eq(win.shown, false, "Escape closes the window from a faction page")
+R.Toggle(); eq(hub.shown, false); R.Toggle(); eq(win.page.shown, true, "reopens on the same faction")
+env.Fire(hub, "OnKeyDown", "ESCAPE"); eq(hub.shown, false, "Escape closes the window from a faction page")
 eq(R.view.faction, 576); eq(ns.GetSettings("RepFinder").lastFaction, 576, "closing keeps the remembered faction")
 R.Toggle(); eq(win.page.shown, true, "and reopening restores it")
-env.Fire(win.page.home, "OnClick"); eq(win.shown, true); eq(win.overview.shown, true, "Factions goes back")
+env.Fire(win.page.home, "OnClick"); eq(hub.shown, true); eq(win.overview.shown, true, "Factions goes back")
 eq(R.view.faction, nil); eq(ns.GetSettings("RepFinder").lastFaction, nil)
-env.Fire(win, "OnKeyDown", "ESCAPE"); eq(win.shown, false, "Escape closes the overview too")
+env.Fire(hub, "OnKeyDown", "ESCAPE"); eq(hub.shown, false, "Escape closes the overview too")
 h.Flush()
 
 local builds, build, built = 0, R.BuildModel, nil
@@ -388,7 +315,7 @@ env.Fire(gated, "OnEnter"); eq(env.tooltip.lines[2].left, gated.step.gateReason,
 env.Fire(win.page.home, "OnClick"); eq(win.overview.shown, true, "Factions goes back to the overview")
 eq(builds, 1, "view actions redraw the cached model and never rebuild it")
 env.Fire(win.overview.filter, "OnClick"); eq(ns.UI.IsMenuOpen(win.overview.filter), true, "the Show menu opens")
-R.Toggle(); eq(win.shown, false); eq(ns.UI.IsMenuOpen(), false, "hiding the window closes the Show menu")
+R.Toggle(); eq(hub.shown, false); eq(ns.UI.IsMenuOpen(), false, "hiding the window closes the Show menu")
 R.Toggle(); env.Fire(win.overview.filter, "OnClick"); eq(ns.UI.IsMenuOpen(win.overview.filter), true)
 R.OpenFaction(576); R.Redraw(); eq(win.page.shown, true); eq(ns.UI.IsMenuOpen(), false, "the faction page closes the Show menu")
 R.ShowOverview(); R.Redraw()
@@ -396,7 +323,8 @@ local expiry, timerAfter = {}, _G.C_Timer.After
 _G.C_Timer.After = function(delay, fn) expiry[#expiry + 1] = fn end
 win.overview.search.box:SetText("timber"); env.Fire(win.overview.search.box, "OnTextChanged", true)
 R.OpenFaction(576); R.Redraw(); eq(R.view.search, "timber", "a faction opened from a search keeps it")
-R.Toggle(); eq(win.shown, false); expiry[#expiry]()
+R.Toggle(); eq(hub.shown, false); eq(R.window:IsShown(), false, "hiding the hub hides the page")
+eq(#expiry, 1, "and schedules one expiry"); expiry[#expiry]()
 _G.C_Timer.After = timerAfter
 R.Toggle(); eq(win.overview.shown, true, "after the expiry the window opens on the overview")
 eq(win.overview.search.box.text, "", "with an empty box"); eq(R.view.search, nil)
@@ -510,14 +438,14 @@ win.model.byId[576].extra = { [9001] = { id = 9001, items = { { id = 987655, nam
 builds = 0; env.FireEvent("GET_ITEM_INFO_RECEIVED", 987655, true); h.Flush()
 eq(builds, 1, "an outside chain step's item refreshes the model")
 win.model.byId[576].extra = fmExtra
-local calls0 = travelCalls
-env.FireEvent("BAG_UPDATE_DELAYED"); h.Flush(); eq(travelCalls, calls0, "a bag refresh reuses the travel times")
+local calls0 = S.travelCalls
+env.FireEvent("BAG_UPDATE_DELAYED"); h.Flush(); eq(S.travelCalls, calls0, "a bag refresh reuses the travel times")
 before, builds = #env.timers, 0
 env.FireEvent("PLAYER_LEVEL_UP", 41); env.FireEvent("PLAYER_LEVEL_UP", 42)
 eq(#env.timers, before + 1, "level ups are throttled")
-h.Flush(); eq(builds, 1, "a level up rebuilds the model once"); eq(travelCalls, calls0, "and reuses the travel times")
-env.FireEvent("ZONE_CHANGED_NEW_AREA"); h.Flush(); eq(travelCalls, calls0 + 1, "a zone change recomputes the travel times")
-R.Toggle(); R.Toggle(); eq(travelCalls, calls0 + 2, "reopening recomputes the travel times")
+h.Flush(); eq(builds, 1, "a level up rebuilds the model once"); eq(S.travelCalls, calls0, "and reuses the travel times")
+env.FireEvent("ZONE_CHANGED_NEW_AREA"); h.Flush(); eq(S.travelCalls, calls0 + 1, "a zone change recomputes the travel times")
+R.Toggle(); R.Toggle(); eq(S.travelCalls, calls0 + 2, "reopening recomputes the travel times")
 
 builds = 0
 env.combat = true
@@ -526,36 +454,33 @@ eq(builds, 0, "no refresh during combat")
 env.combat = false
 env.FireEvent("PLAYER_REGEN_ENABLED")
 eq(builds, 1, "refresh runs after combat")
-R.Toggle(); eq(win.shown, false)
+R.Toggle(); eq(hub.shown, false)
 local hiddenTimers = #env.timers
 env.FireEvent("UPDATE_FACTION")
 eq(#env.timers, hiddenTimers, "no refresh while hidden")
 
 env.combat = true
-R.Toggle(); eq(win.shown, true, "the window opens in combat too"); eq(win.keyboard, false, "keyboard capture waits for combat end")
+R.Toggle(); eq(hub.shown, true, "the window opens in combat too"); eq(hub.keyboard, false, "keyboard capture waits for combat end")
 env.combat = false
-env.FireEvent("PLAYER_REGEN_ENABLED"); eq(win.keyboard, true, "and starts after it")
+env.FireEvent("PLAYER_REGEN_ENABLED"); eq(hub.keyboard, true, "and starts after it")
 
-ns.GetSettings("RepFinder").windowPoint = { "TOPLEFT", "TOPLEFT", 40, -60 }
 R.OpenFaction(576); R.Render()
 ns.GetSettings("RepFinder").lastFaction = 529
 builds = 0
 spec.onReset()
-eq(win.points[1][1], "TOPLEFT", "a profile reset restores the position"); eq(win.points[1][3], "TOPLEFT")
-eq(win.points[1][4], 40); eq(win.points[1][5], -60); eq(builds, 1, "and re-renders")
+eq(builds, 1, "a profile reset re-renders the shown page")
 eq(R.view.faction, nil, "profile changes discard persisted faction"); eq(ns.GetSettings("RepFinder").lastFaction, nil)
 R.Toggle()
 
 R.BuildModel = build
 R.OpenFaction(576)
-caught = nil
+S.caught = nil
 QDB.IsDoableVerbose = function() error("Questie/Database/QuestieDB.lua:9: boom", 0) end
 R.Toggle()
 eq(win.overview.message.text, "Rep Finder: couldn't read Questie (boom).", "a Questie error is one message")
 eq(win.overview.shown, true)
-ok(caught and caught:find("boom", 1, true), "and goes to the error handler")
+ok(S.caught and S.caught:find("boom", 1, true), "and goes to the error handler")
 eq(R.view.faction, nil, "the error leaves the faction page"); eq(ns.GetSettings("RepFinder").lastFaction, 576, "and keeps the saved faction")
-env.Fire(win, "OnKeyDown", "ESCAPE"); eq(win.shown, false, "one Escape closes the window after an error")
+env.Fire(hub, "OnKeyDown", "ESCAPE"); eq(hub.shown, false, "one Escape closes the window after an error")
 
-for k, s in pairs(savedGlobals) do _G[k] = s[1] end
-h.Restore()
+S.Restore()

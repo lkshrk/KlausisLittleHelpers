@@ -22,7 +22,13 @@ function P.Draggable(f)
 end
 
 function P.ActionTooltip(owner, verb, detail)
-    UI.ShowLinesTooltip(owner, { { left = verb, gold = true }, { left = detail, grey = true } })
+    local lines = { { left = verb, gold = true } }
+    if type(detail) == "table" then
+        for _, text in ipairs(detail) do lines[#lines + 1] = { left = text, grey = true } end
+    else
+        lines[2] = { left = detail, grey = true }
+    end
+    UI.ShowLinesTooltip(owner, lines)
 end
 
 function P.TooltipLines(list)
@@ -75,7 +81,8 @@ local function TitleButton()
     local b = _G.CreateFrame("Button", nil, parent)
     P.Draggable(b)
     UI.HoverWash(b)
-    b:SetScript("OnClick", function(self) self.mode.titleClick(self) end)
+    b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    b:SetScript("OnClick", function(self, mouseButton) self.mode.titleClick(self, mouseButton) end)
     b:SetScript("OnEnter", function(self)
         local mode = self.mode
         if mode.titleVerb then P.ActionTooltip(self, mode.titleVerb, mode.titleDetail) end

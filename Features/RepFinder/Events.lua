@@ -5,28 +5,45 @@ local R = ns.RepFinder or {}
 ns.RepFinder = R
 
 local REFRESH_DELAY = 0.5
+local BACKGROUND_DELAY = 5
 local EVENTS = {
     "QUEST_TURNED_IN", "QUEST_ACCEPTED", "QUEST_REMOVED", "UPDATE_FACTION", "BAG_UPDATE_DELAYED", "ZONE_CHANGED_NEW_AREA",
     "PLAYER_LEVEL_UP", "GET_ITEM_INFO_RECEIVED", "CURRENCY_DISPLAY_UPDATE", "PLAYER_MONEY", "UNIT_QUEST_LOG_CHANGED",
 }
 local RETIME = { QUEST_TURNED_IN = true, QUEST_ACCEPTED = true, QUEST_REMOVED = true, UPDATE_FACTION = true, ZONE_CHANGED_NEW_AREA = true }
 
-local refreshQueued
 
 local function Shown()
     return R.window ~= nil and R.window:IsShown()
 end
 
-local function QueueRefresh()
-    if refreshQueued or not Shown() then return end
-    refreshQueued = true
-    C_Timer.After(REFRESH_DELAY, function()
-        refreshQueued = false
-        UI.Defer("KLH_RepFinderRefresh", function()
-            if Shown() then R.Render() end
+local function Background()
+    return R.window ~= nil and R.index ~= nil and ns.Hub ~= nil and ns.Hub.IsShown() and ns.Hub.Current() ~= R.HubSection.id
+end
+
+local function Schedule(flag, delay, key, wanted)
+    if flag.queued then return end
+    flag.queued = true
+    C_Timer.After(delay, function()
+        flag.queued = false
+        UI.Defer(key, function()
+            if wanted() then R.Render() end
         end)
     end)
 end
+
+local page, background = {}, {}
+
+local function QueueRefresh()
+    if R.window and R.window.model and not Shown() then R.outdated = true end
+    if Shown() then
+        Schedule(page, REFRESH_DELAY, "KLH_RepFinderRefresh", Shown)
+    elseif Background() then
+        Schedule(background, BACKGROUND_DELAY, "KLH_RepFinderBackground", function() return not Shown() and Background() end)
+    end
+end
+
+R.QueueRefresh = QueueRefresh
 
 function R.WatchEvents()
     R.RewardItems.SetChanged(function(id)

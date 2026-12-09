@@ -5,14 +5,10 @@ ns.Books = ns.Books or {}
 local B = ns.Books
 B.UI = B.UI or {}
 
-local INDENT, PAD, LINE_GAP = 26, 8, 6
+local PAD, LINE_GAP = 8, 6
 
 local function Known(place)
     return place ~= nil and B.MapKnown(place.mapID)
-end
-
-function B.UI.HintIndent()
-    return INDENT
 end
 
 function B.UI.Openable(book, state)
@@ -75,6 +71,9 @@ function B.UI.HintBlock(parent, handlers)
     block.bg = UI.PanelFill(block, "BACKGROUND", { P.raise[1], P.raise[2], P.raise[3], UI.TILE_ALPHA })
     block.bg:SetAllPoints(block)
     block.texts, block.lines = {}, {}
+    block.title = UI.Style.Text(block, "body", "gold")
+    block.title:SetWordWrap(true)
+    block.title:SetJustifyH("LEFT")
 
     local function Text(i)
         local fs = block.texts[i]
@@ -96,13 +95,19 @@ function B.UI.HintBlock(parent, handlers)
         return line
     end
 
-    function block:Update(items, width)
+    function block:Update(items, width, title)
         local Lay = UI.Layout
         self:SetWidth(width)
         local inner = width - 2 * PAD
         local y, nText, nLine = PAD, 0, 0
+        self.title:SetWidth(inner)
+        self.title:SetText(title or "")
+        self.title:ClearAllPoints()
+        self.title:SetPoint("TOPLEFT", self, "TOPLEFT", PAD, -y)
+        self.title:SetShown(title ~= nil)
+        if title then y = y + self.title:GetStringHeight() end
         for i, item in ipairs(items) do
-            if i > 1 then y = y + Lay.ROW_GAP end
+            if i > 1 or title then y = y + Lay.ROW_GAP end
             local region, h
             if item.line then
                 nLine = nLine + 1

@@ -1,8 +1,8 @@
 local TT = dofile(".tools/tests/tomtom_stub.lua")
 local CORE = { "Palette", "Textures", "Style", "Button", "IconButton", "ScrollArea", "ProgressBar", "ZoneHeader", "HideToggle", "EmptyState", "MarkButton", "Section", "RequirementLine", "Window" }
 local FEATURE = { "Logic/Standing", "Logic/Grouping", "State", "Givers", "Map", "Vendors", "MapMarks", "UI/Style", "UI/Crest", "UI/TopFrame", "UI/FactionRow",
-    "UI/SearchBox", "UI/FilterButton", "UI/Overview", "UI/QuestRow", "UI/StepRow", "UI/QuestList", "UI/ItemEntry",
-    "UI/DetailBody", "UI/DetailMapButton", "UI/DetailPage", "UI/VendorLine", "UI/RewardsPage", "UI/FactionPage", "UI/Window" }
+    "UI/SearchBox", "UI/FilterButton", "UI/PageActions", "UI/TrackButton", "UI/Overview", "UI/QuestRow", "UI/StepRow", "UI/QuestList", "UI/ItemEntry",
+    "UI/DetailBody", "UI/DetailMapButton", "UI/DetailPage", "UI/VendorLine", "UI/RewardsPage", "UI/FactionPage", "UI/Page" }
 
 local function Facade(accent, looks)
     local function Noop() end
@@ -59,6 +59,36 @@ return function(opts)
     addon("Core/Reputation.lua"); addon("Core/UI.lua"); addon("Core/Skin.lua")
     for _, f in ipairs(CORE) do addon("Core/UI/" .. f .. ".lua") end
     addon("Core/Waypoints.lua"); addon("Core/Guidance/TomTom.lua"); addon("Core/QuestItemCounts.lua")
+    local settings, charData = {}, {}
+    ns.GetSettings = function(key) settings[key] = settings[key] or { collapsed = {} }; return settings[key] end
+    ns.CharData = function(key) charData[key] = charData[key] or {}; return charData[key] end
+    ns.LABEL = "Klausi's Little Helpers"
+    local errors = {}
+    SetG("geterrorhandler", function() return function(e) errors[#errors + 1] = tostring(e) end end)
+    local hubFx = setfenv(assert(loadfile(".tools/tests/hub_fixture.lua")), getfenv(1))().Install()
+    local tracker
+    if opts.tracker then
+        tracker = { tracked = {}, session = ({ switch = { faction = 529 }, tracking = { faction = 576 }, auto = {} })[opts.tracker] }
+        local RT = {}
+        local function Notify() ns.Hub.Refresh() end
+        function RT.Current() return tracker.session end
+        function RT.Start(id)
+            tracker.session = { faction = id, manual = id ~= nil }
+            tracker.started = (tracker.started or 0) + 1
+            Notify()
+        end
+        function RT.SetFaction(id)
+            tracker.session.faction, tracker.session.manual = id, id ~= nil
+            Notify()
+        end
+        function RT.Stop() tracker.session = nil; Notify() end
+        function RT.Track(id)
+            tracker.tracked[#tracker.tracked + 1] = id
+            if tracker.session then RT.SetFaction(id) else RT.Start(id) end
+        end
+        RT.MODE = { stop = function() RT.Stop() end }
+        ns.RepTracker, tracker.RT = RT, RT
+    end
     for _, f in ipairs(FEATURE) do addon("Features/RepFinder/" .. f .. ".lua") end
     if opts.atlases == "all" then
         for _, spec in pairs(ns.UI.Textures.NAMES) do
@@ -69,9 +99,6 @@ return function(opts)
     if opts.skinned then register(Facade({ 0.2, 0.4, 0.8 }, looks)) end
 
     local R = ns.RepFinder
-    local settings, charData = {}, {}
-    ns.GetSettings = function(key) settings[key] = settings[key] or { collapsed = {} }; return settings[key] end
-    ns.CharData = function(key) charData[key] = charData[key] or {}; return charData[key] end
     SetG("TomTom", TT({ AddWaypoint = function() end }))
     SetG("C_Map", { GetMapInfo = function(id) return { mapID = id, name = "Map " .. id } end })
     R.RewardItems = { Get = function(id) return "Reward " .. id, 123, 3 end, Retry = function() end, Failed = function() return false end }
@@ -83,8 +110,19 @@ return function(opts)
     end
     ns.Data.RepRewardCosts = { [576] = { [10] = { { kind = "money", amount = 12345 } }, [11] = { { kind = "item", id = 5, amount = 2 } } } }
 
-    local win = R.UI.CreateWindow()
     local model, fm, a = Model()
+    local build = R.HubSection.build
+    R.HubSection.build = function(...)
+        local page = build(...)
+        page.model = model
+        return page
+    end
+    hubFx.Register(R.HubSection, "RepFinder")
+    hubFx.Probe()
+    hubFx.Other()
+    R.ShowPage = function() end
+    assert(hubFx.Open("reputation") and #errors == 0, "repfinder_window_fixture: the Reputation section did not open: " .. table.concat(errors, "; "))
+    local win = R.window
     ns.CharData("repFinder").favourites = { 529 }
     win.overview:Show(); win.overview:Update(model, R.Settings(), R.OverviewOptions())
     R.SetSearch("zzz"); win.overview:Update(model, R.Settings(), R.OverviewOptions()); R.SetSearch(nil)
@@ -96,8 +134,12 @@ return function(opts)
     win.page.detail:Update(a, fm, { selected = { [576] = 100 } })
     for _, fn in ipairs(looks) do fn() end
 
-    local fixture = { win = win, model = model, fm = fm, rec = a, R = R, env = env, ns = ns, skinned = opts.skinned == true }
+    local fixture = { errors = errors, win = win, hub = hubFx.Frame(), model = model, fm = fm, rec = a, R = R, tracker = tracker, env = env, ns = ns, skinned = opts.skinned == true }
+    function fixture.ClearErrors()
+        for i = #errors, 1, -1 do errors[i] = nil end
+    end
     function fixture.Done()
+        eq(#errors, 0, "repfinder_window_fixture: errors under the hub's error handler: " .. tostring(errors[1]))
         for name, v in pairs(saved) do _G[name] = v[1] end
         saved = {}
         env.Restore()

@@ -1,0 +1,263 @@
+local F = assert(loadfile(".tools/tests/frames.lua"))()
+local env = F.Install()
+local errors = {}
+_G.geterrorhandler = function() return function(e) errors[#errors + 1] = tostring(e) end end
+_G.UISpecialFrames = {}
+ns.LABEL = "Klausi's Little Helpers"
+addon("Core/UI.lua"); addon("Core/Skin.lua")
+for _, f in ipairs({ "Palette", "Textures", "Style", "Button", "IconButton", "ScrollArea", "ZoneHeader", "EmptyState", "Window" }) do addon("Core/UI/" .. f .. ".lua") end
+local HF = setfenv(assert(loadfile(".tools/tests/hub_fixture.lua")), getfenv(1))()
+local fx = HF.Install()
+local Hub = ns.Hub
+
+local function Recorder(id, group)
+    local rec = { builds = {}, shows = {}, refreshes = {}, hides = 0, onShows = 0, buildHides = 0 }
+    rec.section = {
+        id = id, group = group, order = 10, title = id:upper(),
+        build = function(host, width, height)
+            rec.builds[#rec.builds + 1] = { host = host, width = width, height = height }
+            if rec.failBuild then error("build " .. id .. " failed") end
+            local page = CreateFrame("Frame", nil, host)
+            page:SetAllPoints(host)
+            page:SetSize(width, height)
+            page:HookScript("OnHide", function() rec.hides = rec.hides + 1 end)
+            page:HookScript("OnShow", function() rec.onShows = rec.onShows + 1 end)
+            if rec.failHide then page:HookScript("OnHide", function() error("page OnHide failed") end) end
+            rec.page = page
+            rec.buildHides = rec.hides
+            return page
+        end,
+        show = function(page, target)
+            rec.shows[#rec.shows + 1] = { page = page, target = target }
+            if rec.failShow then error("show " .. id .. " failed") end
+        end,
+    }
+    return rec
+end
+
+local a = Recorder("a", "go")
+local b = Recorder("b", "track")
+fx.Register(a.section, "OwnerA")
+fx.Register(b.section, "OwnerB")
+
+eq(fx.Frame(), nil, "no window before the first Open")
+eq(Hub.Current(), nil); eq(Hub.IsShown(), false)
+eq(fx.Open("nope"), false, "an unknown section does not open")
+eq(fx.Frame(), nil, "visibility is checked before the window is built")
+local c = Recorder("c", "tools")
+c.failBuild = true
+fx.Register(c.section, "OwnerC")
+eq(fx.Open("c"), false, "a failing first build does not open")
+eq(fx.Frame(), nil, "and leaves Frame() nil"); eq(Hub.Current(), nil); eq(#errors, 1)
+
+eq(fx.Open("a"), true)
+local win = fx.Frame()
+ok(win ~= nil, "Open builds the window")
+eq(win:GetName(), "KLHHubWindow")
+eq(win:GetWidth(), 950); eq(win:GetHeight(), 496); eq(win:GetScale(), 1)
+eq(win.titleBar.height, 26); eq(win.title.text, ns.LABEL)
+eq(win:IsShown(), true); eq(Hub.IsShown(), true); eq(Hub.Current(), "a")
+local host = win.pageHost
+eq(host:GetWidth(), 800); eq(host:GetHeight(), 470)
+local p, rel, rp, x, y = host:GetPoint(1)
+eq(p, "TOPLEFT"); eq(rel, win.body); eq(rp, "TOPLEFT"); eq(x, 150); eq(y, 0)
+eq(win.rail:GetWidth(), 150); eq(win.rail:GetHeight(), 470)
+local rp1, _, _, rx = win.rail:GetPoint(1)
+eq(rp1, "TOPLEFT"); eq(rx, 0)
+local hp, hrel, _, hx, hy = win.rail:GetParent():GetPoint(1)
+eq(hp, "TOPLEFT"); eq(hrel, win.body); eq(hx, 0); eq(hy, 0)
+eq(#_G.UISpecialFrames, 0, "Escape stays the window's own")
+eq(#a.builds, 1); eq(a.builds[1].host, host); eq(a.builds[1].width, 800); eq(a.builds[1].height, 470)
+eq(#a.shows, 1); eq(a.shows[1].page, a.page); eq(a.shows[1].target, nil)
+eq(ns.CharData("hub").section, "a", "the last page is saved")
+eq(a.page:IsShown(), true)
+eq(a.onShows, 1, "the very first open fires the page's OnShow once")
+eq(a.hides, 0)
+
+ok(win.settings ~= nil, "the title bar has the gear")
+env.Fire(win.settings, "OnClick")
+eq(#fx.calls.options, 1, "the gear opens the options")
+
+eq(fx.Open("b", { faction = 1 }), true)
+eq(a.page:IsShown(), false, "switching hides the previous page")
+eq(b.page:IsShown(), true); eq(b.shows[1].target.faction, 1, "the target reaches show")
+eq(Hub.Current(), "b"); eq(ns.CharData("hub").section, "b")
+eq(b.onShows, 1, "a page built while the hub shows fires OnShow once")
+eq(b.hides, 0, "and no OnHide"); eq(b.buildHides, 0, "no OnHide during the build")
+eq(a.hides, 1, "the previous page's OnHide runs once")
+eq(fx.Open("a"), true)
+eq(#a.builds, 1, "a page is built once"); eq(#a.shows, 2, "reopening runs show again")
+
+Hub.Toggle("b")
+eq(Hub.Current(), "b", "Toggle on another section switches"); eq(Hub.IsShown(), true)
+Hub.Toggle("b")
+eq(Hub.IsShown(), false, "Toggle on the current section hides"); eq(Hub.Current(), nil)
+Hub.Toggle()
+eq(Hub.Current(), "b", "Toggle with no id reopens the last page")
+local bShows = b.onShows
+win:Hide(); fx.Open("b")
+eq(b.onShows, bShows + 1, "a reopen fires OnShow once")
+
+local bShowCalls, bHides = #b.shows, b.hides
+bShows = b.onShows
+UIParent:Hide()
+eq(b.page:IsShown(), false, "an ancestor hide hides the page")
+eq(b.hides, bHides + 1)
+UIParent:Show()
+env.RunTimers()
+eq(b.page:IsShown(), true, "the page comes back with the hub")
+eq(b.onShows, bShows + 1, "its OnShow runs once"); eq(#b.shows, bShowCalls + 1, "show runs once")
+eq(b.shows[#b.shows].target, nil); eq(b.hides, bHides + 1, "and OnHide ran once")
+eq(Hub.Current(), "b")
+Hub.Toggle("b")
+eq(Hub.IsShown(), false, "Toggle still hides after an ancestor hide")
+fx.Open("b")
+
+a.hides, b.hides = 0, 0
+win:Hide()
+eq(b.page:IsShown(), false, "hiding the hub hides the current page")
+eq(b.hides, 1, "the page's OnHide runs once")
+eq(a.hides, 0)
+
+env.RunTimers()
+fx.Open("a")
+local escapes = 0
+a.section.onEscape = function(page) escapes = escapes + 1; ok(page == a.page); return true end
+env.Fire(win, "OnKeyDown", "ESCAPE")
+eq(escapes, 1); eq(Hub.IsShown(), true, "a handled Escape keeps the hub open")
+env.RunTimers()
+fx.Open("b")
+env.Fire(win, "OnKeyDown", "ESCAPE")
+eq(Hub.IsShown(), false, "Escape without onEscape hides the hub")
+fx.Open("a")
+a.section.onEscape = function() error("escape failed") end
+local before = #errors
+env.Fire(win, "OnKeyDown", "ESCAPE")
+eq(Hub.IsShown(), false, "a failing onEscape counts as not handled")
+eq(#errors, before + 1, "and reaches the error handler")
+a.section.onEscape = nil
+env.RunTimers()
+
+ns.CharData("hub").section = "gone"
+eq(fx.Open(), true)
+eq(Hub.Current(), "a", "a stale last page opens the first visible section")
+fx.SetRunning("OwnerB", false)
+local printedBefore = #fx.calls.printed
+eq(fx.Open("b"), false, "a section whose owner is off does not open")
+eq(#fx.calls.printed, printedBefore + 1, "and says so once")
+eq(fx.calls.printed[#fx.calls.printed], b.section.title .. " is not available.")
+eq(fx.Open("nope"), false); eq(#fx.calls.printed, printedBefore + 1, "an unknown section stays silent")
+eq(Hub.Current(), "a"); eq(a.page:IsShown(), true)
+fx.SetRunning("OwnerB", true)
+
+before = #errors
+local aHides, aOnShows, aShows = a.hides, a.onShows, #a.shows
+eq(fx.Open("c"), false, "a failing build does not open")
+eq(#errors, before + 1, "the build error reaches the error handler")
+eq(Hub.Current(), "a"); eq(a.page:IsShown(), true); eq(ns.CharData("hub").section, "a")
+eq(a.hides, aHides + 1, "the old page's OnHide ran once more"); eq(a.onShows, aOnShows + 1, "and its OnShow once more")
+eq(#a.shows, aShows + 1, "its show ran again"); eq(a.shows[#a.shows].target, nil)
+c.failBuild = false
+local d = Recorder("d", "tools")
+d.failShow = true
+fx.Register(d.section, "OwnerD")
+before = #errors
+eq(fx.Open("d"), true, "a failing show still opens")
+eq(#errors, before + 1)
+eq(d.page:IsShown(), true); eq(a.page:IsShown(), false); eq(Hub.Current(), "d")
+fx.Open("a")
+
+env.RunTimers()
+local refreshed = {}
+a.section.refresh = function(page) refreshed[#refreshed + 1] = page end
+a.section.count = function() return "7" end
+b.section.count = function() error("count failed") end
+local shows = #a.shows
+local timers = #env.timers
+Hub.Refresh(); Hub.Refresh()
+eq(#env.timers, timers + 1, "Refresh coalesces to one timer")
+before = #errors
+env.RunTimers()
+eq(#refreshed, 1); eq(refreshed[1], a.page, "refresh gets the current page")
+eq(#a.shows, shows, "Refresh never runs show")
+eq(#errors, before + 1, "a failing count reaches the error handler")
+local function Line(id)
+    for _, line in ipairs(win.rail.lines) do if line:IsShown() and line.id == id then return line end end
+end
+eq(Line("a").count.text, "7"); eq(Line("a").count:IsShown(), true)
+eq(Line("b").count:IsShown(), false, "a failing count shows no count")
+win:Hide()
+timers = #env.timers
+Hub.Refresh()
+eq(#env.timers, timers, "Refresh while hidden queues nothing")
+a.section.refresh, a.section.count, b.section.count = nil, nil, nil
+
+fx.Open("a")
+env.Fire(Line("b"), "OnClick")
+eq(Hub.Current(), "b", "a rail click selects its section")
+
+fx.Open("a")
+fx.SetRunning("OwnerA", false)
+Hub.Refresh(); env.RunTimers()
+eq(Hub.Current(), "today", "a refresh after the current owner went off moves to the first visible section")
+eq(a.page:IsShown(), false)
+for _, key in ipairs({ "OwnerB", "OwnerC", "OwnerD" }) do fx.SetRunning(key, false) end
+Hub.Refresh(); env.RunTimers()
+eq(Hub.Current(), "today", "with only the core section left the hub stays on it")
+for _, key in ipairs({ "OwnerA", "OwnerB", "OwnerC", "OwnerD" }) do fx.SetRunning(key, true) end
+
+local e = Recorder("e", "tools")
+e.failHide = true
+fx.Register(e.section, "OwnerE")
+fx.Open("e")
+local hid = pcall(win.Hide, win)
+ok(not hid, "the page's own OnHide error surfaces")
+eq(e.page:IsShown(), false, "a failing page OnHide still leaves the page hidden")
+eq(Hub.IsShown(), false)
+eq(fx.Open("e"), true); eq(e.page:IsShown(), true)
+pcall(win.Hide, win)
+e.failHide = false
+
+fx.Probe()
+fx.Open("a")
+local runLine = win.rail.runLines[1]
+ok(runLine and runLine:IsShown(), "a running entry draws a running line")
+fx.SetRunning("Probe", false)
+fx.Open("a")
+eq(runLine:IsShown(), false, "a feature that is off has no running line")
+fx.SetRunning("Probe", true)
+fx.SetFailed("Probe", true)
+fx.Open("a")
+eq(runLine:IsShown(), false, "a feature whose enable failed has no running line")
+fx.SetFailed("Probe", false)
+fx.SetRunning("Probe", true)
+fx.SetFailed("OwnerA", true)
+fx.Open("today")
+local seen = false
+for _, sec in ipairs(Hub.Sections()) do if sec.id == "a" then seen = true end end
+eq(seen, false, "a feature whose enable failed has no section")
+fx.SetFailed("OwnerA", false)
+
+ns.GetSettings("Hub").windowPoint = { "TOPLEFT", "TOPLEFT", 40, -60 }
+Hub.RestorePosition()
+local wp, wrel, wrp, wx, wy = win:GetPoint(1)
+eq(wp, "TOPLEFT"); eq(wrel, UIParent); eq(wrp, "TOPLEFT"); eq(wx, 40); eq(wy, -60)
+
+local callbacks = {}
+local fakeDB = { RegisterCallback = function(_, event, fn) callbacks[event] = fn end }
+_G.LibStub = function(name)
+    if name == "AceDBOptions-3.0" then return { GetOptionsTable = function() return {} end } end
+end
+ns.GetDB = function() return fakeDB end
+ns.features, ns.featureOrder = {}, {}
+ns.NotifyOptionsChanged = function() end
+addon("Core/Options.lua")
+ns.RegisterOptions()
+local restores = 0
+local realRestore = Hub.RestorePosition
+Hub.RestorePosition = function() restores = restores + 1; realRestore() end
+callbacks.OnProfileChanged()
+eq(restores, 1, "a profile swap restores the hub position")
+Hub.RestorePosition = realRestore
+
+env.Restore()

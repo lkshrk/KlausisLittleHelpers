@@ -181,7 +181,8 @@ local reported, after = {}, 0
 local savedHandler = rawget(_G, "geterrorhandler")
 _G.geterrorhandler = function() return function(err) reported[#reported + 1] = err end end
 ns.UI.OnLooksChanged(function() error("broken listener") end)
-ns.UI.OnLooksChanged({ OnLooksChanged = function() error("broken target") end })
+local brokenTarget = { OnLooksChanged = function() error("broken target") end }
+ns.UI.OnLooksChanged(brokenTarget)
 ns.UI.OnLooksChanged(function() after = after + 1 end)
 local isolated = {}
 register({ GetAccentColor = function() return 0, 0, 0 end, OnLooksChanged = function(fn) isolated[#isolated + 1] = fn end })
@@ -191,6 +192,7 @@ ok(tostring(reported[1]):find("broken listener", 1, true), "the handler receives
 isolated[1]()
 eq(after, 2, "a failing listener does not stop the others on a looks change")
 eq(#reported, 4)
+ok(brokenTarget.OnLooksChanged, "the target lives to the end of the block")
 _G.geterrorhandler = savedHandler
 _G.EllesmereUI = nil
 env.Restore()

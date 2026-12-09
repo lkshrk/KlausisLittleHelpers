@@ -53,6 +53,12 @@ Core\OptionsModel.lua
 Core\Options.lua
 Core\OptionsWindow.lua
 Core\ListWindow.lua
+Core\Hub\Contract.lua
+Core\Hub\Hub.lua
+Core\Hub\Rail.lua
+Core\Hub\Window.lua
+Core\Hub\Today.lua
+Core\Hub\Helpers.lua
 Data\TaxiPaths.lua
 Data\Teleports.lua
 Data\ZoneGates.lua
@@ -86,7 +92,7 @@ Features\Books\Route.lua
 Features\Books\UI\Header.lua
 Features\Books\UI\BookRow.lua
 Features\Books\UI\HintBlock.lua
-Features\Books\UI\Window.lua
+Features\Books\UI\Page.lua
 Features\Books\Books.lua
 Features\RepFinder\Data\Factions.lua
 Features\RepFinder\Data\Rewards.lua
@@ -114,6 +120,8 @@ Features\RepFinder\UI\TopFrame.lua
 Features\RepFinder\UI\FactionRow.lua
 Features\RepFinder\UI\SearchBox.lua
 Features\RepFinder\UI\FilterButton.lua
+Features\RepFinder\UI\PageActions.lua
+Features\RepFinder\UI\TrackButton.lua
 Features\RepFinder\UI\Overview.lua
 Features\RepFinder\UI\QuestRow.lua
 Features\RepFinder\UI\StepRow.lua
@@ -125,7 +133,7 @@ Features\RepFinder\UI\DetailPage.lua
 Features\RepFinder\UI\VendorLine.lua
 Features\RepFinder\UI\RewardsPage.lua
 Features\RepFinder\UI\FactionPage.lua
-Features\RepFinder\UI\Window.lua
+Features\RepFinder\UI\Page.lua
 Features\RepFinder\Events.lua
 Features\RepFinder\RepFinder.lua
 Features\RepTracker\Data\TurnInCounts.lua
@@ -147,3 +155,4 @@ Features\MinimapButton\MinimapButton.lua
 Features\FarmTracker\FarmTrackerLogic.lua
 Features\FarmTracker\FarmTrackerLoot.lua
 Features\FarmTracker\FarmTracker.lua
+Features\FarmTracker\FarmTrackerHub.lua

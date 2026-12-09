@@ -4,14 +4,14 @@ ns.Books = ns.Books or {}
 local B = ns.Books
 
 local NO_FINISHER = "Hand in at the librarian in your capital."
-local NOT_AVAILABLE = "Library Books window is not available."
 local EVENTS = {
     "PLAYER_ENTERING_WORLD", "ZONE_CHANGED_NEW_AREA", "QUEST_TURNED_IN", "QUEST_ACCEPTED", "QUEST_REMOVED",
     "QUEST_LOG_UPDATE", "BAG_UPDATE_DELAYED", "BANKFRAME_OPENED", "GET_ITEM_INFO_RECEIVED",
 }
 
-local states, synced, dirty, scheduled, window, eventFrame, bookItems, named, forceRender
+local states, synced, dirty, scheduled, eventFrame, bookItems, named, forceRender
 local namesStale, renamedPending = true, false
+local progress, progressStale, hubDirty = nil, true, false
 
 local Plain = ns.Plain.Value
 
@@ -81,7 +81,15 @@ function B.NamedBooks()
     return Named()
 end
 
+function B.View()
+    local view = ns.CharData("books")
+    if view.hideDone == nil then view.hideDone = false end
+    if type(view.collapsed) ~= "table" then view.collapsed = {} end
+    return view
+end
+
 local function Shown()
+    local window = B.window
     return window ~= nil and window:IsShown()
 end
 
@@ -103,13 +111,44 @@ local function Unchanged(old, new)
         and SameFlat(old.progress.next or {}, new.progress.next or {})
 end
 
+local function StoreProgress(new, notify)
+    local old = progress
+    progress, progressStale = new, false
+    if notify and old and not (SameFlat(old, new) and SameFlat(old.next or {}, new.next or {})) then hubDirty = true end
+end
+
+local function NotifyHub()
+    if not hubDirty then return end
+    hubDirty = false
+    if ns.Hub then ns.Hub.Refresh() end
+end
+
+function B.Progress(notify)
+    if progress and not progressStale then return progress end
+    local data = ns.Data.Books
+    if not (data and ns.BooksLogic) then return end
+    local facts = B.Facts()
+    StoreProgress(ns.BooksLogic.Progress(Named(), ns.BooksLogic.States(data.list, facts), facts), notify)
+    return progress
+end
+
 function B.Rebuild(force)
     local facts = Refresh()
     local books = Named()
     local model = { books = books, states = states, facts = facts, progress = ns.BooksLogic.Progress(books, states, facts) }
-    local same = not (force or renamedPending) and Unchanged(B.model, model)
+    local changed = renamedPending or not Unchanged(B.model, model)
     B.model = model
-    if Shown() and not same then window:Render(model); renamedPending = false end
+    StoreProgress(model.progress, true)
+    if force or changed then
+        if Shown() then B.window:Render(model) end
+        renamedPending = false
+    end
+    if changed then
+        hubDirty = false
+        if ns.Hub then ns.Hub.Refresh() end
+    else
+        NotifyHub()
+    end
     return model
 end
 
@@ -118,16 +157,20 @@ local function Flush()
     if Shown() then
         if dirty then B.Rebuild(forceRender) end
         forceRender = false
+    elseif dirty and B.model and ns.Hub and ns.Hub.IsShown() then
+        B.Rebuild()
     elseif dirty and B.RouteActive() then
         Refresh()
     end
+    if progressStale and ns.Hub and ns.Hub.IsShown() then B.Progress(true) end
+    NotifyHub()
     if not states then return end
     B.SyncRoute(ns.BooksLogic.NewlyFound(synced, states))
     synced = states
 end
 
 local function MarkDirty()
-    dirty = true
+    dirty, progressStale = true, true
     if scheduled then return end
     scheduled = true
     C_Timer.After(0, Flush)
@@ -150,23 +193,36 @@ local function OnEvent(_, event, arg)
 end
 
 local function Redraw()
-    if Shown() and B.model then window:Render(B.model) end
+    if Shown() and B.model then B.window:Render(B.model) end
 end
 
 function B.Toggle()
-    if not window then
-        if not B.CreateWindow then
-            ns.Print(NOT_AVAILABLE)
-            return
+    if ns.Hub then ns.Hub.Toggle("books") end
+end
+
+local function GroupOf(quest)
+    local groups = ns.BooksLogic.Groups(Named(), B.States(), {})
+    for _, g in ipairs(groups) do
+        for _, book in ipairs(g.rows) do
+            if book.quest == quest then return g.id end
         end
-        window = B.CreateWindow()
     end
-    if window:IsShown() then
-        window:Hide()
-        return
+end
+
+function B.ShowPage(target)
+    local quest = type(target) == "table" and target.quest
+    local group = type(quest) == "number" and GroupOf(quest)
+    if group then
+        B.View().collapsed[group] = nil
+        B.window:Focus(quest)
     end
-    window:Show()
     B.Rebuild(true)
+    if group then B.window.focus = nil end
+end
+
+function B.HubCount()
+    local p = B.Progress()
+    if p and p.total > 0 then return p.handedIn .. "/" .. p.total end
 end
 
 local function Questie()
@@ -198,14 +254,34 @@ function B.HandIn(questId)
     return text, { mapID = mapID, x = spawn[1] / 100, y = spawn[2] / 100, title = name }
 end
 
+local function HubToday()
+    local p = B.Progress()
+    if not p then return end
+    local lines = {}
+    if p.toHandIn > 0 then
+        lines[#lines + 1] = { text = ns.UI.Plural(p.toHandIn, "1 book ready to hand in", "%d books ready to hand in"), section = "books" }
+    end
+    local reward = p.next
+    if reward and reward.ready and not reward.level then
+        lines[#lines + 1] = { text = "Reward ready: " .. reward.name, color = "gold", section = "books" }
+    end
+    if #lines > 0 then return lines end
+end
+
+local function HubState()
+    local p = B.Progress()
+    if p then return p.handedIn .. "/" .. p.total end
+end
+
 ns.RegisterFeature({
     key = "Books",
     title = "Library Books",
     tab = "helpers",
     description = "Lists the 40 library books of WoW Forever with what you have found and handed in, marks the rest on the map and routes to them.",
-    help = "Open with /klh books, a key binding or the helpers menu. The pin on a book marks it; the pin above the list marks"
+    help = "Open with /klh books, a key binding or Open on the Helpers page. The pin on a book marks it; the pin above the list marks"
         .. " every book you still need. Route plans the fastest way to them on this continent or on all.",
     launcher = { text = "Library Books", onClick = B.Toggle },
+    hub = { section = B.HubSection, today = HubToday, helper = { state = HubState } },
     optional = { "TomTom", "Questie" },
     optionalReason = { TomTom = "waypoints", Questie = "routes" },
     alwaysOn = true,

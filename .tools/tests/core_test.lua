@@ -22,7 +22,7 @@ local names = { "LibStub", "CreateFrame", "geterrorhandler", "print", "KLH_CharD
 local saved = {}
 for _, k in ipairs(names) do saved[k] = rawget(_G, k) end
 local printed, handler = {}, nil
-local fakeDB = { char = {}, profile = { features = {} } }
+local fakeDB = { char = {}, global = {}, profile = { features = {} } }
 _G.LibStub = function(name) if name == "AceDB-3.0" then return { New = function() return fakeDB end } end end
 _G.CreateFrame = function()
     return { RegisterEvent = function() end, UnregisterEvent = function() end, SetScript = function(_, _, fn) handler = fn end }
@@ -49,9 +49,8 @@ local good, problem = pcall(function()
     local ran = {}
     ns.FEATURE_CLIENTS.LaunchOne, ns.FEATURE_CLIENTS.LaunchOff = "all", "all"
     ns.FEATURE_CLIENTS.LaunchPlain, ns.FEATURE_CLIENTS.LaunchTwo = "all", "all"
-    local clicked = false
     ns.RegisterFeature({ key = "LaunchOne", alwaysOn = true, enable = function() end,
-        launcher = { text = "First", onClick = function() clicked = true end } })
+        launcher = { text = "First", onClick = function() end } })
     ns.RegisterFeature({ key = "LaunchOff", enable = function() end,
         launcher = { text = "Off", onClick = function() end } })
     ns.RegisterFeature({ key = "LaunchPlain", alwaysOn = true, enable = function() end })
@@ -60,19 +59,20 @@ local good, problem = pcall(function()
     ns.RegisterFeature({ key = "Good", alwaysOn = true, enable = function() ran[#ran + 1] = "good" end })
     handler({ UnregisterEvent = function() end }, "PLAYER_LOGIN")
     eq(ran[1], "good", "a failing enable does not stop the next one"); eq(#errors, 1)
-    local launchers = ns.Launchers()
-    eq(#launchers, 1); eq(launchers[1].text, "First")
-    launchers[1].onClick(); ok(clicked, "launcher invokes its callback")
-    ns.RegisterFeature({ key = "LaunchTwo", alwaysOn = true, enable = function() end,
-        disable = function() end, launcher = { text = "Second", onClick = function() end } })
+    ns.FEATURE_CLIENTS.LaunchTwo, ns.FEATURE_CLIENTS.LiveBad = "all", "all"
+    local liveRuns, liveOffs = 0, 0
+    ns.RegisterFeature({ key = "LaunchTwo", alwaysOn = true, enable = function() liveRuns = liveRuns + 1 end,
+        disable = function() liveOffs = liveOffs + 1 end, launcher = { text = "Second", onClick = function() end } })
+    ok(not ns.IsRunning("LaunchTwo"), "not running before the live enable")
     ns.ApplyFeature("LaunchTwo")
-    launchers = ns.Launchers()
-    eq(#launchers, 2); eq(launchers[2].text, "Second")
-    ns.FEATURE_CLIENTS.LiveBad = "all"
+    eq(liveRuns, 1, "a live enable runs enable once"); ok(ns.IsRunning("LaunchTwo")); ok(not ns.EnableFailed("LaunchTwo"))
+    ns.ApplyFeature("LaunchTwo")
+    eq(liveRuns, 1, "a second apply does not enable again")
     ns.RegisterFeature({ key = "LiveBad", alwaysOn = true, enable = function() error("live boom") end,
-        disable = function() end, launcher = { text = "Live bad", onClick = function() end } })
+        disable = function() end })
     ns.ApplyFeature("LiveBad")
-    eq(#ns.Launchers(), 2, "failed live enable is not listed")
+    ok(ns.EnableFailed("LiveBad"), "a failed live enable is reported through EnableFailed"); ok(ns.IsRunning("LiveBad"))
+    ok(ns.EnableFailed("Bad"), "a failed enable at login is reported too"); ok(not ns.EnableFailed("Good"))
     for _, launcher in ipairs({ {}, { text = 1, onClick = function() end }, { text = "Bad" } }) do
         local valid = pcall(ns.RegisterFeature, { key = "Invalid", enable = function() end, launcher = launcher })
         ok(not valid, "invalid launcher rejected")
@@ -88,6 +88,24 @@ local good, problem = pcall(function()
     local before = #printed
     ns.RegisterFeature({ key = "Other", enable = function() end })
     eq(#printed, before, "other-client feature stays quiet"); eq(ns.features.Other, nil)
+
+    local toggles, opened = {}, 0
+    ns.Hub = { Toggle = function(...) toggles[#toggles + 1] = select("#", ...) end }
+    ns.OpenOptions = function() opened = opened + 1 end
+    local introAt = #printed
+    ns.RunCommand("")
+    eq(#toggles, 1, "bare /klh toggles the hub"); eq(toggles[1], 0, "with no section"); eq(opened, 0)
+    eq(printed[introAt + 1], "|cff0cd29dKLH:|r /klh and the minimap button now open Klausi's Little Helpers; /klh settings or the gear opens the settings.")
+    eq(#printed, introAt + 1); eq(fakeDB.global.hubIntroShown, true)
+    ns.RunCommand("")
+    eq(#toggles, 2); eq(#printed, introAt + 1, "the intro prints once")
+    ns.RunCommand("settings")
+    eq(opened, 1, "/klh settings opens the options"); eq(#toggles, 2)
+    ns.RunCommand("nope")
+    eq(printed[#printed], "|cff0cd29dKLH:|r Unknown command nope. Known: settings. /klh alone opens Klausi's Little Helpers.")
+    ns.Hub = nil
+    ns.RunCommand("")
+    eq(opened, 2, "without the hub bare /klh opens the options")
 
     _G.KLH_CharDB = nil
     local cd = ns.CharData("x"); cd.v = 1

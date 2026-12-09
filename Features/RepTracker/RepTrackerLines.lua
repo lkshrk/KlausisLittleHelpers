@@ -248,6 +248,11 @@ local function standingValue(st, exalted)
     return name .. " " .. fmt(st.cur) .. "/" .. fmt(st.max)
 end
 
+function Lines.HeldValue(m)
+    if not m.hasTurnIns then return end
+    return m.value or 0
+end
+
 function Lines.View(m)
     local Rep, L, T, F = ns.Reputation, ns.RepTrackerLogic, ns.RepTrackerTurnIns, ns.FarmLogic
     local data = m.data or {}
@@ -278,7 +283,8 @@ function Lines.View(m)
     rateTooltip[#rateTooltip + 1] = { "Session and all time count hand-ins too.", "grey" }
     add("Rep/hour", rateText(m.recentRate), (not m.recentRate) and "grey" or nil, rateTooltip)
 
-    if m.hasTurnIns then add("Held items", "+" .. fmt(value) .. " rep") end
+    local heldValue = Lines.HeldValue(m)
+    if heldValue then add("Held items", "+" .. fmt(heldValue) .. " rep") end
 
     if not exalted and standing ~= nil then
         local pastCap = m.killCap ~= nil and standing >= m.killCap

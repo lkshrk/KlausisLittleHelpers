@@ -314,3 +314,12 @@ local noData = V(model({ clear = { "data" }, start = -3000, value = 0, valueToNe
 ok(line(noData, "Standing").value:find("Unfriendly", 1, true), "no faction data: the standing from the faction's start")
 eq(labels(noData):find("To ", 1, true), nil, "no faction data: no To sections")
 eq(noData.bar, nil, "no faction data: no standing bar")
+
+do
+    local m = model()
+    local H = ns.RepTrackerLines.HeldValue
+    eq(H(m), m.value, "HeldValue is the value the Held items line shows")
+    eq("+" .. ns.UI.FormatNumber(H(m)) .. " rep", line(V(m), "Held items").value)
+    eq(H(model({ hasTurnIns = false })), nil, "nil without turn-ins")
+    eq(H(model({ value = false, hasTurnIns = true })), 0, "a missing value reads 0")
+end
