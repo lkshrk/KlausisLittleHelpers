@@ -14,9 +14,17 @@ function B.UI.ZoneName(mapID)
     return zone and zone.name or nil
 end
 
-function B.UI.Titled(book, place)
-    local zone = B.UI.ZoneName(place.mapID)
-    return zone and (book.name .. " (" .. zone .. ")") or book.name
+function B.UI.Titled(book, point, title)
+    if not point then return title end
+    local function Different(place)
+        return place and place.mapID ~= point.mapID and B.MapKnown(place.mapID)
+    end
+    local acrossMaps = Different(book.path)
+    for _, spot in ipairs(book.spots or {}) do
+        if Different(spot) then acrossMaps = true; break end
+    end
+    local zone = acrossMaps and B.UI.ZoneName(point.mapID)
+    return zone and (title .. " (" .. zone .. ")") or title
 end
 
 function B.UI.Points(book)
@@ -62,17 +70,12 @@ end
 local function PinTip(row)
     local book = row.book
     if not book then return nil end
-    local lines = { { left = "Mark on the map", gold = true } }
-    if not row.point then
-        lines[#lines + 1] = { left = "No map location known.", grey = true }
-        return lines
+    local extra
+    if row.others and #row.others > 0 and ns.Waypoints.Can("marks") then
+        extra = UI.Plural(#row.others, "Also marks 1 other location.", "Also marks %d other locations.")
     end
-    lines[#lines + 1] = { left = B.UI.Titled(book, row.point), grey = true }
-    if not ns.Waypoints.Provider() then
-        lines[#lines + 1] = { left = "No waypoint addon: the map opens without a marker.", grey = true }
-    end
-    if InCombatLockdown() then lines[#lines + 1] = { left = "Runs after combat.", grey = true } end
-    return lines
+    local title = row.point and row.point.title or book.name
+    return UI.PinTooltip(B.UI.Titled(book, row.point, title), row.point, nil, nil, extra)
 end
 
 local function PaintIcon(row)

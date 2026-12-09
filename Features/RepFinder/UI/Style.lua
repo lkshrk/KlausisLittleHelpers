@@ -118,3 +118,40 @@ function S.Divider(parent)
     UI.OnLooksChanged(d)
     return d
 end
+
+local STAR, STAR_H, PLAIN_STAR = 16, 14, 8
+local WHITE = { 1, 1, 1 }
+
+function R.UI.FavouriteStar(row, parent, handlers)
+    row.star = UI.IconButton(parent, {
+        size = STAR, iconSize = STAR,
+        tooltip = function()
+            return { { left = row.starred and "Remove from favourites" or "Add to favourites", gold = true },
+                { left = row.fm and row.fm.faction.name or "", grey = true } }
+        end,
+        onClick = function()
+            if row.fm and handlers.onStar then handlers.onStar(row.fm.faction.id) end
+        end,
+    })
+    local plain = CreateFrame("Frame", nil, row.star)
+    plain:SetSize(PLAIN_STAR, PLAIN_STAR)
+    plain:SetPoint("CENTER", row.star, "CENTER", 0, 0)
+    local r, g, b = R.UI.Style.Color("gold")
+    plain.fill = UI.Solid(plain, "ARTWORK", r, g, b, 1)
+    plain.fill:SetAllPoints()
+    plain.edge = UI.Border(plain, r, g, b, 1)
+    plain:Hide()
+    row.plainStar = plain
+end
+
+function R.UI.SetFavouriteStar(row, starred)
+    row.starred = starred and true or false
+    local star, skinned = row.star, UI.Skinned()
+    star.idleColor = skinned and row.starred and { R.UI.Style.Color("gold") } or nil
+    star.color = skinned and { R.UI.Style.Color("gold") } or WHITE
+    star.idleAlpha = row.starred and 1 or UI.IDLE_ALPHA
+    star:SetIcon(row.starred and "star" or "starEmpty")
+    if star.iconName and not skinned then star.icon:SetSize(STAR, STAR_H) end
+    row.plainStar:SetShown(star.iconName == nil)
+    row.plainStar.fill:SetShown(row.starred)
+end

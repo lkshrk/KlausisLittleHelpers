@@ -43,7 +43,7 @@ return function()
     local HF = setfenv(assert(loadfile(".tools/tests/hub_fixture.lua")), getfenv(1))().Install()
     addon("Core/Waypoints.lua"); addon("Core/Guidance/TomTom.lua"); addon("Core/QuestItemCounts.lua")
     for _, f in ipairs({ "Data/Factions", "Data/Currencies", "Data/QuestFixes", "Data/Hints", "Logic/Standing", "Logic/Requirements", "Logic/Chains",
-        "Logic/Grouping", "Givers", "Questie", "ChainNames", "RewardItems", "Currencies", "Model", "State", "Map", "Vendors", "MapMarks", "RouteGivers", "UI/Style", "UI/Crest", "UI/TopFrame", "UI/FactionRow", "UI/SearchBox", "UI/FilterButton", "UI/PageActions", "UI/TrackButton", "UI/GiversButton", "UI/WritLink", "UI/Overview", "UI/QuestRow", "UI/StepRow", "UI/QuestList",
+        "Logic/Grouping", "Givers", "Questie", "ChainNames", "RewardItems", "Currencies", "Model", "State", "Map", "Vendors", "MapMarks", "RouteGivers", "UI/Style", "UI/Crest", "UI/TopFrame", "UI/FactionRow", "UI/HubFactions", "UI/SearchBox", "UI/FilterButton", "UI/PageActions", "UI/TrackButton", "UI/GiversButton", "UI/WritLink", "UI/Overview", "UI/QuestRow", "UI/StepRow", "UI/QuestList",
         "UI/ItemEntry", "UI/DetailBody", "UI/DetailMapButton", "UI/DetailPage", "UI/VendorLine", "UI/RewardsPage", "UI/FactionPage", "UI/Page", "Events", "RepFinder" }) do
         addon("Features/RepFinder/" .. f .. ".lua")
     end

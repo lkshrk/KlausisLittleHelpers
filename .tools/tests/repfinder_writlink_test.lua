@@ -12,11 +12,11 @@ end
 
 local running = true
 local fx = Build({ tracker = "start", writs = true })
-local R, ns, win, env = fx.R, fx.ns, fx.win, fx.env
-local UI, Lay = ns.UI, R.UI.Layout
+local ns, win, env = fx.ns, fx.win, fx.env
+local UI = ns.UI
 ns.IsRunning = function(key) if key == "WritCratePlanner" then return running end return true end
 local opened = {}
-ns.Hub.Open = function(id, target) opened[#opened + 1] = { id, target }; return true end
+ns.WritPlanner.OpenWindow = function(beside) opened[#opened + 1] = { beside } end
 local page = win.page
 local b = page.writLink
 ok(b ~= nil, "the faction page owns the Plan writs button")
@@ -26,7 +26,7 @@ ok(b:IsShown(), "shown on a writ faction with the planner running")
 eq(b.template, STRETCH); eq(b:GetHeight(), 22); eq(b:GetWidth(), 88); eq(b.text, "Plan writs")
 ok(not UI.IsCut(b:GetFontString(), 88) and UI.TextWidth(b:GetFontString()) + 24 <= 88, "the label is not cut")
 local p = Point(b, "RIGHT")
-ok(page.trackButton:IsShown() and p and p[2] == page.trackButton and p[3] == "LEFT" and p[4] == -Lay.NAV_GAP, "NAV_GAP left of the Track button")
+ok(p and p[2] == page.questsButton and p[3] == "LEFT" and p[4] == -fx.R.UI.Layout.NAV_GAP and p[5] == 0, "nav slot left of Quests")
 env.tooltip.lines = {}
 env.Fire(b, "OnEnter")
 local lines = env.tooltip.lines
@@ -38,9 +38,9 @@ r, g, bl = UI.Style.Color("grey")
 ok(lines[2].r == r and lines[2].g == g and lines[2].b == bl, "grey detail")
 env.Fire(b, "OnLeave")
 env.Fire(b, "OnClick")
-eq(#opened, 1); eq(opened[1][1], "writs", "a click opens the Writs page")
+eq(#opened, 1); eq(opened[1][1], true, "a click opens the sidecar")
 ok(opened[1][2] == nil, "with no target")
-ok(Point(page.giversButton, "RIGHT") == nil or not page.giversButton:IsShown(), "no givers button on a noQuests faction")
+ok(page.giversButton == nil, "no givers button on a noQuests faction")
 
 page:Update(Camp(fx, 2587), {})
 ok(b:IsShown(), "shown on the other camp faction")
@@ -48,11 +48,11 @@ running = false
 page:Update(Camp(fx, 2587), {})
 ok(not b:IsShown(), "hidden without the planner")
 running = true
-local realHas = ns.Hub.HasSection
-ns.Hub.HasSection = function() return false end
+local realHas = ns.WritPlanner.OpenWindow
+ns.WritPlanner.OpenWindow = nil
 page:Update(Camp(fx, 2586), {})
 ok(not b:IsShown(), "hidden while the Writs section is not available")
-ns.Hub.HasSection = realHas
+ns.WritPlanner.OpenWindow = realHas
 page:Update(fx.model.byId[576], {})
 ok(not b:IsShown(), "hidden on a classic faction")
 page:Update(Camp(fx, 600, "classic"), {})
@@ -64,9 +64,9 @@ nt.ns.IsRunning = function() return true end
 local ntPage = nt.win.page
 ntPage:Update(Camp(nt, 2586), {})
 local nb = ntPage.writLink
-ok(not ntPage.trackButton:IsShown() and nb:IsShown(), "Track hidden, Plan writs shown")
+ok(ntPage.trackButton == nil and nb:IsShown(), "Plan writs remains shown")
 local np = Point(nb, "RIGHT")
-ok(np and np[2] == ntPage.questsButton and np[3] == "LEFT" and np[4] == -nt.R.UI.Layout.NAV_GAP, "Track hidden: NAV_GAP left of Quests")
+ok(np and np[2] == ntPage.questsButton and np[3] == "LEFT" and np[4] == -fx.R.UI.Layout.NAV_GAP and np[5] == 0, "Plan writs keeps its nav slot")
 nt.Done()
 
 local cur = Build({ currency = true, tracker = "start", writs = true })

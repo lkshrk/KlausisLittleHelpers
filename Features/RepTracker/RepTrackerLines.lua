@@ -161,7 +161,11 @@ local function setText(m, t)
     return table.concat(parts, ", ")
 end
 
-local function mainItem(m, open)
+function Lines.MainItem(m, open)
+    if not open then
+        open = {}
+        for _, t in ipairs(m.turnIns or {}) do open[#open + 1] = { t = t } end
+    end
     local best, bestOption
     for _, option in ipairs(open) do
         for _, item in ipairs(option.t.items) do
@@ -189,7 +193,7 @@ local function itemsLine(m, target, toNext, short, options)
         local text = fmt(n) .. " x " .. setText(m, option.t) .. " (+" .. fmt(option.rep) .. " each)"
         lines[#lines + 1] = capped and { text .. ", capped at " .. capLabel(option.cap), "grey" } or { text, "white" }
     end
-    local itemID, option = mainItem(m, open)
+    local itemID, option = Lines.MainItem(m, open)
     if itemID then
         local perSet = 0
         for _, item in ipairs(option.t.items) do if item[1] == itemID then perSet = item[2] end end

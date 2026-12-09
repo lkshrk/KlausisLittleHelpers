@@ -5,13 +5,8 @@ ns.Books = ns.Books or {}
 local B = ns.Books
 B.UI = B.UI or {}
 
-local TOP, CONTROL_H, CONTROL_GAP, RULE_GAP = 8, 22, 8, 8
-local ROUTE_W, ICON_GAP = 88, 3
+local ROUTE_W = 88
 local ALL_FOUND = "Every book is found."
-
-function B.UI.HeaderHeight()
-    return TOP + CONTROL_H + RULE_GAP + 1
-end
 
 local function BookCount(targets)
     local books, n = {}, 0
@@ -102,27 +97,9 @@ function B.UI.CountLines(p)
     return lines
 end
 
-local function Count(h)
-    local Lay = UI.Layout
-    h.countIcon = h:CreateTexture(nil, "ARTWORK")
-    h.countIcon:SetPoint("CENTER", h, "TOPLEFT", Lay.PAD + Lay.LABEL_X + Lay.STATUS_ICON / 2, -(TOP + CONTROL_H / 2))
-    h.countIcon:SetSize(UI.Textures.ApplyDone(h.countIcon, Lay.STATUS_ICON))
-    h.count = UI.Style.Text(h, "small", "white")
-    h.count:SetPoint("LEFT", h.countIcon, "RIGHT", ICON_GAP, 0)
-    h.countHit = CreateFrame("Frame", nil, h)
-    h.countHit:SetPoint("TOPLEFT", h.countIcon, "TOPLEFT")
-    h.countHit:SetPoint("BOTTOMRIGHT", h.count, "BOTTOMRIGHT")
-    h.countHit:EnableMouse(true)
-    h.countHit:SetScript("OnEnter", function(self)
-        local p = h.model and h.model.progress
-        if p then UI.ShowLinesTooltip(self, B.UI.CountLines(p)) end
-    end)
-    h.countHit:SetScript("OnLeave", function() UI.HideTooltip() end)
-end
-
-local function RouteButton(h, handlers)
+local function RouteButton(parent, h, handlers)
     local b
-    b = UI.Style.Button(h, { text = "Route", width = ROUTE_W, template = "UIMenuButtonStretchTemplate",
+    b = UI.Style.Button(parent, { text = "Route", width = ROUTE_W, template = "UIMenuButtonStretchTemplate",
         tooltip = function() return RouteTip(h) end,
         onClick = function(self)
             if RouteState(h) then b:Open(self) end
@@ -144,38 +121,21 @@ local function RouteButton(h, handlers)
 end
 
 function B.UI.Header(parent, handlers)
-    local Lay = UI.Layout
-    local h = CreateFrame("Frame", nil, parent)
-    h:SetHeight(B.UI.HeaderHeight())
-    Count(h)
-    h.hide = UI.HideToggle(h, { title = "Hide handed in", shownText = "Handed-in books are shown.",
+    local h = {}
+    h.hide = UI.HideToggle(parent, { title = "Hide handed in", shownText = "Handed-in books are shown.",
         hiddenText = "Handed-in books are hidden.", onToggle = function() handlers.onHideDone() end })
-    h.hide:SetPoint("TOPRIGHT", h, "TOPRIGHT", -Lay.PAD, -TOP)
-    h.route = RouteButton(h, handlers)
-    h.route:SetPoint("RIGHT", h.hide, "LEFT", -CONTROL_GAP, 0)
-    h.markAll = UI.MarkButton(h, {
+    h.route = RouteButton(parent, h, handlers)
+    h.markAll = UI.MarkButton(parent, {
         state = function() return MarkState(h) end,
         onClick = function()
             local _, _, _, targets = MarkState(h)
             if targets then handlers.onMarkAll(targets) end
         end })
-    h.markAll:SetPoint("RIGHT", h.route, "LEFT", -CONTROL_GAP, 0)
-    h.rule = h:CreateTexture(nil, "ARTWORK")
-    h.rule:SetHeight(1)
-    h.rule:SetPoint("TOPLEFT", h, "TOPLEFT", Lay.PAD, -(TOP + CONTROL_H + RULE_GAP))
-    h.rule:SetPoint("TOPRIGHT", h, "TOPRIGHT", -Lay.PAD, -(TOP + CONTROL_H + RULE_GAP))
-    UI.PaintRule(h.rule)
-    UI.OnLooksChanged(function()
-        UI.PaintRule(h.rule)
-        h.countIcon:SetSize(UI.Textures.ApplyDone(h.countIcon, Lay.STATUS_ICON))
-    end)
 
     function h:Update(model, view)
         self.model = model
         self.targets, self.unlocated = ns.BooksLogic.MarkTargets(model.books, model.states, B.MapKnown)
         self.here, self.all = B.UI.RouteCounts(model)
-        local p = model.progress or {}
-        self.count:SetText((p.handedIn or 0) .. "/" .. (p.total or 0))
         self.markAll:Refresh()
         self.route:SetActive(RouteState(self) and true or false)
         self.hide:SetState(view.hideDone)

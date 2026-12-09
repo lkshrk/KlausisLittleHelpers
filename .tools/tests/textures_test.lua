@@ -27,6 +27,18 @@ for key, entry in pairs(T.NAMES) do
     end
 end
 
+local ICONS = { hubBooks = "hub-books", hubSettings = "hub-settings", hubActions = "hub-actions", hubToday = "hub-today", hubRoute = "hub-route", hubReputation = "hub-reputation", hubWrits = "hub-writs",
+    add = "add", refresh = "refresh", skip = "skip", reset = "reset" }
+for name, file in pairs(ICONS) do
+    eq(T.Resolve(name).file, "Interface\\AddOns\\KlausisLittleHelpers\\Media\\" .. file .. ".png", name .. " is our media")
+    eq(T.NAMES[name].atlas, nil, name .. " has no atlas"); eq(T.NAMES[name].eui, nil, name .. " has no EUI media")
+    local f = assert(io.open("Media/" .. file .. ".png", "rb"), name .. ": file exists")
+    local head = f:read(24); f:close()
+    local function u32(i) local a, b2, c, d = head:byte(i, i + 3); return ((a * 256 + b2) * 256 + c) * 256 + d end
+    eq(head:sub(2, 4), "PNG", name .. " has the PNG signature")
+    eq(u32(17), 32, name .. " is 32 px wide"); eq(u32(21), 32, name .. " is 32 px high")
+end
+ok(T.NAMES.hubBooks ~= T.NAMES.loreBook, "navigation uses monochrome book art")
 local STRETCH_ART = {
     zoneLeft = "options_listexpand 3-slice", zoneMiddle = "options_listexpand 3-slice", zoneRight = "options_listexpand 3-slice",
     zoneRightOpen = "options_listexpand 3-slice", renownDivider = "Journeys divider, stretched", renownBarFill = "Journeys bar, stretched",
@@ -137,6 +149,7 @@ tex.texCoord = nil; T.Apply(tex, "gear"); eq(tex.texCoord, nil, "an atlas keeps 
 eq(T.Apply(tex, "chain"), true, "a file entry applies"); eq(tex.file, CHAIN); eq(tex.atlas, nil)
 local asset, isAtlas = T.Asset("barFlat"); eq(asset, "Interface\\TargetingFrame\\UI-StatusBar", "the plain bar file"); eq(isAtlas, false)
 eq(T.Asset("itemUnknown"), 134400, "the question-mark item icon")
+eq(T.Asset("hubFishing"), 136245, "the Fishing trade icon"); eq(T.Asset("hubFarming"), 136248, "the Mining trade icon")
 for _, unit in ipairs({ "Gold", "Silver", "Copper" }) do eq(T.Asset("money" .. unit), "Interface\\MoneyFrame\\UI-" .. unit .. "Icon") end
 eq(T.NAMES.pagePrev.file, "Interface\\Buttons\\UI-SpellbookIcon-PrevPage-Up"); eq(T.NAMES.pagePrev.pushed, "Interface\\Buttons\\UI-SpellbookIcon-PrevPage-Down")
 eq(T.NAMES.pageNext.disabled, "Interface\\Buttons\\UI-SpellbookIcon-NextPage-Disabled"); eq(T.NAMES.pagePrev.eui, "icons\\eui-arrow-left"); eq(T.NAMES.pageNext.eui, "icons\\eui-arrow-right")
@@ -159,7 +172,7 @@ eq(Hits('t:SetAtlas("foo")'), "atlas"); eq(Hits('b:SetNormalAtlas("foo")'), "atl
 eq(Hits('t:SetAtlas(name)'), "", "an atlas from a variable is fine"); eq(Hits('UI.SkinMedia("icons\\x")'), "media"); eq(Hits("t:SetTexture(134400)"), "fileid")
 eq(Hits('local c = UI.Hex("#687282"); local x = 0.1234567'), "", "hex colours and decimals are no file ids")
 local function InScope(path)
-    local rep = (path:find("^Features/RepFinder/") or path:find("^Features/Books/") or path:find("^Features/WritCrate/UI/%a+%.lua$") or path == "Features/TurnInRoute/RoutePage.lua" or path == "Features/TurnInRoute/RouteStopRow.lua") and not path:find("^Features/[^/]+/Data/")
+    local rep = (path:find("^Features/RepFinder/") or path:find("^Features/Books/") or path:find("^Features/WritCrate/UI/%a+%.lua$") or path == "Features/TurnInRoute/RoutePage.lua" or path == "Features/TurnInRoute/RouteStopRow.lua" or path == "Features/TurnInRoute/RouteSourcesPanel.lua" or path == "Features/TurnInRoute/RouteStopItems.lua" or path == "Features/TurnInRoute/RouteCurrentStop.lua" or path == "Features/TurnInRoute/RouteStopColumns.lua" or path == "Features/TurnInRoute/RouteStart.lua" or path == "Features/TurnInRoute/RouteStopsPanel.lua") and not path:find("^Features/[^/]+/Data/")
     local core = (path:find("^Core/Hub/") or path:find("^Core/UI/[^/]+%.lua$") and path ~= "Core/UI/Textures.lua") or path == "Core/UI.lua"
     return rep or core
 end
@@ -176,10 +189,10 @@ local bookFiles = 0
 for _, p in ipairs(files) do if p:find("^Features/Books/") then bookFiles = bookFiles + 1 end end
 local routeFiles = 0
 for _, p in ipairs(files) do if p:find("^Features/TurnInRoute/") then routeFiles = routeFiles + 1 end end
-eq(routeFiles, 2, "the scan covers the Route page and its row")
+eq(routeFiles, 8, "the scan covers the Route page, its row, the Add panel and the Next stop panel")
 local hubFiles = {}
 for _, p in ipairs(files) do if p:find("^Core/Hub/") then hubFiles[#hubFiles + 1] = p end end
-eq(table.concat(hubFiles, ","), "Core/Hub/Contract.lua,Core/Hub/Hub.lua,Core/Hub/Rail.lua,Core/Hub/Window.lua,Core/Hub/Today.lua,Core/Hub/Helpers.lua", "the scan covers the hub files")
+eq(table.concat(hubFiles, ","), "Core/Hub/Contract.lua,Core/Hub/Hub.lua,Core/Hub/Rail.lua,Core/Hub/Window.lua,Core/Hub/Settings.lua,Core/Hub/Today.lua,Core/Hub/TodayReady.lua,Core/Hub/TodayRunning.lua,Core/Hub/Helpers.lua", "the scan covers the hub files")
 eq(bookFiles, 7, "the scan covers the book feature outside its Data folder")
 -- UI.SetArrowTexture's chain (skinned atlas, two dropdown atlases, then a file) has no single Textures name.
 local ALLOW = { ["Core/UI.lua"] = { 'local ARROW_FILE = "Interface\\\\ChatFrame\\\\UI-ChatIcon-ScrollDown-Up"',

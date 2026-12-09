@@ -85,8 +85,8 @@ return function()
             if #w.sent == 0 and #env.timers == 0 then break end
         end
     end
-    function w.OpenHub() fx.hubfx.Open("writs"); env.RunTimers() end
-    function w.Away() fx.hubfx.Other(); fx.hubfx.Open("other"); env.RunTimers() end
+    function w.OpenHub() fx.Open("writs"); env.RunTimers() end
+    function w.Away() fx.hubfx.Other(); fx.Open("other"); env.RunTimers() end
     function w.Reopen() w.Away(); w.OpenHub() end
     function w.AHButton()
         for _, f in ipairs(env.frames) do

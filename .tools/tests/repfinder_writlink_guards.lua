@@ -77,13 +77,12 @@ function G.Layout(c)
         local what = "plan writs button " .. state .. ", " .. run.name
         local fx = c.Build(opts)
         local L = fx.R.UI.Layout
-        local b = Show(fx)
+        Show(fx)
         local page = fx.win.page
-        eq(b:GetParent(), page.nav, what)
-        local p = Point(b, "RIGHT")
-        local want = page.trackButton:IsShown() and page.trackButton or page.questsButton
-        eq(page.trackButton:IsShown(), state == "camp", what .. ": Track shown unless the state hides it")
-        ok(p and p[2] == want and p[3] == "LEFT" and p[4] == -L.NAV_GAP and p[5] == 0, what .. ": NAV_GAP left of the previous action at the nav row's y")
+        local button = page.writLink
+        local p = Point(button, "RIGHT")
+        eq(button:GetParent(), page.nav, what)
+        ok(p and p[2] == page.questsButton and p[3] == "LEFT" and p[4] == -L.NAV_GAP and p[5] == 0, what .. ": fixed contextual slot")
         local bad = c.Edges(fx.win, L)
         ok(#bad == 0, what .. ": edges and gaps: " .. table.concat(bad, "; "))
         fx.Done()
@@ -91,9 +90,9 @@ function G.Layout(c)
     local fx = c.Build({ tracker = "start", writs = true })
     local page = fx.win.page
     Show(fx):ClearAllPoints()
-    page.writLink:SetPoint("RIGHT", page.trackButton, "LEFT", -6, 0)
+    page.writLink:SetPoint("RIGHT", page.questsButton, "LEFT", -6, 0)
     local found = table.concat(c.Edges(fx.win, fx.R.UI.Layout), "; ")
-    ok(found:find("nav gap -6", 1, true), "seeded: a plan writs button 6 px from Track is flagged: " .. found)
+    ok(found:find("nav gap -6", 1, true), "seeded: contextual action displaced: " .. found)
     fx.Done()
 end
 

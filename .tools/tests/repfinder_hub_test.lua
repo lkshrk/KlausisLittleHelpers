@@ -4,7 +4,7 @@ local Hub = ns.Hub
 
 ns.Data.RepQuestFixes = {}
 S.spec.enable({})
-eq(Hub.Sections()[2], R.HubSection, "the Rep Finder registers its hub section")
+ok(Hub.HasSection("reputation"), "the Rep Finder registers its hub section")
 eq(R.HubSection.id, "reputation"); eq(R.HubSection.group, "track"); eq(R.HubSection.order, 10); eq(R.HubSection.title, "Reputation")
 eq(R.HubSection.count, R.HubCount)
 
@@ -44,9 +44,30 @@ eq(hub.shown, true, "the hub stays shown"); eq(Hub.Current(), "reputation", "and
 eq(win:GetName(), nil, "the page is unnamed"); eq(win.parent, hub.pageHost, "and lives in the page host")
 eq(win.width, 800, "the Dungeon Journal's width"); eq(win.height, 470, "and its body height"); eq(win.body, win)
 eq(win.RestorePosition, nil, "the hub owns the position")
-ok(hub.settings ~= nil, "the hub's gear"); eq(win.settings, nil, "no gear on the page")
+eq(hub.settings, nil, "no title gear"); eq(win.settings, nil, "no gear on the page")
+eq(R.building, true, "opening Reputation starts the index"); eq(win.model.indexing, true, "the model built meanwhile says the index is building")
+eq(win.model.loading, nil, "and keeps the page's own loading state")
+local factions = ns.UI.Panel(hub.pageHost, { slot = { 6, 6, 2, 4 }, title = "Factions", scroll = true })
+Hub.Open("today"); eq(Hub.Current(), "today")
+R.UI.FillHubFactions(factions)
+eq(factions.empty.heading:GetText(), "Loading factions...", "the Factions panel says the index is building")
+eq(R.HubCell().detail, "Loading quests", "the cell says so too"); eq(R.HubCell().detail2, nil)
+eq(S.spec.hub.helper.state(), "Loading quests", "and the helper state")
+local indexRefreshes, realRefresh = 0, Hub.Refresh
+Hub.Refresh = function(...) indexRefreshes = indexRefreshes + 1; return realRefresh(...) end
+builds = 0
+h.Flush()
+Hub.Refresh = realRefresh
+eq(R.building, false, "the index is built")
+eq(builds, 1, "the index done with Today current builds the model once in the background")
+eq(indexRefreshes, 1, "and refreshes the hub once")
+R.UI.FillHubFactions(factions)
+eq(factions.empty:IsShown(), false, "the factions appear"); ok(#factions.rows > 0)
+factions:Hide()
+Hub.Open("reputation")
 h.Flush()
 ok(win.model and win.model.byId[576], "the index build renders the model")
+eq(win.model.indexing, nil, "a real model is no longer indexing")
 
 local queued = #env.timers
 R.Render(); eq(#env.timers, queued + 1, "a render queues one hub refresh"); h.Flush()
@@ -158,8 +179,15 @@ do
     HF.Open("other"); h.Flush()
     builds = 0
     local function Burst() env.FireEvent("BAG_UPDATE_DELAYED"); env.FireEvent("UPDATE_FACTION"); env.FireEvent("BAG_UPDATE_DELAYED") end
-    Burst(); h.Flush()
+    local hubRefresh, refreshes = Hub.Refresh, 0
+    Hub.Refresh = function(...) refreshes = refreshes + 1; return hubRefresh(...) end
+    Burst()
+    eq(R.HubCount(), "4", "while the rebuild is queued the hub reads the last model")
+    refreshes = 0
+    h.Flush()
+    Hub.Refresh = hubRefresh
     eq(builds, 1, "a burst of events with the hub shown on another page rebuilds the model once")
+    eq(refreshes, 1, "and the rebuild landing refreshes the hub once")
     eq(R.outdated, false, "which is current again")
     eq(starts, startsBefore, "without starting the index"); eq(ensures, 0)
     win.model.available = 4
@@ -171,8 +199,9 @@ do
     Burst(); h.Flush()
     eq(builds, 0, "without an index nothing is rebuilt")
     eq(R.outdated, true, "the model is outdated")
-    eq(R.HubCount(), nil, "the rail count shows nothing while outdated")
-    eq(spec.helper.state(), nil, "so does the Helpers state"); eq(spec.today(), nil, "and Today")
+    eq(R.HubCount(), "4", "the rail count keeps the last model while outdated")
+    eq(spec.helper.state(), "4 to pick up", "so does the Helpers state"); ok(spec.today(), "and Today")
+    ok(R.HubFactions(12), "and the Factions list"); eq(R.HubCell().value, "4 quests", "and the To pick up cell")
     eq(starts, startsBefore, "no index start from a hub function"); eq(ensures, 0)
     R.index = index
 

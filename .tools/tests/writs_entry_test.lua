@@ -20,10 +20,10 @@ do
     local P, env = fx.P, fx.env
     AuctionHouse(fx)
     fx.Enable()
-    eq(fx.spec.hub.section, fx.ns.WritPage.HubSection, "the feature's hub entry is the Writs page")
-    eq(#_G.UISpecialFrames, 0, "no Escape frame of the planner's own")
+    eq(fx.spec.hub.section, nil, "no rail section")
+    ok(P.Window(), "independent planner window")
 
-    fx.hubfx.Open("other")
+    fx.Open("other")
     eq(fx.ns.Hub.Current(), "other", "the hub shows another page")
     env.FireEvent("AUCTION_HOUSE_SHOW")
     Ticks(fx)
@@ -51,7 +51,7 @@ do
     env.Fire(button, "OnLeave")
     env.Fire(button, "OnClick")
     Ticks(fx)
-    eq(fx.ns.Hub.Current(), "writs", "the button opens the Writs page")
+    eq(P.ViewShown(), true, "the button opens the planner")
     eq(button.shown, false, "and hides while the page shows")
 
     fx.Type("600")
@@ -62,14 +62,14 @@ do
     env.FireEvent("AUCTION_HOUSE_CLOSED")
     Ticks(fx)
     eq(fx.ns.Hub.IsShown(), true, "closing the AH with the hub on Writs leaves the hub open")
-    eq(fx.ns.Hub.Current(), "writs")
+    eq(P.ViewShown(), false, "attached planner closes with AH")
     eq(button.shown, false, "the button hides with the AH")
     eq(P.LastResult(), completed, "the completed result stays")
     local text = fx.win.side.summary:GetText()
     ok(text:find("Calculated:", 1, true), "the summary says when it was calculated: " .. text)
     ok(text:find("Prices may have changed", 1, true), "and that prices may have changed: " .. text)
 
-    fx.hubfx.Open("other")
+    fx.Open("other")
     env.FireEvent("AUCTION_HOUSE_SHOW")
     Ticks(fx)
     eq(button.shown, true, "an AH opened with the hub elsewhere shows the button")
@@ -82,16 +82,43 @@ do
     env.FireEvent("AUCTION_HOUSE_SHOW")
     Ticks(fx)
     eq(button.shown, true)
-    fx.ns.Hub.Toggle("writs")
+    P.ToggleWindow()
     eq(button.shown, false, "toggling the hub onto Writs hides the button")
-    fx.ns.Hub.Toggle("writs")
-    eq(fx.ns.Hub.IsShown(), false, "the hub closes")
+    P.ToggleWindow()
+    eq(P.ViewShown(), false, "the planner closes")
     eq(button.shown, true, "and the button returns while the AH is open")
-    fx.ns.Hub.Toggle("writs")
+    P.ToggleWindow()
     eq(button.shown, false)
     fx.win.IsVisible = function() return true end
-    fx.ns.Hub.Toggle("writs")
+    P.ToggleWindow()
     eq(button.shown, true, "the button returns whatever the page reports for its own visibility while hiding")
+    fx.Done()
+end
+
+do
+    local fx = Build({ atlases = "all", feature = true, ahOpen = false, noOpen = true })
+    local host = AuctionHouse(fx)
+    local left, right = 100, 900
+    host.GetLeft = function() return left end
+    host.GetRight = function() return right end
+    fx.Enable()
+    local P = fx.P
+    local stop, stops = P.StopAll, 0
+    P.StopAll = function(...) stops = stops + 1; return stop(...) end
+    P.OpenWindow(true)
+    local window = P.Window()
+    local point, rel, relPoint = window:GetPoint()
+    eq(point, "TOPLEFT", "sidecar prefers right when it fits")
+    eq(rel, host); eq(relPoint, "TOPRIGHT")
+    window:Hide()
+    eq(stops, 1, "one lifecycle stop per hide")
+    left, right = 1000, 1800
+    P.OpenWindow(true)
+    point, rel, relPoint = window:GetPoint()
+    eq(point, "TOPRIGHT", "sidecar moves left when the right does not fit")
+    eq(rel, host); eq(relPoint, "TOPLEFT")
+    window:Hide()
+    eq(stops, 2, "reopening arms exactly one more stop")
     fx.Done()
 end
 
@@ -99,11 +126,11 @@ do
     local fx = Build({ atlases = "all", feature = true, ahOpen = false, noOpen = true })
     fx.Enable()
     fx.slash("")
-    eq(fx.ns.Hub.Current(), "writs", "/klh writs opens the hub on Writs")
+    eq(fx.P.ViewShown(), true, "/klh writs opens planner")
     fx.slash("")
-    eq(fx.ns.Hub.IsShown(), false, "and a second one closes it")
+    eq(fx.P.ViewShown(), false, "and a second one closes it")
     fx.spec.launcher.onClick()
-    eq(fx.ns.Hub.Current(), "writs", "the launcher opens the same page")
+    eq(fx.P.ViewShown(), true, "launcher opens planner")
     fx.Done()
 end
 
@@ -133,5 +160,45 @@ do
     eq(#fx.printed, before + 2)
     eq(fx.printed[#fx.printed], why, "and the slash prints the same reason, read at call time")
     eq(fx.ns.Hub.IsShown(), false)
+    fx.Done()
+end
+
+do
+    local fx = Build({ atlases = "all", feature = true, noOpen = true, ahOpen = false })
+    local host = AuctionHouse(fx)
+    host.GetLeft = function() return 600 end
+    host.GetRight = function() return 1500 end
+    fx.Enable()
+    local P, env, UI = fx.P, fx.env, fx.ns.UI
+    env.FireEvent("AUCTION_HOUSE_SHOW")
+    Ticks(fx)
+    P.OpenWindow(true)
+    eq(P.Window():GetPoint(), "TOPRIGHT", "neither side fits: use the larger left gap")
+    local target = fx.win.controls.target
+    UI.DropdownMenu(target, { { text = "Standing" } })
+    eq(UI.IsMenuOpen(target), true)
+    P.Window():Hide()
+    eq(UI.IsMenuOpen(target), false, "closing the planner closes its standings menu")
+    P.OpenWindow(true)
+    local other = CreateFrame("Button", nil, UIParent)
+    UI.DropdownMenu(other, { { text = "Other" } })
+    P.Window():Hide()
+    eq(UI.IsMenuOpen(other), true, "closing the planner leaves another menu alone")
+    UI.CloseMenus()
+    env.combat = true
+    P.OpenWindow(true)
+    env.FireEvent("AUCTION_HOUSE_CLOSED")
+    env.FireEvent("AUCTION_HOUSE_SHOW")
+    env.combat = false
+    env.FireEvent("PLAYER_REGEN_ENABLED")
+    Ticks(fx)
+    eq(P.ViewShown(), false, "an attached open from a previous AH visit is cancelled")
+    env.combat = true
+    P.OpenWindow(false)
+    env.FireEvent("AUCTION_HOUSE_CLOSED")
+    env.combat = false
+    env.FireEvent("PLAYER_REGEN_ENABLED")
+    Ticks(fx)
+    eq(P.ViewShown(), true, "a deferred standalone open survives AH closure")
     fx.Done()
 end

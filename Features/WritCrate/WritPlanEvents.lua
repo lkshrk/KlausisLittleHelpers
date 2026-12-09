@@ -96,6 +96,7 @@ function P.WatchEvents(usable)
             events:SetScript("OnUpdate", nil)
             P.OnAHClosed()
             if depth.queue then depth.queue:OnEvent(event) end
+            if P.CloseAttachedWindow then P.CloseAttachedWindow() end
             P.HideAHButton()
         elseif QUEUE_EVENTS[event] then
             if depth.queue then depth.queue:OnEvent(event, arg) end

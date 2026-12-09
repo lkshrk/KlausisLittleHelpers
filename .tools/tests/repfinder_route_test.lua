@@ -322,7 +322,7 @@ RP.Abort()
 Reset({}); R.index, R.window, calls.build = nil, nil, 0
 local none, noneUnknown = source.collect()
 eq(#none, 0, "no faction chosen: no stops"); eq(noneUnknown, 0, "and not 'not loaded'"); eq(calls.build, 0, "no model build")
-eq(source.count(), 0, "no faction chosen: a count of 0"); eq(source.hint(), "Choose a faction on its Reputation page.")
+eq(source.count(), 0, "no faction chosen: a count of 0"); eq(source.hint(), "Choose a faction with the Rep givers add button.")
 Reset({ 529 })
 eq(source.hint(), nil, "a chosen faction needs no hint")
 local _, addReason, keptReason = source.collect()

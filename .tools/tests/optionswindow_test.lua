@@ -135,7 +135,7 @@ local ran, err = pcall(function()
     addon("Core/UI/Style.lua")
     addon("Core/UI/Menu.lua")
     addon("Core/UI/ScrollArea.lua")
-    addon("Core/Widgets.lua")
+    addon("Core/UI/Confirm.lua"); addon("Core/Widgets.lua")
     addon("Core/OptionsModel.lua")
     addon("Core/Options.lua")
     addon("Core/UI/WindowButton.lua")
@@ -158,11 +158,12 @@ local ran, err = pcall(function()
     local function S() return ns.GetSettings("WinA") end
     ns.FEATURE_CLIENTS.WinA, ns.FEATURE_CLIENTS.WinB = "all", "all"
     ns.RegisterFeature({
-        key = "WinA", title = "Window A", help = "Help for A.", alwaysOn = true, tab = "helpers",
+        key = "WinA", title = "Window A", description = "A useful feature.", help = "Help for A.", alwaysOn = true, tab = "helpers",
         defaults = { flag = false, size = 1, mode = "x" },
         enable = NOOP,
         options = function()
             return {
+                action = { type = "execute", order = 20, name = "Feature action", func = NOOP },
                 flag = { type = "toggle", order = 1, name = function() return S().flag and "Flag on" or "Flag off" end,
                     get = function() return S().flag end, set = function(_, v) S().flag = v end },
                 dep = { type = "toggle", order = 2, name = "Dependent", disabled = function() return not S().flag end,
@@ -182,134 +183,70 @@ local ran, err = pcall(function()
         key = "WinB", title = "Window B", alwaysOn = true, tab = "qol", enable = NOOP,
         options = function() return { b = { type = "toggle", order = 1, name = "B", get = NOOP, set = NOOP } } end,
     })
+    local reveal = false
+    ns.FEATURE_CLIENTS.InfoOnly, ns.FEATURE_CLIENTS.HiddenOnly = "all", "all"
+    ns.RegisterFeature({ key = "InfoOnly", title = "Info only", alwaysOn = true, enable = NOOP,
+        options = function() return { action = { type = "execute", name = "Action", func = NOOP } } end })
+    ns.RegisterFeature({ key = "HiddenOnly", title = "Hidden only", alwaysOn = true, enable = NOOP,
+        options = function() return { flag = { type = "toggle", name = "Flag", get = NOOP, set = NOOP,
+            hidden = function() return not reveal end } } end })
     ns.RegisterOptions()
 
     local Win = ns.OptionsWindow
-    local iconClose
-    local resolveClose = true
-    ns.UI.Textures = { Resolve = function(name) return resolveClose and name == "close" end,
-        Apply = function() return false end, DrawSize = function(_, size) return size end }
-    ns.UI.IconButton = function(parent, opts)
-        iconClose = CreateFrame("Button", nil, parent)
-        iconClose.iconName, iconClose.width, iconClose.height = opts.icon, opts.size, opts.size
-        iconClose:SetScript("OnClick", opts.onClick)
-        return iconClose
-    end
-    ns.UI.Palette.bg = { 0.13, 0.24, 0.35 }
-    ns.UI.Palette.panel = { 0.21, 0.32, 0.43 }
-    ns.UI.Palette.lineSoft = { 0.31, 0.42, 0.53 }
-    local solids, realSolid = {}, ns.UI.Solid
-    ns.UI.Solid = function(parent, layer, r, g, b, a)
-        local tex = realSolid(parent, layer, r, g, b, a)
-        solids[#solids + 1] = { parent = parent, layer = layer, tex = tex, r, g, b, a or 1 }
-        return tex
-    end
-    local panelFills, realPanelFill = {}, ns.UI.PanelFill
-    ns.UI.PanelFill = function(parent, layer, fallback)
-        local tex = realPanelFill(parent, layer, fallback)
-        panelFills[#panelFills + 1] = { parent = parent, layer = layer, tex = tex }
-        return tex
-    end
-    local frameBorders, realBorder = {}, ns.UI.Border
-    ns.UI.Border = function(parent, ...)
-        local border = realBorder(parent, ...)
-        local record = { parent = parent, shown = true }
-        local hide = border.Hide
-        border.Hide = function(...) record.shown = false; return hide(...) end
-        frameBorders[#frameBorders + 1] = record
-        return border
-    end
-    local scrolls, realScroll = {}, ns.UI.ScrollArea
-    ns.UI.ScrollArea = function(parent, opts)
-        local area = realScroll(parent, opts)
-        scrolls[#scrolls + 1] = area
-        return area
-    end
+    ns.UI.Textures = { Resolve = function() return false end, Apply = function() return false end, DrawSize = function(_, size) return size end }
+    local host = CreateFrame("Frame", nil, UIParent)
+    local frame = Win.Build(host, 800, 470)
+    ns.Hub = {
+        Open = function(id, target)
+            eq(id, "settings", "options opens settings in the hub")
+            frame:Show()
+            Win.Show(frame, target)
+        end,
+        RestorePosition = NOOP, AddFeature = NOOP, Refresh = NOOP,
+        Current = function() return "settings" end,
+        Toggle = function() frame:Hide() end,
+    }
     ns.OpenOptions()
-    ns.UI.Solid = realSolid
-    ns.UI.PanelFill = realPanelFill
-    ns.UI.Border = realBorder
-    ns.UI.ScrollArea = realScroll
-    eq(#scrolls, 2, "settings sidebar and content use shared scroll areas")
-    eq(Win.sidebarArea, scrolls[1], "settings owns its constructed sidebar scroll area")
-    eq(Win.contentArea, scrolls[2], "settings owns its constructed content scroll area")
-    for _, area in ipairs(scrolls) do
-        ok(area.content and area.ScrollToTop and area.SetContentHeight, "settings scroll area provides shared behavior")
-    end
-    local frame = _G.KLHOptionsWindow
-    local bg
-    for _, s in ipairs(solids) do if s.parent == frame and s.layer == "BACKGROUND" then bg = s end end
+    eq(frame.parent, host, "settings page is embedded in the hub")
+    eq(frame.width, 800, "settings page width")
+    eq(frame.height, 470, "settings page height")
+    ok(Win.sidebarArea and Win.contentArea, "settings uses two scroll areas")
     local P = ns.UI.Palette
-    ok(bg and bg[1] == P.bg[1] and bg[2] == P.bg[2] and bg[3] == P.bg[3], "the settings window uses the palette background")
-    local header
-    for _, f in ipairs(frames) do
-        if f.parent == frame and f.height == 30 and f.scripts.OnDragStart then header = f end
-    end
-    local headerBg, headerDivider, sidebarBg, headerFill
-    for _, s in ipairs(solids) do
-        if s.parent == header and s.layer == "BORDER" then headerDivider = s end
-    end
-    for _, s in ipairs(panelFills) do
-        if s.parent == header and (s.layer or "BACKGROUND") == "BACKGROUND" then headerFill = s.tex; headerBg = s.tex.color end
-        if s.parent == Win.sidebar and s.layer == "BACKGROUND" then sidebarBg = s.tex end
-    end
-    ok(headerDivider and headerBg, "settings header has panel and divider")
-    for i = 1, 3 do
-        eq(headerDivider[i], P.lineSoft[i], "settings header divider palette")
-        eq(headerBg[i], P.panel[i], "settings header panel palette")
-    end
-    eq(bg[4], 1, "settings background alpha")
-    eq(headerBg[4], 1, "settings header panel alpha")
-    ok(sidebarBg and sidebarBg.color[1] == 0 and sidebarBg.color[4] == 0.25, "unskinned sidebar keeps its dark wash")
-    local windowBorder
-    for _, b in ipairs(frameBorders) do if b.parent == frame then windowBorder = b end end
-    ok(windowBorder and windowBorder.shown, "unskinned settings window keeps its border")
-    eq(headerDivider[4], 1, "settings header divider alpha")
-    ok(iconClose and iconClose.iconName == "close" and iconClose.width == 24, "settings uses the shared close icon when available")
-    ok(frame and frame.shown, "OpenOptions shows the window")
-    if iconClose then
-        Fire(iconClose, "OnClick")
-        eq(frame.shown, false, "close hides settings")
-        ns.OpenOptions()
-    end
-    eq(frame.width, 900, "window width"); eq(frame.height, 600, "window height")
-    eq(frame.strata, "DIALOG", "window strata")
-    local esc = false
-    for _, name in ipairs(_G.UISpecialFrames) do if name == "KLHOptionsWindow" then esc = true end end
-    ok(esc, "Esc closes the window through UISpecialFrames")
-
     local labels = {}
     for i, b in ipairs(Win.entries) do labels[i] = b.entry.label end
-    eq(table.concat(labels, ","), "General,QoL,Window B,Helpers,Window A,Profiles", "sidebar lists tabs as headings with their features")
-    eq(Win.pageId, "general", "first page is General")
+    eq(table.concat(labels, ","), "Window B,Window A,Info only,Profiles", "horizontal tabs list editable pages")
+    eq(Win.pageId, "qol.WinB", "first page has settings")
+    eq(Win.entries[2].entry.description, "A useful feature.", "category lists its description")
     local function Entry(label)
         for _, b in ipairs(Win.entries) do if b.entry.label == label then return b end end
     end
+    ok(Entry("Info only"), "execute-only configuration page is included")
+    eq(Entry("Hidden only"), nil, "page with only hidden settings is excluded")
+    ns.OpenOptions("helpers.InfoOnly")
+    eq(Win.pageId, "helpers.InfoOnly", "configuration action deep link works")
+    ns.OpenOptions("qol.WinB")
+    reveal = true
+    ns.NotifyOptionsChanged(); RunTimers()
+    ok(Entry("Hidden only"), "refresh adds a newly visible settings page")
+    reveal = false
+    ns.NotifyOptionsChanged(); RunTimers()
+    eq(Entry("Hidden only"), nil, "refresh removes a newly hidden settings page")
     eq(Entry("Window A").label.color[1], P.text2[1], "inactive sidebar entries use muted palette text")
-    eq(Entry("General").bg.color[1], P.raise[1], "selected sidebar entry uses raised palette background")
+    eq(Entry("Window B").bg.color[4], ns.UI.SELECTED_ALPHA, "selected tab uses accent wash")
     local skinAccent, looksChanged = { 0.3, 0.4, 0.5 }, {}
     local skinPanel = { 0.2, 0.3, 0.4, 0.9 }
     registerSkin({ GetAccentColor = function() return skinAccent[1], skinAccent[2], skinAccent[3] end,
         GetPanelColor = function() return skinPanel[1], skinPanel[2], skinPanel[3], skinPanel[4] end,
         Shell = NOOP, OnLooksChanged = function(fn) looksChanged[#looksChanged + 1] = fn end })
-    eq(windowBorder.shown, false, "the EUI shell replaces the settings window border")
-    eq(bg.tex.shown, false, "and its background")
-    for i, value in ipairs(skinPanel) do
-        eq(sidebarBg.color[i], value, "skinned sidebar takes the EUI panel colour")
-        eq(headerFill.color[i], value, "skinned header takes the EUI panel colour")
-    end
-    skinPanel = { 0.6, 0.5, 0.4, 0.7 }
-    for _, fn in ipairs(looksChanged) do fn() end
-    eq(sidebarBg.color[1], 0.6, "sidebar follows a panel colour change"); eq(sidebarBg.color[4], 0.7)
     for i, value in ipairs({ 0.3, 0.4, 0.5 }) do
         eq(Win.title.color[i], value, "late skin repaints page title accent")
-        eq(Entry("Helpers").label.color[i], value, "late skin repaints heading accent")
+        eq(Entry("Window B").rule.color[i], value, "late skin repaints tab accent")
     end
     skinAccent = { 0.8, 0.1, 0.6 }
     for _, fn in ipairs(looksChanged) do fn() end
     for i, value in ipairs({ 0.8, 0.1, 0.6 }) do
         eq(Win.title.color[i], value, "a looks change repaints page title accent")
-        eq(Entry("Helpers").label.color[i], value, "a looks change repaints heading accent")
+        eq(Entry("Window B").rule.color[i], value, "a looks change repaints tab accent")
     end
     eq(Entry("Window A").label.color[1], P.text2[1], "a looks change keeps inactive entries muted")
     local reads, liveAccent = 0, ns.UI.Accent
@@ -320,36 +257,44 @@ local ran, err = pcall(function()
         return reads
     end
     local function Visit()
-        Fire(Entry("Window A"), "OnClick"); Fire(Entry("Window B"), "OnClick"); Fire(Entry("General"), "OnClick")
+        Fire(Entry("Window A"), "OnClick"); Fire(Entry("Window B"), "OnClick"); Fire(Entry("Profiles"), "OnClick")
     end
     Visit()
     local before = ReadsPerChange()
     for _ = 1, 3 do Visit() end
     eq(ReadsPerChange(), before, "once the widget pool is filled, re-rendering pages adds no looks listeners")
     ns.UI.Accent = liveAccent
-    ok(Entry("Helpers").entry.heading, "a tab is a heading")
-    Fire(Entry("Helpers"), "OnClick")
-    eq(Win.pageId, "general", "a heading is not a page")
+    eq(Entry("Helpers"), nil, "category headings are not tabs")
+    eq(Entry("Window A").points[1][5], Entry("Window B").points[1][5], "first tabs share a row")
+    ok(Entry("Window A").points[1][4] >= Entry("Window B").width, "tabs do not overlap")
 
     Fire(Entry("Window A"), "OnClick")
     eq(Win.pageId, "helpers.WinA", "clicking an entry opens its page")
     eq(Win.title.text, "Window A", "page title")
+    ns.OpenOptions()
+    eq(Win.pageId, "helpers.WinA", "opening with no page shows the last page viewed")
+    ns.OpenOptions("general")
+    eq(Win.pageId, "qol.WinB", "general deep link falls back to first settings page")
+    Fire(Entry("Window A"), "OnClick")
     local function Placed(label)
         for _, p in ipairs(Win.placed) do if p.control.label == label then return p end end
     end
+    ok(Placed("Feature action"), "configuration actions belong in settings")
     ok(Placed("Help for A."), "help line renders")
     ok(Placed("Flag off") and Placed("Size") and Placed("Mode") and Placed("Dependent"), "controls render")
     eq(Placed("Extra"), nil, "hidden control left out")
     eq(Placed("Dependent").widget.enabled, false, "dependent starts disabled")
     local size, dep0, mode = Placed("Size"), Placed("Dependent"), Placed("Mode")
-    eq(size.cell.row, dep0.cell.row, "single cells share a row")
+    eq(size.cell.row, dep0.cell.row, "three controls share a row")
     eq(size.cell.col, 3, "third column")
-    eq(mode.cell.row, size.cell.row + 1, "a fourth cell wraps")
+    eq(mode.cell.row, size.cell.row + 1, "a fourth control wraps")
     eq(size.widget.frame.width, mode.widget.frame.width, "cells keep equal widths")
     eq(size.widget.frame.width, dep0.widget.frame.width, "checkbox and slider cells equal")
-    ok(Placed("Help for A.").widget.frame.width > size.widget.frame.width * 2, "help line spans the row")
+    ok(Placed("Help for A.").widget.frame.width > size.widget.frame.width, "help line spans the row")
     local function Top(p) return -p.widget.frame.points[1][5] end
-    eq(Top(dep0), Top(size), "cells in a row share their top edge")
+    eq(Top(size), Top(dep0), "controls in a row align")
+    local gap = size.widget.frame.points[1][4] - dep0.widget.frame.points[1][4] - dep0.widget.frame.width
+    eq(gap, 16, "equal column gutter")
     eq(dep0.widget:Height(), size.widget:Height(), "a checkbox is as tall as a slider")
 
     local renders = Win.renders
@@ -469,20 +414,21 @@ local ran, err = pcall(function()
     for i = 1, 40 do
         local key = "Many" .. i
         ns.FEATURE_CLIENTS[key] = "all"
-        ns.RegisterFeature({ key = key, title = key, alwaysOn = true, enable = NOOP })
+        ns.RegisterFeature({ key = key, title = key, alwaysOn = true, enable = NOOP,
+            options = function() return { flag = { type = "toggle", name = "Flag", get = NOOP, set = NOOP } } end })
     end
     ns.OpenOptions()
     ok(Win.sidebarArea and Win.contentArea, "both panes use shared scroll areas")
-    eq(Win.sidebarArea.thumb.alpha, 0, "sidebar thumb cannot overlap entries or the separator")
+    eq(Win.sidebarArea.thumb.alpha, 1, "sidebar scrollbar remains visible")
     local content = Win.sidebarContent
     eq(Win.entries[#Win.entries].parent, content, "entries live in the sidebar scroll child")
-    ok(content.height > 600, "the sidebar content grows past the window")
+    ok(content.height > 74, "the sidebar content grows past the window")
     eq(Win.sidebarScroll.child, content)
-    Win.sidebarArea.height = 570
+    Win.sidebarArea.height = 74
     Fire(Win.sidebarScroll, "OnMouseWheel", -1)
     ok(Win.sidebarScroll.scroll > 0, "the wheel scrolls the sidebar")
     Fire(Win.sidebarScroll, "OnMouseWheel", -1000)
-    eq(Win.sidebarScroll.scroll, content.height - 570, "scrolling stops at the last entry")
+    eq(Win.sidebarScroll.scroll, content.height - 74, "scrolling stops at the last entry")
 
     local short = false
     local many = {}
@@ -504,9 +450,9 @@ local ran, err = pcall(function()
         ok(x >= 1, "a settings cell starts inside the content clip")
         ok(x + cell.width <= Win.content.width - 1, "a settings cell ends inside the content clip")
     end
-    eq(lastCol, 3, "the clip check covers the last column")
-    eq(Win.contentArea.points[1][4] + Win.placed[1].widget.frame.points[1][4], 206,
-        "the first column keeps its screen position")
+    eq(lastCol, 3, "all three columns fit")
+    eq(Win.contentArea.points[1][4] + Win.placed[1].widget.frame.points[1][4], 18,
+        "controls align to the content inset")
     Win.contentArea.height = 500
     Win.contentArea:SetScroll(150)
     local sidebarOffset = Win.sidebarArea:GetScroll()
@@ -519,11 +465,10 @@ local ran, err = pcall(function()
     eq(Win.sidebarArea:GetScroll(), sidebarOffset, "rebuild preserves sidebar offset")
     Fire(Win.sidebarScroll, "OnMouseWheel", 1)
     eq(Win.contentArea:GetScroll(), 190, "sidebar wheel preserves content offset")
-    sidebarOffset = Win.sidebarArea:GetScroll()
     Fire(Entry("Window A"), "OnClick")
     eq(Win.pageId, "helpers.WinA", "sidebar click changes page while scrolled")
     eq(Win.contentArea:GetScroll(), 0, "switching pages resets the content offset")
-    eq(Win.sidebarArea:GetScroll(), sidebarOffset, "switching pages preserves the sidebar offset")
+    ok(Win.sidebarArea:GetScroll() <= Entry("Window A").points[1][5] * -1, "switching tabs reveals the selected tab")
     _G.InCombatLockdown = function() return true end
     ns.OpenOptions("helpers.WinC")
     eq(Win.pageId, "helpers.WinC", "options remain accessible in combat")
@@ -545,20 +490,7 @@ local ran, err = pcall(function()
     eq(Win.sidebarArea:GetScroll(), 0, "sidebar offset clamps when entries shrink")
     ns.OptionsRoot = optionsRoot
 
-    resolveClose = false
-    addon("Core/OptionsWindow.lua")
-    ns.OpenOptions()
-    local fallbackFrame, fallback = _G.KLHOptionsWindow
-    for _, candidate in ipairs(frames) do
-        if candidate.template == "UIPanelCloseButtonNoScripts" and candidate.parent.parent == fallbackFrame then fallback = candidate end
-    end
-    ok(fallback, "native close is used without a close texture")
-    if fallback then
-        eq(fallback.width, 24, "native close width matches shared window")
-        eq(fallback.points[1][4], -8, "native close is inset from the right edge")
-        Fire(fallback, "OnClick")
-        eq(fallbackFrame.shown, false, "native close hides settings")
-    end
+
 end)
 
 for _, k in ipairs(NAMES) do _G[k] = saved[k] end

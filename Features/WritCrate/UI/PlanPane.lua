@@ -51,18 +51,23 @@ local function Create(parent, width, height, handlers)
     local S, Lay = UI.Style, UI.Layout
     local p = CreateFrame("Frame", nil, parent)
     p:SetSize(width, height)
+    p.fill = UI.PanelFill(p, "BACKGROUND", UI.Palette.raise, UI.TILE_ALPHA)
+    p.fill:SetAllPoints(p)
+    p.title = S.Text(p, "body", "gold")
+    p.title:SetPoint("TOPLEFT", p, "TOPLEFT", Lay.LABEL_X, -6)
+    p.title:SetText("Selected plan")
 
     p.reset = S.Button(p, { text = "Reset", width = RESET_W, template = STRETCH, onClick = function() handlers.onReset() end,
         tooltip = Tip("Reset", "Clears the amount and the plan.") })
-    p.reset:SetPoint("BOTTOMLEFT", p, "BOTTOMLEFT", 0, Lay.BOTTOM)
+    p.reset:SetPoint("BOTTOMLEFT", p, "BOTTOMLEFT", Lay.LABEL_X, Lay.ROW_GAP)
     p.create = S.Button(p, { text = CREATE_LABEL, width = CREATE_W, template = STRETCH, onClick = function() handlers.onCreate() end,
         tooltip = function(self) return self.tipLines end })
-    p.create:SetPoint("LEFT", p.reset, "RIGHT", Lay.ROW_GAP, 0)
+    p.create:SetPoint("BOTTOMRIGHT", p, "BOTTOMRIGHT", -Lay.LABEL_X, Lay.ROW_GAP)
 
     p.area = UI.ScrollArea(p)
-    local room = height - Lay.BOTTOM - BUTTON_H - Lay.GROUP_GAP
-    p.area:SetPoint("TOPLEFT", p, "TOPLEFT", 0, 0)
-    p.area:SetSize(width, room)
+    local room = height - Lay.ROW_GAP - BUTTON_H - Lay.GROUP_GAP - Lay.HEADER_H
+    p.area:SetPoint("TOPLEFT", p, "TOPLEFT", Lay.LABEL_X, -Lay.HEADER_H)
+    p.area:SetSize(width - Lay.LABEL_X, room)
     local contentW = p.area:ContentWidth()
     p.area.content:SetWidth(contentW)
     p.summary = S.Text(p.area.content, "body", "white")

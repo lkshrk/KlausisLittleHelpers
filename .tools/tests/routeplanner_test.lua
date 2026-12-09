@@ -118,7 +118,15 @@ local function Same(x, y)
     table.sort(x); table.sort(y)
     return table.concat(x, ",") == table.concat(y, ",")
 end
-eq(RP.Start(OnePlan(), { waypoints = "add" }), 1); eq(RP.Active(), true)
+do
+    local hub, refreshes = ns.Hub, 0
+    ns.Hub = { Refresh = function() if RP.LegCount() > 0 then refreshes = refreshes + 1 end end }
+    eq(RP.LegCount(), 0, "no route before the start")
+    refreshes = 0
+    eq(RP.Start(OnePlan(), { waypoints = "add" }), 1); eq(RP.Active(), true)
+    ok(refreshes > 0, "starting a route refreshes the hub once its legs exist")
+    ns.Hub = hub
+end
 local userUid = { 1, id = 99, from = "KlausisLittleHelpers" }
 registry[1][99] = userUid; valid[userUid] = true
 local previous = { nextUid }

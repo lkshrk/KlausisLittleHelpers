@@ -26,8 +26,13 @@ function S.Unpack(c)
     return c[1], c[2], c[3]
 end
 
+local function KnownColor(name)
+    return name == "accent" or name == "warn" or COLORS[name] ~= nil
+end
+
 function S.Color(name)
     if name == "accent" then return UI.Accent() end
+    if name == "warn" then return unpack(UI.Palette.warn) end
     local spec = COLORS[name] or COLORS.white
     local r, g, b = S.Unpack(_G[spec[1]])
     if r then return r, g, b end
@@ -79,8 +84,13 @@ end
 function S.SetText(fs, role, color)
     local spec = ROLES[role]
     assert(spec, "unknown text role " .. tostring(role))
-    assert(color == nil or color == "accent" or COLORS[color], "unknown text colour " .. tostring(color))
+    assert(color == nil or KnownColor(color), "unknown text colour " .. tostring(color))
     return SetFont(fs, spec, color or spec[2])
+end
+
+function S.SetColor(fs, color)
+    assert(KnownColor(color), "unknown text colour " .. tostring(color))
+    fs:SetTextColor(S.Color(color))
 end
 
 function S.Text(parent, role, color, layer)

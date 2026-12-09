@@ -5,13 +5,11 @@ local R = ns.RepFinder or {}
 ns.RepFinder = R
 R.UI = R.UI or {}
 
-local WIDTH, HEIGHT = 384, 26
+local WIDTH, HEIGHT, MIN_WIDTH = 384, 26, 344
 local ICON, ICON_X, NAME_X, NAME_W = 20, 4, 30, 146
 local STAND_X, STAND_W, BAR_H = 182, 60, 6
 local SLOT_X, SLOT, COUNT_X, RIGHT_X = 254, 14, 271, -26
-local STAR, STAR_H, STAR_RIGHT, MARKER = 16, 14, -4, 12
-local PLAIN_STAR = 8
-local WHITE = { 1, 1, 1 }
+local STAR_RIGHT, MARKER = -4, 12
 local ICONS = { available = "questAvailable", repeatable = "questRepeatableNow", progress = "questInProgress", locked = "lockQuest" }
 
 local function State(fm)
@@ -58,6 +56,39 @@ local function Icon(row, content)
         mask:SetAllPoints(row.icon)
         if UI.Textures.Apply(mask, "circleMask") then row.icon:AddMaskTexture(mask) end
     end
+end
+
+local function Shift(row)
+    return row.shift or 0
+end
+
+local function PlaceStanding(row)
+    local x = STAND_X - Shift(row)
+    row.standing:ClearAllPoints()
+    if row.fm and row.fm.currency then
+        row.standing:SetPoint("LEFT", row.content, "LEFT", x, 0)
+    else
+        row.standing:SetPoint("TOPLEFT", row.content, "TOPLEFT", x, -3)
+    end
+end
+
+local function PlaceStatus(row)
+    local tex = row.statusIcon
+    if not tex.iconName then return end
+    tex:ClearAllPoints()
+    tex:SetPoint("CENTER", row.content, "LEFT", SLOT_X - Shift(row) + SLOT / 2 + tex.glyphX, tex.glyphY)
+end
+
+local function PlaceColumns(row)
+    local shift = Shift(row)
+    row.bar:ClearAllPoints()
+    row.bar:SetPoint("BOTTOMLEFT", row.content, "BOTTOMLEFT", STAND_X - shift, 4)
+    row.count:ClearAllPoints()
+    row.count:SetPoint("LEFT", row.content, "LEFT", COUNT_X - shift, 0)
+    row.dash:ClearAllPoints()
+    row.dash:SetPoint("CENTER", row.content, "LEFT", SLOT_X - shift + SLOT / 2, 0)
+    PlaceStanding(row)
+    PlaceStatus(row)
 end
 
 local function Bar(row, content)
@@ -110,10 +141,9 @@ local function SetStatus(row, fm, state)
     tex.iconName = name
     tex:SetShown(name ~= nil)
     if name then
-        local x, y = UI.Textures.GlyphOffset(name, w)
+        tex.glyphX, tex.glyphY = UI.Textures.GlyphOffset(name, w)
         tex:SetSize(w, h)
-        tex:ClearAllPoints()
-        tex:SetPoint("CENTER", row.content, "LEFT", SLOT_X + SLOT / 2 + x, y)
+        PlaceStatus(row)
     end
     local n = state == "available" and fm.available or state == "progress" and fm.inProgress
         or state == "repeatable" and fm.repeatableNow or nil
@@ -123,41 +153,6 @@ local function SetStatus(row, fm, state)
     row.rep:SetText(state == "available" and R.UI.RepText(fm.repNow or 0) or "")
     row.rep:SetShown(state == "available")
     row.marker:SetShown(ShowsMarker(fm))
-end
-
-local function Star(row, handlers)
-    row.star = UI.IconButton(row, {
-        size = STAR, iconSize = STAR,
-        tooltip = function()
-            return { { left = row.starred and "Remove from favourites" or "Add to favourites", gold = true },
-                { left = row.fm and row.fm.faction.name or "", grey = true } }
-        end,
-        onClick = function()
-            if row.fm and handlers.onStar then handlers.onStar(row.fm.faction.id) end
-        end,
-    })
-    row.star:SetPoint("RIGHT", row, "RIGHT", STAR_RIGHT, 0)
-    local plain = CreateFrame("Frame", nil, row.star)
-    plain:SetSize(PLAIN_STAR, PLAIN_STAR)
-    plain:SetPoint("CENTER", row.star, "CENTER", 0, 0)
-    local r, g, b = R.UI.Style.Color("gold")
-    plain.fill = UI.Solid(plain, "ARTWORK", r, g, b, 1)
-    plain.fill:SetAllPoints()
-    plain.edge = UI.Border(plain, r, g, b, 1)
-    plain:Hide()
-    row.plainStar = plain
-end
-
-local function SetStar(row, starred)
-    row.starred = starred and true or false
-    local star, skinned = row.star, UI.Skinned()
-    star.idleColor = skinned and row.starred and { R.UI.Style.Color("gold") } or nil
-    star.color = skinned and { R.UI.Style.Color("gold") } or WHITE
-    star.idleAlpha = row.starred and 1 or UI.IDLE_ALPHA
-    star:SetIcon(row.starred and "star" or "starEmpty")
-    if star.iconName and not skinned then star.icon:SetSize(STAR, STAR_H) end
-    row.plainStar:SetShown(star.iconName == nil)
-    row.plainStar.fill:SetShown(row.starred)
 end
 
 local function CurrencyTooltip(row, fm)
@@ -186,6 +181,8 @@ local function Tooltip(row)
     UI.ShowLinesTooltip(row, lines)
 end
 
+R.UI.FACTION_ROW_H = HEIGHT
+
 function R.UI.FactionRow(parent, handlers)
     handlers = handlers or {}
     local P = UI.Palette
@@ -200,7 +197,8 @@ function R.UI.FactionRow(parent, handlers)
     Icon(row, content)
     Bar(row, content)
     Texts(row, content)
-    Star(row, handlers)
+    R.UI.FavouriteStar(row, row, handlers)
+    row.star:SetPoint("RIGHT", row, "RIGHT", STAR_RIGHT, 0)
 
     function row:Update(fm, starred)
         local S, L = R.UI.Style, ns.RepFinderLogic
@@ -211,13 +209,11 @@ function R.UI.FactionRow(parent, handlers)
         local st = fm.standing or {}
         local r, g, b = S.StandingColor(L.Reaction(st))
         self.bar:SetShown(not fm.currency)
-        self.standing:ClearAllPoints()
+        PlaceStanding(self)
         if fm.currency then
-            self.standing:SetPoint("LEFT", self.content, "LEFT", STAND_X, 0)
             self.standing:SetText(R.UI.CurrencyText(fm.currency) or "")
             self.standing:SetTextColor(S.Color("white"))
         else
-            self.standing:SetPoint("TOPLEFT", self.content, "TOPLEFT", STAND_X, -3)
             self.standing:SetText(st.label or "")
             self.standing:SetTextColor(r, g, b, 1)
         end
@@ -228,18 +224,39 @@ function R.UI.FactionRow(parent, handlers)
         self.state = State(fm)
         SetStatus(self, fm, self.state)
         self.content:SetAlpha(fm.exalted and UI.IDLE_ALPHA or 1)
-        SetStar(self, starred)
+        R.UI.SetFavouriteStar(self, starred)
+        if self.hover then Tooltip(self) end
+    end
+
+    function row:SetRowWidth(w)
+        assert(w >= MIN_WIDTH, "a faction row is at least 344 px wide")
+        w = math.min(w, WIDTH)
+        self.shift = WIDTH - w
+        self:SetWidth(w)
+        self.name:SetWidth(NAME_W - self.shift)
+        PlaceColumns(self)
     end
 
     function row:OnLooksChanged()
-        if self.fm then SetStar(self, self.starred) end
+        if self.fm then R.UI.SetFavouriteStar(self, self.starred) end
         local c = self.barColor
         if c then self.bar:SetStatusBarColor(c[1], c[2], c[3], 1) end
     end
     UI.OnLooksChanged(row)
 
-    row:SetScript("OnEnter", Tooltip)
-    row:SetScript("OnLeave", function() UI.HideTooltip() end)
+    row:SetScript("OnEnter", function(self)
+        self.hover = true
+        Tooltip(self)
+    end)
+    row:SetScript("OnLeave", function(self)
+        self.hover = false
+        UI.HideTooltip()
+    end)
+    row:SetScript("OnHide", function(self)
+        if not self.hover then return end
+        self.hover = false
+        if GameTooltip:IsOwned(self) then UI.HideTooltip() end
+    end)
     row:SetScript("OnClick", function(self)
         if not self.fm then return end
         local sound = _G.SOUNDKIT and _G.SOUNDKIT.IG_SPELLBOOK_OPEN

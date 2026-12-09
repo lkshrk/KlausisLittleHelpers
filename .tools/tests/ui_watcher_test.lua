@@ -92,7 +92,12 @@ env.Fire(switch, "OnEnter")
 eq(env.tooltip.lines[1].left, "Show Beta"); eq(env.tooltip.lines[2].left, "The Alpha session keeps running.")
 env.Fire(switch, "OnClick"); eq(W.Shown(), "b"); eq(frame.header.text, "Beta")
 W.Started("a"); eq(W.Shown(), "a", "a start switches")
+local popups = 0
+local savedShow = _G.StaticPopup_Show
+_G.StaticPopup_Show = function() popups = popups + 1 end
 env.Fire(stop, "OnClick"); eq(A.stopped, true); eq(B.stopped, nil, "stop acts on the shown mode")
+eq(popups, 0, "the watcher's stop is one click, no popup")
+_G.StaticPopup_Show = savedShow
 A.on = false; W.Refresh(); eq(W.Shown(), "b", "shown mode stopped: the other shows")
 ok(not switch:IsShown(), "the switch hides with one running mode")
 B.on = false; W.Refresh(); ok(not W.Frame():IsShown(), "none running: hidden")

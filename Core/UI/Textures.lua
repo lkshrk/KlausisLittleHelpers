@@ -49,6 +49,17 @@ Textures.NAMES = {
     pause = { file = "Interface\\AddOns\\KlausisLittleHelpers\\Media\\pause.png" },
     stop = { file = "Interface\\AddOns\\KlausisLittleHelpers\\Media\\stop.png" },
     switch = { file = "Interface\\AddOns\\KlausisLittleHelpers\\Media\\switch.png" },
+    hubBooks = { file = "Interface\\AddOns\\KlausisLittleHelpers\\Media\\hub-books.png" },
+    hubSettings = { file = "Interface\\AddOns\\KlausisLittleHelpers\\Media\\hub-settings.png" },
+    hubActions = { file = "Interface\\AddOns\\KlausisLittleHelpers\\Media\\hub-actions.png" },
+    hubToday = { file = "Interface\\AddOns\\KlausisLittleHelpers\\Media\\hub-today.png" },
+    hubRoute = { file = "Interface\\AddOns\\KlausisLittleHelpers\\Media\\hub-route.png" },
+    hubReputation = { file = "Interface\\AddOns\\KlausisLittleHelpers\\Media\\hub-reputation.png" },
+    hubWrits = { file = "Interface\\AddOns\\KlausisLittleHelpers\\Media\\hub-writs.png" },
+    add = { file = "Interface\\AddOns\\KlausisLittleHelpers\\Media\\add.png" },
+    refresh = { file = "Interface\\AddOns\\KlausisLittleHelpers\\Media\\refresh.png" },
+    skip = { file = "Interface\\AddOns\\KlausisLittleHelpers\\Media\\skip.png" },
+    reset = { file = "Interface\\AddOns\\KlausisLittleHelpers\\Media\\reset.png" },
     itemQuality = { atlas = "auctionhouse-itemicon-border-white", file = "Interface\\Common\\WhiteIconFrame" },
     itemNameFrame = { file = "Interface\\QuestFrame\\UI-QuestItemNameFrame" },
     repLoss = { atlas = "transmog-icon-warning-small", atlasNative = 21, atlasGlyph = { 0.5, 0.43 }, file = "Interface\\DialogFrame\\UI-Dialog-Icon-AlertNew" },
@@ -70,6 +81,8 @@ Textures.NAMES = {
     moneySilver = { file = "Interface\\MoneyFrame\\UI-SilverIcon" },
     moneyCopper = { file = "Interface\\MoneyFrame\\UI-CopperIcon" },
     itemUnknown = { file = 134400 },
+    hubFishing = { file = 136245, coords = { 0.08, 0.92, 0.08, 0.92 } },
+    hubFarming = { file = 136248, coords = { 0.08, 0.92, 0.08, 0.92 } },
 }
 
 local function HasAtlas(atlas)

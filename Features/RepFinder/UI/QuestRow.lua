@@ -13,6 +13,7 @@ local CHAIN_SIZE, CHAIN_GAP, CHAIN_RAISE = 16, 4, 1
 local REP_SLOT_TEXT = "+00,000"
 
 function R.UI.QuestIcon(rec)
+    if rec.state == "done" then return "stepCheck" end
     if rec.inProgress then
         if not rec.complete then return "questInProgress" end
         return rec.repeatable and "questRepeatable" or "questActive"
@@ -35,6 +36,7 @@ local function Chain(rec)
 end
 
 function R.UI.QuestSub(rec)
+    if rec.state == "done" then return "Completed", false end
     if rec.reason and not rec.inProgress then return rec.reason, true end
     local level = Level(rec)
     return level and ("Level " .. level) or "", false
@@ -249,15 +251,15 @@ local function SetLine2(row, rec)
     local S = R.UI.Style
     local state, blocked = R.UI.QuestSub(rec)
     row.blocked = blocked
-    local named = IsChain(rec) and rec.chainName ~= nil
+    local named = IsChain(rec) and rec.chainName ~= nil and rec.state ~= "done"
     if named then
         row.sub:SetText(S.Hex(S.Color("grey")) .. "Next:|r " .. (rec.name or ""))
         row.sub:SetTextColor(S.Color("white"))
         row.subState:SetText(state ~= "" and (S.SEP .. state) or "")
-        row.subState:SetTextColor(S.Color(blocked and "red" or "white"))
+        row.subState:SetTextColor(S.Color(rec.state == "done" and "green" or blocked and "red" or "white"))
     else
         row.sub:SetText(state)
-        row.sub:SetTextColor(S.Color(blocked and "red" or "white"))
+        row.sub:SetTextColor(S.Color(rec.state == "done" and "green" or blocked and "red" or "white"))
         row.subState:SetText("")
     end
     row.subState:SetShown(named and state ~= "")
@@ -320,7 +322,12 @@ function R.UI.QuestRow(parent, handlers)
         self.rec, self.fm = rec, fm
         local factionId = fm and fm.faction and fm.faction.id
         local name = R.UI.QuestIcon(rec)
-        UI.Textures.ApplyOrDot(self.icon, name, ICON_SIZE)
+        if rec.state == "done" then
+            local w, h = R.UI.MarkDone(self.icon, ICON_SIZE)
+            self.icon:SetSize(w, h)
+        else
+            UI.Textures.ApplyOrDot(self.icon, name, ICON_SIZE)
+        end
         local chain = IsChain(rec)
         self.title:SetText((chain and rec.chainName) or rec.name or "")
         local r, g, b = S.DifficultyColor(Level(rec))

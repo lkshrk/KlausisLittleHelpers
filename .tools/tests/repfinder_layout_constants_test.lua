@@ -135,99 +135,9 @@ ok(found:find("header height 24", 1, true), "seeded: a header off HEADER_H is fl
 ok(found:find("label LEFT x 8", 1, true), "seeded: a header label off LABEL_X is flagged")
 ok(found:find("overview grid TOPLEFT x nil", 1, true), "seeded: a missing content edge is flagged")
 
-local function RailRhythm(rail, lay)
-    local bad, items = {}, {}
-    local function Collect(pool, kind)
-        for _, o in ipairs(pool) do
-            local p = o.shown ~= false and Point(o, "TOPLEFT")
-            if p then items[#items + 1] = { kind = kind, y = -p[5], x = p[4], o = o } end
-        end
-    end
-    Collect(rail.labels, "label"); Collect(rail.lines, "line")
-    table.sort(items, function(x, y) return x.y < y.y end)
-    if not items[1] or items[1].kind ~= "label" or items[1].y ~= lay.PAD then bad[#bad + 1] = "first label not at PAD: " .. tostring(items[1] and items[1].y) end
-    for i, it in ipairs(items) do
-        if it.kind == "label" and it.x ~= lay.LABEL_X then bad[#bad + 1] = "label " .. i .. " x " .. tostring(it.x) .. ", want " .. lay.LABEL_X end
-        local prev = items[i - 1]
-        if prev then
-            local want
-            if it.kind == "line" and prev.kind == "label" then want = prev.y + prev.o:GetStringHeight() + lay.ROW_GAP
-            elseif it.kind == "line" then want = prev.y + lay.HEADER_H
-            else want = prev.y + lay.HEADER_H + lay.GROUP_GAP end
-            if prev.kind == "label" and it.kind == "label" then want = nil; bad[#bad + 1] = "label " .. i .. " follows a label with no line" end
-            if want and it.y ~= want then bad[#bad + 1] = it.kind .. " " .. i .. " at " .. it.y .. ", want " .. want end
-        end
-    end
-    local runs = {}
-    for _, o in ipairs(rail.runLines) do
-        local p = o.shown ~= false and Point(o, "BOTTOMLEFT")
-        if p then runs[#runs + 1] = { x = p[4], y = p[5] } end
-    end
-    table.sort(runs, function(x, y) return x.y < y.y end)
-    local more = rail.more and rail.more.shown ~= false and Point(rail.more, "BOTTOMLEFT")
-    local slot = more and lay.HEADER_H or 0
-    if not runs[1] then bad[#bad + 1] = "no running line shown"; return bad, #items end
-    if runs[1].y ~= lay.BOTTOM + slot then bad[#bad + 1] = "running block bottom " .. runs[1].y .. ", want " .. lay.BOTTOM + slot end
-    for i, r in ipairs(runs) do
-        if r.x ~= 0 then bad[#bad + 1] = "running line " .. i .. " x " .. r.x end
-        if runs[i - 1] and r.y ~= runs[i - 1].y + lay.HEADER_H then bad[#bad + 1] = "running line " .. i .. " at " .. r.y .. ", want " .. runs[i - 1].y + lay.HEADER_H end
-    end
-    if more then
-        local inside = more[5] >= lay.BOTTOM and more[5] + rail.more:GetStringHeight() <= lay.BOTTOM + lay.HEADER_H
-        if more[4] ~= lay.LABEL_X or not inside then bad[#bad + 1] = "more line at " .. more[4] .. "," .. more[5] .. " outside its slot" end
-    end
-    local top = runs[#runs]
-    local heading = rail.runHeading and rail.runHeading.shown ~= false and Point(rail.runHeading, "BOTTOMLEFT")
-    if heading then
-        if heading[4] ~= lay.LABEL_X then bad[#bad + 1] = "running heading x " .. heading[4] end
-        if heading[5] ~= top.y + lay.HEADER_H + lay.ROW_GAP then bad[#bad + 1] = "running heading at " .. heading[5] .. ", want " .. top.y + lay.HEADER_H + lay.ROW_GAP end
-    end
-    local last = items[#items]
-    if last and last.y + lay.HEADER_H > rail:GetHeight() - (top.y + lay.HEADER_H) then bad[#bad + 1] = "running block overlaps the section lines" end
-    return bad, #items
-end
-
-local function RailSeed(spec)
-    local rail = CreateFrame("Frame", nil, UIParent)
-    rail.labels, rail.lines, rail.runLines = {}, {}, {}
-    rail.more = rail:CreateFontString(); rail.more:Hide()
-    local function Label(y, x)
-        local fs = rail:CreateFontString(); fs:SetText("Go"); fs:SetPoint("TOPLEFT", rail, "TOPLEFT", x or 10, -y)
-        rail.labels[#rail.labels + 1] = fs
-        return fs
-    end
-    local function Line(y)
-        local line = CreateFrame("Button", nil, rail); line:SetSize(149, 26); line:SetPoint("TOPLEFT", rail, "TOPLEFT", 0, -y)
-        rail.lines[#rail.lines + 1] = line
-    end
-    local h = Label(spec.first or 14, spec.labelX):GetStringHeight()
-    Line(spec.line1 or (14 + h + 4)); Line(spec.line2 or (14 + h + 4 + 26))
-    Label(spec.second or (14 + h + 4 + 52 + 10))
-    Line(spec.line3 or (14 + h + 4 + 52 + 10 + h + 4))
-    rail:SetSize(150, 470)
-    for i = 1, 2 do
-        local run = CreateFrame("Button", nil, rail); run:SetSize(149, 26)
-        run:SetPoint("BOTTOMLEFT", rail, "BOTTOMLEFT", i == 1 and spec.runX or 0, i == 1 and (spec.bottom or 10) or (spec.run2 or 36))
-        rail.runLines[i] = run
-    end
-    rail.runHeading = rail:CreateFontString(); rail.runHeading:SetText("Running")
-    rail.runHeading:SetPoint("BOTTOMLEFT", rail, "BOTTOMLEFT", 10, spec.heading or 66)
-    return rail
-end
-local seedL = { PAD = 14, LABEL_X = 10, ROW_GAP = 4, GROUP_GAP = 10, HEADER_H = 26, BOTTOM = 10 }
-eq(table.concat((RailRhythm(RailSeed({}), seedL)), "; "), "", "the seeded rail follows the rhythm")
-local function Seeded(spec) return table.concat((RailRhythm(RailSeed(spec), seedL)), "; ") end
-found = Seeded({ first = 20 }); ok(found:find("first label not at PAD", 1, true), "seeded: a first label off PAD is flagged: " .. found)
-found = Seeded({ labelX = 6 }); ok(found:find("x 6, want 10", 1, true), "seeded: a label off LABEL_X is flagged: " .. found)
-found = Seeded({ line1 = 40 }); ok(found:find("line 2 at 40", 1, true), "seeded: a line off ROW_GAP below its label is flagged: " .. found)
-found = Seeded({ line2 = 70 }); ok(found:find("line 3 at 70", 1, true), "seeded: a gap between lines is flagged: " .. found)
-found = Seeded({ second = 80 }); ok(found:find("label 4 at 80", 1, true), "seeded: a group off GROUP_GAP is flagged: " .. found)
-found = Seeded({ bottom = 14 }); ok(found:find("running block bottom 14", 1, true), "seeded: a running block off BOTTOM is flagged: " .. found)
-found = Seeded({ runX = 3 }); ok(found:find("running line 1 x 3", 1, true), "seeded: a running line off x 0 is flagged: " .. found)
-found = Seeded({ run2 = 40 }); ok(found:find("running line 2 at 40", 1, true), "seeded: a gap between running lines is flagged: " .. found)
-found = Seeded({ heading = 70 }); ok(found:find("running heading at 70", 1, true), "seeded: a heading off ROW_GAP is flagged: " .. found)
-found = Seeded({ line3 = 330, bottom = 10, run2 = 36, heading = 66 }); ok(not found:find("overlaps", 1, true), "a rail with room does not overlap")
-found = Seeded({ line3 = 420 }); ok(found:find("overlaps the section lines", 1, true), "seeded: a section line running into the running block is flagged: " .. found)
+local RG = setfenv(assert(loadfile(".tools/tests/rail_layout_guards.lua")), getfenv(1))()
+local RailRhythm = RG.Rhythm
+RG.Seeds()
 
 local hubWin = fx.hub
 local railBad, railItems = RailRhythm(hubWin.rail, L)
@@ -251,7 +161,10 @@ railBad = RailRhythm(hubWin.rail, L)
 ok(#railBad == 0, "hub rail rhythm after Refresh: " .. table.concat(railBad, "; "))
 ok(not hubWin.rail.more:IsShown(), "Refresh brings back the single running entry")
 eq(#Shown(hubWin.rail.runLines), 1, "one running line, as Probe left it")
-eq(Shown(hubWin.rail.lines)[2].count:GetText(), "1", "the rail count is back")
+local repLine
+for _, line in ipairs(Shown(hubWin.rail.lines)) do if line.title:GetText() == "Reputation" then repLine = line end end
+ok(repLine, "the Reputation rail line exists")
+if repLine then eq(repLine.count:GetText(), "1", "the rail count is back") end
 local host = hubWin.pageHost
 eq(host:GetWidth(), 800, "the page host is 800 wide"); eq(host:GetHeight(), 470, "and 470 high")
 eq(Point(host, "TOPLEFT")[4], 150, "the page host starts right of the 150 px rail")
@@ -309,62 +222,40 @@ fx.env.Fire(rewardsHeader, "OnClick")
 ok(Lists("collapsed standing", { OV, RW }) >= 1, "a collapsed standing puts a header right after a header")
 fx.Done()
 
-local BookEdges = setfenv(assert(loadfile(".tools/tests/books_layout_edges.lua")), getfenv(1))()(Point, W)
+local BookEdges = setfenv(assert(loadfile(".tools/tests/books_layout_edges.lua")), getfenv(1))()()
 local BuildBooks = setfenv(assert(loadfile(".tools/tests/books_window_fixture.lua")), getfenv(1))()
 local books = BuildBooks({ atlases = "all" })
-local BL = books.ns.UI.Layout
-local function BookSeed(opts)
-    local pseed = CreateFrame("Frame", nil, UIParent)
-    pseed.header = CreateFrame("Frame", nil, pseed)
-    pseed.list = CreateFrame("Frame", nil, pseed)
-    pseed.list:SetPoint("TOPLEFT", pseed, "TOPLEFT", opts.listX or BL.PAD, -43)
-    pseed.list:SetPoint("BOTTOMLEFT", pseed, "BOTTOMLEFT", BL.PAD, BL.BOTTOM)
-    pseed.list:SetWidth(opts.listW or 392)
-    pseed.detail = CreateFrame("Frame", nil, pseed)
-    pseed.detail:SetPoint("TOPLEFT", pseed, "TOPLEFT", opts.paneX or (BL.PAD + 392 + BL.PAD), opts.paneTop or -43)
-    if not opts.noRight then pseed.detail:SetPoint("BOTTOMRIGHT", pseed, "BOTTOMRIGHT", opts.paneRight or -BL.PAD, opts.paneBottom or BL.BOTTOM) end
-    return pseed
+local function CheckBooks(what)
+    local problems = BookEdges(books.win, books.ns.UI)
+    ok(#problems == 0, what .. ": " .. table.concat(problems, "; "))
 end
-found = table.concat(BookEdges(BookSeed({ listX = 10 }), BL), "; ")
-ok(found:find("list x TOPLEFT 10, want 14", 1, true), "seeded: a list off PAD is flagged: " .. found)
-ok(found:find("count icon CENTER nil", 1, true), "seeded: a missing count icon point is flagged")
-found = table.concat(BookEdges(BookSeed({ paneX = 400 }), BL), "; ")
-ok(found:find("detail x TOPLEFT 400, want 420", 1, true), "seeded: a pane off the list's right edge plus PAD is flagged: " .. found)
-found = table.concat(BookEdges(BookSeed({ paneTop = -50 }), BL), "; ")
-ok(found:find("detail top TOPLEFT -50, want -43", 1, true), "seeded: a pane top off the list's is flagged: " .. found)
-found = table.concat(BookEdges(BookSeed({ noRight = true }), BL), "; ")
-ok(found:find("detail right BOTTOMRIGHT nil, want -14", 1, true) and found:find("detail bottom BOTTOMRIGHT nil, want 10", 1, true), "seeded: a pane without a BOTTOMRIGHT is flagged: " .. found)
-found = table.concat(BookEdges(BookSeed({ paneRight = -20, paneBottom = 4 }), BL), "; ")
-ok(found:find("detail right BOTTOMRIGHT -20, want -14", 1, true) and found:find("detail bottom BOTTOMRIGHT 4, want 10", 1, true), "seeded: a pane with wrong right and bottom insets is flagged")
-found = table.concat(BookEdges(BookSeed({ listW = 300 }), BL), "; ")
-ok(found:find("list width 300, want 392", 1, true), "seeded: a list of the wrong width is flagged: " .. found)
-
-local BOOK_LIST = "list/scroll/scrollChild"
-local function BookList(what, least)
-    local content = Find(books.win, BOOK_LIST)
-    local wrong, n, stacked = Rhythm(content, BL)
-    ok(n >= least, what .. ": the book list has lines to check: " .. n)
-    ok(#wrong == 0, what .. ": book list vertical rhythm: " .. table.concat(wrong, "; "))
-    return stacked
-end
-local bookBad = BookEdges(books.win, BL)
-ok(#bookBad == 0, "book window edges, insets and gaps from UI.Layout: " .. table.concat(bookBad, "; "))
-BookList("book list", 3)
+CheckBooks("books board geometry")
+local panel = books.win.collectionPanel
+local oldWidth = panel.width
+panel:SetWidth(oldWidth - 10)
+local seeded = table.concat(BookEdges(books.win, books.ns.UI), "; ")
+ok(seeded:find("collection", 1, true), "seeded: wrong collection width is flagged: " .. seeded)
+panel:SetWidth(oldWidth)
+local point = { panel:GetPoint() }
+panel:ClearAllPoints()
+panel:SetPoint(point[1], point[2], point[3], point[4] + 5, point[5])
+seeded = table.concat(BookEdges(books.win, books.ns.UI), "; ")
+ok(seeded:find("collection", 1, true), "seeded: displaced collection is flagged: " .. seeded)
+panel:ClearAllPoints()
+panel:SetPoint(unpack(point))
 books.Mixed()
+CheckBooks("books with selected book")
 ok(books.win.hint and books.win.hint.shown, "a hint block is open")
 eq(Point(books.win.hint, "TOPLEFT")[2], books.win.detail.content, "the hint block sits in the pane")
-eq(Point(books.win.hint, "TOPLEFT")[4], 0); eq(Point(books.win.hint, "TOPLEFT")[5], 0, "at the pane's top-left")
-BookList("hint open", 3)
 for _, h in ipairs(books.win.headers) do if not h.collapsed then books.env.Fire(h, "OnClick"); break end end
-ok(BookList("collapsed continent", 2) >= 1, "a collapsed continent puts a header right after a header")
+CheckBooks("books with collapsed continent")
 books.AllHidden()
 ok(books.win.empty.shown and books.win.list.shown == false, "the empty state replaces the list")
-eq(Point(books.win.empty, "CENTER")[2], books.win.emptyArea, "the empty state is centred in the area under the header")
-eq(books.win.detail.shown, false, "the pane hides with the empty state")
+eq(Point(books.win.empty, "CENTER")[2], books.win.emptyArea, "the empty state is centred in the collection")
+CheckBooks("books empty")
 books.Done()
 
-setfenv(assert(loadfile(".tools/tests/repfinder_track_guards.lua")), getfenv(1))().Layout({ Build = Build, Edges = Edges })
-setfenv(assert(loadfile(".tools/tests/repfinder_givers_guards.lua")), getfenv(1))().Layout({ Build = Build, Edges = Edges })
 setfenv(assert(loadfile(".tools/tests/repfinder_writlink_guards.lua")), getfenv(1))().Layout({ Build = Build, Edges = Edges })
 setfenv(assert(loadfile(".tools/tests/repfinder_currency_guards.lua")), getfenv(1))().Layout({ Build = Build, Edges = Edges })
 setfenv(assert(loadfile(".tools/tests/hub_pages_guards.lua")), getfenv(1))().Layout({ W = W, Rhythm = Rhythm, Point = Point })
+setfenv(assert(loadfile(".tools/tests/layout_parts_guards.lua")), getfenv(1))().Layout({ W = W, Rhythm = Rhythm, Point = Point })

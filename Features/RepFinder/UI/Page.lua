@@ -57,6 +57,7 @@ function R.UI.CreatePage(host, width, height)
         end,
     })
     win.page = R.UI.FactionPage(win.body, {
+        onStar = Then(function(id) R.ToggleFavourite(id) end),
         onStep = Then(Step), stepName = StepName,
         onHome = Then(function() R.ShowOverview() end),
         onCollapse = Then(function(key, on) R.SetCollapsed(key, on) end),
@@ -66,14 +67,6 @@ function R.UI.CreatePage(host, width, height)
         onMarkAll = Then(function(fm) R.MarkAll(fm, R.Redraw) end),
         onMap = Then(function(rec) R.ShowOnMap(rec) end),
         onPrereqMap = Then(function(req) R.ShowPrereqOnMap(req) end),
-        onGivers = function(fm, remove)
-            if remove then R.RemoveFactionFromRoute(fm.faction.id) else R.AddFactionToRoute(fm.faction.id) end
-            R.RefreshActions()
-        end,
-        onTrack = function(fm)
-            ns.RepTracker.Track(fm.faction.id)
-            R.RefreshActions()
-        end,
     })
     win.page:Hide()
 
@@ -98,7 +91,7 @@ end
 function R.CurrentModel()
     local model = R.window and R.window.model
     if not model then return end
-    if R.outdated then if R.QueueRefresh then R.QueueRefresh() end; return end
+    if R.outdated and R.QueueRefresh then R.QueueRefresh() end
     return model
 end
 
@@ -114,7 +107,7 @@ function R.RefreshActions()
 end
 
 R.HubSection = {
-    id = "reputation", group = "track", order = 10, title = "Reputation",
+    id = "reputation", group = "track", order = 10, title = "Reputation", icon = "hubReputation",
     build = function(h, w, ht)
         R.window = R.UI.CreatePage(h, w, ht)
         return R.window

@@ -255,14 +255,15 @@ function R.StepRep(id, factionId)
 end
 
 function R.Record(id, factionId, inSet, kind, text)
-    if R.Completed(id) then return nil end
+    local done = R.Completed(id)
     local entry = R.Static(id)
     if not entry then return nil end
     local data = entry.data
-    if not kind then kind, text = R.State(id) end
-    if R.Gone(kind) then return nil end
+    if done then kind = "done" elseif not kind then kind, text = R.State(id) end
+    if not done and R.Gone(kind) then return nil end
     local prereqs = R.Prereqs(data[F_PRE_SINGLE], data[F_PRE_GROUP], R.Completed, Dropped, inSet)
-    if not prereqs then return nil end
+    if not prereqs and not done then return nil end
+    prereqs = prereqs or {}
     local rep, losses = SumRep(data[F_REP], factionId)
     if rep < 0 then
         losses = losses or {}
@@ -298,8 +299,8 @@ function R.Record(id, factionId, inSet, kind, text)
 end
 
 function R.FactionQuests(faction)
-    local recs, total, done = {}, 0, 0
-    if faction.noQuests then return recs, total, done end
+    local recs, total, done, completed = {}, 0, 0, {}
+    if faction.noQuests then return recs, total, done, completed end
     local ids = R.index and R.index[faction.id] or {}
     local inSet = {}
     for _, id in ipairs(ids) do inSet[id] = true end
@@ -307,6 +308,7 @@ function R.FactionQuests(faction)
         if ns.RepFinderLogic.IsLive(faction, id) then
             if R.Completed(id) then
                 total, done = total + 1, done + 1
+                completed[id] = R.Record(id, faction.id, inSet)
             else
                 local kind, text = R.State(id)
                 local rec = R.Record(id, faction.id, inSet, kind, text)
@@ -317,7 +319,7 @@ function R.FactionQuests(faction)
             end
         end
     end
-    return recs, total, done
+    return recs, total, done, completed
 end
 
 local function Prev(id, set)

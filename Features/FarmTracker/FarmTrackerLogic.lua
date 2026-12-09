@@ -47,6 +47,10 @@ local function totalItems(items)
     return total
 end
 
+function L.ItemTotal(session)
+    return totalItems(session.items)
+end
+
 local function percent(value, total)
     if total == 0 then return 0 end
     return value * 100 / total

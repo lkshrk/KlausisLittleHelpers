@@ -47,7 +47,7 @@ function G.Design(c)
             ok(not b:IsShown(), what .. ": hidden")
         else
             ok(walked and b:IsShown(), what .. ": the walk reaches the shown button")
-            eq(b.template, STRETCH, what); eq(b:GetHeight(), 22, what); eq(b:GetWidth(), 176, what)
+            eq(b.template, STRETCH, what); eq(b:GetHeight(), 22, what); eq(b:GetWidth(), 185, what)
             eq(b:IsEnabled(), state == "add" or state == "remove" or state == "notrack", what .. ": inactive only with a reason")
         end
         c.Walk(fx, c.lists, run, what .. ": ", fx.R.UI.Layout, c.Report)
@@ -58,7 +58,7 @@ function G.Design(c)
     local tall = fx.R.UI.GiversButton(seed, {})
     tall:SetHeight(24)
     local found = table.concat(c.Controls(seed, W.Allow({}), fx.R.UI.Layout), "; ")
-    ok(found:find("stretch button at 176x24", 1, true), "seeded: a 24 px givers button is flagged: " .. found)
+    ok(found:find("stretch button at 185x24", 1, true), "seeded: a 24 px givers button is flagged: " .. found)
     fx.Done()
 end
 
@@ -89,15 +89,12 @@ function G.Layout(c)
         local what = "givers button " .. state .. ", " .. run.name
         local fx = c.Build(opts)
         local L = fx.R.UI.Layout
-        local b = Show(fx, state)
+        Show(fx, state)
         local page = fx.win.page
-        eq(b:GetParent(), page.nav, what)
-        if state ~= "hidden" then
-            local p = Point(b, "RIGHT")
-            local want = page.trackButton:IsShown() and page.trackButton or page.questsButton
-            eq(page.trackButton:IsShown(), state ~= "notrack", what .. ": Track shown unless the state hides it")
-            ok(p and p[2] == want and p[3] == "LEFT" and p[4] == -L.NAV_GAP and p[5] == 0, what .. ": NAV_GAP left of the previous action at the nav row's y")
-        end
+        local button = page.giversButton
+        local p = Point(button, "TOPRIGHT")
+        eq(button:GetParent(), page.standCol, what)
+        ok(p and p[2] == page.standCol and p[3] == "TOPRIGHT" and p[4] == 0 and p[5] == -56, what .. ": fixed contextual slot")
         local bad = c.Edges(fx.win, L)
         ok(#bad == 0, what .. ": edges and gaps: " .. table.concat(bad, "; "))
         fx.Done()
@@ -105,9 +102,9 @@ function G.Layout(c)
     local fx = c.Build({ planner = "ready", tracker = "start" })
     local page = fx.win.page
     page.giversButton:ClearAllPoints()
-    page.giversButton:SetPoint("RIGHT", page.trackButton, "LEFT", -6, 0)
+    page.giversButton:SetPoint("TOPRIGHT", page.standCol, "TOPRIGHT", 0, -50)
     local found = table.concat(c.Edges(fx.win, fx.R.UI.Layout), "; ")
-    ok(found:find("nav gap -6", 1, true), "seeded: a givers button 6 px from Track is flagged: " .. found)
+    ok(found:find("giversButton contextual slot", 1, true), "seeded: contextual action displaced: " .. found)
     fx.Done()
 end
 

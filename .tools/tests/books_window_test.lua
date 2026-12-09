@@ -24,9 +24,12 @@ local function Each(atlases, skinned)
     eq(fx.ns.Hub.Current(), "books")
     eq(win.shown, true, "the hub shows the page" .. tag)
 
+    ok(win.band and win.collectionPanel and win.detailPanel and win.rewardsPanel, "Books uses board panels")
     eq(win.headers[1].label.text, "Kalimdor", "the player's continent first" .. tag)
     eq(win.headers[2].label.text, "Eastern Kingdoms")
-    eq(win.header.count.text, "0/" .. fx.B.model.progress.total)
+    ok(win.band.summary:GetText():find("0/" .. fx.B.model.progress.total, 1, true), "count in band")
+    eq(win.header.countHit, nil, "retired header has no interactive hit")
+    ok(win.detailPanel.empty:IsShown(), "empty selection explains how to show hints")
 
     local rumi = fx.Row("Rumi of Gnomeregan: The Collected Works")
     eq(rumi.icon.iconName, "loreBook", "a missing book shows the lore book")
@@ -36,10 +39,10 @@ local function Each(atlases, skinned)
     env.Fire(rumi, "OnClick")
     ok(win.hint and win.hint.shown, "a row click opens its hint block" .. tag)
     eq(fx.Row("Rumi of Gnomeregan: The Collected Works").selected, true)
-    eq(win.list.width, 392, "split: the list keeps the old window's width" .. tag)
-    eq(win.detail.width, 366, "split: the pane takes the rest")
+    eq(win.list.width, 376, "split: the list keeps the old window's width" .. tag)
+    eq(win.detail.width, 376, "split: the pane takes the rest")
     eq(win.hint:GetParent(), win.detail.content, "split: the hint block lives in the pane")
-    eq(win.hint.width, 358, "split: the hint block is as wide as the pane")
+    eq(win.hint.width, 368, "split: the hint block is as wide as the pane")
     eq(win.hint.title.text, "Rumi of Gnomeregan: The Collected Works", "split: the pane is titled by the book")
     eq(win.hint.title.shown, true)
     eq(win.rows[1].width, win.list:ContentWidth(), "split: rows fill the list, as in the old window")
@@ -59,6 +62,7 @@ local function Each(atlases, skinned)
     for _, line in ipairs(win.hint.lines) do if line.shown and line.text.text == "Also reported at Westfall." then also = line end end
     ok(also, "Rumi's hint names the reported Westfall copy")
     eq(also.mouse, true, "the reported spot line is routable")
+    eq(Lines(also, env)[1], "Rumi of Gnomeregan: The Collected Works (reported) (Westfall)")
 
     env.Fire(fx.Row("Secrets of the Dreamers"), "OnClick")
     local open = 0
@@ -67,7 +71,7 @@ local function Each(atlases, skinned)
     local path = win.hint.lines[1]
     eq(path.text.text, "Cave mouth: Cavern of Mists"); eq(path.status.atlas ~= nil or path.status.file ~= nil or path.status.colorTexture ~= nil, true)
     local tip = Lines(path, env)
-    eq(tip[1], "Mark on the map"); eq(tip[2], "Cave mouth: Cavern of Mists (The Barrens)")
+    eq(tip[1], "Secrets of the Dreamers (Cave mouth: Cavern of Mists)"); eq(tip[2], "46.0, 36.5")
     env.Fire(path, "OnMouseUp", "LeftButton")
     local shown = fx.shows[#fx.shows]
     eq(shown.point.x, 0.460); eq(shown.point.y, 0.365); eq(shown.opts.deferKey, "KLH_BooksMap")
@@ -101,7 +105,7 @@ local function Each(atlases, skinned)
 
     rumi = fx.Row("Rumi of Gnomeregan: The Collected Works")
     tip = Lines(rumi.pin, env)
-    eq(tip[1], "Mark on the map"); eq(tip[2], "Rumi of Gnomeregan: The Collected Works (Loch Modan)")
+    eq(tip[1], "Rumi of Gnomeregan: The Collected Works (Loch Modan)"); eq(tip[2], "35.6, 48.9")
     env.Fire(rumi.pin, "OnClick")
     shown = fx.shows[#fx.shows]
     eq(shown.point.mapID, 1432); eq(shown.opts.deferKey, "KLH_BooksMap")
@@ -160,7 +164,7 @@ do
     eq(fx.route.planned[1], "all")
 
     local p = fx.B.model.progress
-    tip = Lines(win.header.countHit, env)
+    tip = Lines(win.band.summaryHit, env)
     eq(tip[1], "Library Books"); eq(tip[2], "0 handed in"); eq(tip[3], "0 found, not handed in")
     eq(tip[4], p.next.need .. " more for Friend of the Library")
     ok(not Has(tip, "Add Quests on the Route page to hand them in."))
@@ -179,7 +183,7 @@ do
     fx.game.inLog[quests[11].quest] = true; fx.game.complete[quests[11].quest] = true
     fx.game.counts[quests[12].item] = 1
     fx.Refresh()
-    tip = Lines(win.header.countHit, env)
+    tip = Lines(win.band.summaryHit, env)
     eq(tip[2], "10 handed in"); eq(tip[3], "2 found, not handed in")
     eq(tip[4], "Reward ready: Friend of the Library")
     ok(Has(tip, "1 ready to hand in")); ok(Has(tip, "Add Quests on the Route page to hand them in."))
@@ -187,7 +191,7 @@ do
         if l.left == "Add Quests on the Route page to hand them in." then eq(l.grey, true, "the turn-in hint is a grey secondary line") end
         if l.left == "1 ready to hand in" then ok(not l.grey, "the ready count is a white data line") end
     end
-    eq(win.header.count.text, "10/" .. p.total)
+    ok(win.band.summary:GetText():find("10/" .. p.total, 1, true), "updated count in band")
     local inBags = fx.Row(quests[12].name)
     eq(inBags.icon.iconName, "questActive", "found books show the gold ?")
     env.Fire(inBags, "OnClick")
@@ -299,6 +303,8 @@ do
     local primary, others = fx.B.UI.Points(reportedFirst)
     eq(primary.x, 0.5, "the pin prefers the path over a reported spot"); eq(primary.y, 0.6)
     eq(#others, 1); eq(others[1].x, 0.1, "the reported spot is one of the others")
+    row:Update(reportedFirst, "missing", {})
+    eq(Lines(row.pin, env)[1], "Probe (Cave mouth)", "primary path title without redundant same-map zone")
 
     local rumi = fx.Book("Rumi of Gnomeregan: The Collected Works")
     rumi.spots[2].mapID = 9999

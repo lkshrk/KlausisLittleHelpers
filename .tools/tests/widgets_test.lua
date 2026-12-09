@@ -122,7 +122,7 @@ local ran, err = pcall(function()
     end
     addon("Core/OptionsModel.lua")
     addon("Core/UI/WindowButton.lua")
-    addon("Core/Widgets.lua")
+    addon("Core/UI/Confirm.lua"); addon("Core/Widgets.lua")
     local W = ns.Widgets
     ok(W, "ns.Widgets exists")
 

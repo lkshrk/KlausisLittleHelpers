@@ -13,7 +13,7 @@ local UNKNOWN_LINES = { { "Amount shown once the quest is in your log or you tal
 
 local function Info(id)
     local api = _G.C_Item
-    if not (api and api.GetItemInfo) then return nil end
+    if not (id and api and api.GetItemInfo) then return nil end
     local name, link, quality, _, _, _, _, _, _, icon = api.GetItemInfo(id)
     return name, link, quality, icon
 end

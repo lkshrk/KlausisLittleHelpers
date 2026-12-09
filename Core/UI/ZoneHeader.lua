@@ -40,6 +40,7 @@ end
 function UI.ZoneHeader(parent, onToggle)
     local h = CreateFrame("Button", nil, parent)
     h:SetHeight(HEIGHT)
+    h.zoneHeader = true
     h.blizzard = Slices(h)
     if h.middle.SetHorizTile then h.middle:SetHorizTile(true) end
     h.label = UI.Style.Text(h, "body", "gold")

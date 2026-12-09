@@ -182,8 +182,15 @@ local FontString = Inherit(Region)
 Mix(FontString, Text)
 function FontString:SetWordWrap(on) self.wordWrap = on and true or false end
 function FontString:SetMaxLines(n) self.maxLines = n end
-function FontString:GetStringWidth() return #(self.text or "") * 5 end
-function FontString:GetUnboundedStringWidth() return #(self.text or "") * 5 end
+local function Measure(fs)
+    local text = fs.text or ""
+    if not (env and env.realWidths) then return #text * 5 end
+    local plain = text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+    local size = select(2, fs:GetFont()) or 12
+    return #plain * 0.55 * size
+end
+function FontString:GetStringWidth() return Measure(self) end
+function FontString:GetUnboundedStringWidth() return Measure(self) end
 function FontString:GetStringHeight()
     if (self.text or "") == "" then return 0 end
     local w = self.width

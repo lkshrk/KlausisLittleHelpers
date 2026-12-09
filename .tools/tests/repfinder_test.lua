@@ -4,7 +4,7 @@ local Starred, printed, sources, countsDB = S.Starred, S.printed, S.sources, S.c
 
 local spec = S.spec
 eq(spec.optionalReason.Questie, "the quest lists", "a missing Questie reads Install Questie for the quest lists")
-eq(spec.optionalReason.TomTom, "waypoints"); eq(spec.optionalReason.BtWQuests, "quest chain names")
+eq(spec.optionalReason.TomTom, nil); eq(spec.optionalReason.BtWQuests, "quest chain names")
 local pending = {}
 local clock = _G.C_Timer
 local originalAfter = clock.After
@@ -34,7 +34,7 @@ ns.RouteState = nil
 clock.After = originalAfter
 ok(spec ~= nil, "feature registered")
 eq(ns.FEATURE_CLIENTS.RepFinder, "forever"); eq(spec.alwaysOn, true); eq(spec.tab, "helpers"); eq(spec.title, "Rep Finder")
-eq(spec.launcher.text, "Rep Finder"); eq(spec.requires, nil); eq(spec.optional[1], "Questie"); eq(spec.optional[2], "TomTom"); eq(spec.optional[3], "BtWQuests")
+eq(spec.launcher.text, "Rep Finder"); eq(spec.requires, nil); eq(spec.optional[1], "Questie"); eq(spec.optional[2], "BtWQuests"); eq(spec.optional[3], nil)
 eq(spec.commands[1], "rep"); eq(spec.options, nil, "no options page"); eq(spec.disable, nil)
 eq(spec.description, "Lists the reputation quests you can still do for the WoW Forever, Classic, battleground and Merchant's Favor factions, with what each one needs, marks their NPCs on the map and shows each faction's rewards.")
 eq(spec.help, "Open with /klh rep, a key binding or the Reputation page of Klausi's Little Helpers (/klh). Click a faction to see its quests, and a quest to see what it needs. The map pin marks its NPC; the pin above the list marks the NPCs of every quest you can pick up.")
@@ -183,6 +183,9 @@ env.Fire(card, "OnClick"); eq(R.view.faction, 576); eq(win.page.shown, true); eq
 eq(win.overview.shown, false)
 eq(win.page.detail.title.text, "Pouches", "first available quest selected")
 local tm = win.model.byId[576]
+ok(tm.completed[102] ~= nil, "completed quest remains available for details");
+eq(tm.completed[102].canStart, false, "completed quest cannot be routed");
+eq(R.CanShowOnMap(tm.completed[102]), false, "completed quest has no map target");
 eq(tm.recs[102], nil, "completed quests are dropped"); eq(tm.recs[103], nil, "wrong race is dropped"); eq(tm.recs[105], nil, "only wanted factions")
 eq(tm.recs[104].reason, "Requires Friendly", "a reputation gate names the standing")
 eq(tm.recs[117].state, "open"); eq(tm.recs[117].canStart, false, "a corrected gate blocks a quest Questie calls available")
@@ -265,6 +268,11 @@ eq(R.OverviewFilter(), "discovered"); eq(win.overview.filter.text, "Show: Discov
 env.Fire(win.overview.filter, "OnClick"); menuItems[1].onClick(); eq(R.OverviewFilter(), "all")
 ns.UI.DropdownMenu = realDropdown
 env.Fire(card, "OnClick"); eq(win.page.fm.faction.id, 576, "a card click opens the faction")
+eq(win.page.starred, false)
+env.Fire(win.page.star, "OnClick"); eq(Starred(576), true); eq(win.page.starred, true)
+eq(R.view.faction, 576, "the header star keeps the faction open")
+env.Fire(win.page.star, "OnClick"); eq(Starred(576), false); eq(win.page.starred, false)
+eq(builds, 1, "the header star redraws without a rebuild")
 local order = ns.RepFinderLogic.OverviewLayout(win.model.factions, R.OverviewOptions()).order
 env.Fire(win.page.next, "OnClick")
 local at
@@ -362,7 +370,7 @@ local ar, ag, ab = ns.UI.Accent()
 local function Tinted(c, r, g, b) return math.abs(c[1] - r) < 1e-6 and math.abs(c[2] - g) < 1e-6 and math.abs(c[3] - b) < 1e-6 end
 local own = { jam.text.textColor[1], jam.text.textColor[2], jam.text.textColor[3] }
 ok(not Tinted(jam.text.textColor, ar, ag, ab), "a clickable line starts untinted")
-env.Fire(jam, "OnEnter"); eq(GameTooltip:IsShown(), true); eq(env.tooltip.lines[1].left, "Mark on the map"); eq(env.tooltip.lines[2].left, "Ekkal (Azshara)", "the line offers its giver on the map")
+env.Fire(jam, "OnEnter"); eq(GameTooltip:IsShown(), true); eq(env.tooltip.lines[1].left, "Ekkal"); eq(env.tooltip.lines[2].left, "42.0, 38.9", "the line offers its giver on the map")
 ok(Tinted(jam.text.textColor, own[1], own[2], own[3]), "hovering keeps the line's own colour; the wash shows the hover")
 env.Fire(jam, "OnLeave"); ok(Tinted(jam.text.textColor, own[1], own[2], own[3]), "and leaving keeps it")
 local showPrereq, marked

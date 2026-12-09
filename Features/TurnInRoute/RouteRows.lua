@@ -99,7 +99,20 @@ function RR.View(legs, ctx)
         end
     end
     current = current or (blocks[1] and blocks[1].leg)
+    local doneBlocks = {}
+    if not ctx.strip then
+        for _, leg in ipairs(legs) do
+            if leg.done then
+                local stop = leg.stop
+                local first = QuestSource(stop, 1, ctx.sourceOf)
+                doneBlocks[#doneBlocks + 1] = { leg = leg, done = true, stop = {
+                    number = leg.number, name = stop.name, zone = stop.zone, icon = first and first.stopIcon or Word(ctx.words, "stopIcon"),
+                } }
+            end
+        end
+    end
     local view = { blocks = blocks, paused = ctx.paused, guidance = ctx.guidance, sourceOf = ctx.sourceOf }
+    if not ctx.strip then view.doneBlocks = doneBlocks end
     view.words, view.refreshTip = ctx.words, Word(ctx.words, "refreshTip")
     if #blocks == 0 then
         view.state = ctx.finished and "finished" or "empty"
@@ -130,7 +143,8 @@ function RR.View(legs, ctx)
         for _, step in ipairs(leg.steps) do
             local text = RR.StepText(step)
             if text then
-                local row = { text = text, icon = RR.StepIcon(step), passed = step.passed }
+                local row = { text = text, icon = RR.StepIcon(step), passed = step.passed,
+                    kind = step.kind, from = step.from and step.from.name, to = step.to and step.to.name }
                 if block.current and not marked and step.passed ~= true then row.mark, marked = true, true end
                 block.steps[#block.steps + 1] = row
             end
@@ -140,7 +154,12 @@ function RR.View(legs, ctx)
             if not marked then block.stop.mark = true end
         end
         for k in ipairs(stop.questIds) do
-            block.quests[#block.quests + 1] = { title = questTitle(stop, k), level = stop.levels and stop.levels[k] or false }
+            local source = QuestSource(stop, k, ctx.sourceOf)
+            block.quests[#block.quests + 1] = {
+                title = questTitle(stop, k), level = stop.levels and stop.levels[k] or false,
+                verb = (source and source.verb) or Word(ctx.words, "verb"),
+                icon = (source and source.stopIcon) or Word(ctx.words, "stopIcon"),
+            }
         end
     end
     return view

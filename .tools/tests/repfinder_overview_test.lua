@@ -158,7 +158,7 @@ Show(model, { hideFinished = true }, { favourites = {}, filter = "discovered", c
 eq(view.hide.on, true, "the toggle follows the Hide completed setting")
 ns.UI.DropdownMenu = realDropdown
 
-eq(view.search:GetParent(), view.header); eq(view.filter:GetParent(), view.header)
+eq(view.search:GetParent(), view.nav); eq(view.filter:GetParent(), view.nav)
 view:Update({ loading = true }, {}, {}); eq(view.message.text, "Loading quests from Questie..."); eq(view.headline.shown, false)
 eq(view.filter.shown, false); eq(view.hide.shown, false); eq(view.search.shown, false); eq(#view.rows, 0); eq(view.shelfHeader.shown, false, "the message replaces the list")
 eq(view.hint.shown, false); eq(view.noMatch.shown, false)

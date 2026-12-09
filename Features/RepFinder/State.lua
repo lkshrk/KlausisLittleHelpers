@@ -262,7 +262,7 @@ end
 
 function R.Rec(fm, id)
     if not (fm and id) then return nil end
-    return fm.recs and fm.recs[id] or fm.extra and fm.extra[id] or nil
+    return fm.recs and fm.recs[id] or fm.extra and fm.extra[id] or fm.completed and fm.completed[id] or nil
 end
 
 local function Migrate(set, keys, byHead)
@@ -293,6 +293,9 @@ local function Prune(set, fm)
             table.insert(byHead[head], key)
         end
     end
+    for _, rec in ipairs(fm.completedRows or {}) do
+        if #EntryChain(rec) >= 2 then heads[R.ExpandKey(rec)] = rec.entry or true end
+    end
     Migrate(set, heads, byHead)
     local kept = {}
     for id in pairs(set) do
@@ -316,6 +319,14 @@ local function OpenEntry(fm)
     for _, rec in ipairs(fm.entries or {}) do
         if R.ExpandKey(rec) == key then return rec end
     end
+    for _, rec in ipairs(fm.completedRows or {}) do
+        if R.ExpandKey(rec) == key then return rec end
+    end
+end
+
+function R.FirstQuest(fm)
+    return L.FirstQuest(fm.groups or { zones = {}, repeatable = {}, later = {} })
+        or (fm.completedRows and fm.completedRows[1] and fm.completedRows[1].id)
 end
 
 function R.Reconcile(model)
@@ -335,7 +346,7 @@ function R.Reconcile(model)
     local id = view.faction
     if not R.Rec(fm, view.selected[id]) then
         local open = OpenEntry(fm)
-        view.selected[id] = open and FirstOpenStep(fm, open) or L.FirstQuest(fm.groups)
+        view.selected[id] = open and FirstOpenStep(fm, open) or R.FirstQuest(fm)
     end
     if next(view.expanded) == nil then
         local sel = view.selected[id]

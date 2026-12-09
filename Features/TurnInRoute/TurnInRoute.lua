@@ -1,6 +1,7 @@
 local _, ns = ...
 local UI = ns.UI
 local RP = ns.RoutePlanner
+local TS = ns.TurnInRouteSources
 
 local KEY = "TurnInRoute"
 local ICON = "Interface\\RaidFrame\\ReadyCheck-Ready"
@@ -10,7 +11,6 @@ local PLAN_ALL = { quests = true, writs = true }
 local T = {}
 ns.TurnInRoute = T
 
-local QuestieDB, ZoneDB, DistanceUtils
 local mapButton, ready, unavailableMessage
 
 function T.ReadyWrits(writs, bagCount, onQuest)
@@ -55,53 +55,8 @@ function T.MenuItems(sources, active)
     for _, source in ipairs(sources) do
         items[#items + 1] = { text = source.title, onClick = function() T.Plan({ source.key }) end }
     end
-    if active then items[#items + 1] = { text = "Stop route", onClick = function() RP.Abort() end } end
+    if active then items[#items + 1] = { text = "Stop route", onClick = function() RP.ConfirmStop() end } end
     return items
-end
-
-local function CollectWrits()
-    local counts = ns.WritState and ns.WritState.BagCounts and ns.WritState.BagCounts() or {}
-    return T.ReadyWrits(ns.Data.Writs or {}, function(id) return counts[id] or 0 end, function(id)
-        return C_QuestLog.GetLogIndexForQuestID(id) ~= nil
-    end)
-end
-
-local writIds
-
-local function EachCompleteQuest(isComplete, visit)
-    local Plain = ns.Plain
-    writIds = writIds or T.WritQuestIds(ns.Data.Writs or {})
-    for i = 1, Plain.Number(C_QuestLog.GetNumQuestLogEntries()) or 0 do
-        local info = Plain.Value(C_QuestLog.GetInfo(i))
-        local id = info and not Plain.Flag(info.isHeader) and Plain.Number(info.questID)
-        if id and id > 0 and not writIds[id] and isComplete(id) then visit(info, id) end
-    end
-end
-
-local function QuestieComplete(id)
-    local complete = QuestieDB.IsComplete(id)
-    return complete == 1 or complete == true
-end
-
-local function CollectTurnIns()
-    local stops, unknown = {}, 0
-    EachCompleteQuest(QuestieComplete, function(info, id)
-        local quest = QuestieDB.GetQuest(id)
-        local spawn, areaId, name
-        if quest and quest.Finisher then
-            spawn, areaId, name = DistanceUtils.GetNearestFinisherOrStarter(quest.Finisher)
-        end
-        local mapID = spawn and areaId and ZoneDB:GetUiMapIdByAreaId(areaId)
-        if mapID and spawn then
-            stops[#stops + 1] = {
-                name = name or "?", mapID = mapID, x = spawn[1] / 100, y = spawn[2] / 100,
-                quests = { info.title or ("Quest " .. id) }, questIds = { id }, levels = { info.level or false },
-            }
-        else
-            unknown = unknown + 1
-        end
-    end)
-    return stops, unknown
 end
 
 local function PauseRestedXP()
@@ -182,67 +137,36 @@ local function PlanAll()
     if ready then T.Plan(nil) elseif unavailableMessage then ns.Print(unavailableMessage) end
 end
 
-local lastReady, lastWrits, checkQueued
-
-local function LogComplete(id)
-    return ns.Plain.Flag(C_QuestLog.IsComplete(id))
-end
+local lastReady, checkQueued
 
 local function ReadyCount()
     local count = 0
-    EachCompleteQuest(LogComplete, function() count = count + 1 end)
+    TS.EachCompleteQuest(TS.LogComplete, function() count = count + 1 end)
     lastReady = count
     return count
 end
 
-local function QuestCount()
-    local routed, count = ns.RouteMix.Routed("quests"), 0
-    EachCompleteQuest(LogComplete, function(_, id) if not routed[id] then count = count + 1 end end)
-    return count
-end
-
-local function InLog(id)
-    local index = C_QuestLog.GetLogIndexForQuestID(id)
-    return ns.Plain.IsSecret(index) or index ~= nil
-end
-
-local function QuestDone(id)
-    if InLog(id) then return false end
-    if ns.RouteMix.Restoring() and (ns.Plain.Number(C_QuestLog.GetNumQuestLogEntries()) or 0) == 0 then
-        return ns.Plain.Flag(C_QuestLog.IsQuestFlaggedCompleted(id))
-    end
-    return true
-end
-
-local function Bags()
-    return ns.RouteMix.Memo("bags", function()
-        return ns.WritState and ns.WritState.BagCounts and ns.WritState.BagCounts() or {}
-    end)
-end
-
-local function WritCount()
-    local writs = ns.Data.Writs
-    if not writs then return nil end
-    local counts = Bags()
-    local stops = T.ReadyWrits(writs, function(id) return counts[id] or 0 end, InLog)
-    lastWrits = ns.RouteMix.NewStops("writs", stops)
-    return lastWrits
-end
-
-local function WritDone(id)
-    if InLog(id) then return false end
-    for _, writ in ipairs(ns.Data.Writs or {}) do
-        if writ.questID == id then
-            return (Bags()[writ.writID] or 0) < 1
-        end
-    end
-    return true
-end
+local MAX_TITLES = 2
 
 local function HubToday()
-    local count = ReadyCount()
+    local count, titles = 0, {}
+    TS.EachCompleteQuest(TS.LogComplete, function(info)
+        count = count + 1
+        titles[#titles + 1] = ns.Plain.Text(info.title)
+    end)
+    lastReady = count
     if count == 0 then return end
-    return { { text = UI.Plural(count, "1 quest ready to turn in", "%d quests ready to turn in"), section = "route" } }
+    local shown = math.min(#titles, MAX_TITLES)
+    local detail
+    if shown > 0 then
+        detail = table.concat(titles, ", ", 1, shown)
+        if count > shown then detail = detail .. " and " .. (count - shown) .. " more" end
+    end
+    local line = { text = "Quest turn-ins", detail = detail, value = tostring(count), icon = "questActive", section = "route" }
+    if RP.Ready() then
+        line.action = { icon = "add", verb = "Add to the route", detail = "Routes every quest ready to turn in.", run = function() T.Plan({ "quests" }) end }
+    end
+    return { line }
 end
 
 local function HubShown()
@@ -252,8 +176,8 @@ end
 local function CheckReady()
     checkQueued = false
     if not HubShown() then return end
-    local before, beforeWrits = lastReady, lastWrits
-    local count, writs = ReadyCount(), WritCount()
+    local before, beforeWrits = lastReady, TS.LastWrits()
+    local count, writs = ReadyCount(), TS.WritCount()
     if (before ~= nil and count ~= before) or (beforeWrits ~= nil and writs ~= beforeWrits) then ns.Hub.Refresh() end
 end
 
@@ -275,7 +199,11 @@ local Stops = ns.RoutePage.Count
 
 local function HubRunning()
     local stops = Stops()
-    if stops then return { text = "Route: " .. stops, section = "route" } end
+    if not stops then return end
+    local entry = { text = "Route", detail = stops .. " left", icon = "hubRoute", section = "route" }
+    local progress = RP.Progress()
+    if progress and progress.seconds then entry.value = ns.UI.Minutes(math.max(1, math.ceil(progress.seconds / 60))) end
+    return entry
 end
 
 ns.RegisterFeature({
@@ -285,10 +213,12 @@ ns.RegisterFeature({
     hub = {
         section = ns.RoutePage.HubSection,
         today = HubToday,
+        progress = RP.HubCell,
         helper = {
             state = Stops,
             running = function() return RP.Active() end,
-            toggle = function() if RP.Active() then RP.Abort() else PlanAll() end end,
+            toggle = function() if RP.Active() then RP.ConfirmStop() else PlanAll() end end,
+            hint = "Plan one on the Route page.",
         },
         running = HubRunning,
     },
@@ -307,18 +237,16 @@ ns.RegisterFeature({
             unavailableMessage = "Turn-in Route: Questie loader or world map unavailable; Turn-in Route is off."
             return
         end
-        QuestieDB = loader:ImportModule("QuestieDB")
-        ZoneDB = loader:ImportModule("ZoneDB")
-        DistanceUtils = loader:ImportModule("DistanceUtils")
-        local HBD = loader:ImportModule("HBD")
-        local missing = T.MissingQuestieApi({ QuestieDB = QuestieDB, ZoneDB = ZoneDB, DistanceUtils = DistanceUtils, HBD = HBD })
+        local modules = {}
+        for _, name in ipairs({ "QuestieDB", "ZoneDB", "DistanceUtils", "HBD" }) do modules[name] = loader:ImportModule(name) end
+        local HBD = modules.HBD
+        local missing = T.MissingQuestieApi(modules)
         if missing then
             unavailableMessage = "Turn-in Route: Questie changed (" .. missing .. " missing); Turn-in Route is off."
             ns.Print(unavailableMessage)
             return
         end
-        RP.RegisterSource("quests", { title = "Quests", order = 1, refresh = true, collect = CollectTurnIns, done = QuestDone, count = QuestCount })
-        RP.RegisterSource("writs", { title = "Writs", order = 2, refresh = true, collect = CollectWrits, done = WritDone, count = WritCount, questLog = false })
+        TS.Register(modules)
         RP.Init({ hbd = HBD, onRefresh = T.Replan })
         _G.WorldMapFrame:HookScript("OnShow", CreateMapButton)
         if _G.WorldMapFrame:IsShown() then CreateMapButton() end

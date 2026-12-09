@@ -1,10 +1,6 @@
 local _, ns = ...
 local UI = ns.UI
 
-local FRAME_NAME = "KLHOptionsWindow"
-local WIDTH, HEIGHT = 900, 600
-local TITLE_H = 30
-local SIDEBAR_W = 190
 local PAD = 16
 local COLUMNS = 3
 local COL_GAP = 16
@@ -12,8 +8,8 @@ local ROW_GAP = 10
 local PAGE_TITLE_H = 28
 local ENTRY_H = 22
 local ENTRY_GAP = 2
-local HEADING_GAP = 10
-local INDENT = 14
+local TAB_PAD = 12
+local TAB_MAX_H = 74
 local WHEEL_STEP = 40
 local SCROLL_INSET = 6
 local CLIP_PAD = 2
@@ -137,11 +133,6 @@ local function ReleaseAll()
     Win.placed = {}
 end
 
-local function CellWidth(span)
-    local column = (Win.contentWidth - (COLUMNS - 1) * COL_GAP) / COLUMNS
-    return math.floor(column * span + COL_GAP * (span - 1))
-end
-
 local function RenderPage(page, keepScroll)
     local offset = keepScroll and Win.contentArea:GetScroll() or 0
     ReleaseAll()
@@ -152,28 +143,29 @@ local function RenderPage(page, keepScroll)
         if WIDGET[control.kind] and not control.hidden() then visible[#visible + 1] = control end
     end
     local spans = {}
-    for i, control in ipairs(visible) do spans[i] = control.span end
+    for i, control in ipairs(visible) do
+        spans[i] = (control.kind == "header" or control.kind == "description") and COLUMNS or 1
+    end
+    local column = math.floor((Win.contentWidth - (COLUMNS - 1) * COL_GAP) / COLUMNS)
     local rowHeights = {}
     for i, cell in ipairs(ns.OptionsGrid(spans, COLUMNS)) do
         local control = visible[i]
         local widget = Acquire(control)
-        widget:SetWidth(CellWidth(cell.span))
+        widget:SetWidth(column * cell.span + COL_GAP * (cell.span - 1))
         widget:Refresh()
         widget:SetEnabled(not control.disabled())
         rowHeights[cell.row] = math.max(rowHeights[cell.row] or 0, widget:Height())
         Win.placed[i] = { widget = widget, control = control, cell = cell }
     end
     local tops, y = {}, PAGE_TITLE_H
-    for row, h in ipairs(rowHeights) do
+    for row, height in ipairs(rowHeights) do
         tops[row] = y
-        y = y + h + ROW_GAP
+        y = y + height + ROW_GAP
     end
     for _, p in ipairs(Win.placed) do
         local frame, cell = p.widget.frame, p.cell
-        local x = CLIP_PAD + (CellWidth(1) + COL_GAP) * (cell.col - 1)
-        local top = tops[cell.row]
         frame:ClearAllPoints()
-        frame:SetPoint("TOPLEFT", Win.content, "TOPLEFT", x, -top)
+        frame:SetPoint("TOPLEFT", Win.content, "TOPLEFT", CLIP_PAD + (cell.col - 1) * (column + COL_GAP), -tops[cell.row])
     end
     Win.contentArea:SetContentHeight(math.max(1, y))
     Win.contentArea:SetScroll(offset)
@@ -181,19 +173,13 @@ local function RenderPage(page, keepScroll)
 end
 
 local function PaintEntry(b)
+    local selected = b.entry.id == Win.pageId
+    local text = selected and UI.Palette.text or UI.Palette.text2
+    b.label:SetTextColor(unpack(text))
     local r, g, bl = UI.Accent()
-    if b.entry.heading then
-        b.label:SetTextColor(r, g, bl)
-        b.bg:SetColorTexture(0, 0, 0, 0)
-    elseif b.entry.id == Win.pageId then
-        local text, raised = UI.Palette.text, UI.Palette.raise
-        b.label:SetTextColor(text[1], text[2], text[3])
-        b.bg:SetColorTexture(raised[1], raised[2], raised[3], 1)
-    else
-        local text = UI.Palette.text2
-        b.label:SetTextColor(text[1], text[2], text[3])
-        b.bg:SetColorTexture(0, 0, 0, 0)
-    end
+    b.bg:SetColorTexture(r, g, bl, selected and UI.SELECTED_ALPHA or 0)
+    b.rule:SetColorTexture(r, g, bl, 1)
+    b.rule:SetShown(selected)
 end
 
 local entryButtons = {}
@@ -205,11 +191,15 @@ local function EntryButton(i)
     b:SetHeight(ENTRY_H)
     b.bg = UI.Solid(b, "BACKGROUND", 0, 0, 0, 0)
     b.bg:SetAllPoints()
-    b.hover = UI.Solid(b, "HIGHLIGHT", 1, 1, 1, 0.05)
+    b.hover = UI.HoverWash(b)
     b.hover:SetAllPoints()
     b.label = UI.Font(b, 12)
     b.label:SetJustifyH("LEFT")
     b.label:SetWordWrap(false)
+    b.rule = b:CreateTexture(nil, "ARTWORK")
+    b.rule:SetHeight(2)
+    b.rule:SetPoint("BOTTOMLEFT")
+    b.rule:SetPoint("BOTTOMRIGHT")
     b:SetScript("OnClick", function(self)
         if self.entry.heading then return end
         Render(self.entry.id, false)
@@ -218,29 +208,45 @@ local function EntryButton(i)
     return b
 end
 
-local function RenderSidebar(entries)
-    local y = PAD / 2
+local function RenderTabs(entries)
+    local x, y, i = 0, 0, 0
+    local width = Win.sidebarContent:GetWidth()
     Win.entries = {}
-    for i, entry in ipairs(entries) do
-        local b = EntryButton(i)
-        Win.entries[i] = b
-        b.entry = entry
-        if entry.heading and i > 1 then y = y + HEADING_GAP end
-        local indent = entry.level > 1 and INDENT or 0
-        b:ClearAllPoints()
-        b:SetPoint("TOPLEFT", Win.sidebarContent, "TOPLEFT", 0, -y)
-        b:SetPoint("TOPRIGHT", Win.sidebarContent, "TOPRIGHT", 0, -y)
-        b.label:ClearAllPoints()
-        b.label:SetPoint("LEFT", b, "LEFT", PAD / 2 + indent, 0)
-        b.label:SetPoint("RIGHT", b, "RIGHT", -PAD / 2, 0)
-        b.label:SetText(entry.label)
-        b.hover:SetShown(not entry.heading)
-        PaintEntry(b)
-        b:Show()
-        y = y + ENTRY_H + ENTRY_GAP
+    for _, entry in ipairs(entries) do
+        if not entry.heading then
+            i = i + 1
+            local b = EntryButton(i)
+            Win.entries[i] = b
+            b.entry = entry
+            b.label:SetText(entry.label)
+            local w = math.min(width, math.max(80, math.ceil(UI.TextWidth(b.label)) + 2 * TAB_PAD))
+            if x > 0 and x + w > width then x, y = 0, y + ENTRY_H + ENTRY_GAP end
+            b:ClearAllPoints()
+            b:SetPoint("TOPLEFT", Win.sidebarContent, "TOPLEFT", x, -y)
+            b:SetSize(w, ENTRY_H)
+            b.label:ClearAllPoints()
+            b.label:SetPoint("LEFT", b, "LEFT", TAB_PAD, 0)
+            b.label:SetPoint("RIGHT", b, "RIGHT", -TAB_PAD, 0)
+            PaintEntry(b)
+            b:Show()
+            if entry.id == Win.pageId then Win.selectedTabY = y end
+            x = x + w + ENTRY_GAP
+        end
     end
-    for i = #entries + 1, #entryButtons do entryButtons[i]:Hide() end
-    Win.sidebarArea:SetContentHeight(math.max(1, y + PAD / 2))
+    for j = i + 1, #entryButtons do entryButtons[j]:Hide() end
+    local height = math.max(ENTRY_H, y + ENTRY_H)
+    local shown = math.min(height, TAB_MAX_H)
+    Win.sidebar:SetHeight(shown)
+    Win.sidebarArea:SetHeight(shown)
+    Win.sidebarArea:SetContentHeight(height)
+    local offset = Win.sidebarArea:GetScroll()
+    local selectedY = Win.selectedTabY or 0
+    if selectedY < offset then offset = selectedY
+    elseif selectedY + ENTRY_H > offset + shown then offset = selectedY + ENTRY_H - shown end
+    Win.sidebarArea:SetScroll(offset)
+    Win.contentArea:ClearAllPoints()
+    Win.contentArea:SetPoint("TOPLEFT", Win.frame, "TOPLEFT", PAD, -PAD - shown - ROW_GAP)
+    Win.contentArea:SetPoint("BOTTOMRIGHT", Win.frame, "BOTTOMRIGHT", -PAD, PAD)
 end
 
 local function PickPage(entries, id)
@@ -254,82 +260,61 @@ local function PickPage(entries, id)
     return first
 end
 
+local function SettingsEntries(root)
+    local entries, heading = {}, nil
+    for _, entry in ipairs(ns.OptionsModel.Entries(root)) do
+        if entry.heading then
+            heading = entry
+        elseif entry.id ~= "general" then
+            local page = ns.OptionsModel.Page(root, entry.id)
+            local useful = entry.id == "profiles"
+            for _, control in ipairs(page and page.controls or {}) do
+                if WIDGET[control.kind] and control.kind ~= "header"
+                    and control.kind ~= "description" and not control.hidden() then
+                    useful = true
+                    break
+                end
+            end
+            if useful then
+                if heading then entries[#entries + 1], heading = heading, nil end
+                entries[#entries + 1] = entry
+            end
+        end
+    end
+    return entries
+end
+
 Render = function(id, keepScroll)
     local root = ns.OptionsRoot()
-    local entries = ns.OptionsModel.Entries(root)
+    local entries = SettingsEntries(root)
     id = PickPage(entries, id)
     pendingRebuild = nil
     Win.pageId, lastPage = id, id
-    RenderSidebar(entries)
+    RenderTabs(entries)
     RenderPage(id and ns.OptionsModel.Page(root, id), keepScroll)
 end
 
 
-local function Build()
-    local f = CreateFrame("Frame", FRAME_NAME, UIParent)
-    f:SetSize(WIDTH, HEIGHT)
-    f:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
-    f:SetFrameStrata("DIALOG")
-    f:SetToplevel(true)
-    f:SetClampedToScreen(true)
-    f:SetMovable(true)
-    f:EnableMouse(true)
-    local bg = UI.Palette.bg
-    local backdrop = UI.Solid(f, "BACKGROUND", bg[1], bg[2], bg[3], 1)
-    backdrop:SetAllPoints()
-    UI.SkinReplaces(f, backdrop, UI.Border(f, 1, 1, 1, 0.15))
-    UI.SkinWindow(f)
+function Win.Build(host, width, height)
+    local f = CreateFrame("Frame", nil, host)
+    f:SetAllPoints(host)
+    f:SetSize(width, height)
     f:SetScript("OnHide", function()
         dragging = nil
         UI.CloseMenus()
     end)
 
-    local header = CreateFrame("Button", nil, f)
-    header:SetPoint("TOPLEFT")
-    header:SetPoint("TOPRIGHT")
-    header:SetHeight(TITLE_H)
-    local line = UI.Palette.lineSoft
-    UI.PanelFill(header):SetAllPoints()
-    local divider = UI.Solid(header, "BORDER", line[1], line[2], line[3], 1)
-    divider:SetHeight(1)
-    divider:SetPoint("BOTTOMLEFT")
-    divider:SetPoint("BOTTOMRIGHT")
-    header:RegisterForDrag("LeftButton")
-    header:SetScript("OnDragStart", function() f:StartMoving() end)
-    header:SetScript("OnDragStop", function() f:StopMovingOrSizing() end)
-    local text = UI.Palette.text2
-    local label = UI.Font(header, 12, text[1], text[2], text[3])
-    label:SetPoint("CENTER", header, "CENTER", 0, 0)
-    label:SetText(ns.LABEL)
-    local close
-    if UI.Textures.Resolve("close") then
-        close = UI.IconButton(header, { icon = "close", size = 24, onClick = function() f:Hide() end })
-    else
-        close = CreateFrame("Button", nil, header, "UIPanelCloseButtonNoScripts")
-        close:SetSize(24, 24)
-        close:SetScript("OnClick", function() f:Hide() end)
-        UI.SkinCloseButton(close)
-    end
-    close:SetPoint("RIGHT", header, "RIGHT", -8, 0)
-
     local sidebar = CreateFrame("Frame", nil, f)
-    sidebar:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -TITLE_H)
-    sidebar:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 0, 0)
-    sidebar:SetWidth(SIDEBAR_W)
-    UI.PanelFill(sidebar, "BACKGROUND", { 0, 0, 0, 0.25 }):SetAllPoints()
-    local edge = UI.Solid(sidebar, "ARTWORK", 1, 1, 1, 0.1)
-    edge:SetPoint("TOPRIGHT")
-    edge:SetPoint("BOTTOMRIGHT")
-    edge:SetWidth(1)
-    local sidebarArea = UI.ScrollArea(sidebar, { gutter = 1, step = WHEEL_STEP })
-    sidebarArea.thumb:SetAlpha(0)
-    sidebarArea:SetPoint("TOPLEFT", sidebar, "TOPLEFT", 0, 0)
-    sidebarArea:SetPoint("BOTTOMRIGHT", sidebar, "BOTTOMRIGHT", 0, 0)
+    sidebar:SetPoint("TOPLEFT", f, "TOPLEFT", PAD, -PAD)
+    sidebar:SetWidth(width - PAD * 2)
+    local sidebarArea = UI.ScrollArea(sidebar, { gutter = SCROLL_INSET, step = WHEEL_STEP })
+    sidebarArea:SetPoint("TOPLEFT")
+    sidebarArea:SetPoint("BOTTOMRIGHT")
     local sidebarScroll, sidebarContent = sidebarArea.scroll, sidebarArea.content
-    sidebarContent:SetWidth(SIDEBAR_W - 1)
+    sidebarContent:SetWidth(width - 2 * PAD - SCROLL_INSET)
     local contentArea = UI.ScrollArea(f, { gutter = SCROLL_INSET, step = WHEEL_STEP })
-    contentArea:SetPoint("TOPLEFT", f, "TOPLEFT", SIDEBAR_W + PAD - CLIP_PAD, -(TITLE_H + PAD / 2))
-    contentArea:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -PAD + CLIP_PAD, PAD / 2)
+    contentArea:SetPoint("TOPLEFT", f, "TOPLEFT", PAD, -PAD - TAB_MAX_H - ROW_GAP)
+    contentArea:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -PAD, PAD)
     local scroll, content = contentArea.scroll, contentArea.content
     for _, pane in ipairs({ sidebarArea, contentArea }) do
         local wheel = pane.scroll:GetScript("OnMouseWheel")
@@ -338,7 +323,7 @@ local function Build()
             wheel(frame, delta)
         end)
     end
-    local contentWidth = WIDTH - SIDEBAR_W - PAD * 2 - SCROLL_INSET
+    local contentWidth = width - PAD * 2 - SCROLL_INSET - CLIP_PAD * 2
     content:SetWidth(contentWidth + CLIP_PAD * 2)
     local title = UI.Font(content, 16)
     title:SetPoint("TOPLEFT", content, "TOPLEFT", CLIP_PAD, 0)
@@ -350,22 +335,22 @@ local function Build()
     UI.OnLooksChanged(function()
         title:SetTextColor(UI.Accent())
         for _, entry in ipairs(Win.entries) do PaintEntry(entry) end
+        if Win.pageId and Shown() then ScheduleRebuild() end
     end)
-    if type(_G.UISpecialFrames) == "table" then table.insert(_G.UISpecialFrames, FRAME_NAME) end
     UI.OnMenuClosed(Resume)
-    f:Hide()
+    return f
+end
+
+function Win.Show(_, target)
+    Render(target and type(target.page) == "string" and target.page or lastPage, false)
 end
 
 function ns.OpenOptions(pageId)
-    if not ns.OptionsRoot then return end
-    if not Win.frame then Build() end
-    Win.frame:Show()
-    Render(type(pageId) == "string" and pageId or lastPage, false)
-    if Win.frame.Raise then Win.frame:Raise() end
+    if ns.Hub then ns.Hub.Open("settings", { page = pageId }) end
 end
 
 function ns.CloseOptions()
-    if Win.frame then Win.frame:Hide() end
+    if ns.Hub and ns.Hub.Current() == "settings" then ns.Hub.Toggle("settings") end
     local panel = _G.SettingsPanel
     if panel and panel:IsShown() then
         if panel.Close then panel:Close(true) elseif _G.HideUIPanel then _G.HideUIPanel(panel) else panel:Hide() end

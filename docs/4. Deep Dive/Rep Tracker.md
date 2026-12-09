@@ -23,7 +23,7 @@ The Rep Tracker follows a reputation farm on WoW Forever. It is a second mode of
 
 ## Sessions
 
-`/klh repfarm`, Start and Stop on the Helpers page or "Track this faction" on a Rep Finder faction page starts a session (`RT.Track(factionID)` switches a running one; the button keeps its label; `R.TrackState` is `switch` when the session tracks another faction or none yet, and its tooltip then reads "The running session switches to <faction>."; it is hidden while Rep Tracker is off or failed). `/klh repfarm <faction>` starts or switches with a faction picked by name prefix or id. `/klh rep` is the Rep Finder, so the command has its own name. The feature is Forever only (`RepTracker` is `"forever"` in `ns.FEATURE_CLIENTS`).
+`/klh repfarm`, Start and Stop on the Tracking page starts a session (`RT.Track(factionID)` switches a running one; the button keeps its label; `R.TrackState` is `switch` when the session tracks another faction or none yet, and its tooltip then reads "The running session switches to <faction>."; it is hidden while Rep Tracker is off or failed). `/klh repfarm <faction>` starts or switches with a faction picked by name prefix or id. `/klh rep` is the Rep Finder, so the command has its own name. The feature is Forever only (`RepTracker` is `"forever"` in `ns.FEATURE_CLIENTS`).
 
 - A session keeps running across zone changes, `/reload` and relog. Time merges on logout, and offline time is not counted.
 - It pauses itself after the idle minutes (default 5, 0 = never) without a reputation gain or a looted turn-in item. The pause button resumes it.

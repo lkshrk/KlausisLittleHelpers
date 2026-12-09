@@ -8,6 +8,10 @@ addon("Features/RepFinder/UI/Style.lua")
 local S = ns.UI.Style
 local r, g, b = S.Color("gold"); eq(r, 1); eq(g, 0.82); eq(b, 0)
 eq(select(2, S.DifficultyColor(false)), 0.82)
+local wr, wg, wb = ns.UI.Hex("#ff8700")
+local sr, sg, sb = S.Color("warn"); eq(sr, wr); eq(sg, wg); eq(sb, wb)
+local wfs = S.Text(UIParent, "body", "warn")
+eq(wfs.textColor[1], wr); eq(wfs.textColor[2], wg); eq(wfs.textColor[3], wb)
 local btn = S.Button(UIParent, { text = "Refresh", width = 72 })
 eq(btn.template, "UIPanelButtonTemplate"); eq(btn.width, 72); eq(btn.height, 22)
 local normalFont, highlightFont, disableFont = {}, {}, {}

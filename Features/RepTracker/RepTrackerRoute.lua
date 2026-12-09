@@ -127,6 +127,21 @@ local function Collect()
     return stops, unknown
 end
 
+local function Offered()
+    local byKey, stops = {}, {}
+    for _, offer in ipairs((Plan())) do
+        local p = offer.place
+        local key = p.mapID .. ":" .. p.x .. ":" .. p.y
+        local stop = byKey[key]
+        if not stop then
+            stop = { name = p.title, mapID = p.mapID, x = p.x, y = p.y, questIds = {} }
+            byKey[key], stops[#stops + 1] = stop, stop
+        end
+        stop.questIds[#stop.questIds + 1] = offer.quest
+    end
+    return ns.RouteSources.Merge({ stops })
+end
+
 local function Count()
     if not prepared then
         local R = ns.RepQuests
@@ -140,11 +155,14 @@ local function Count()
         end
         return nil
     end
-    local routed, n = ns.RouteMix.Routed(KEY), 0
-    for _, offer in ipairs((Plan())) do
-        if not routed[offer.quest] then n = n + 1 end
-    end
-    return n
+    return ns.RouteMix.NewStops(KEY, Offered())
+end
+
+local function Preview(limit)
+    if not prepared then return nil end
+    return ns.RouteSources.NewRows(KEY, Offered(), limit, function(_, n)
+        return n .. (n == 1 and " hand-in" or " hand-ins")
+    end)
 end
 
 local function Allowed(need, questId)
@@ -177,6 +195,6 @@ function RR.Register()
         title = "Rep hand-ins", order = 40, refresh = true, questLog = false, verb = "Hand in", stopIcon = "questActive",
         noun = { "hand-in", "hand-ins" }, windowTitle = "Rep Route", empty = "No rep hand-ins to route.",
         refreshTip = "Route your rep hand-ins again.", finishedText = "Refresh routes the rep hand-ins you can make.",
-        collect = Collect, count = Count, done = Done,
+        collect = Collect, count = Count, preview = Preview, done = Done,
     })
 end

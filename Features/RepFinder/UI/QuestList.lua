@@ -154,6 +154,7 @@ function R.UI.QuestList(page, handlers)
         end
         AddSection(state, "repeatable", "Repeatable", #repeatable, repeatable, fm, view, "group:repeatable")
         AddSection(state, "later", "Not available yet", #later, later, fm, view, "group:later")
+        AddSection(state, "completed", "Completed", #(fm.completedRows or {}), fm.completedRows or {}, fm, view, "group:completed")
         self.order = state.order
         area:SetContentHeight(state.y + LIST_BOTTOM)
     end

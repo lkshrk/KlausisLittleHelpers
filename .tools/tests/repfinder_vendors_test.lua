@@ -98,15 +98,15 @@ local good, problem = pcall(function()
     end
     local realProvider = ns.Waypoints.Provider
     ns.Waypoints.Provider = function() return { key = "x" } end
-    eq(Tip(pin), "gold:Mark on the map|grey:Lightspark (Western Plaguelands)")
-    eq(Tip(page.vendors[3].pin), "gold:Mark on the map|grey:No map location known.")
+    eq(Tip(pin), "gold:Lightspark|?:40.0, 50.0|grey:Click to mark on the map.")
+    eq(Tip(page.vendors[3].pin), "gold:Lost|grey:No map location known.")
     ns.Waypoints.Provider = function() return nil end
-    eq(Tip(pin), "gold:Mark on the map|grey:Lightspark (Western Plaguelands)|grey:No waypoint addon: the map opens without a marker.",
+    eq(Tip(pin), "gold:Lightspark|?:40.0, 50.0|grey:Click to open the map without a marker.",
         "without a waypoint addon the pin stays active and says so")
     ok(pin.enabled ~= false, "no provider keeps the pin active")
     ns.Waypoints.Provider = function() return { key = "x" } end
     env.combat = true
-    eq(Tip(pin), "gold:Mark on the map|grey:Lightspark (Western Plaguelands)|grey:Runs after combat.")
+    eq(Tip(pin), "gold:Lightspark|?:40.0, 50.0|grey:Click to mark on the map.|grey:Runs after combat.")
     env.combat = false
     ns.Waypoints.Provider, UI.ShowLinesTooltip = realProvider, realTip
 

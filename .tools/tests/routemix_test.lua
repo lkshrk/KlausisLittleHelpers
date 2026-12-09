@@ -131,3 +131,19 @@ eq(table.concat(order, ","), "1,2", "one failing caller does not stop the others
 _G.geterrorhandler = handlerWas
 _G.geterrorhandler = oldHandler
 
+do
+    local saved = ns.RouteState
+    local multi = { name = "M", questIds = { 1, 2, 3 }, sourceKeys = { "b-here", "b-here", "b-all" } }
+    local mixed = { name = "X", questIds = { 4, 5 }, sourceKeys = { "x", "b-all" } }
+    local loose = { name = "U", questIds = { 6 } }
+    local finished = { name = "D", questIds = { 7 }, sourceKeys = { "b-all" } }
+    ns.RouteState = { legs = { { stop = multi }, { stop = mixed }, { stop = loose }, { stop = finished, done = true } } }
+    eq(Mix.RoutedStops("b-here"), 2, "a multi-quest stop counts once, a mixed one by any quest of the group")
+    eq(Mix.RoutedStops("b-all"), 2, "books-here and books-all share a group")
+    eq(Mix.RoutedStops("x"), 1, "a mixed stop counts for each source in it")
+    eq(Mix.RoutedStops("y"), 0, "no stops of that source")
+    ns.RouteState = { legs = { { stop = loose } } }
+    eq(Mix.RoutedStops("x"), 0, "an loose stop counts for no source")
+    ns.RouteState = saved
+end
+

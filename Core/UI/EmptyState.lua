@@ -1,12 +1,13 @@
 local _, ns = ...
 local UI = ns.UI
 
-local ICON, WIDTH, ICON_GAP = 48, 360, 8
+local ICON, DEFAULT_WIDTH, ICON_GAP = 48, 360, 8
 
-function UI.EmptyState(parent)
+function UI.EmptyState(parent, width)
+    width = width or DEFAULT_WIDTH
     local S = UI.Style
     local e = CreateFrame("Frame", nil, parent)
-    e:SetSize(WIDTH, ICON)
+    e:SetSize(width, ICON)
     e.icon = e:CreateTexture(nil, "ARTWORK")
     e.icon:SetSize(ICON, ICON)
     e.icon:SetPoint("TOP", e, "TOP", 0, 0)
@@ -14,7 +15,7 @@ function UI.EmptyState(parent)
     e.icon:SetDesaturated(true)
     e.icon:SetAlpha(UI.DISABLED_ALPHA)
     e.heading = S.Text(e, "heading")
-    e.heading:SetWidth(WIDTH)
+    e.heading:SetWidth(width)
     e.heading:SetJustifyH("CENTER")
 
     function e:Set(spec)

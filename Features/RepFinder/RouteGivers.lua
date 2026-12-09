@@ -19,9 +19,11 @@ local function Planner()
     return RP and RP.Ready() and RP or nil
 end
 
-local function Real(model)
+function R.RealModel(model)
     return model and model.loading == false and not model.questsUnavailable and not R.notice and model or nil
 end
+
+local Real = R.RealModel
 
 local function Cached()
     if R.outdated then return nil end
@@ -73,9 +75,9 @@ local function Collect()
     return out, unknown
 end
 
-local function Count()
+local function Offered()
     local ids = R.RouteFactions()
-    if #ids == 0 then return 0 end
+    if #ids == 0 then return {} end
     local model = R.index and Cached()
     if not model then return nil end
     local all = {}
@@ -85,7 +87,20 @@ local function Count()
             for _, stop in ipairs((R.GiverPlan(fm))) do all[#all + 1] = stop end
         end
     end
-    return ns.RouteMix.NewStops(KEY, ns.RouteSources.Merge({ all }))
+    return ns.RouteSources.Merge({ all })
+end
+
+local function Count()
+    local stops = Offered()
+    return stops and ns.RouteMix.NewStops(KEY, stops)
+end
+
+local function Preview(limit)
+    local stops = Offered()
+    if not stops then return nil end
+    return ns.RouteSources.NewRows(KEY, stops, limit, function(_, n)
+        return n .. (n == 1 and " quest" or " quests")
+    end)
 end
 
 local function Ended()
@@ -106,8 +121,8 @@ function R.RegisterRoutes()
         title = "Rep givers", order = 30, refresh = true, questLog = false, verb = "Pick up", stopIcon = "questAvailable",
         noun = { "giver", "givers" }, windowTitle = "Rep Route", empty = "No quest givers to route.",
         refreshTip = "Route the chosen factions' givers again.", finishedText = "Refresh routes the chosen factions' givers.",
-        collect = Collect, count = Count, done = Taken, ended = Ended,
-        hint = function() if #R.RouteFactions() == 0 then return "Choose a faction on its Reputation page." end end,
+        collect = Collect, count = Count, preview = Preview, done = Taken, ended = Ended,
+        hint = function() if #R.RouteFactions() == 0 then return "Choose a faction with the Rep givers add button." end end,
     })
 end
 

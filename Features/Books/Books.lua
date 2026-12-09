@@ -105,7 +105,7 @@ local function Unchanged(old, new)
     if not old then return false end
     local of, nf = old.facts, new.facts
     if of.continent ~= nf.continent or of.inInstance ~= nf.inInstance or of.level ~= nf.level then return false end
-    return SameFlat(old.states, new.states) and SameFlat(old.progress, new.progress)
+    return SameFlat(of.completed, nf.completed) and SameFlat(old.states, new.states) and SameFlat(old.progress, new.progress)
         and SameFlat(old.progress.next or {}, new.progress.next or {})
 end
 
@@ -215,7 +215,9 @@ end
 
 function B.HubCount()
     local p = B.Progress()
-    if p and p.total > 0 then return p.handedIn .. "/" .. p.total end
+    if p and p.total > 0 then
+        return p.handedIn .. "/" .. p.total, p.handedIn >= p.total and "done" or nil
+    end
 end
 
 local function Questie()
@@ -250,20 +252,41 @@ end
 local function HubToday()
     local p = B.Progress()
     if not p then return end
-    local lines = {}
-    if p.toHandIn > 0 then
-        lines[#lines + 1] = { text = ns.UI.Plural(p.toHandIn, "1 book ready to hand in", "%d books ready to hand in"), section = "books" }
-    end
+    local parts = {}
+    if p.toHandIn > 0 then parts[1] = p.toHandIn .. " ready to hand in" end
     local reward = p.next
-    if reward and reward.ready and not reward.level then
-        lines[#lines + 1] = { text = "Reward ready: " .. reward.name, color = "gold", section = "books" }
-    end
-    if #lines > 0 then return lines end
+    if reward and reward.ready and not reward.level then parts[#parts + 1] = "Reward ready: " .. reward.name end
+    if #parts == 0 then return end
+    return { {
+        text = "Library Books", detail = table.concat(parts, ns.UI.Style.SEP), icon = "hubBooks", section = "books",
+        value = p.toHandIn > 0 and tostring(p.toHandIn) or nil,
+    } }
 end
 
 local function HubState()
     local p = B.Progress()
-    if p then return p.handedIn .. "/" .. p.total end
+    if not p then return end
+    if p.remaining > 0 then return p.remaining .. " to find" end
+    if p.found > 0 then return "Every book is found." end
+    return "Every book is handed in."
+end
+
+function B.HubCell()
+    local p = B.Progress()
+    if not (p and p.total > 0) then return end
+    local format = ns.UI.FormatNumber
+    local reward = p.next
+    local detail
+    if not reward then detail = "Rewards complete"
+    elseif reward.ready then detail = reward.level and "Reward: level " .. reward.level or "Reward ready"
+    else detail = format(reward.need) .. " to next reward" end
+    local ticks = {}
+    local data = ns.Data.Books
+    for i, m in ipairs(data and data.milestones or {}) do ticks[i] = m.books / p.total end
+    return {
+        title = "Books", section = "books", value = format(p.handedIn) .. " / " .. format(p.total), cur = p.handedIn, max = p.total, ticks = ticks,
+        detail = detail, detail2 = p.found > 0 and format(p.found) .. " found" or nil, tip = reward and "Next reward: " .. reward.name or nil,
+    }
 end
 
 ns.RegisterFeature({
@@ -274,9 +297,9 @@ ns.RegisterFeature({
     help = "Open with /klh books, a key binding or Open on the Helpers page. The pin on a book marks it; the pin above the list marks"
         .. " every book you still need. Route plans the fastest way to them on this continent or on all.",
     launcher = { text = "Library Books", onClick = B.Toggle },
-    hub = { section = B.HubSection, today = HubToday, helper = { state = HubState } },
-    optional = { "TomTom", "Questie" },
-    optionalReason = { TomTom = "waypoints", Questie = "routes" },
+    hub = { section = B.HubSection, today = HubToday, progress = B.HubCell, helper = { state = HubState } },
+    optional = { "Questie" },
+    optionalReason = { Questie = "routes" },
     alwaysOn = true,
     commands = { "books" },
     enable = function()

@@ -19,6 +19,7 @@ return function(opts)
     opts = opts or {}
     local F = assert(loadfile(".tools/tests/frames.lua"))()
     local env = F.Install()
+    env.realWidths = opts.realWidths == true
     local saved = {}
     local function SetG(name, value)
         if not saved[name] then saved[name] = { rawget(_G, name) } end

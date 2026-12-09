@@ -8,10 +8,14 @@ return function(ctx)
     local hseed = CreateFrame("Frame", nil, UIParent)
     hseed.lines = {}
     local tallLine = CreateFrame("Button", nil, hseed); tallLine:SetSize(149, 30); hseed.lines[1] = tallLine
-    hseed.settings = UI.SettingsButton(hseed, 20, function() end)
+    hseed.settings = UI.SettingsButton(hseed, 24, function() end)
+    local shortRun = CreateFrame("Button", nil, hseed); shortRun:SetSize(149, 26); shortRun.SetEntry = function() end; hseed.runLines = { shortRun }
+    local tallMore = CreateFrame("Button", nil, hseed); tallMore:SetSize(149, 36); tallMore.isMore = true; hseed.moreSlot = tallMore
     found = table.concat(Controls(hseed, W.Allow(Join(HUB.controls)), L), "; ")
     ok(found:find("lines[] at 149x30", 1, true), "seeded: a rail line off the 149 x HEADER_H size is flagged: " .. found)
-    ok(found:find("settings at 20x20", 1, true), "seeded: a title-bar gear off 24 px is flagged")
+    ok(found:find("railRunning at 149x26", 1, true), "seeded: a running entry off the 149 x 36 size is flagged: " .. found)
+    ok(found:find("railMore at 149x36", 1, true), "seeded: a +N more slot off the 149 x HEADER_H size is flagged: " .. found)
+    ok(found:find("settings unexpected settings control", 1, true), "seeded: an unexpected title-bar gear is flagged: " .. found)
     ok(table.concat(Controls(hseed, W.Allow({}), L), "; "):find("unlisted control 149x30", 1, true), "seeded: an unlisted rail line is flagged")
 
     local wseed = CreateFrame("Frame", nil, UIParent)

@@ -124,16 +124,12 @@ return function(opts)
             fx.slash = slash
         end
     end
-    local build = ns.WritPage.HubSection.build
-    ns.WritPage.HubSection.build = function(...)
+    local build = ns.WritPage.CreatePage
+    ns.WritPage.CreatePage = function(...)
         fx.win = build(...)
         return fx.win
     end
-    if opts.helpers and spec then
-        ns.Hub.AddFeature(spec)
-    else
-        ns.Hub.RegisterSection(ns.WritPage.HubSection, nil)
-    end
+    if opts.helpers and spec then ns.Hub.AddFeature(spec) end
     hubfx.Other()
     if opts.reputation then
         ns.Hub.RegisterSection({ id = "reputation", group = "track", order = 10, title = "Reputation",
@@ -141,9 +137,18 @@ return function(opts)
             show = function(_, target) fx.repTarget = target end }, nil)
     end
     function fx.Open(id)
-        assert(hubfx.Open(id or "writs"), "writs_page_fixture: the section did not open: " .. table.concat(errors, "; "))
+        if id and id ~= "writs" then
+            if P.Window() then P.Window():Hide() end
+            hubfx.Open(id)
+        elseif usable then
+            P.OpenWindow(false)
+            fx.hub = P.Window()
+        else
+            fx.win = fx.win or ns.WritPage.CreatePage(UIParent, 800, 470)
+            ns.WritPage.Show(fx.win)
+            fx.hub = fx.win
+        end
         env.RunTimers()
-        fx.hub = hubfx.Frame()
         return fx.hub
     end
     function fx.Type(text) fx.win.controls.box:SetText(text) end

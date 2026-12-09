@@ -46,6 +46,11 @@ function UI.Plural(n, one, many)
     return n == 1 and one or many:format(n)
 end
 
+function UI.Minutes(minutes)
+    if minutes < 60 then return minutes .. " min" end
+    return ("%dh %02dm"):format(math.floor(minutes / 60), minutes % 60)
+end
+
 function UI.FormatNumber(n)
     local s = tostring(math.floor(n + 0.5))
     local out = s:reverse():gsub("(%d%d%d)", "%1,"):reverse()
@@ -224,6 +229,35 @@ function UI.ShowTooltip(owner, text, anchor)
 end
 
 --- below: true opens it under owner with left edges aligned instead of to its right.
+function UI.PinTooltip(name, point, seconds, instruction, extra)
+    local P = ns.Plain
+    local lines = { { left = P.Text(name) or "Map location", gold = true }, pinTooltip = true }
+    if not point and not instruction then
+        lines[#lines + 1] = { left = "No map location known.", grey = true }
+        return lines
+    end
+    local parts = {}
+    local x, y = point and P.Number(point.x), point and P.Number(point.y)
+    if x and y and x >= 0 and x <= 1 and y >= 0 and y <= 1 then
+        parts[#parts + 1] = ("%.1f, %.1f"):format(x * 100, y * 100)
+    end
+    local t = P.Number(seconds)
+    if t and t >= 0 and t < 1e7 then
+        parts[#parts + 1] = (t < 60 and "<1 min" or UI.Minutes(math.ceil(t / 60))) .. " away"
+    end
+    if #parts > 0 then lines[#lines + 1] = { left = table.concat(parts, UI.Style.SEP) } end
+    if instruction then
+        lines[#lines + 1] = { left = instruction, grey = true }
+    elseif ns.Waypoints.Provider() then
+        lines[#lines + 1] = { left = "Click to mark on the map.", grey = true }
+    else
+        lines[#lines + 1] = { left = "Click to open the map without a marker.", grey = true }
+    end
+    if extra then lines[#lines + 1] = { left = extra, grey = true } end
+    if InCombatLockdown() then lines[#lines + 1] = { left = "Runs after combat.", grey = true } end
+    return lines
+end
+
 function UI.ShowLinesTooltip(owner, lines, below)
     RestoreTooltipScale()
     if below then

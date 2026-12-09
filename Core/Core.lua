@@ -145,6 +145,7 @@ function ns.RegisterFeature(spec)
     assert(type(spec) == "table" and type(spec.key) == "string", "feature needs a key")
     assert(not ns.features[spec.key], "duplicate feature " .. spec.key)
     assert(type(spec.enable) == "function", "feature needs enable()")
+    assert(spec.icon == nil or type(spec.icon) == "string", "feature " .. spec.key .. ": icon must be a UI.Textures name")
     if spec.launcher ~= nil then
         assert(type(spec.launcher) == "table" and type(spec.launcher.text) == "string"
             and type(spec.launcher.onClick) == "function", "feature launcher needs text and onClick()")

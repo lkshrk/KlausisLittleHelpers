@@ -6,7 +6,7 @@ addon("Core/UI.lua"); addon("Core/Skin.lua")
 for _, f in ipairs({ "Palette", "Textures", "Style", "Button", "IconButton", "ScrollArea", "ListRow", "Window", "WindowButton" }) do
     addon("Core/UI/" .. f .. ".lua")
 end
-addon("Core/Widgets.lua")
+addon("Core/UI/Confirm.lua"); addon("Core/Widgets.lua")
 ns.GetSettings = function() return {} end
 local UI, P, W = ns.UI, ns.UI.Palette, ns.Widgets
 local createButton = UI.Style.Button

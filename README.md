@@ -6,13 +6,16 @@ Small helpers for questing, routes and professions. Runs on **retail** and **WoW
 
 ## The window
 
-`/klh`, the minimap button (left-click) or the key binding "Toggle Klausi's Little Helpers" opens one window with a rail of pages. `/klh settings`, a right-click on the minimap button or the gear in the window opens the settings.
+`/klh`, the minimap button (left-click) or the key binding "Toggle Klausi's Little Helpers" opens Dashboard in a shared window. Each page has a monochrome icon on the rail, with an accent bar on the current page. Settings is at the bottom; `/klh settings` and right-clicking the minimap button open it directly. Settings pages use tabs and three equally sized columns of controls.
 
-- **Today** lists what is ready now (reputation quests to pick up, quests ready to turn in, books to hand in) and what is running (a farm or rep session, a route). Click a line to open its page.
-- **Helpers** lists every helper with its state, Start and Stop for the ones that run, Open and a gear for its settings. A helper that needs an addon says which; one that is off says "Off".
-- **Route** shows the route you are following: every stop in order, what you can add to it, and Refresh and Stop (see Turn-in Route below). The rail shows how many stops are left.
+The rail shows counts where available. Active lists up to two ongoing sessions or routes above Settings; hover for details or click to open the relevant page. Additional entries appear under "+N more", which opens Dashboard.
+
+- **Dashboard** has compact Active and Ready now panels, with the daily reset time and counts in its header. Active shows ongoing sessions and routes, with elapsed time and available pause/stop actions. Ready now lists quest turn-ins, reputation quests and hand-ins, books ready to hand in and cheap writ markets, with relevant actions.
+- **Tracking** starts and stops the Reputation and Farm Trackers. Starting reputation tracking opens a faction selection menu; fishing starts automatically.
+- **Route** previews ready stops and lets you choose sources or plan a route. When active, it shows the current stop, available sources and ordered stops.
 - **Reputation** is the Rep Finder, below.
-- **Writs** is the Writ & Crate Planner, below. Its rail line shows the writ market's change against the usual price once you have opened the auction house.
+- **Books** shows the book collection, selected book details and milestone rewards.
+- **Settings** contains configuration, feature options and profiles.
 
 ## Rep Finder (WoW Forever)
 
@@ -29,14 +32,14 @@ Every reputation quest you can still do, on the Reputation page of the Klausi's 
 - **Tarnished Undermine Real** sits in its own Currencies group: its page lists what Pix Xizzix in Booty Bay sells for it, with prices, and how many Reals you hold.
 - Quests that are not in WoW Forever, or not for your side or race, are hidden.
 - Open it with `/klh rep`, a key binding or the Reputation page of the window. The rail lists the pages; Reputation shows how many quests you can pick up now.
-- **Track this faction** on a faction's page starts a rep session for it, or switches the running one (see the Rep Tracker).
-- **Add givers to route** on a faction's page adds every quest giver you can pick up from now to your route (see Turn-in Route); **Remove givers from route** takes them off again. It needs Questie and the Turn-in Route.
+- Start faction tracking from Tracking, or use the Rep Tracker watcher menu.
+- Choose factions using the Rep givers add button on Route to include their available quest givers. It needs Questie and the Turn-in Route.
 
 ## Library Books (WoW Forever)
 
 All 40 library books on one page of the KLH window, so you can see what is left to find.
 
-- Open it with `/klh books`, the key binding "Toggle Library Books", the Books page in the window's list or Open on the Helpers page. The list shows how many books you have handed in.
+- Open it with `/klh books`, the key binding "Toggle Library Books", or the Books page in the window's list. The list shows how many books you have handed in.
 - Books are grouped by continent, yours first, then "Other zones".
 - A row's icon shows whether the book is still to find, in your bags or quest log, or handed in. Books that are not in WoW Forever yet are dimmed.
 - Click a row and its hint, the path to it, other reported spots, and "Use it from your bags." or "Hand it in at <NPC>." show beside the list.
@@ -50,7 +53,7 @@ All 40 library books on one page of the KLH window, so you can see what is left 
 
 Plans the cheapest Craftsman's Writs, Waylaid Crates and Forged Delivery Receipts that reach a trade camp reputation or Merchant's Favor target, from your Auctionator prices. It needs Auctionator.
 
-- Open it with `/klh writs`, the Writs page in the window's list, Open on the Helpers page, or the "Writ Planner" button beside the auction house. The button shows while the auction house is open and the Writs page is not, and carries a chevron and the change against the usual price for writs and for crates. "Plan writs" on a Merchant's Favor faction page of the Reputation page opens it too.
+- Open it with `/klh writs`, or the "Writ Planner" button beside the auction house. The button shows while the auction house is open and the planner is not visible, and carries a chevron and the change against the usual price for writs and for crates. "Plan writs" on a Merchant's Favor faction page of the Reputation page opens it too.
 - The top of the page shows your standing and Favor (click it to open that faction in Reputation), the Rep and Favor buttons, the amount to gain with an arrow that fills in the rep to reach a standing, Search and the settings gear.
 - Search plans at the auction house: type an amount and press Search or Enter. It adds up live listings for the items you buy in bulk, and Cancel stops it. Away from the auction house you can browse the last result of the session.
 - The left column lists every option, cheapest first, with its cost and zones and a chevron when it is cheap, high or not worth buying against the usual price. Hover an option to see its cost breakdown. Click one to pick it: its groups (fold them by their header) and what to buy follow.
@@ -60,13 +63,13 @@ Plans the cheapest Craftsman's Writs, Waylaid Crates and Forged Delivery Receipt
 
 ## Rep Tracker (WoW Forever)
 
-Follows a reputation farm while you play. Open it with `/klh repfarm` (optionally with a faction name or id), Start on the Helpers page or Track this faction on a Rep Finder faction page.
+Follows a reputation farm while you play. Open it with `/klh repfarm` (optionally with a faction name or id), Start on the Tracking page.
 
 - It uses the Farm Tracker's watcher. While both run, a switch icon in the header flips between them.
 - The summary shows your standing, elapsed time and rep gained as "this session (all time)", rep per hour and the rep in the turn-in items you hold.
 - "To <next standing>" and "To Exalted" show the time left. A "with turn-ins" line below counts the rep of the items you hold, and an "items" line shows how many of the main turn-in item you hold and need (or the rep, when every turn-in is capped).
 - Item rows show what you looted, hold, still need and what a hand-in gives.
-- Left-click the title to open the tracked faction on the Reputation page; right-click it to pick a faction, or leave it on Automatic. The Farm Tracker's title opens the Helpers page.
+- Left-click the title to open the tracked faction on the Reputation page; right-click it to pick a faction, or leave it on Automatic. The Farm Tracker's title opens Dashboard.
 - Pause and stop icons sit in the header. It pauses by itself after a few idle minutes, and a session survives /reload and relog.
 - **Rep hand-ins** is a Turn-in Route source: it adds a stop for each repeatable turn-in you can hand in with the items in your bags (not the bank), at the quest's finisher. It works with or without a running session, once the Rep Finder's quest data is loaded.
 
@@ -74,17 +77,17 @@ Follows a reputation farm while you play. Open it with `/klh repfarm` (optionall
 
 - **Turn-in Route** (Forever): plans the fastest route to your stops, with flights, ships and zeppelins, guided by the waypoint provider you choose (see Waypoints below). At a flight master it flies you to the route's next flight destination (hold Shift to choose yourself).
   - **One route, several sources.** Quests ready to turn in, writs, library books, Rep Finder quest givers and Rep Tracker hand-ins can all be in the same route. Each stop shows the verb of its source ("Turn in", "Pick up", "Hand in") and its icon.
-  - **Adding.** The checkmark on the world map adds every ready quest and writ (right-click to add one source, such as Rep givers or Books, or to stop the route); Rep givers and Rep hand-ins join a route only through the Route page or the faction page; Route in Library Books, Add givers to route in the Rep Finder and the Add buttons on the Route page add one source each. Every add goes into the route you already have and plans again from where you stand. Only Refresh starts over from the sources.
-  - **The Route page** lists every stop (click one to aim the arrow at it, Ctrl+click to skip it), has a line per source with a switch, the number of stops it would add now (stops already on the route do not count) and an Add button, and Refresh and Stop. A source you switch off is skipped in later plans ("Switched off: ..."); its stops stay until you refresh. The factions you chose for Rep givers are forgotten when the route ends. With no route it says why the last plan added nothing.
+  - **Adding.** The checkmark on the world map adds every ready quest and writ (right-click to add one source, such as Rep givers or Books, or to stop the route); Choose Rep givers on the Route page. Route in Library Books and the Add buttons on the Route page add sources. Every add goes into the route you already have and plans again from where you stand. Only Refresh starts over from the sources.
+  - **The Route page** has three panels: Next stop shows directions, quests and needed items; Add to route lists sources with switches, counts of new stops and Add buttons; Stops lists the route in order, with travel estimates where known. Click a stop to aim the arrow, or Ctrl+click to skip it. With no route, Plan route orders ready stops from your position and the list previews what is available. A switched-off source is skipped in later plans; its stops stay until Refresh. Stopping asks for confirmation, and the Rep givers selections are forgotten when the route ends. The Route page reports the last plan message.
   - **The Quest Route window** is a strip with the current stop and a count like "4 stops left - 2 left out". Click its title to open the Route page.
   - **Limit.** A route holds 25 stops. The rest is reported as "N stops left out" in the message, on the strip and on the Route page, and an add looks at them again.
   - **Finished stops leave by themselves**: a turned-in quest, a handed-in or found book, a picked-up quest or a hand-in whose items are gone. A source whose data is not loaded yet keeps its stops and says so ("their stops stay") instead of failing.
 - **Waypoints** (Forever): chooses what shows KLH's waypoints and arrow for the Turn-in Route, the Rep Finder and Library Books: Automatic (the first available), TomTom, Shortest Path Forever, the game waypoint or EllesmereUI's arrow. TomTom shows many waypoints at once; the others show one at a time. Unavailable choices say why and are greyed.
-- **Writ & Crate Planner** (Forever): the Writs page of the KLH window. It plans the cheapest writs, crates and receipts for a reputation or Merchant's Favor target from your Auctionator prices, with a buy-or-wait price check (see Writ & Crate Planner above).
+- **Writ & Crate Planner** (Forever): a separate planner window beside the auction house. It plans the cheapest writs, crates and receipts for a reputation or Merchant's Favor target from your Auctionator prices, with a buy-or-wait price check (see Writ & Crate Planner above).
 - **RestedXP Quest Sync** (Forever): keeps your quest tracker on the current RestedXP guide.
 - **Soulstone Reminder** (Forever): warns when a soulstone is ready and no healer has one.
 - **Layer Change Prompt** (Forever): moves the layer change prompt where you want it (Shift-drag).
-- **Farm Tracker** (retail and Forever): tracks fishing and farming sessions with loot and per-area history. A click on its watcher title opens the Helpers page.
+- **Farm Tracker** (retail and Forever): tracks fishing and farming sessions with loot and per-area history. A click on its watcher title opens Dashboard.
 - **Rep Tracker** and **Library Books** (Forever): see their sections above.
 - **TustUI Enhanced XP Bar** (retail and Forever): session XP and XP/hour on TustUI's XP bar.
 - **Minimap Button** (retail and Forever): left-click opens the window, right-click the settings, also in the addon compartment.

@@ -1,6 +1,6 @@
 local SKIP = { ["Core/UI/Style.lua"] = true, ["Core/Skin.lua"] = true }
 local ROLE_NAMES = { title = true, heading = true, body = true, small = true, count = true }
-local COLOR_NAMES = { gold = true, white = true, grey = true, green = true, red = true, accent = true }
+local COLOR_NAMES = { gold = true, white = true, grey = true, green = true, red = true, accent = true, warn = true }
 local FONT_NAME = { "^%a*Font%a*$", "^GameFont%a+$", "^QuestTitleFont$", "^NumberFont%a*$", "^SystemFont%a*$", "^Fancy%a*$", "^QuestFont%a*$" }
 
 local function Read(path)
@@ -13,7 +13,7 @@ local function Read(path)
 end
 
 local function InScope(path)
-    return path:find("^Features/RepFinder/") or path:find("^Features/Books/") or path:find("^Features/WritCrate/UI/%a+%.lua$") or path:find("^Core/UI/[^/]+%.lua$") or path:find("^Core/Hub/") or path == "Features/TurnInRoute/RoutePage.lua" or path == "Features/TurnInRoute/RouteStopRow.lua"
+    return path:find("^Features/RepFinder/") or path:find("^Features/Books/") or path:find("^Features/WritCrate/UI/%a+%.lua$") or path:find("^Core/UI/[^/]+%.lua$") or path:find("^Core/Hub/") or path == "Features/TurnInRoute/RoutePage.lua" or path == "Features/TurnInRoute/RouteStopRow.lua" or path == "Features/TurnInRoute/RouteSourcesPanel.lua" or path == "Features/TurnInRoute/RouteStopItems.lua" or path == "Features/TurnInRoute/RouteCurrentStop.lua" or path == "Features/TurnInRoute/RouteStopColumns.lua" or path == "Features/TurnInRoute/RouteStart.lua" or path == "Features/TurnInRoute/RouteStopsPanel.lua"
 end
 local scanned, all = {}, {}
 local toc = io.open("KlausisLittleHelpers.toc", "r")
@@ -36,10 +36,10 @@ for _, s in ipairs(scanned) do if s.path:find("^Features/Books/") then bookScann
 eq(bookScanned, 8, "the scan covers the book feature")
 local routeScanned = 0
 for _, s in ipairs(scanned) do if s.path:find("^Features/TurnInRoute/") then routeScanned = routeScanned + 1 end end
-eq(routeScanned, 2, "the scan covers the Route page and its row")
+eq(routeScanned, 8, "the scan covers the Route page, its row, the Add panel and the Next stop panel")
 local hubScanned = {}
 for _, s in ipairs(scanned) do if s.path:find("^Core/Hub/") then hubScanned[#hubScanned + 1] = s.path end end
-eq(table.concat(hubScanned, ","), "Core/Hub/Contract.lua,Core/Hub/Hub.lua,Core/Hub/Rail.lua,Core/Hub/Window.lua,Core/Hub/Today.lua,Core/Hub/Helpers.lua", "the scan covers the hub files")
+eq(table.concat(hubScanned, ","), "Core/Hub/Contract.lua,Core/Hub/Hub.lua,Core/Hub/Rail.lua,Core/Hub/Window.lua,Core/Hub/Settings.lua,Core/Hub/Today.lua,Core/Hub/TodayReady.lua,Core/Hub/TodayRunning.lua,Core/Hub/Helpers.lua", "the scan covers the hub files")
 
 local function Args(call)
     local out, depth, start, quote = {}, 0, 2, nil
@@ -209,7 +209,7 @@ ok(seen > 30, "the walk reached the book window's strings: " .. seen)
 ok(#strays == 0, "book window strings off the type scale: " .. table.concat(strays, "; "))
 local bookRow = books.win.rows[1]
 eq(Size(bookRow.title), 12, "book title is body"); eq(Size(bookRow.sub), 10, "book line 2 is small")
-eq(Size(books.win.header.count), 10, "the book count is small")
+eq(Size(books.win.band.summary), 12, "the book count uses the band summary role")
 eq(Size(books.win.hint.title), 12, "the hint title is body")
 books.AllHidden()
 ok(books.win.empty.shown, "the empty state shows")
@@ -219,14 +219,18 @@ ok(#strays == 0, "book window empty state off the type scale: " .. table.concat(
 eq(Size(books.win.empty.heading), 16, "the empty state heading is a heading")
 books.Done()
 
-local route = setfenv(assert(loadfile(".tools/tests/route_page_fixture.lua")), getfenv(1))()({ atlases = "all", legs = 3 })
+local route = setfenv(assert(loadfile(".tools/tests/route_page_fixture.lua")), getfenv(1))()({ atlases = "all", state = "typical" })
 strays, seen = {}, 0
 Walk(route.hub, "KLHHubWindow")
 ok(seen > 30, "the walk reached the Route page's strings: " .. seen)
 ok(#strays == 0, "Route page strings off the type scale: " .. table.concat(strays, "; "))
-local stopRow = route.page.view.rows[1]
-eq(Size(stopRow.title), 12, "stop title is body"); eq(Size(stopRow.sub), 10, "stop line 2 is small"); eq(Size(stopRow.number), 12, "the stop number is body")
-eq(Size(route.page.title), 16, "the page title is a heading"); eq(Size(route.page.summary), 10, "the summary is small")
+local stopRow = route.page.stopRows[3]
+eq(Size(stopRow.title), 12, "stop title is body"); eq(Size(stopRow.detail), 10, "stop line 2 is small"); eq(Size(stopRow.number), 12, "the stop number is body")
+eq(Size(route.page.band.title), 20, "the band title is a title"); eq(Size(route.page.band.summary), 12, "the band summary is body")
+route.SetState("none")
+strays, seen = {}, 0
+Walk(route.hub, "KLHHubWindow")
+ok(#strays == 0, "Route page strings without a route off the type scale: " .. table.concat(strays, "; "))
 route.Done()
 
 local writs = setfenv(assert(loadfile(".tools/tests/writs_page_fixture.lua")), getfenv(1))()({ atlases = "all" })
@@ -239,4 +243,14 @@ eq(Size(writs.win.controls.status), 12, "the standing line is body"); eq(Size(wr
 eq(Size(writs.win.options[1].label), 12, "an option label is body")
 eq(Size(writs.win.lines[1].text), 12, "a plan line is body")
 writs.Done()
+
+local board = setfenv(assert(loadfile(".tools/tests/layout_fixture.lua")), getfenv(1))()({ atlases = "all" })
+board.SetState("full")
+strays, seen = {}, 0
+Walk(board.hub, "KLHHubWindow")
+ok(seen > 30, "the walk reached the board page's strings: " .. seen)
+ok(#strays == 0, "board page strings off the type scale: " .. table.concat(strays, "; "))
+eq(Size(board.page.band.title), 20, "the band title is a title")
+eq(Size(board.page.panels[1].title), 12, "a panel title is body")
+board.Done()
 for name, v in pairs(saved) do _G[name] = v[1] end

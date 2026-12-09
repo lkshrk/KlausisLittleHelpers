@@ -31,6 +31,19 @@ local function Layout(bar)
     bar.projected:SetShown(extra > 0)
 end
 
+local function PlaceTicks(bar)
+    for i, t in ipairs(bar.ticks or {}) do
+        local f = bar.tickFractions[i]
+        t:ClearAllPoints()
+        if f then
+            t:SetPoint("TOPLEFT", bar, "TOPLEFT", math.max(0, math.min(math.floor(f * bar.barWidth), bar.barWidth - 1)), 0)
+            t:Show()
+        else
+            t:Hide()
+        end
+    end
+end
+
 function UI.ProgressBar(parent, opts)
     opts = opts or {}
     local bar = CreateFrame("Frame", nil, parent)
@@ -65,6 +78,25 @@ function UI.ProgressBar(parent, opts)
         self.barWidth = w
         self:SetWidth(w)
         Layout(self)
+        PlaceTicks(self)
+    end
+    function bar:SetTicks(fractions)
+        local kept = {}
+        for _, f in ipairs(fractions or {}) do
+            if type(f) == "number" and f >= 0 and f <= 1 then kept[#kept + 1] = f end
+        end
+        self.ticks = self.ticks or {}
+        self.tickFractions = {}
+        local c = UI.Palette.text2
+        for i, f in ipairs(kept) do
+            if not self.ticks[i] then
+                local tick = UI.Solid(self, "OVERLAY", c[1], c[2], c[3], 1)
+                tick:SetSize(1, self.height)
+                self.ticks[i] = tick
+            end
+            self.tickFractions[i] = f
+        end
+        PlaceTicks(self)
     end
     bar.OnLooksChanged = PaintFill
     UI.OnLooksChanged(bar)

@@ -24,11 +24,11 @@ do
     local L, WP, P = fx.ns.UI.Layout, fx.ns.WritPage, fx.P
     local page = fx.win
     eq(page:GetWidth(), 800); eq(page:GetHeight(), 470, "the page fills the hub's page host")
-    eq(fx.hubfx.Frame() ~= nil, true)
-    eq(WP.HubSection.id, "writs"); eq(WP.HubSection.group, "tools"); eq(WP.HubSection.order, 10); eq(WP.HubSection.title, "Writs")
-    local c = Point(page.controls, "TOPLEFT")
-    eq(c[2], page); eq(c[4], L.PAD); eq(c[5], -L.PAD, "the controls start at PAD")
-    eq(page.controls:GetWidth(), 800 - 2 * L.PAD)
+    eq(P.Window() ~= nil, true)
+    eq(WP.HubSection, nil, "no hub section")
+    local c = Point(page.controls, "CENTER")
+    eq(c[2], page); eq(c[4], 0); eq(c[5], 0, "idle controls are centred")
+    eq(page.controls:GetWidth(), 458)
     eq(page.rule:GetHeight(), 1, "a 1 px rule under the controls")
     local r = Point(page.rule, "TOPLEFT")
     eq(r[2], page.controls); eq(r[3], "BOTTOMLEFT"); eq(r[5], -L.ROW_GAP)
@@ -39,7 +39,9 @@ do
     eq(side[2], page.rule); eq(side[3], "BOTTOMRIGHT"); eq(side[5], -L.ROW_GAP, "the plan pane under the rule")
     eq(page.side:GetWidth(), 378)
     eq(page.left:GetWidth() + WP.UI.Layout.COLUMN_GAP + page.side:GetWidth(), 800 - 2 * L.PAD, "the columns fill the page between the two PADs")
-    ok(page.side.summary:GetText():find("Type a target amount", 1, true), "idle: " .. page.side.summary:GetText())
+    eq(page.side.reset:IsShown(), false, "idle has no floating Reset")
+    eq(page.side.create:IsShown(), false, "idle has no floating Create list")
+    eq(page.left:IsShown(), false, "idle hides the empty options panel")
     eq(page.pin, nil, "the page has no pinned rows and no way back button")
 
     local result = Planned(fx)
@@ -150,21 +152,14 @@ end
 
 do
     local fx = Build({ atlases = "all" })
-    local P, WP = fx.P, fx.ns.WritPage
-    local calls = { snapshot = 0, index = 0 }
-    fx.ns.WritState.Snapshot = function() calls.snapshot = calls.snapshot + 1; error("the rail count read the snapshot") end
-    P.MarketIndex = function() calls.index = calls.index + 1; error("the rail count built the market index") end
-    eq(WP.HubSection.count(), nil, "no market yet: no count")
-    eq(WP.Count, WP.HubSection.count)
-    local market = { rep = { tier = "cheap", pct = -0.12 } }
-    P.MarketResult = function() return market end
-    eq(WP.HubSection.count(), "-12%", "a rep verdict shows its change")
-    market.rep = nil
-    market.favor = { tier = "high", pct = 0.27 }
-    eq(WP.HubSection.count(), "+27%", "a Favor verdict when there is no rep one")
-    market.favor = { reason = "few" }
-    eq(WP.HubSection.count(), nil, "a market without a verdict shows nothing")
-    eq(calls.snapshot + calls.index, 0, "the count reads the cache only")
+    local P = fx.P
+    local calls = 0
+    fx.ns.WritState.Snapshot = function() calls = calls + 1; error("dashboard read snapshot") end
+    P.MarketIndex = function() calls = calls + 1; error("dashboard built market index") end
+    eq(P.HubToday(), nil)
+    P.MarketResult = function() return { rep = { tier = "cheap", pct = -0.12 } } end
+    eq(P.HubToday()[1].value, "-12%")
+    eq(calls, 0, "the dashboard reads the cache only")
     fx.Done()
 end
 

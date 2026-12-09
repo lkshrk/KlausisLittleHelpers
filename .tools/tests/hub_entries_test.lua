@@ -1,39 +1,32 @@
+local Guard = setfenv(assert(loadfile(".tools/tests/hub_contract_guard.lua")), getfenv(1))()
+
 do
     local S = setfenv(assert(loadfile(".tools/tests/repfinder_setup.lua")), getfenv(1))()()
     local R, spec = S.R, S.spec
     local hub = spec.hub
-    eq(hub.section, R.HubSection, "the Rep Finder keeps its section")
+    Guard(hub)
+    eq(hub.section, R.HubSection, "the Rep Finder keeps its section"); eq(hub.section.icon, "hubReputation")
     eq(spec.help, "Open with /klh rep, a key binding or the Reputation page of Klausi's Little Helpers (/klh). Click a faction to see its quests, and a quest to see what it needs. The map pin marks its NPC; the pin above the list marks the NPCs of every quest you can pick up.")
 
     R.window = nil
     eq(hub.today(), nil, "no page, no lines")
-    eq(hub.helper.state(), nil, "no page, no state")
+    eq(hub.helper.state(), "Open Reputation to count quests", "no page: the instruction, never a claim")
     R.window = {}
-    eq(hub.today(), nil, "no model, no lines")
+    eq(hub.today(), nil, "no model, no lines"); eq(hub.helper.state(), "Open Reputation to count quests")
 
     local function Faction(id, name, available) return { available = available, faction = { id = id, name = name } } end
-    R.window.model = { available = 12, byId = {
-        [529] = Faction(529, "Argent Dawn", 3), [576] = Faction(576, "Timbermaw Hold", 0),
-        [609] = Faction(609, "Cenarion Circle", 2), [21] = Faction(21, "Booty Bay", 5), [87] = Faction(87, "Bloodsail Buccaneers", 1),
-    } }
-    for _, id in ipairs({ 529, 576 }) do R.ToggleFavourite(id) end
+    local factions = { Faction(529, "Argent Dawn", 3), Faction(576, "Timbermaw Hold", 0), Faction(609, "Cenarion Circle", 2),
+        Faction(21, "Booty Bay", 5), Faction(87, "Bloodsail Buccaneers", 1) }
+    R.window.model = { available = 11, factions = factions, byId = {} }
     local lines = hub.today()
-    eq(#lines, 2, "the total and the starred faction with something to pick up")
-    eq(lines[1].text, "12 reputation quests to pick up"); eq(lines[1].section, "reputation"); eq(lines[1].target, nil)
-    eq(lines[2].text, "Argent Dawn: 3 to pick up"); eq(lines[2].section, "reputation")
-    eq(lines[2].target.faction, 529)
-    eq(hub.helper.state(), "12 to pick up")
-
-    for _, id in ipairs({ 609, 21, 87 }) do R.ToggleFavourite(id) end
-    lines = hub.today()
-    eq(#lines, 4, "at most three starred lines after the total")
-    eq(lines[3].text, "Cenarion Circle: 2 to pick up"); eq(lines[4].text, "Booty Bay: 5 to pick up", "star order, the fourth star is left out")
+    eq(#lines, 1, "one line, starred factions have their own panel")
+    eq(lines[1].text, "Reputation quests"); eq(lines[1].detail, "Most: Booty Bay (5), Argent Dawn (3)"); eq(lines[1].value, "11")
+    eq(lines[1].section, "reputation"); eq(lines[1].target, nil); eq(lines[1].color, nil)
+    eq(hub.helper.state(), "11 to pick up")
 
     R.window.model.available = 1
-    eq(hub.today()[1].text, "1 reputation quest to pick up", "singular")
+    eq(hub.today()[1].value, "1")
     R.window.model.available = 0
-    R.window.model.byId[529].available = 0
-    for _, id in ipairs({ 609, 21, 87 }) do R.window.model.byId[id].available = 0 end
     eq(hub.today(), nil, "nothing to pick up, no lines")
     eq(hub.helper.state(), nil)
     R.window = nil
@@ -49,7 +42,8 @@ do
     ns.RoutePlanner = {
         RegisterSource = function() end, Init = function() end,
         Active = function() return active end, LegCount = function() return legs end,
-        Abort = function() calls[#calls + 1] = "abort" end, ShowWindow = function() calls[#calls + 1] = "show" end,
+        Ready = function() return true end,
+        Abort = function() calls[#calls + 1] = "abort" end, ConfirmStop = function() calls[#calls + 1] = "confirm" end, ShowWindow = function() calls[#calls + 1] = "show" end,
         Sources = function() return { { key = "quests" }, { key = "writs" } } end,
         PlanSources = function(keys) planned = keys end,
         AddSources = function(keys) planned = keys end,
@@ -81,14 +75,17 @@ do
     addon("Features/TurnInRoute/RouteMix.lua")
     ns.RouteState = ns.RouteState or { Meta = function() return { keys = {} } end }
     addon("Features/TurnInRoute/RoutePage.lua")
+    addon("Features/TurnInRoute/RouteProgress.lua")
+    addon("Features/TurnInRoute/TurnInRouteSources.lua")
     addon("Features/TurnInRoute/TurnInRoute.lua")
     local spec = specs.TurnInRoute
     local hub = spec.hub
+    Guard(hub)
 
     local lines = hub.today()
-    eq(#lines, 1); eq(lines[1].text, "3 quests ready to turn in", "writ quests are not counted"); eq(lines[1].section, "route")
+    eq(#lines, 1); eq(lines[1].text, "Quest turn-ins"); eq(lines[1].value, "3", "writ quests are not counted"); eq(lines[1].section, "route")
     complete[2], complete[3] = nil, nil
-    eq(hub.today()[1].text, "1 quest ready to turn in")
+    eq(hub.today()[1].value, "1")
     complete[1] = nil
     eq(hub.today(), nil, "nothing ready, no lines")
     eq(questieCalls, 0, "reading the log never asks Questie")
@@ -97,15 +94,15 @@ do
     eq(hub.helper.running(), false)
     legs, active = 4, true
     local entry = hub.running()
-    eq(entry.text, "Route: 4 stops"); eq(entry.section, "route")
+    eq(entry.text, "Route"); eq(entry.detail, "4 stops left"); eq(entry.icon, "hubRoute"); eq(entry.section, "route")
     eq(hub.helper.state(), "4 stops"); eq(hub.helper.running(), true)
     legs = 1
-    eq(hub.running().text, "Route: 1 stop"); eq(hub.helper.state(), "1 stop")
+    eq(hub.running().detail, "1 stop left"); eq(hub.helper.state(), "1 stop")
 
     hub.helper.toggle()
-    eq(calls[1], "abort", "Stop ends the route"); eq(planned, nil)
+    eq(calls[1], "confirm", "Stop asks first"); eq(planned, nil)
     eq(hub.helper.open, nil, "Open is the section's default")
-    eq(hub.section, ns.RoutePage.HubSection, "the Route page is the entry's section"); eq(hub.section.id, "route")
+    eq(hub.section, ns.RoutePage.HubSection, "the Route page is the entry's section"); eq(hub.section.id, "route"); eq(hub.section.icon, "hubRoute")
     active, legs = false, 0
     local frames, timers, walks = {}, {}, 0
     _G.CreateFrame = function()
@@ -174,7 +171,7 @@ do
                 { quest = 3, item = 103, name = "Book C", notLive = true, spots = {} },
             },
         },
-    }, UI = { Plural = function(n, one, many) return n == 1 and one or many:format(n) end } }
+    }, UI = { Plural = function(n, one, many) return n == 1 and one or many:format(n) end, Style = { SEP = " / " } } }
     addon("Core/Plain.lua")
     local completed, logIndex, complete, level = {}, {}, {}, 30
     _G.C_QuestLog = {
@@ -214,6 +211,7 @@ do
     addon("Features/Books/Books.lua")
     local spec = specs.Books
     local hub = spec.hub
+    Guard(hub)
     eq(spec.help, "Open with /klh books, a key binding or Open on the Helpers page. The pin on a book marks it; the pin above the list marks every book you still need. Route plans the fastest way to them on this continent or on all.")
     spec.enable()
 
@@ -222,13 +220,13 @@ do
         RunTimers()
     end
     eq(hub.today(), nil, "nothing found, no lines")
-    eq(hub.helper.state(), "0/2", "handed in over live books")
+    eq(hub.helper.state(), "2 to find", "the live books not found yet, not the rail's handed/total")
 
     logIndex[1], complete[1], logIndex[2], complete[2] = 1, true, 2, true
     Event()
     eq(refreshes, 0, "a hidden hub is not refreshed")
     local lines = hub.today()
-    eq(#lines, 1); eq(lines[1].text, "2 books ready to hand in"); eq(lines[1].section, "books")
+    eq(#lines, 1); eq(lines[1].text, "Library Books"); eq(lines[1].detail, "2 ready to hand in"); eq(lines[1].value, "2"); eq(lines[1].section, "books")
 
     hubShown = true
     completed[1], logIndex[1], complete[1] = true, nil, nil
@@ -237,19 +235,18 @@ do
     Event()
     eq(refreshes, 1, "and not when nothing changed")
     lines = hub.today()
-    eq(#lines, 2); eq(lines[1].text, "1 book ready to hand in")
-    eq(lines[2].text, "Reward ready: Friend"); eq(lines[2].color, "gold"); eq(lines[2].section, "books")
-    eq(hub.helper.state(), "1/2")
+    eq(#lines, 1); eq(lines[1].detail, "1 ready to hand in / Reward ready: Friend"); eq(lines[1].value, "1"); eq(lines[1].color, nil)
+    eq(hub.helper.state(), "Every book is found.", "one handed in, one in the log")
 
     completed[900] = true
     completed[2], logIndex[2], complete[2] = true, nil, nil
     Event()
     eq(refreshes, 2)
     eq(hub.today(), nil, "a reward behind a level gate shows no line")
-    eq(hub.helper.state(), "2/2")
+    eq(hub.helper.state(), "Every book is handed in.")
     level = 40
     Event()
-    eq(hub.today()[1].text, "Reward ready: Scholar", "the line shows once the level allows it")
+    eq(hub.today()[1].detail, "Reward ready: Scholar", "the line shows once the level allows it")
     hubShown = false
     completed[901] = true
     Event()
@@ -285,6 +282,6 @@ do
         for _, row in ipairs(group.rows) do rows[#rows + 1] = row.key end
     end
     table.sort(rows)
-    eq(table.concat(rows, ","), "FarmTracker,MinimapButton,TustUIXPBar", "and the Helpers page lists exactly those")
+    eq(table.concat(rows, ","), "", "features without actions are not listed")
     eq(#printed, 0, "no developer error")
 end

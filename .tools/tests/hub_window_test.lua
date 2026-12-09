@@ -74,9 +74,7 @@ eq(a.page:IsShown(), true)
 eq(a.onShows, 1, "the very first open fires the page's OnShow once")
 eq(a.hides, 0)
 
-ok(win.settings ~= nil, "the title bar has the gear")
-env.Fire(win.settings, "OnClick")
-eq(#fx.calls.options, 1, "the gear opens the options")
+eq(win.settings, nil, "no title-bar gear")
 
 eq(fx.Open("b", { faction = 1 }), true)
 eq(a.page:IsShown(), false, "switching hides the previous page")
@@ -93,7 +91,7 @@ eq(Hub.Current(), "b", "Toggle on another section switches"); eq(Hub.IsShown(), 
 Hub.Toggle("b")
 eq(Hub.IsShown(), false, "Toggle on the current section hides"); eq(Hub.Current(), nil)
 Hub.Toggle()
-eq(Hub.Current(), "b", "Toggle with no id reopens the last page")
+eq(Hub.Current(), "today", "Toggle with no id opens Dashboard")
 local bShows = b.onShows
 win:Hide(); fx.Open("b")
 eq(b.onShows, bShows + 1, "a reopen fires OnShow once")
@@ -140,7 +138,8 @@ env.RunTimers()
 
 ns.CharData("hub").section = "gone"
 eq(fx.Open(), true)
-eq(Hub.Current(), "a", "a stale last page opens the first visible section")
+eq(Hub.Current(), "today", "a stale last page opens Dashboard")
+fx.Open("a")
 fx.SetRunning("OwnerB", false)
 local printedBefore = #fx.calls.printed
 eq(fx.Open("b"), false, "a section whose owner is off does not open")
@@ -188,6 +187,14 @@ local function Line(id)
 end
 eq(Line("a").count.text, "7"); eq(Line("a").count:IsShown(), true)
 eq(Line("b").count:IsShown(), false, "a failing count shows no count")
+Hub.Refresh(); Hub.Drawn("a"); env.RunTimers()
+eq(#refreshed, 1, "a section that drew itself after the request is not refreshed again")
+Hub.Refresh(); Hub.Drawn("a"); Hub.Refresh(); env.RunTimers()
+eq(#refreshed, 2, "a request after that draw refreshes it")
+Hub.Refresh(); Hub.Drawn("b"); env.RunTimers()
+eq(#refreshed, 3, "Drawn of another section does not skip the current one")
+Hub.Refresh(); env.RunTimers()
+eq(#refreshed, 4, "the mark lasts one refresh")
 win:Hide()
 timers = #env.timers
 Hub.Refresh()
@@ -207,6 +214,26 @@ for _, key in ipairs({ "OwnerB", "OwnerC", "OwnerD" }) do fx.SetRunning(key, fal
 Hub.Refresh(); env.RunTimers()
 eq(Hub.Current(), "today", "with only the core section left the hub stays on it")
 for _, key in ipairs({ "OwnerA", "OwnerB", "OwnerC", "OwnerD" }) do fx.SetRunning(key, true) end
+
+eq(Hub.OwnerOf("today"), nil); eq(Hub.OwnerOf("nope"), nil); eq(Hub.OwnerOf(nil), nil)
+eq(Hub.OwnerOf("a"), "OwnerA", "a section knows the key it registered with")
+local rep, two = Recorder("repProbe", "track"), Recorder("twoB", "track")
+Hub.AddFeature({ key = "RepFinder", hub = { section = rep.section } })
+Hub.AddFeature({ key = "TwoSections", hub = { section = Recorder("twoA", "track").section } })
+fx.Register(two.section, "TwoSections")
+eq(Hub.OwnerOf("repProbe"), "RepFinder")
+eq(Hub.OwnerOf("twoA"), "TwoSections"); eq(Hub.OwnerOf("twoB"), "TwoSections", "a feature with two sections owns both")
+local errCount = #errors
+fx.SetRunning("RepFinder", false)
+eq(fx.Open("repProbe"), false, "a section whose owner is off cannot open")
+fx.SetRunning("RepFinder", true)
+fx.Open("repProbe")
+fx.SetRunning("RepFinder", false); Hub.Refresh(); env.RunTimers()
+eq(Hub.Current(), "today", "the hub falls back to Dashboard when the owner stops")
+fx.SetRunning("RepFinder", true)
+eq(Hub.OwnerOf("repProbe"), "RepFinder", "the owner survives a disable and enable")
+fx.Open("repProbe")
+eq(#errors, errCount, "no error reached the handler")
 
 local e = Recorder("e", "tools")
 e.failHide = true
@@ -239,6 +266,20 @@ local seen = false
 for _, sec in ipairs(Hub.Sections()) do if sec.id == "a" then seen = true end end
 eq(seen, false, "a feature whose enable failed has no section")
 fx.SetFailed("OwnerA", false)
+
+fx.SetRunning("Probe", false)
+Hub.AddFeature({ key = "RunPlain", title = "RunPlain", hub = { helper = false, running = function() return { text = "No section" } end } })
+Hub.AddFeature({ key = "RunRep", title = "RunRep", hub = { helper = false, running = function() return { text = "To b", section = "b", target = { faction = 7 } } end } })
+fx.Open("a")
+local ran = {}
+for _, line in ipairs(win.rail.runLines) do if line:IsShown() then ran[#ran + 1] = line end end
+eq(#ran, 2, "two running entries")
+env.Fire(ran[1], "OnClick")
+eq(Hub.Current(), "today", "a running entry with no section opens Today")
+env.Fire(ran[2], "OnClick")
+eq(Hub.Current(), "b", "a running entry opens its section")
+eq(b.shows[#b.shows].target.faction, 7, "with its target")
+fx.SetRunning("Probe", true)
 
 ns.GetSettings("Hub").windowPoint = { "TOPLEFT", "TOPLEFT", 40, -60 }
 Hub.RestorePosition()

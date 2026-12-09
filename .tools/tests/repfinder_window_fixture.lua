@@ -1,6 +1,6 @@
 local TT = dofile(".tools/tests/tomtom_stub.lua")
 local CORE = { "Palette", "Textures", "Style", "Button", "IconButton", "ScrollArea", "ProgressBar", "ZoneHeader", "HideToggle", "EmptyState", "MarkButton", "Section", "RequirementLine", "Window" }
-local FEATURE = { "Data/Currencies", "Logic/Standing", "Logic/Grouping", "Currencies", "State", "Givers", "Map", "Vendors", "MapMarks", "RouteGivers", "UI/Style", "UI/Crest", "UI/TopFrame", "UI/FactionRow",
+local FEATURE = { "Data/Currencies", "Logic/Standing", "Logic/Grouping", "Currencies", "State", "Givers", "Map", "Vendors", "MapMarks", "RouteGivers", "UI/Style", "UI/Crest", "UI/TopFrame", "UI/FactionRow", "UI/HubFactions",
     "UI/SearchBox", "UI/FilterButton", "UI/PageActions", "UI/TrackButton", "UI/GiversButton", "UI/WritLink", "UI/Overview", "UI/QuestRow", "UI/StepRow", "UI/QuestList", "UI/ItemEntry",
     "UI/DetailBody", "UI/DetailMapButton", "UI/DetailPage", "UI/VendorLine", "UI/RewardsPage", "UI/FactionPage", "UI/Page" }
 
@@ -38,8 +38,8 @@ local function Model()
     local other = { faction = { id = 529, name = "Argent Dawn", group = "classic", icon = "i" }, standing = { label = "Neutral", reaction = 4, cur = 0, max = 3000 },
         total = 0, done = 0, available = 0, open = 0, repNow = 0, discovered = false, groups = { zones = {}, repeatable = {}, later = {} } }
     local exalted = { faction = { id = 270, name = "Zandalar Tribe", group = "cities", icon = "i" }, standing = { label = "Exalted", reaction = 8, cur = 999, max = 999 },
-        total = 1, done = 1, available = 0, open = 0, repNow = 0, discovered = true, allDone = true, groups = { zones = {}, repeatable = {}, later = {} } }
-    local model = { factions = { fm, other, exalted }, byId = { [576] = fm, [529] = other, [270] = exalted }, available = 1 }
+        total = 1, done = 1, available = 0, open = 0, repNow = 0, discovered = true, allDone = true, exalted = true, groups = { zones = {}, repeatable = {}, later = {} } }
+    local model = { factions = { fm, other, exalted }, byId = { [576] = fm, [529] = other, [270] = exalted }, available = 1, loading = false }
     return model, fm, a
 end
 
@@ -48,6 +48,7 @@ return function(opts)
     opts = opts or {}
     local F = assert(loadfile(".tools/tests/frames.lua"))()
     local env = F.Install()
+    env.realWidths = opts.realWidths and true or false
     local saved = {}
     local function SetG(name, value)
         if not saved[name] then saved[name] = { rawget(_G, name) } end
@@ -121,6 +122,13 @@ return function(opts)
     ns.Data.RepRewardCosts = { [576] = { [10] = { { kind = "money", amount = 12345 } }, [11] = { { kind = "item", id = 5, amount = 2 } } } }
 
     local model, fm, a = Model()
+    for i = 1, opts.extraFactions or 0 do
+        local extra = { faction = { id = 9000 + i, name = "Faction " .. i, group = "classic", icon = "i" },
+            standing = { label = "Neutral", reaction = 4, cur = 100 * i, max = 3000 },
+            total = i, done = 0, available = i, open = i, repNow = 0, discovered = true, groups = { zones = {}, repeatable = {}, later = {} } }
+        model.factions[#model.factions + 1] = extra
+        model.byId[extra.faction.id] = extra
+    end
     local currencyInfo, real
     if opts.currency then
         currencyInfo = { quantity = 80, maxQuantity = 0, discovered = true, name = "Tarnished Undermine Real", iconFileID = 99 }
@@ -136,10 +144,15 @@ return function(opts)
         return page
     end
     if opts.writs then
-        ns.Hub.RegisterSection({ id = "writs", group = "tools", order = 60, title = "Writs",
-            build = function(host) return CreateFrame("Frame", nil, host) end, show = function() end }, nil)
+        ns.WritPlanner = { OpenWindow = function() end }
     end
-    hubFx.Register(R.HubSection, "RepFinder")
+    if opts.repHub then
+        local hub = { section = R.HubSection }
+        for k, v in pairs(opts.repHub) do hub[k] = v end
+        ns.Hub.AddFeature({ key = "RepFinder", title = "Rep Finder", hub = hub })
+    else
+        hubFx.Register(R.HubSection, "RepFinder")
+    end
     hubFx.Probe()
     hubFx.Other()
     R.ShowPage = function() end
@@ -156,7 +169,7 @@ return function(opts)
     win.page.detail:Update(a, fm, { selected = { [576] = 100 } })
     for _, fn in ipairs(looks) do fn() end
 
-    local fixture = { errors = errors, win = win, hub = hubFx.Frame(), model = model, fm = fm, rec = a, R = R, tracker = tracker, planner = planner, env = env, ns = ns, skinned = opts.skinned == true,
+    local fixture = { hubFx = hubFx, errors = errors, win = win, hub = hubFx.Frame(), model = model, fm = fm, rec = a, R = R, tracker = tracker, planner = planner, env = env, ns = ns, skinned = opts.skinned == true,
         currency = real, currencyInfo = currencyInfo }
     function fixture.ClearErrors()
         for i = #errors, 1, -1 do errors[i] = nil end

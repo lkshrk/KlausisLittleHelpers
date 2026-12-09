@@ -92,8 +92,8 @@ eq(spec.key, "Books"); eq(spec.title, "Library Books"); eq(spec.tab, "helpers");
 eq(spec.description, "Lists the 40 library books of WoW Forever with what you have found and handed in, marks the rest on the map and routes to them.")
 eq(spec.help, "Open with /klh books, a key binding or Open on the Helpers page. The pin on a book marks it; the pin above the list marks every book you still need. Route plans the fastest way to them on this continent or on all.")
 eq(spec.launcher.text, "Library Books"); eq(spec.launcher.onClick, B.Toggle)
-eq(spec.optional[1], "TomTom"); eq(spec.optional[2], "Questie")
-eq(spec.optionalReason.TomTom, "waypoints"); eq(spec.optionalReason.Questie, "routes")
+eq(spec.optional[1], "Questie"); eq(spec.optional[2], nil)
+eq(spec.optionalReason.TomTom, nil); eq(spec.optionalReason.Questie, "routes")
 eq(spec.commands[1], "books"); eq(spec.options, nil, "no options page"); eq(spec.defaults, nil, "no profile settings")
 
 spec.enable()

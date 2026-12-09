@@ -204,14 +204,14 @@ eq(Ids(), "700", "an old unkeyed stop of a quests+writs route keeps its writ in 
 Unkeyed(700, { "quests" })
 Fire("QUEST_TURNED_IN", 700)
 eq(Ids(), "", "with only log-driven keys the turn-in removes it at once")
-local pageUpdates, realUpdate = 0, ns.RoutePage.Update
-ns.RoutePage.Update = function() pageUpdates = pageUpdates + 1 end
+local pageUpdates, realHub = 0, ns.Hub
+ns.Hub = { Refresh = function() pageUpdates = pageUpdates + 1 end }
 Unkeyed(701, { "quests" })
-ok(pageUpdates > 0, "a route change redraws a shown Route page")
+ok(pageUpdates > 0, "a route change asks the hub to redraw, which draws a shown Route page")
 local view, words = RP.View()
 eq(view.state, "active", "RP.View is the one view the window and the page share"); eq(words.windowTitle, "Quest Route")
 ok(type(RP.PointAt) == "function" and RP.SkipLeg ~= nil, "the page reuses the window's arrow and skip handlers")
-ns.RoutePage.Update = realUpdate
+ns.Hub = realHub
 
 RP.Abort()
 settings.waypoints = "off"

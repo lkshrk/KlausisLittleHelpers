@@ -2,7 +2,7 @@ local SHARED = "^Core/UI/"
 local RAW_BUTTONS = {
     ["Core/Options.lua"] = { 1, "Blizzard AddOns panel entry, native settings look" },
     ["Core/Widgets.lua"] = { 3, "checkbox cell, check box and dropdown field" },
-    ["Core/OptionsWindow.lua"] = { 3, "sidebar entries, drag header, native close" },
+    ["Core/OptionsWindow.lua"] = { 1, "settings category rows" },
     ["Features/RepFinder/UI/Style.lua"] = { 1, "page arrows, skinned as buttons" },
     ["Features/RepFinder/UI/QuestRow.lua"] = { 3, "quest rows, rep hover box, loss icon hover" },
     ["Features/RepFinder/UI/StepRow.lua"] = { 1, "chain step rows" },
@@ -13,8 +13,7 @@ local RAW_BUTTONS = {
     ["Features/RepFinder/UI/RewardsPage.lua"] = { 2, "reward rows and price hover" },
     ["Features/Books/UI/BookRow.lua"] = { 1, "book rows" },
     ["Features/TurnInRoute/RouteStopRow.lua"] = { 1, "route stop rows" },
-    ["Core/Hub/Rail.lua"] = { 1, "rail section and running lines" },
-    ["Core/Hub/Today.lua"] = { 1, "Today rows: a wash row with an optional click" },
+    ["Core/Hub/Rail.lua"] = { 2, "rail lines (section and running) and the +N more slot" },
     ["Features/WritCrate/WritCrateUse.lua"] = { 1, "secure action button" },
     ["Features/WritCrate/UI/OptionRow.lua"] = { 1, "plan option rows" },
     ["Features/WritCrate/UI/Controls.lua"] = { 3, "target host skinned as a button, standing arrow inside it, the standing line click area" },
@@ -141,8 +140,10 @@ eq(seed, "template UIPanelButtonTemplate; height 24; tab = true; icon button siz
     "seeded: a panel template, a tall button, a tab, an odd icon button size and an oversized icon are flagged")
 
 local function InContractScope(path)
-    return path:find("^Features/RepFinder/") or path:find("^Features/Books/") or path:find("^Features/WritCrate/UI/%a+%.lua$") or path:find("^Core/Hub/") or path == "Features/TurnInRoute/RoutePage.lua" or path == "Features/TurnInRoute/RouteStopRow.lua" or path == "Core/UI/HideToggle.lua" or path == "Core/UI/MarkButton.lua"
+    return path:find("^Features/RepFinder/") or path:find("^Features/Books/") or path:find("^Features/WritCrate/UI/%a+%.lua$") or path:find("^Core/Hub/") or path == "Features/TurnInRoute/RoutePage.lua" or path == "Features/TurnInRoute/RouteStopRow.lua" or path == "Features/TurnInRoute/RouteSourcesPanel.lua" or path == "Features/TurnInRoute/RouteStopItems.lua" or path == "Features/TurnInRoute/RouteCurrentStop.lua" or path == "Features/TurnInRoute/RouteStopColumns.lua" or path == "Features/TurnInRoute/RouteStart.lua" or path == "Features/TurnInRoute/RouteStopsPanel.lua" or path == "Core/UI/HideToggle.lua" or path == "Core/UI/MarkButton.lua"
+        or path:find("^Core/UI/Grid%.lua$") or path:find("^Core/UI/TitleBand%.lua$") or path:find("^Core/UI/Panel%.lua$") or path:find("^Core/UI/TwoLineRow%.lua$") or path:find("^Core/UI/StatCell%.lua$") or path:find("^Core/UI/FactLine%.lua$")
 end
+ok(InContractScope("Core/UI/Panel.lua"), "the board parts are in the contract scan")
 ok(InContractScope("Core/Hub/Seed.lua"), "seeded: a Core/Hub file is in the contract scan")
 ok(InContractScope("Features/WritCrate/UI/Controls.lua") and InContractScope("Features/WritCrate/UI/AHButton.lua"), "the Writ page files and the AH button are in the contract scan")
 ok(#Contract('local b = UI.IconButton(p, { icon = "gear", size = 24 })') > 0, "seeded: a Hub icon button of 24 px is flagged")
@@ -162,5 +163,5 @@ for _, path in ipairs(Sources()) do
     end
 end
 ok(scanned >= 8, "the contract scan found the Rep Finder button calls: " .. scanned)
-eq(table.concat(hubFiles, ","), "Core/Hub/Contract.lua,Core/Hub/Hub.lua,Core/Hub/Rail.lua,Core/Hub/Window.lua,Core/Hub/Today.lua,Core/Hub/Helpers.lua", "the contract scan covers the hub files")
+eq(table.concat(hubFiles, ","), "Core/Hub/Contract.lua,Core/Hub/Hub.lua,Core/Hub/Rail.lua,Core/Hub/Window.lua,Core/Hub/Settings.lua,Core/Hub/Today.lua,Core/Hub/TodayReady.lua,Core/Hub/TodayRunning.lua,Core/Hub/Helpers.lua", "the contract scan covers the hub files")
 ok(books >= 2, "the contract scan found the book window's Route button and row pin: " .. books)

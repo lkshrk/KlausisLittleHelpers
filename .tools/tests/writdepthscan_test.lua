@@ -4,7 +4,7 @@ local fx, P, env, A, B = w.fx, w.P, w.env, w.A, w.B
 local settings = w.settings
 
 w.AHShow()
-fx.slash("")
+fx.Open("writs")
 local page, c = fx.win, fx.win.controls
 fx.Type("125")
 w.listings[B.itemID] = {}

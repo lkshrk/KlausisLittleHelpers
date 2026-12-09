@@ -31,14 +31,16 @@ local defer = ns.UI.Defer
 local saved = { rawget(_G, "OpenWorldMap"), rawget(_G, "TomTom"), rawget(_G, "C_Map"), rawget(_G, "UiMapPoint"), rawget(_G, "C_SuperTrack") }
 local good, problem = pcall(function()
     local known, removed, tracked = { [236] = true, [1444] = true }, {}, nil
-    local marks, arrowEmpty, routeActive, added = {}, true, false, 0
+    local marks, arrowEmpty, routeActive, added, uids = {}, true, false, 0, {}
     local function Key(m, x, y, t) return m .. ":" .. x .. ":" .. y .. ":" .. tostring(t) end
     _G.OpenWorldMap = function(id) opened = id end
     _G.TomTom = TT({
         AddWaypoint = function(_, m, x, y, o)
             waypoint = { m, x, y, o.title, crazy = o.crazy, from = o.from, persistent = o.persistent }
             marks[Key(m, x, y, o.title)] = true; added = added + 1
-            return { m, x, y }
+            local uid = { m, x, y }
+            uids[#uids + 1] = uid
+            return uid
         end,
         WaypointExists = function(_, m, x, y, t) return marks[Key(m, x, y, t)] == true end,
         IsCrazyArrowEmpty = function() return arrowEmpty end,

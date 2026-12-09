@@ -168,7 +168,7 @@ eq(view.stopTip, nil); eq(charStore.turnInRoute.route, nil)
 eq(shown, false, "finishing does not reopen the window")
 RP.Start(TwoLegs(), { waypoints = "add" })
 eq(shown, true, "a new route reopens the window")
-winOpts.onStop()
+RP.Abort()
 eq(shown, false, "stop hides the window")
 local sourceRefresh = 0
 RP.RegisterSource("legacy", { kind = "pickup", refresh = function() sourceRefresh = sourceRefresh + 1 end, collect = function() return {} end })

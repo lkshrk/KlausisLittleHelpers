@@ -11,9 +11,10 @@ local function Join(...)
     return out
 end
 
-local ROWS = { factionRow = true, questRow = true, stepRow = true, rewardRow = true, zoneHeader = true, bookRow = true, routeRow = true, optionRow = true }
+local ROWS = { factionRow = true, questRow = true, stepRow = true, rewardRow = true, zoneHeader = true, bookRow = true, routeStopRow = true, optionRow = true, twoLineRow = true, statCell = true, railRunning = true, railMore = true }
 local PLAIN = W.Allow(Join({
     { "upcomingHit", "overflow: the faction page's cut upcoming text" },
+    { "factionNameHit", "overflow: the cut faction title" },
     { "nameHit", "overflow: a cut reputation line faction name" },
     { "nextHit", "overflow: the faction page's cut note" },
     { "countHit", "a single state: N of M quests completed" },
@@ -55,7 +56,12 @@ local function Shape(o, call, plain, item, titleOnly)
     if call.kind == "plain" then return "plain tooltip on " .. key .. ": " .. tostring(call.text) end
     local lines = call.lines or {}
     if not (lines[1] and lines[1].gold) then return "no gold title on " .. key .. ": " .. tostring(lines[1] and lines[1].left) end
-    if action then
+    if lines.pinTooltip then
+        for i = 2, #lines do
+            if lines[i].gold then return "extra gold line on " .. key end
+        end
+        if not (lines[#lines] and lines[#lines].grey) then return "pin tooltip missing instruction on " .. key end
+    elseif action then
         for i = 2, #lines do
             if not lines[i].grey then return "action line " .. i .. " not grey on " .. key .. ": " .. tostring(lines[i].left) end
         end
@@ -154,12 +160,12 @@ for _, run in ipairs({ { name = "plain" }, { name = "skinned", skinned = true } 
     for i = 1, 14 do running[i] = { text = "Running " .. i } end
     fx.hub.rail:Update(fx.ns.Hub.Sections(), "reputation", {}, running)
     ok(fx.hub.rail.more:IsShown(), run.name .. ": the rail shows its +N more line")
-    ok(not (fx.hub.rail.more.scripts and fx.hub.rail.more.scripts.OnEnter), run.name .. ": the +N more line has no tooltip")
+    ok(fx.hub.rail.moreSlot.scripts and fx.hub.rail.moreSlot.scripts.OnEnter, run.name .. ": the +N more slot has a tooltip")
     Pass("rail overflow")
     fx.Done()
 end
 
-local BOOK_PLAIN, BOOK_ITEM, BOOK_TITLE_ONLY = W.Allow(HUB.plain), W.Allow({}), W.Allow({})
+local BOOK_PLAIN, BOOK_ITEM, BOOK_TITLE_ONLY = W.Allow(Join({ { "titleHit", "cut panel title" } }, HUB.plain)), W.Allow({}), W.Allow({})
 local BuildBooks = setfenv(assert(loadfile(".tools/tests/books_window_fixture.lua")), getfenv(1))()
 for _, run in ipairs({ { name = "books", atlases = "all" }, { name = "books, skinned", atlases = "none", skinned = true },
     { name = "books without the planner", atlases = "all", planner = false } }) do
@@ -190,8 +196,7 @@ ok(#ITEM.Unused() == 0, "stale item tooltip allowlist entries: " .. table.concat
 ok(#TITLE_ONLY.Unused() == 0, "stale title-only tooltip allowlist entries: " .. table.concat(TITLE_ONLY.Unused(), ", "))
 ok(#BOOK_PLAIN.Unused() == 0 and #BOOK_ITEM.Unused() == 0 and #BOOK_TITLE_ONLY.Unused() == 0, "stale book window tooltip allowlist entries")
 
-setfenv(assert(loadfile(".tools/tests/repfinder_track_guards.lua")), getfenv(1))().Tooltips({ Build = Build, Hover = Hover, plain = PLAIN, item = ITEM, titleOnly = TITLE_ONLY })
-setfenv(assert(loadfile(".tools/tests/repfinder_givers_guards.lua")), getfenv(1))().Tooltips({ Build = Build, Hover = Hover, plain = PLAIN, item = ITEM, titleOnly = TITLE_ONLY })
 setfenv(assert(loadfile(".tools/tests/repfinder_writlink_guards.lua")), getfenv(1))().Tooltips({ Build = Build, Hover = Hover, plain = PLAIN, item = ITEM, titleOnly = TITLE_ONLY })
 setfenv(assert(loadfile(".tools/tests/repfinder_currency_guards.lua")), getfenv(1))().Tooltips({ Build = Build, Hover = Hover, plain = PLAIN, item = ITEM, titleOnly = TITLE_ONLY })
 setfenv(assert(loadfile(".tools/tests/hub_pages_guards.lua")), getfenv(1))().Tooltips({ W = W, Hover = Hover })
+setfenv(assert(loadfile(".tools/tests/layout_parts_guards.lua")), getfenv(1))().Tooltips({ W = W, Hover = Hover })

@@ -180,10 +180,10 @@ ok(not w.FirstRow():find("listed", 1, true), "no 0-listed line: " .. w.FirstRow(
 ok(page.options[1].right:GetText():find("51s 00c", 1, true), "real total: " .. page.options[1].right:GetText())
 
 w.AHClose()
-eq(fx.ns.Hub.Current(), "writs", "the page stays open when the AH closes")
+eq(P.ViewShown(), true, "detached planner stays open when AH closes")
 w.AHShow()
 w.Click(w.AHButton())
 w.Answer()
 w.AHClose()
-eq(fx.ns.Hub.Current(), "writs", "and when it was opened from the AH button")
+eq(P.ViewShown(), false, "attached planner closes with AH")
 fx.Done()

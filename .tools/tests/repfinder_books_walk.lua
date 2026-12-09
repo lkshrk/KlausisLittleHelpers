@@ -9,6 +9,7 @@ for _, run in ipairs(BOOK_RUNS) do
     local fx = BuildBooks(run)
     local UI = fx.ns.UI
     local function Check(list, what) Report(list, run.name .. ": " .. what) end
+    fx.game.completed[fx.ns.Data.Books.milestones[1].quest] = true
     fx.Mixed()
     ok(fx.win.hint and fx.win.hint.shown, run.name .. ": a hint block is open")
     Walk(fx, BOOK_LISTS, run, "hint open: ", UI.Layout, Check)
@@ -21,6 +22,7 @@ for _, run in ipairs(BOOK_RUNS) do
     Walk(fx, BOOK_LISTS, run, "empty state: ", UI.Layout, Check)
     fx.env.Fire(fx.win.header.hide, "OnClick")
     ok(fx.win.list.shown ~= false and #fx.win.headers > 0, run.name .. ": every book handed in and shown")
+    fx.env.RunTimers(0)
     Walk(fx, BOOK_LISTS, run, "all handed in: ", UI.Layout, Check)
     fx.Done()
 end

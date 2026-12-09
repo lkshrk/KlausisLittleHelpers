@@ -30,9 +30,11 @@ function RT.Current()
     return E.Store().session
 end
 
-local function NameOf(id)
+function RT.NameOf(id)
     return E.NameOf(id) or ("Faction " .. id)
 end
+
+local NameOf = RT.NameOf
 
 function RT.Start(factionID)
     E.Start(factionID)
@@ -117,19 +119,23 @@ local function Also(session, tracked)
     return also
 end
 
-local function StartOf(id)
+function RT.FactionOf(id)
     for _, faction in ipairs(ns.Data.RepFactions or {}) do
-        if faction.id == id then return faction.start end
+        if faction.id == id then return faction end
     end
+end
+
+function RT.StartOf(id)
+    return (RT.FactionOf(id) or {}).start
 end
 
 local function ItemInfo(itemID)
     local get = _G.C_Item and _G.C_Item.GetItemInfo
     if not get then return end
-    local name, _, quality = get(itemID)
+    local name, _, quality, _, _, _, _, _, _, icon = get(itemID)
     name = Text(name)
     if not name then return end
-    return { name = name, quality = Number(quality) }
+    return { name = name, quality = Number(quality), icon = Number(icon) }
 end
 
 function RT.Model()
@@ -154,7 +160,7 @@ function RT.Model()
     local minutes = Number(Settings().recentMinutes) or 10
     local bank = store.bank
     return {
-        data = data, start = StartOf(id), name = (data and data.name) or NameOf(id), observed = store.observed,
+        data = data, start = RT.StartOf(id), name = (data and data.name) or NameOf(id), observed = store.observed,
         elapsed = elapsed, allElapsed = allElapsed, gain = f.gain, allGain = allGain, recentMinutes = minutes,
         recentRate = L.RecentRate(session.samples[id], elapsed, minutes * 60),
         sessionRate = L.Rate(f.gain, elapsed), allRate = L.Rate(allGain, allElapsed),
@@ -183,12 +189,12 @@ end
 
 function RT.MenuItems()
     local session = RT.Current()
-    if not session then return {} end
+    session = session or { factions = {} }
     local items, listed, gained = {}, {}, {}
     local function Add(id, text)
         listed[id] = true
         items[#items + 1] = { text = text, isActive = session.manual and session.faction == id or false,
-            onClick = function() RT.SetFaction(id) end }
+            onClick = function() RT.Track(id) end }
     end
     for id, f in pairs(session.factions) do
         if (f.gain or 0) > 0 then gained[#gained + 1] = { id = id, gain = f.gain, name = NameOf(id) } end
@@ -204,7 +210,7 @@ function RT.MenuItems()
         if (faction.side == nil or faction.side == side) and not listed[faction.id] then Add(faction.id, NameOf(faction.id)) end
     end
     items[#items + 1] = { divider = true }
-    items[#items + 1] = { text = "Automatic", isActive = not session.manual, onClick = function() RT.SetFaction(nil) end }
+    items[#items + 1] = { text = "Automatic", isActive = not session.manual, onClick = function() RT.Track(nil) end }
     return items
 end
 
@@ -245,32 +251,6 @@ local MODE = {
 }
 RT.MODE = MODE
 
-local function HubToday()
-    local session = RT.Current()
-    local id = session and session.faction
-    if not id or not I.TurnIns(id) then return end
-    local model = RT.Model()
-    local value = model and ns.RepTrackerLines.HeldValue(model)
-    if not value or value <= 0 then return end
-    return { { text = "+" .. ns.UI.FormatNumber(value) .. " rep in held hand-in items (" .. model.name .. ")",
-        color = "green", section = "reputation", target = { faction = id } } }
-end
-
-local function HubState()
-    local session = RT.Current()
-    if not session then return end
-    if session.paused then return "Paused", "grey" end
-    return "Tracking", "green"
-end
-
-local function HubRunning()
-    local session = RT.Current()
-    if not session then return end
-    local suffix = session.paused and " (paused)" or ""
-    if not session.faction then return { text = "Rep tracking" .. suffix, section = "helpers" } end
-    return { text = "Rep: " .. NameOf(session.faction) .. suffix, section = "reputation", target = { faction = session.faction } }
-end
-
 function RT.ResetFaction()
     local session = RT.Current()
     local history = E.Store().history
@@ -286,6 +266,7 @@ end
 ns.RegisterFeature({
     key = KEY,
     title = "Rep Tracker",
+    icon = "hubReputation",
     tab = "helpers",
     description = "Tracks a reputation farm: rep per hour, turn-in items and time to the next standing.",
     help = "/klh repfarm or Start on the Helpers page starts and stops a session. The first faction that gains"
@@ -298,18 +279,19 @@ ns.RegisterFeature({
     defaults = { recentMinutes = 10, idleMinutes = 5 },
     launcher = { text = "Toggle rep tracking", onClick = RT.Toggle },
     hub = {
-        today = HubToday,
+        today = function() return RT.HubToday() end,
         helper = {
-            state = HubState,
+            state = function() return RT.HubState() end,
             running = function() return RT.Current() ~= nil end,
             toggle = function() RT.Toggle() end,
+            hint = "Track a faction from its page.",
             open = function()
                 local session = RT.Current()
                 local faction = session and session.faction
                 ns.Hub.Open("reputation", faction and { faction = faction } or nil)
             end,
         },
-        running = HubRunning,
+        running = function() return RT.HubRunning() end,
     },
     enable = function()
         if enabled or not _G.CreateFrame then return end

@@ -4,32 +4,9 @@ local UI = ns.UI
 local Helpers = {}
 ns.HubHelpers = Helpers
 
-local GROUPS = {
-    { id = "helpers", label = "Helpers" },
-    { id = "qol", label = "QoL" },
-    { id = "thirdparty", label = "3rd Party" },
-}
-local ROW_H, BUTTON_W, GEAR, STATE_W = 36, 64, 20, 110
+local ROW_H, BUTTON_W = 62, 80
 local STRETCH = "UIMenuButtonStretchTemplate"
-local EMPTY = "No helpers to show."
-
-local function Group(spec)
-    for _, g in ipairs(GROUPS) do
-        if g.id == spec.tab then return g.id end
-    end
-    return "helpers"
-end
-
-local function OpenFor(spec, hub, helper)
-    if helper and helper.open then return function() ns.Hub.Call(helper.open) end end
-    if hub.section then return function() ns.Hub.Open(hub.section.id) end end
-    local launcher = spec.launcher
-    if launcher and not (helper and helper.toggle) then return function() ns.Hub.Call(launcher.onClick) end end
-end
-
-local function Settings(spec)
-    return function() ns.OpenFeatureOptions(spec.key) end
-end
+local EMPTY = "No trackers available."
 
 local function MakeRow(e)
     local spec, hub = e.spec, e.hub
@@ -42,11 +19,10 @@ local function MakeRow(e)
     end
     if not ns.IsRunning(e.key) then
         row.state, row.stateColor = "Off", "grey"
-        row.settings = Settings(spec)
         return row
     end
     if ns.EnableFailed(e.key) then
-        if spec.options then row.settings = Settings(spec) end
+        row.state = "Unavailable"
         return row
     end
     if helper and helper.state then
@@ -61,38 +37,38 @@ local function MakeRow(e)
             ns.Hub.Refresh()
         end
     end
-    row.open = OpenFor(spec, hub, helper)
-    if spec.options then row.settings = Settings(spec) end
     return row
 end
 
 function Helpers.Groups()
-    local byId = {}
-    for _, g in ipairs(GROUPS) do byId[g.id] = { id = g.id, label = g.label, rows = {} } end
+    local rows = {}
     for _, e in ipairs(ns.Hub.Entries()) do
-        if e.hub.helper ~= false then
-            local rows = byId[Group(e.spec)].rows
-            rows[#rows + 1] = MakeRow(e)
+        if (e.key == "FarmTracker" or e.key == "RepTracker") and e.hub.helper and e.hub.helper.toggle then
+            local row = MakeRow(e)
+            row.description = e.key == "RepTracker" and "Reputation gains and turn-ins" or "Loot and gold"
+            local running = e.hub.running
+            if running and ns.IsRunning(e.key) and not ns.EnableFailed(e.key) then
+                local good, entry = ns.Hub.Call(running)
+                entry = good and ns.HubContract.Entry(entry)
+                if entry then
+                    local parts = {}
+                    for _, key in ipairs({ "text", "detail" }) do
+                        if entry[key] and entry[key] ~= "" then parts[#parts + 1] = entry[key] end
+                    end
+                    row.description = table.concat(parts, UI.Style.SEP)
+                end
+            end
+            if e.key == "RepTracker" then
+                if row.toggleLabel == "Start" and ns.RepTracker then row.choose = ns.RepTracker.MenuItems end
+            end
+            rows[#rows + 1] = row
         end
     end
-    local out = {}
-    for _, g in ipairs(GROUPS) do
-        if #byId[g.id].rows > 0 then out[#out + 1] = byId[g.id] end
-    end
-    return out
+    return #rows > 0 and { { id = "helpers", label = "Sessions", rows = rows } } or {}
 end
 
 local function Retire(frame)
     if GameTooltip:IsOwned(frame) then UI.HideTooltip() end
-end
-
-local function Slots()
-    local L = UI.Layout
-    local gear = L.LABEL_X
-    local open = gear + GEAR + L.ROW_GAP
-    local start = open + BUTTON_W + L.ROW_GAP
-    local state = start + BUTTON_W + L.ROW_GAP
-    return { gear = gear, open = open, start = start, state = state, text = state + STATE_W + L.ROW_GAP }
 end
 
 local function ActionButton(row, verb)
@@ -100,7 +76,11 @@ local function ActionButton(row, verb)
         tooltip = function(self)
             return { { left = self:GetText() or verb, gold = true }, { left = row.data.title, grey = true } }
         end,
-        onClick = function() row.data[verb == "Open" and "open" or "toggle"]() end })
+        onClick = function(self)
+            local d = row.data
+            if verb == "Start" and d.choose then UI.DropdownMenu(self, d.choose())
+            elseif d.toggle then d.toggle() end
+        end })
 end
 
 local function RowTip(row)
@@ -119,31 +99,24 @@ end
 
 local function NewRow(page)
     return function(parent)
-        local slots = Slots()
         local row = CreateFrame("Frame", nil, parent)
         page.rows[#page.rows + 1] = row
         row:SetHeight(ROW_H)
         row:EnableMouse(true)
+        UI.PanelFill(row, "BACKGROUND", UI.Palette.raise, UI.TILE_ALPHA):SetAllPoints(row)
         row.hl = UI.HoverWash(row, { manual = true })
         row.title = UI.Style.Text(row, "body")
         row.title:SetWordWrap(false)
         row.title:SetPoint("TOPLEFT", row, "TOPLEFT", UI.Layout.LABEL_X, -UI.Layout.ROW_GAP)
         row.desc = UI.Style.Text(row, "small", "grey")
         row.desc:SetWordWrap(false)
-        row.desc:SetPoint("TOPLEFT", row.title, "BOTTOMLEFT", 0, 0)
+        row.desc:SetPoint("TOPLEFT", row.title, "BOTTOMLEFT", 0, -4)
         row.state = UI.Style.Text(row, "small")
         row.state:SetWordWrap(false)
         row.state:SetJustifyH("RIGHT")
-        row.state:SetWidth(STATE_W)
-        row.state:SetPoint("RIGHT", row, "RIGHT", -slots.state, 0)
+        row.state:SetPoint("TOPRIGHT", row, "TOPRIGHT", -UI.Layout.LABEL_X, -UI.Layout.ROW_GAP)
         row.startButton = ActionButton(row, "Start")
-        row.startButton:SetPoint("RIGHT", row, "RIGHT", -slots.start, 0)
-        row.openButton = ActionButton(row, "Open")
-        row.openButton:SetPoint("RIGHT", row, "RIGHT", -slots.open, 0)
-        row.gear = UI.SettingsButton(row, GEAR, function() row.data.settings() end, function()
-            return { { left = "Settings", gold = true }, { left = row.data.title, grey = true } }
-        end)
-        row.gear:SetPoint("RIGHT", row, "RIGHT", -slots.gear, 0)
+        row.startButton:SetPoint("BOTTOMRIGHT", row, "BOTTOMRIGHT", -UI.Layout.LABEL_X, 6)
         row:SetScript("OnEnter", function(self)
             self.hl:Show()
             local lines = RowTip(self)
@@ -157,10 +130,8 @@ local function NewRow(page)
             self.hl:Hide()
             Retire(self)
         end)
-        for _, child in ipairs({ row.startButton, row.openButton, row.gear }) do
-            child:HookScript("OnEnter", function() row.hl:Show() end)
-            child:HookScript("OnLeave", function() SyncWash(row) end)
-        end
+        row.startButton:HookScript("OnEnter", function() row.hl:Show() end)
+        row.startButton:HookScript("OnLeave", function() SyncWash(row) end)
         return row
     end
 end
@@ -179,15 +150,14 @@ local function Fill(row, data, width)
     row.hl:Hide()
     row:SetWidth(width)
     row.title:SetText(data.title)
-    row.title:SetWidth(math.max(0, width - UI.Layout.LABEL_X - Slots().text))
+    row.title:SetWidth(width - 2 * UI.Layout.LABEL_X - 100)
+    row.state:SetWidth(96)
     row.desc:SetText(data.description or "")
-    row.desc:SetWidth(row.title:GetWidth())
+    row.desc:SetWidth(width - 2 * UI.Layout.LABEL_X - (data.toggle and BUTTON_W + UI.Layout.ROW_GAP or 0))
     row.state:SetText(data.state or "")
     row.state:SetTextColor(UI.Style.Color(data.stateColor or "white"))
     if data.toggle then row.startButton:SetText(data.toggleLabel) end
     row.startButton:SetShown(data.toggle ~= nil)
-    row.openButton:SetShown(data.open ~= nil)
-    row.gear:SetShown(data.settings ~= nil)
 end
 
 local function Draw(page)
@@ -224,12 +194,15 @@ local function Draw(page)
         h:SetStatus(nil)
         page.view.headers[#page.view.headers + 1] = h
         Place(h, h:GetHeight())
-        for _, data in ipairs(g.rows) do
-            y = y + L.ROW_GAP
+        for i, data in ipairs(g.rows) do
+            if i % 2 == 1 then y = y + L.ROW_GAP end
             local row = area:Acquire("row", page.newRow)
-            Fill(row, data, width)
+            local tileWidth = math.floor((width - L.ROW_GAP) / 2)
+            Fill(row, data, tileWidth)
             page.view.rows[#page.view.rows + 1] = row
-            Place(row, ROW_H)
+            row:ClearAllPoints()
+            row:SetPoint("TOPLEFT", area.content, "TOPLEFT", ((i - 1) % 2) * (tileWidth + L.ROW_GAP), -y)
+            if i % 2 == 0 or i == #g.rows then y = y + ROW_H end
         end
     end
     area:SetContentHeight(y + L.BOTTOM)
@@ -252,10 +225,13 @@ local function Build(host, width, height)
     page.head = CreateFrame("Frame", nil, page)
     page.head:SetPoint("TOPLEFT", page, "TOPLEFT", L.PAD, -L.PAD)
     page.head:SetPoint("TOPRIGHT", page, "TOPRIGHT", -L.PAD, -L.PAD)
-    page.head:SetHeight(L.HEADER_H)
+    page.head:SetHeight(L.HEADER_H + 18)
     page.title = UI.Style.Text(page.head, "heading")
-    page.title:SetPoint("LEFT", page.head, "LEFT", 0, 0)
-    page.title:SetText("Helpers")
+    page.title:SetPoint("TOPLEFT", page.head, "TOPLEFT", 0, 0)
+    page.title:SetText("Tracking")
+    page.help = UI.Style.Text(page.head, "body", "grey")
+    page.help:SetPoint("TOPLEFT", page.title, "BOTTOMLEFT", 0, -4)
+    page.help:SetText("Start a reputation or farming session to track your gains. Fishing starts automatically.")
     page.rule = page:CreateTexture(nil, "ARTWORK")
     page.rule:SetHeight(1)
     page.rule:SetPoint("TOPLEFT", page.head, "BOTTOMLEFT", 0, 0)
@@ -265,13 +241,14 @@ local function Build(host, width, height)
     page.area = UI.ScrollArea(page)
     page.area:SetPoint("TOPLEFT", page.rule, "BOTTOMLEFT", 0, -L.ROW_GAP)
     page.area:SetPoint("BOTTOMRIGHT", page, "BOTTOMRIGHT", -L.PAD, L.BOTTOM)
+    page:SetScript("OnHide", function() UI.CloseMenus() end)
     page.empty = UI.EmptyState(page)
     page.empty:SetPoint("CENTER", page.area, "CENTER", 0, 0)
     return page
 end
 
 Helpers.SECTION = {
-    id = "helpers", group = "tools", order = 90, title = "Helpers",
+    id = "helpers", group = "go", order = 15, title = "Tracking", icon = "hubReputation",
     build = Build,
     show = Draw,
     refresh = Draw,

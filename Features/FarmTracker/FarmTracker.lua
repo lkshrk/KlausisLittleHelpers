@@ -118,6 +118,11 @@ local function Redraw()
     ns.UI.Watcher.Refresh()
 end
 
+local function RedrawCounts()
+    Redraw()
+    if ns.Hub then ns.Hub.Refresh() end
+end
+
 local function Refresh(show)
     if ns.NotifyOptionsChanged then ns.NotifyOptionsChanged() end
     if ns.Hub then ns.Hub.Refresh() end
@@ -251,7 +256,7 @@ local function OnLootReady()
     L.Record(session, Area(session.areaKey), data)
     loot.session, loot.areaKey, loot.data = session, session.areaKey, data
     loot.farm = farm
-    Redraw()
+    RedrawCounts()
 end
 
 local function OnLootOpened(isFromItem)
@@ -264,7 +269,7 @@ local function OnLootOpened(isFromItem)
         end
     end
     loot = { fromItem = true }
-    if data then Redraw() end
+    if data then RedrawCounts() end
 end
 
 local function OnLootClosed()
@@ -315,9 +320,9 @@ local FARM_MODE = {
     legacyPointKey = KEY,
     pauseDetail = "Time and loot are not counted while paused.",
     stopDetail = "Ends this farming or fishing session.",
-    titleVerb = "Open Helpers",
-    titleDetail = "Shows the Farm Tracker in Klausi's Little Helpers.",
-    titleClick = function() if ns.Hub then ns.Hub.Open("helpers") end end,
+    titleVerb = "Open Today",
+    titleDetail = "Shows the Farm Tracker on the Today page.",
+    titleClick = function() if ns.Hub then ns.Hub.Open("today") end end,
     title = Title,
     view = WatcherView,
     running = function() return current ~= nil end,
@@ -330,6 +335,7 @@ local FARM_MODE = {
 ns.RegisterFeature({
     key = KEY,
     title = "Farm Tracker",
+    icon = "hubFarming",
     tab = "helpers",
     description = "A small text watcher for fishing and farming: clocks, totals and what each spot yields.",
     help = "Casting Fishing starts a fishing session; it ends on a subzone change or when idle. /klh farm or Start on the Helpers"
@@ -344,6 +350,7 @@ ns.RegisterFeature({
             state = function() return FT.HubState() end,
             running = function() return FT.Current() ~= nil end,
             toggle = function() FT.HubToggle() end,
+            hint = "Starts when you fish or gather.",
         },
         running = function() return FT.HubRunning() end,
     },

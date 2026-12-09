@@ -114,10 +114,12 @@ local good, problem = pcall(function()
     function view.SetTargetText(text) targetText = text end
     function view.Draw(_, ds) drawn = ds; draws = draws + 1 end
     P.SetView(view)
+    P.ToggleWindow = function() ns.Hub.Toggle("writs") end
+    P.OpenWindow = function() ns.Hub.Open("writs") end
 
     _G.AuctionHouseFrame = setmetatable({ IsShown = function() return false end }, { __index = Mock })
     ok(spec.launcher and spec.launcher.onClick, "planner has a helpers menu launcher")
-    eq(spec.hub and spec.hub.section, ns.WritPage.HubSection, "the feature's hub entry is the Writs page")
+    eq(spec.hub and spec.hub.section, nil, "the planner has no hub section")
     _G.Auctionator = { API = { v1 = {} } }
     spec.enable()
     slash("")
@@ -216,6 +218,8 @@ local good, problem = pcall(function()
         P.depth.ahOpen = false
         ns.WritDepth.AuctionatorScanning = scanningStub
         P.SetView(view)
+    P.ToggleWindow = function() ns.Hub.Toggle("writs") end
+    P.OpenWindow = function() ns.Hub.Open("writs") end
         view.shown = false
     end
     slash("")

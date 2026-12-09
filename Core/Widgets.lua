@@ -41,30 +41,12 @@ local function ConfirmText(opts, pending)
     if confirm then return Label(opts) end
 end
 
-local function RegisterConfirmPopup()
-    local dialogs = _G.StaticPopupDialogs
-    if not dialogs or dialogs[CONFIRM_POPUP] then return end
-    dialogs[CONFIRM_POPUP] = {
-        text = "%s",
-        button1 = _G.YES or "Yes",
-        button2 = _G.NO or "No",
-        OnAccept = function(_, data) if data then data.accept() end end,
-        OnCancel = function(_, data) if data and data.cancel then data.cancel() end end,
-        -- A click raises the toplevel DIALOG options window over a DIALOG popup.
-        OnShow = function(dialog) dialog:SetFrameStrata("FULLSCREEN_DIALOG") end,
-        timeout = 0,
-        whileDead = true,
-        hideOnEscape = true,
-    }
-end
-
 local function Confirm(text, accept, cancel)
     if not text then
         accept()
         return
     end
-    RegisterConfirmPopup()
-    if _G.StaticPopup_Show then _G.StaticPopup_Show(CONFIRM_POPUP, text, nil, { accept = accept, cancel = cancel }) end
+    UI.Confirm(CONFIRM_POPUP, { text = text, accept = accept, cancel = cancel })
 end
 
 local Widget = {}

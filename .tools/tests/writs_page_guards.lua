@@ -7,7 +7,7 @@ local G = {}
 
 local function Lists(W)
     return {
-        controls = W.Allow(HUB.Join(HUB.controls, {
+        controls = W.Allow(HUB.Join({ { "close", "sidecar close button" } }, {
             { "optionRow", "plan option row, Layout.HEADER_H" },
             { "zoneHeader", "plan group header, Layout.HEADER_H" },
             { "targetHost", "the amount field's 22 px raw host (a skinned button holding a plain edit box)" },
@@ -68,10 +68,8 @@ end
 
 function G.Tooltips(ctx)
     local W, Hover = ctx.W, ctx.Hover
-    local plain = W.Allow(HUB.Join(HUB.plain, {
-        { "gear", "the shared gear's one-word Settings tooltip" },
+    local plain = W.Allow(HUB.Join({
         { "statusHit", "overflow: a cut standing line shown in full" },
-        { "optionRows[]", "overflow: a cut option label shown in full while its plan is still being added up" },
     }))
     local item, titleOnly = W.Allow({ { "lineRow", "the game's item tooltip for a writ or crate line, with its note added" } }), W.Allow({})
     for _, run in ipairs({ { name = "plain" }, { name = "skinned", skinned = true } }) do
@@ -92,15 +90,15 @@ function G.Tooltips(ctx)
         end
         local isCut = UI.IsCut
         local function Cut(on) UI.IsCut = on and function() return true end or isCut end
-        Pass("idle", 4)
+        Pass("idle", 2)
         fx.Search("600")
         Cut(true)
-        Pass("adding up, cut text", 6)
+        Pass("adding up, cut text", 3)
         Cut(false)
         fx.Complete()
         Pass("options", 8)
         fx.Pick(1)
-        Pass("picked", 12)
+        Pass("picked", 11)
         Cut(true)
         Pass("picked, cut text", 12)
         Cut(false)
@@ -119,7 +117,7 @@ function G.Tooltips(ctx)
         for _, cut in ipairs({ false, true }) do
             UI.IsCut = cut and function() return true end or isCut
             local bad, seen = Hover(fx.hub, fx.env.Fire, UI, plain, item, titleOnly)
-            ok(seen >= 4 and #bad == 0, "writs page, linked status line, cut " .. tostring(cut) .. ": tooltip shapes: " .. table.concat(bad, "; "))
+            ok(seen >= 3 and #bad == 0, "writs page, linked status line, cut " .. tostring(cut) .. ": tooltip shapes: " .. table.concat(bad, "; "))
         end
         UI.IsCut = isCut
         fx.win.controls.statusHit:SetScript("OnEnter", function(self)
@@ -140,8 +138,12 @@ local function Problems(page, L, Rhythm)
         if not p or p[2] ~= rel or (relPoint and p[3] ~= relPoint) or p[4] ~= x or p[5] ~= y then bad[#bad + 1] = what end
     end
     local WL = ns.WritPage.UI.Layout
-    At(page.controls, "TOPLEFT", page, "TOPLEFT", L.PAD, -L.PAD, "controls off PAD")
-    if page.controls:GetWidth() ~= 800 - 2 * L.PAD then bad[#bad + 1] = "controls width " .. tostring(page.controls:GetWidth()) end
+    if page.left:IsShown() or page.rule:IsShown() then
+        At(page.controls, "TOPLEFT", page, "TOPLEFT", L.PAD, -L.PAD, "controls off PAD")
+        if page.controls:GetWidth() ~= 800 - 2 * L.PAD then bad[#bad + 1] = "controls width " .. tostring(page.controls:GetWidth()) end
+    else
+        At(page.controls, "CENTER", page, "CENTER", 0, 0, "idle controls off centre")
+    end
     if page.rule:GetHeight() ~= 1 then bad[#bad + 1] = "rule not 1 px" end
     At(page.rule, "TOPLEFT", page.controls, "BOTTOMLEFT", 0, -L.ROW_GAP, "rule under the controls")
     At(page.left, "TOPLEFT", page.rule, "BOTTOMLEFT", 0, -L.ROW_GAP, "left top")
@@ -150,12 +152,12 @@ local function Problems(page, L, Rhythm)
     At(page.side, "TOPRIGHT", page.rule, "BOTTOMRIGHT", 0, -L.ROW_GAP, "side top")
     if page.side:GetWidth() ~= WL.COLUMN_W then bad[#bad + 1] = "side width " .. tostring(page.side:GetWidth()) end
     if page.left:GetWidth() + WL.COLUMN_GAP + page.side:GetWidth() ~= 800 - 2 * L.PAD then bad[#bad + 1] = "columns do not fill the page" end
-    local sideH = 470 - (L.PAD + page.controls:GetHeight() + L.ROW_GAP + 1 + L.ROW_GAP)
+    local sideH = 470 - (L.PAD + page.controls:GetHeight() + L.ROW_GAP + 1 + L.ROW_GAP + L.BOTTOM)
     if page.side:GetHeight() ~= sideH then bad[#bad + 1] = "side height " .. tostring(page.side:GetHeight()) end
-    At(page.side.reset, "BOTTOMLEFT", page.side, "BOTTOMLEFT", 0, L.BOTTOM, "Reset at BOTTOM")
-    At(page.side.create, "LEFT", page.side.reset, "RIGHT", L.ROW_GAP, 0, "Create a ROW_GAP right of Reset")
-    At(page.list, "BOTTOMLEFT", page.left, "BOTTOMLEFT", 0, 0, "list bottom")
-    At(page.list, "TOPLEFT", page.left, "TOPLEFT", 0, 0, "list top")
+    At(page.side.reset, "BOTTOMLEFT", page.side, "BOTTOMLEFT", L.LABEL_X, L.ROW_GAP, "Reset in the footer")
+    At(page.side.create, "BOTTOMRIGHT", page.side, "BOTTOMRIGHT", -L.LABEL_X, L.ROW_GAP, "Create at the right edge")
+    At(page.list, "BOTTOMLEFT", page.left, "BOTTOMLEFT", L.LABEL_X, 0, "list bottom")
+    At(page.list, "TOPLEFT", page.left, "TOPLEFT", L.LABEL_X, -L.HEADER_H, "list top")
     local rows, n = Rhythm(page.list.content, L)
     for _, b in ipairs(rows) do bad[#bad + 1] = "rows: " .. b end
     local rightX

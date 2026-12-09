@@ -19,14 +19,10 @@ do
     fx.hubfx.SetLoaded("Auctionator", true)
     fx.Enable()
     local row = Row("WritCratePlanner")
-    ok(row ~= nil, "the feature has a Helpers row")
-    eq(row.title, "Writ & Crate Planner")
-    ok(row.open ~= nil, "with an Open")
-    ok(row.toggle == nil, "and no Start or Stop")
-    ok(row.settings ~= nil, "and the Settings gear")
-    ok(Sections():find("writs", 1, true), "the Writs section is listed: " .. Sections())
-    row.open()
-    eq(ns.Hub.Current(), "writs", "Open is the section")
+    eq(row, nil, "planner is not a tracker")
+    ok(not Sections():find("writs", 1, true), "no Writs section")
+    fx.spec.launcher.onClick()
+    eq(fx.P.ViewShown(), true, "launcher opens sidecar")
     fx.Done()
 end
 
@@ -34,7 +30,7 @@ do
     local fx = Build({ atlases = "all", feature = true, helpers = true, noOpen = true, ahOpen = false, usable = false })
     fx.hubfx.SetLoaded("Auctionator", true)
     fx.Enable()
-    ok(ns.Hub.Open("writs"), "the hub opens on Writs with an unusable API")
+    fx.Open("writs")
     eq(fx.win.empty:IsShown(), true, "the page shows its empty state")
     eq(fx.win.body:IsShown(), false)
     local why = select(2, fx.P.Usable())
@@ -48,9 +44,33 @@ do
     fx.hubfx.SetLoaded("Auctionator", false)
     fx.hubfx.SetRunning("WritCratePlanner", false)
     local row = Row("WritCratePlanner")
-    eq(row.state, "Requires: Auctionator", "a missing required addon says so on its row")
+    eq(row, nil, "planner is not a tracker")
     ok(not Sections():find("writs", 1, true), "and the section is not listed")
     eq(ns.Hub.Open("writs"), false, "the hub does not open it")
-    eq(fx.printed[#fx.printed], "Writs is not available.", "and says so")
+    fx.Done()
+end
+
+do
+    local fx = Build({ atlases = "all", feature = true, helpers = true, noOpen = true, ahOpen = false })
+    local P = fx.P
+    local realResult, market = P.MarketResult, nil
+    P.MarketResult = function() return market end
+    eq(P.HubToday(), nil, "no market, no line")
+    market = { rep = { tier = "cheap", pct = -0.12 } }
+    local line = P.HubToday()[1]
+    eq(line.text, "Writ market"); eq(line.detail, "Rep writs 12% below usual"); eq(line.value, "-12%"); eq(line.valueColor, "green")
+    eq(line.icon, "hubWrits"); eq(line.section, nil); ok(line.action and line.action.run); eq(line.color, nil)
+    ok(ns.HubContract.Line(line), "the line passes the contract")
+    ok(type(line.action.detail) == "string" and #line.action.detail > 0, "the action has its own grey detail")
+    market = { rep = { tier = "ok", pct = 0 }, favor = { tier = "cheap", pct = -0.3 } }
+    eq(P.HubToday()[1].detail, "Favor crates 30% below usual")
+    market = { rep = { tier = "high", pct = 0.2 }, favor = { tier = "ok", pct = 0 } }
+    eq(P.HubToday(), nil, "no cheap market, no line")
+    market = { rep = { tier = "cheap" } }
+    eq(P.HubToday(), nil, "no percentage, no line")
+    local owner
+    for _, e in ipairs(ns.Hub.Entries()) do if e.key == "WritCratePlanner" then owner = e end end
+    ok(owner and owner.hub.today == P.HubToday, "the feature registers it")
+    P.MarketResult = realResult
     fx.Done()
 end

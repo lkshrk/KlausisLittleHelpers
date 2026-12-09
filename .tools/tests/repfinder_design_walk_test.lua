@@ -32,29 +32,7 @@ local CONTROLS = W.Allow(Join({
     { "loss", "the detail page's loss icon, 14 px" },
     { "clearButton", "SearchBoxTemplate's own clear button" },
 }, HUB.controls))
-local CONTROL_OK = {
-    factionRow = function(o) return o.width == 384 and o.height == 26 end,
-    questRow = function(o) return o.height == 36 end,
-    stepRow = function(o) return o.height == 18 end,
-    zoneHeader = function(o, L) return o.height == L.HEADER_H end,
-    rewardRow = function(o) return o.height == 38 end,
-    itemEntry = function(o) return o.width == 147 and o.height == 41 end,
-    priceToken = function(o) return o.height == 18 end,
-    lossButton = function(o) return o.width == o.height and (o.height == 12 or o.height == 14) end,
-    repBox = function(o) return o.height == math.ceil(o:GetParent().rep:GetStringHeight()) end,
-    loss = function(o) return o.width == 14 and o.height == 14 end,
-    close = function(o) return o.template == "UIPanelCloseButtonNoScripts" or (o.SetIconSize ~= nil and o.height == 24) end,
-    ["lines[]"] = function(o, L) return o.width == 149 and o.height == L.HEADER_H end,
-    ["runLines[]"] = function(o, L) return o.width == 149 and o.height == L.HEADER_H end,
-    settings = function(o) return o.SetIconSize ~= nil and o.width == 24 and o.height == 24 end,
-    clearButton = function(o) return o.parent and o.parent.template == "SearchBoxTemplate" end,
-    bookRow = function(o) return o.height == 36 end, routeRow = function(o) return o.height == 36 end,
-    ["rows[]"] = function(o, L) return o.height == L.HEADER_H end,
-    optionRow = function(o, L) return o.height == L.HEADER_H end,
-    targetHost = function(o) return o.height == 22 end,
-    standingArrow = function(o) return o.width == 22 and o.height == 22 end,
-    statusHit = function(o) return o.parent ~= nil and o.parent.statusHit == o end,
-}
+local CONTROL_OK = setfenv(assert(loadfile(".tools/tests/walk_controls.lua")), getfenv(1))()
 
 local function Controls(root, allow, L)
     local bad = {}
@@ -62,7 +40,11 @@ local function Controls(root, allow, L)
         if o.kind ~= "Button" and o.kind ~= "CheckButton" then return end
         local label, kind = W.Label(o), W.Kind(o)
         local size = tostring(o.width) .. "x" .. tostring(o.height)
-        for _, named in ipairs({ "close", "settings" }) do
+        if label == "settings" then
+            bad[#bad + 1] = path .. " unexpected settings control"
+            return
+        end
+        for _, named in ipairs({ "close" }) do
             if label == named and allow.Match(named) then
                 if not CONTROL_OK[named](o, L) then bad[#bad + 1] = path .. " " .. named .. " at " .. size end
                 return
@@ -374,11 +356,10 @@ end
 
 setfenv(assert(loadfile(".tools/tests/repfinder_books_walk.lua")), getfenv(1))()({ Walk = Walk, Report = Report, IdleDisabled = IdleDisabled, lists = BOOK_LISTS })
 
-setfenv(assert(loadfile(".tools/tests/repfinder_track_guards.lua")), getfenv(1))().Design({ Build = Build, W = W, Walk = Walk, Report = Report, Controls = Controls, lists = RF_LISTS })
-setfenv(assert(loadfile(".tools/tests/repfinder_givers_guards.lua")), getfenv(1))().Design({ Build = Build, W = W, Walk = Walk, Report = Report, Controls = Controls, lists = RF_LISTS })
 setfenv(assert(loadfile(".tools/tests/repfinder_writlink_guards.lua")), getfenv(1))().Design({ Build = Build, W = W, Walk = Walk, Report = Report, Controls = Controls, lists = RF_LISTS })
 setfenv(assert(loadfile(".tools/tests/repfinder_currency_guards.lua")), getfenv(1))().Design({ Build = Build, W = W, Walk = Walk, Report = Report, Controls = Controls, lists = RF_LISTS })
 setfenv(assert(loadfile(".tools/tests/hub_pages_guards.lua")), getfenv(1))().Design({ W = W, Walk = Walk, Report = Report, Controls = Controls })
+setfenv(assert(loadfile(".tools/tests/layout_parts_guards.lua")), getfenv(1))().Design({ W = W, Walk = Walk, Report = Report, Controls = Controls })
 
 Report(CONTROLS.Unused(), "stale control allowlist entries")
 Report(HIGHLIGHTS.Unused(), "stale highlight allowlist entries")

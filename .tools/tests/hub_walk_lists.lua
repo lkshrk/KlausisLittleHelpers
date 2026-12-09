@@ -10,13 +10,11 @@ return {
     Join = Join,
     controls = {
         { "lines[]", "hub rail section line, 149x26" },
-        { "runLines[]", "hub rail running line, 149x26" },
-        { "settings", "hub title-bar gear, the shared 24 px UI.SettingsButton" },
+        { "railRunning", "hub rail running entry, 149x36" },
+        { "railMore", "hub rail +N more slot, 149x26" },
         { "close", "hub title-bar close button" },
     },
     plain = {
         { "lines[]", "hub rail section title cut, shown in full" },
-        { "runLines[]", "hub rail running entry cut, shown in full" },
-        { "settings", "the shared gear's one-word Settings tooltip" },
     },
 }

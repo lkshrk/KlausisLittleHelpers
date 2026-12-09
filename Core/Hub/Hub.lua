@@ -26,6 +26,8 @@ function Hub.AddFeature(spec)
     local good, err = Contract.Validate(spec.hub)
     local id = spec.hub and type(spec.hub.section) == "table" and spec.hub.section.id
     assert(good, "feature " .. tostring(spec.key) .. (id and (" section " .. tostring(id)) or "") .. ": " .. tostring(err))
+    local claimsSettings = id and spec.hub.section.group == "settings"
+    assert(not claimsSettings, "feature " .. tostring(spec.key) .. " section " .. tostring(id) .. ": the settings group is for the core only")
     if spec.hub and spec.hub.section then Hub.RegisterSection(spec.hub.section, spec.key) end
     entries[#entries + 1] = { key = spec.key, spec = spec, hub = spec.hub or {} }
 end
@@ -43,6 +45,11 @@ end
 function Hub.HasSection(id)
     local row = byId[id]
     return row ~= nil and Listed(row)
+end
+
+function Hub.OwnerOf(id)
+    local row = byId[id]
+    return row and row.owner or nil
 end
 
 function Hub.Sections()
@@ -64,8 +71,23 @@ function Hub.Call(fn, ...)
     return xpcall(function() return fn(unpack(args, 1, n)) end, geterrorhandler())
 end
 
-local win, ready, currentId, refreshQueued
+local win, ready, currentId, refreshQueued, drawnId
 local pages = {}
+local passDepth, memo = 0, {}
+
+function Hub.Pass(fn, ...)
+    passDepth = passDepth + 1
+    local good, err = pcall(fn, ...)
+    passDepth = passDepth - 1
+    if passDepth == 0 then memo = {} end
+    if not good then error(err, 0) end
+end
+
+function Hub.Memo(key, compute)
+    if passDepth == 0 then return compute() end
+    if memo[key] == nil then memo[key] = compute() end
+    return memo[key]
+end
 
 local function Find(list, id)
     for _, s in ipairs(list) do
@@ -73,31 +95,44 @@ local function Find(list, id)
     end
 end
 
+function Hub.CountOf(id)
+    local got = Hub.Memo("count." .. tostring(id), function()
+        local row = byId[id]
+        if not (row and Listed(row) and row.section.count) then return false end
+        local good, text, style = Hub.Call(row.section.count)
+        text, style = Contract.Count(text, style)
+        if good and text then return { text = text, style = style } end
+        return false
+    end)
+    if got then return got.text, got.style end
+end
+
 local function Counts(list)
     local counts = {}
     for _, s in ipairs(list) do
-        if s.count then
-            local good, text = Hub.Call(s.count)
-            if good and type(text) == "string" then counts[s.id] = text end
-        end
+        local text, style = Hub.CountOf(s.id)
+        if text then counts[s.id] = { text = text, style = style } end
     end
     return counts
 end
 
-local function Running()
-    local list = {}
-    for _, e in ipairs(entries) do
-        if e.hub.running and ns.IsRunning(e.key) and not ns.EnableFailed(e.key) then
-            local good, entry = Hub.Call(e.hub.running)
-            if good and type(entry) == "table" and type(entry.text) == "string" then list[#list + 1] = entry end
+function Hub.Running()
+    return Hub.Memo("hub.running", function()
+        local list = {}
+        for _, e in ipairs(entries) do
+            if e.hub.running and ns.IsRunning(e.key) and not ns.EnableFailed(e.key) then
+                local good, entry = Hub.Call(e.hub.running)
+                entry = good and Contract.Entry(entry)
+                if entry then list[#list + 1] = entry end
+            end
         end
-    end
-    return list
+        return list
+    end)
 end
 
 local function DrawRail(list)
     list = list or Hub.Sections()
-    win.rail:Update(list, currentId, Counts(list), Running())
+    win.rail:Update(list, currentId, Counts(list), Hub.Running())
 end
 
 local function Escape()
@@ -113,8 +148,10 @@ local function Reshow()
     local page, row = pages[currentId], byId[currentId]
     if not page or page:IsShown() then return end
     page:Show()
-    Hub.Call(row.section.show, page, nil)
-    DrawRail()
+    Hub.Pass(function()
+        Hub.Call(row.section.show, page, nil)
+        DrawRail()
+    end)
 end
 
 local function Window()
@@ -158,7 +195,7 @@ function Hub.Open(sectionId, target)
     local list = Hub.Sections()
     local section
     if sectionId == nil then
-        section = Find(list, ns.CharData("hub").section) or list[1]
+        section = Find(list, "today") or list[1]
     else
         section = Find(list, sectionId)
     end
@@ -174,10 +211,12 @@ function Hub.Open(sectionId, target)
     currentId = section.id
     if old and old ~= page then old:Hide() end
     ns.CharData("hub").section = section.id
-    page:Show()
-    win:Show()
-    Hub.Call(section.show, page, target)
-    DrawRail(list)
+    Hub.Pass(function()
+        page:Show()
+        win:Show()
+        Hub.Call(section.show, page, target)
+        DrawRail(list)
+    end)
     return true
 end
 
@@ -197,20 +236,29 @@ function Hub.Toggle(sectionId)
     end
 end
 
+function Hub.Drawn(id)
+    if id == currentId then drawnId = id end
+end
+
 function Hub.Refresh()
+    drawnId = nil
     if refreshQueued or not Hub.IsShown() then return end
     refreshQueued = true
     C_Timer.After(0, function()
         refreshQueued = false
+        local drawn = drawnId
+        drawnId = nil
         if not Hub.IsShown() then return end
         local list = Hub.Sections()
         if not Find(list, currentId) then
             if not Hub.Open() then win:Hide() end
             return
         end
-        DrawRail(list)
-        local row = byId[currentId]
-        if row and row.section.refresh then Hub.Call(row.section.refresh, pages[currentId]) end
+        Hub.Pass(function()
+            DrawRail(list)
+            local row = byId[currentId]
+            if row and row.section.refresh and drawn ~= currentId then Hub.Call(row.section.refresh, pages[currentId]) end
+        end)
     end)
 end
 

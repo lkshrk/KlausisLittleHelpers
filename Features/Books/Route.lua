@@ -24,6 +24,11 @@ local function Count(scope)
     return ns.RouteMix and ns.RouteMix.NewStops("books-" .. scope, stops) or #stops
 end
 
+local function Preview(scope, limit)
+    if not (ns.Data.Books and ns.BooksLogic and B.States) then return nil end
+    return ns.RouteSources.NewRows("books-" .. scope, (Collect(scope)), limit, function(stop) return stop.zone or "Unknown zone" end)
+end
+
 local function Found(quest)
     return FOUND[B.States()[quest]] == true
 end
@@ -38,6 +43,7 @@ function B.RegisterRoutes()
             noun = { "book", "books" }, empty = s.empty,
             refreshTip = "Route the books you still need again.", finishedText = "Refresh routes the books you still need.",
             collect = function() return Collect(scope) end, count = function() return Count(scope) end,
+            preview = function(limit) return Preview(scope, limit) end,
             done = Found,
         })
     end

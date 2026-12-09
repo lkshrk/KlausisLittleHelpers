@@ -68,7 +68,7 @@ do
     eq(Lines(win.header.markAll, env)[2], "Install TomTom to mark many places.")
     ok(Has(Lines(win.header.route, env), "No waypoint addon: the route shows on the map only."))
     local rumi = fx.Row("Rumi of Gnomeregan: The Collected Works")
-    ok(Has(Lines(rumi.pin, env), "No waypoint addon: the map opens without a marker."), "the pin says what it does without a provider")
+    ok(Has(Lines(rumi.pin, env), "Click to open the map without a marker."), "the pin says what it does without a provider")
     env.Fire(rumi.pin, "OnClick")
     eq(#fx.shows, 1, "the pin still calls Wp.Show"); eq(#fx.adds, 0)
     fx.Done()

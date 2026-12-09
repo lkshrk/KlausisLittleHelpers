@@ -10,6 +10,7 @@ local META_INSET = PAD_X
 local TITLE_GAP, LOSS_SIZE, LOSS_GAP, PIN_GAP = 8, R.UI.Layout.STATUS_ICON, 4, 6
 local STATE_SIZE, STATE_ROOM = 16, 20
 local STATE_WORDS = {
+    stepCheck = "Completed",
     questAvailable = "To pick up now", questRepeatableNow = "Repeatable, to pick up now", lockQuest = "Not available yet",
     questItem = "Starts from an item", questInProgress = "In progress", questActive = "Ready to turn in",
     questRepeatable = "Repeatable, ready to turn in",
@@ -89,7 +90,11 @@ local function SetState(page, rec)
     local name, icon = R.UI.QuestIcon(rec), page.stateIcon
     page.stateName, icon.iconName = name, name
     local gx, gy = 0, 0
-    if UI.Textures.ApplyOrDot(icon, name, STATE_SIZE) then
+    if rec.state == "done" then
+        local w, h, art = R.UI.MarkDone(icon, STATE_SIZE)
+        icon:SetSize(w, h)
+        icon.iconName = art
+    elseif UI.Textures.ApplyOrDot(icon, name, STATE_SIZE) then
         gx, gy = UI.Textures.GlyphOffset(name, (UI.Textures.DrawDims(name, STATE_SIZE)))
     end
     icon:ClearAllPoints()

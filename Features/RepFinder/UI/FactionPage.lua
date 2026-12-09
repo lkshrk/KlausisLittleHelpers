@@ -91,6 +91,11 @@ local function Upcoming(page, head)
     for _, f in ipairs({ icon, page.upcoming, hit }) do f:Hide() end
 end
 
+local function FitName(page)
+    local room = Lay.WIDTH - 2 * Lay.PAD - STAND_WIDTH - Lay.HEAD_GAP - TITLE_X - Lay.ROW_GAP - 16
+    page.name:SetWidth(math.max(1, math.min(room, UI.TextWidth(page.name))))
+end
+
 local function Header(page, handlers)
     local S = R.UI.Style
     local head = R.UI.TopFrame(page, { onStep = Relay(handlers, "onStep"), onHome = Relay(handlers, "onHome"), stepName = Relay(handlers, "stepName") }, false)
@@ -99,8 +104,23 @@ local function Header(page, handlers)
     StandColumn(page, head)
     page.name = S.Text(head, "title")
     page.name:SetPoint("TOPLEFT", head, "TOPLEFT", TITLE_X, -TITLE_TOP)
-    page.name:SetPoint("RIGHT", page.standCol, "LEFT", -Lay.HEAD_GAP, 0)
+    page.name:SetJustifyH("LEFT")
+    R.UI.FavouriteStar(page, head, handlers)
+    page.star:SetPoint("LEFT", page.name, "RIGHT", Lay.ROW_GAP, 0)
+    UI.OnLooksChanged(function()
+        if page.fm then
+            FitName(page)
+            R.UI.SetFavouriteStar(page, page.starred)
+        end
+    end)
     page.name:SetWordWrap(false)
+    page.factionNameHit = CreateFrame("Frame", nil, head)
+    page.factionNameHit:SetAllPoints(page.name)
+    page.factionNameHit:EnableMouse(true)
+    page.factionNameHit:SetScript("OnEnter", function(self)
+        if UI.IsCut(page.name) then UI.ShowTooltip(self, page.name:GetText()) end
+    end)
+    page.factionNameHit:SetScript("OnLeave", function() UI.HideTooltip() end)
     page.homeLine = S.Text(head, "small")
     page.homeLine:SetPoint("TOPLEFT", page.name, "BOTTOMLEFT", 0, -HOME_GAP)
     page.homeLine:SetPoint("RIGHT", page.standCol, "LEFT", -Lay.HEAD_GAP, 0)
@@ -120,6 +140,12 @@ local function UpdateHeader(page, fm)
     local frac = st.capped and 1 or ((st.max or 0) > 0 and (st.cur or 0) / st.max or 0)
     page.crest:Set(fm.faction.icon, frac, r, g, b)
     page.name:SetText(fm.faction.name or "")
+    FitName(page)
+    local starred = false
+    for _, id in ipairs(R.Favourites()) do
+        if id == fm.faction.id then starred = true; break end
+    end
+    R.UI.SetFavouriteStar(page, starred)
     page.homeLine:SetText(fm.faction.home or "")
     page.upcoming:SetText(fm.upcoming or "")
     for _, f in ipairs({ page.upcomingIcon, page.upcoming, page.upcomingHit }) do f:SetShown(fm.upcoming ~= nil) end
@@ -161,8 +187,8 @@ local function SelectedView(fm, view)
     local id = fm.faction.id
     local sel = view.selected and view.selected[id]
     if R.Rec(fm, sel) then return view, sel end
-    sel = ns.RepFinderLogic.FirstQuest(fm.groups or { zones = {}, repeatable = {}, later = {} })
-    if not (sel and fm.recs[sel]) then sel = nil end
+    sel = R.FirstQuest(fm)
+    if not R.Rec(fm, sel) then sel = nil end
     return setmetatable({ selected = { [id] = sel } }, { __index = view }), sel
 end
 
@@ -178,13 +204,9 @@ function R.UI.FactionPage(body, handlers)
     page.rewardsButton = R.UI.Style.Button(page.nav, { text = "Rewards", width = VIEW_W, template = STRETCH, onClick = function() page:SetView("rewards") end })
     page.rewardsButton:SetPoint("TOPRIGHT", page, "TOPRIGHT", -R.UI.Layout.PAD, -R.UI.Layout.NAV_TOP)
     page.questsButton:SetPoint("RIGHT", page.rewardsButton, "LEFT", -Lay.NAV_GAP, 0)
-    page.trackButton = R.UI.TrackButton(page.nav, { onTrack = Relay(handlers, "onTrack") })
-    page.actions = R.UI.PageActions(page.nav, page.questsButton)
-    page.actions:Add("track", page.trackButton, 1)
-    page.giversButton = R.UI.GiversButton(page.nav, { onGivers = Relay(handlers, "onGivers") })
-    page.actions:Add("givers", page.giversButton, 2)
     page.writLink = R.UI.WritLink(page.nav)
-    page.actions:Add("writs", page.writLink, 3)
+    page.writLink:SetPoint("RIGHT", page.questsButton, "LEFT", -Lay.NAV_GAP, 0)
+    page.actions = R.UI.PageActions({ page.writLink })
     page.rewards = R.UI.RewardsPage(page)
     page.rewards:SetPoint("TOPLEFT", page, "TOPLEFT", R.UI.Layout.PAD, -R.UI.Layout.CONTENT_TOP)
     page.rewards:SetPoint("BOTTOMRIGHT", page, "BOTTOMRIGHT", -R.UI.Layout.PAD, DETAIL_BOTTOM)
@@ -221,7 +243,7 @@ function R.UI.FactionPage(body, handlers)
         self:BuildList(fm, shown)
         if same then self.list:SetScroll(offset) else self.list:ScrollToTop() end
         self.detail:Update(R.Rec(fm, sel), fm, view)
-        self.nothing = Nothing(fm.groups)
+        self.nothing = Nothing(fm.groups) and #(fm.completedRows or {}) == 0
         if self.nothing then self.emptyState:Set(EmptySpec(fm)) end
         self.questsButton:SetShown(not fm.currency)
         self.rewardsButton:SetShown(not fm.currency)

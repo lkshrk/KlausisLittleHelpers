@@ -40,7 +40,7 @@ function G.Design(c)
     local tall = fx.R.UI.TrackButton(seed, {})
     tall:SetHeight(24)
     local found = table.concat(c.Controls(seed, W.Allow({}), fx.R.UI.Layout), "; ")
-    ok(found:find("stretch button at 128x24", 1, true), "seeded: a 24 px track button is flagged: " .. found)
+    ok(found:find("stretch button at 146x24", 1, true), "seeded: a 24 px track button is flagged: " .. found)
     fx.Done()
 end
 
@@ -72,10 +72,10 @@ function G.Layout(c)
         local fx = c.Build(opts)
         local L = fx.R.UI.Layout
         local page = fx.win.page
-        local b, quests = page.trackButton, page.questsButton
-        local p = Point(b, "RIGHT")
-        ok(p and p[2] == quests and p[3] == "LEFT" and p[4] == -L.NAV_GAP and p[5] == 0, what .. ": NAV_GAP left of Quests at the nav row's y")
-        eq(b:GetParent(), page.nav, what)
+        local button = page.trackButton
+        local p = Point(button, "TOPLEFT")
+        eq(button:GetParent(), page.standCol, what)
+        ok(p and p[2] == page.standCol and p[3] == "TOPLEFT" and p[4] == 0 and p[5] == -56, what .. ": fixed contextual slot")
         local bad = c.Edges(fx.win, L)
         ok(#bad == 0, what .. ": edges and gaps: " .. table.concat(bad, "; "))
         fx.Done()
@@ -83,9 +83,9 @@ function G.Layout(c)
     local fx = c.Build({ tracker = "start" })
     local page = fx.win.page
     page.trackButton:ClearAllPoints()
-    page.trackButton:SetPoint("RIGHT", page.questsButton, "LEFT", -6, 0)
+    page.trackButton:SetPoint("TOPLEFT", page.standCol, "TOPLEFT", 0, -50)
     local found = table.concat(c.Edges(fx.win, fx.R.UI.Layout), "; ")
-    ok(found:find("nav gap -6", 1, true), "seeded: a track button 6 px from Quests is flagged: " .. found)
+    ok(found:find("trackButton contextual slot", 1, true), "seeded: contextual action displaced: " .. found)
     fx.Done()
 end
 

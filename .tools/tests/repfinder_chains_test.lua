@@ -1,4 +1,5 @@
 addon("Features/RepFinder/Logic/Chains.lua")
+addon("Features/RepFinder/Logic/Requirements.lua")
 local L = ns.RepFinderLogic
 local prev = { [2] = 1, [3] = 2 }
 local nxt = { [1] = 2, [2] = 3 }
@@ -17,7 +18,7 @@ for i = 1, 100 do nxt[i] = i + 1; prev[i + 1] = i end
 eq(#L.Chain(50, ctx), 51, "walks at most 25 steps each way")
 local done = function(i) return i == 1 end
 eq(L.StepState(2, 2, done), "current", "the current step wins"); eq(L.StepState(1, 2, done), "done"); eq(L.StepState(3, 2, done), "todo")
-eq(L.StepState(1, 1, done), "current", "current even when completed")
+eq(L.StepState(1, 1, done), "done", "completion takes priority over the selected step")
 local source = { { id = 1, name = "A", state = "done" }, { id = 2, name = "B", state = "current" }, { id = 3, name = "C", state = "todo" } }
 local moved = L.ChainAt(source, 3, done)
 eq(moved[1].state, "done"); eq(moved[2].state, "todo"); eq(moved[3].state, "current", "ChainAt moves the current step")
@@ -43,3 +44,12 @@ local fromOutside = { L.ChainRep(L.ChainAt(mixed, 4, done), done) }
 eq(table.concat(fromOutside, ","), "125,225,1,6,1", "an outside step's record gives the row's numbers")
 local allDone = { L.ChainRep(mixed, function() return true end) }
 eq(allDone[1], 0, "a finished chain has nothing left"); eq(allDone[3], 6)
+
+local head = { id = 10, name = "Head", state = "current" }
+local doneBranch = { id = 13, name = "Finished branch", state = "done" }
+local first = { id = 10, canStart = true, chain = { head, { id = 11, state = "todo" }, { id = 12, state = "todo" } } }
+local second = { id = 14, chain = { head, doneBranch, { id = 14, state = "todo" } } }
+local records = { [10] = first, [14] = second }
+local folded, memberOf = L.FoldChains({ first, second }, function(id) return records[id] end)
+eq(#folded, 1); eq(memberOf[13], 10, "completed branch belongs to the active chain")
+eq(#first.entry.also, 2); eq(first.entry.also[1].state, "done"); eq(first.entry.also[2].state, "todo")

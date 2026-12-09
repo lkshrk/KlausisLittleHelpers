@@ -145,3 +145,20 @@ local mixed = ns.RouteSources.Words({ "a", "b" })
 eq(mixed.noun[1], "stop"); eq(mixed.noun[2], "stops", "a mixed route counts stops"); eq(mixed.refreshTip, "Route your stops again.")
 eq(mixed.verb, "Turn in", "the other words stay default")
 eq(RR.ActionTip("Refresh", "text")[1].gold, true); eq(RR.ActionTip("Refresh", "text")[2].grey, true)
+
+do
+    local l1, l2, l3 = Leg(1), Leg(2), Leg(3)
+    l1.done = true
+    local view = RR.View({ l1, l2, l3 }, {})
+    eq(#view.blocks, 2); eq(#view.doneBlocks, 1); eq(view.doneBlocks[1].stop.number, 1); eq(view.doneBlocks[1].done, true)
+    eq(view.doneBlocks[1].stop.name, "NPC1"); eq(view.doneBlocks[1].leg, l1)
+    eq(RR.View({ l1, l2, l3 }, { strip = true }).doneBlocks, nil, "the strip view has no done blocks")
+    local pick = { verb = "Pick up", stopIcon = "questAvailable" }
+    local mixedLeg = Leg(4, {}, { sourceKeys = { "repgivers", false } })
+    mixedLeg.stop.questIds, mixedLeg.stop.quests = { 4, 5 }, { "Q4", "Q5" }
+    mixedLeg.stop.sourceKeys = { "repgivers", nil }
+    view = RR.View({ mixedLeg }, { sourceOf = function(key) return key == "repgivers" and pick or nil end })
+    local quests = view.blocks[1].quests
+    eq(quests[1].verb, "Pick up"); eq(quests[1].icon, "questAvailable")
+    eq(quests[2].verb, "Turn in"); eq(quests[2].icon, "questActive")
+end

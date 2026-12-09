@@ -10,7 +10,15 @@ local V, W, Pause, TV = ns.RouteView, ns.RouteWaypoints, ns.RoutePause, ns.Route
 local Wp = ns.Waypoints
 local St, Src, Mix = ns.RouteState, ns.RouteSources, ns.RouteMix
 local window, finished, turnInRefresh, sweepQueued
+local serial = 0
 local legs = St.legs
+
+function RP.RouteSerial() return serial end
+
+local function LegTime(value)
+    local n = ns.Plain.Number(value)
+    if n and n >= 0 and n <= 1e7 then return n end
+end
 
 RP.RegisterSource = Src.Register
 RP.Sources = Src.List
@@ -53,7 +61,6 @@ local function Render()
     local view, words = View(true)
     window:SetTitle(words.windowTitle)
     window:Render(view)
-    if ns.RoutePage then ns.RoutePage.Update() end
     if ns.Hub then ns.Hub.Refresh() end
 end
 
@@ -121,6 +128,7 @@ local function DropLegs(list)
         W.RemoveRoute()
         wipe(legs)
         finished = true
+        serial = serial + 1
         Mix.Ended()
         Render()
         ns.Print("Route complete.")
@@ -134,6 +142,7 @@ RP.SkipLeg = DropLeg
 
 local function ClearRoute()
     finished = false
+    serial = serial + 1
     window:Hide()
     W.RemoveRoute()
     for _, leg in ipairs(legs) do leg.done = true end
@@ -219,6 +228,7 @@ end
 
 function RP.Start(plan, opts)
     finished = false
+    serial = serial + 1
     W.NewRoute()
     local mode = opts and opts.waypoints or false
     local wanted = mode == "add" or mode == "replace"
@@ -241,7 +251,7 @@ function RP.Start(plan, opts)
     local waypoints = 0
     for _, planned in ipairs(plan.route) do
         local stop = planned.stop
-        local leg = { number = #legs + 1, stop = stop, steps = planned.steps, transit = {} }
+        local leg = { number = #legs + 1, stop = stop, steps = planned.steps, transit = {}, time = LegTime(planned.time) }
         local entrance = stop.entrance
         if entrance and entrance.mapID and entrance.name then
             local entered = false
@@ -319,7 +329,7 @@ function RP.Restore()
             stop.questIds, stop.quests, stop.sourceKeys = ids, names, keys
         end
         if #stop.questIds > 0 then
-            local leg = { number = entry.number, stop = stop, steps = entry.steps, transit = {} }
+            local leg = { number = entry.number, stop = stop, steps = entry.steps, transit = {}, time = LegTime(entry.time) }
             if add then W.AddLeg(leg) end
             legs[#legs + 1] = leg
         end
@@ -359,7 +369,7 @@ function RP.Init(opts)
     turnInRefresh = opts.onRefresh
     window = ns.RouteWindow.Create({
         onArrow = RP.PointAt,
-        onSkip = DropLeg, onRefresh = RP.RefreshRoute, onStop = RP.Abort,
+        onSkip = DropLeg, onRefresh = RP.RefreshRoute, onStop = RP.ConfirmStop,
         onSettings = function() ns.OpenFeatureOptions("TurnInRoute") end,
     })
     V.Init(ns.UI, opts.hbd)

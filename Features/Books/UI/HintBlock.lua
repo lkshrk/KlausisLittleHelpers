@@ -27,9 +27,8 @@ function B.UI.HintItems(book, state)
     if book.notLive then return items end
     local path = book.path
     if path then
-        local zone = B.UI.ZoneName(path.mapID)
         items[#items + 1] = { line = path.name, place = Known(path) and path or nil,
-            title = book.name .. " (" .. path.name .. ")", detail = zone and (path.name .. " (" .. zone .. ")") or path.name }
+            title = book.name .. " (" .. path.name .. ")", book = book }
     end
     if state == "inBags" then
         items[#items + 1] = { text = "Use it from your bags." }
@@ -41,7 +40,7 @@ function B.UI.HintItems(book, state)
         if spot.maybe then
             local zone = B.UI.ZoneName(spot.mapID)
             items[#items + 1] = { line = zone and ("Also reported at " .. zone .. ".") or "Also reported at another spot.", place = Known(spot) and spot or nil,
-                title = book.name .. " (reported)", detail = B.UI.Titled(book, spot) }
+                title = book.name .. " (reported)", book = book }
         end
     end
     return items
@@ -57,9 +56,7 @@ local function NewLine(block, handlers)
     end)
     line:SetScript("OnEnter", function(self)
         if not self.item.place then return end
-        local lines = { { left = "Mark on the map", gold = true }, { left = self.item.detail, grey = true } }
-        if InCombatLockdown() then lines[#lines + 1] = { left = "Runs after combat.", grey = true } end
-        UI.ShowLinesTooltip(self, lines)
+        UI.ShowLinesTooltip(self, UI.PinTooltip(B.UI.Titled(self.item.book, self.item.place, self.item.title), self.item.place))
     end)
     line:SetScript("OnLeave", function() UI.HideTooltip() end)
     return line

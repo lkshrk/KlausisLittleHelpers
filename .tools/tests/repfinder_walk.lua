@@ -36,6 +36,11 @@ function W.Visible(o, root)
 end
 
 local KINDS = {
+    { "twoLineRow", function(o) return o.SetTools and o.SetDim end },
+    { "statCell", function(o) return o.SetCell end },
+    { "panel", function(o) return o.AddTool and o.Body end },
+    { "titleBand", function(o) return o.SetActions end },
+    { "factLine", function(o) return o.SetFact end },
     { "factionRow", function(o) return o.star and o.content and o.statusIcon end },
     { "questRow", function(o) return o.chainButton and o.repBox end },
     { "stepRow", function(o) return o.mark and o.num and o.Paint end },
@@ -47,12 +52,14 @@ local KINDS = {
     { "lossButton", function(o) return o.SetLosses end },
     { "searchHost", function(o) return o.box and o.box.template == "SearchBoxTemplate" end },
     { "bookRow", function(o) return o.pin and o.sub and o.SetRowWidth end },
-    { "routeRow", function(o) return o.number and o.sub and o.SetRowWidth and not o.pin end },
+    { "routeStopRow", function(o) return o.doneIcon and o.detail and o.SetRowWidth and not o.pin end },
     { "hintBlock", function(o) return o.texts and o.lines and o.Update end },
     { "optionRow", function(o) return o.SetColumns and o.kind == "Button" end },
     { "lineRow", function(o) return o.SetColumns and o.kind == "Frame" end },
     { "targetHost", function(o) return o.box and o.arrow and o.box.kind == "EditBox" end },
     { "standingArrow", function(o) return o.tex and o.parent and o.parent.arrow == o end },
+    { "railRunning", function(o) return o.SetEntry end },
+    { "railMore", function(o) return o.isMore end },
     { "iconButton", function(o) return o.SetIconSize end },
 }
 

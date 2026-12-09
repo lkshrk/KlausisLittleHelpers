@@ -714,14 +714,15 @@ local good, problem = pcall(function()
     ns.Hub = { Open = function(section, target) hubCalls[#hubCalls + 1] = { section, target }; return true end }
     titleButton.scripts.OnClick(titleButton, "LeftButton")
     titleButton.scripts.OnClick(titleButton, "RightButton")
-    eq(#hubCalls, 2, "title opens Helpers: a left and a right click each open the hub")
-    for i = 1, 2 do eq(hubCalls[i][1], "helpers"); eq(hubCalls[i][2], nil) end
+    eq(#hubCalls, 2, "title opens Today: a left and a right click each open the hub")
+    for i = 1, 2 do eq(hubCalls[i][1], "today"); eq(hubCalls[i][2], nil) end
     ns.Hub = nil
     titleButton.scripts.OnClick(titleButton, "LeftButton")
     eq(#hubCalls, 2, "without the hub the click does nothing")
     ns.Hub = priorHub
     FT.Stop()
     local hub = spec.hub
+    setfenv(assert(loadfile(".tools/tests/hub_contract_guard.lua")), getfenv(1))()(hub)
     local function State() local text, color = hub.helper.state(); return text, color end
     if FT.Current() then FT.Stop() end
     eq(State(), nil, "hub: no state without a session")
@@ -740,11 +741,24 @@ local good, problem = pcall(function()
     eq(text, "Farming"); eq(color, "green")
     eq(hub.helper.running(), true)
     local entry = hub.running()
-    eq(entry.text, "Farming"); eq(entry.section, "helpers")
+    eq(entry.text, "Farming"); eq(entry.section, "today"); eq(entry.icon, "hubFarming")
+    eq(entry.detail, "0 items", "hub: nothing looted yet")
+    eq(entry.value, "00:00:00"); eq(entry.pause, FT.TogglePause); eq(entry.stop, FT.Stop); eq(entry.paused, nil)
+    eq(spec.hub.helper.hint, "Starts when you fish or gather.")
+    loot.fishing, loot.slots = false, { { id = 2589, name = "Linen Cloth", quality = 1, qty = 1 } }
+    Changes(function() fire("LOOT_READY"); fire("LOOT_CLOSED") end, "hub: refreshed when a loot window counts")
+    eq(hub.running().detail, "1 item", "hub: the count in the session, singular")
+    loot.slots = { { id = 2589, name = "Linen Cloth", quality = 1, qty = 2 } }
+    fire("LOOT_READY"); fire("LOOT_CLOSED")
+    eq(hub.running().detail, "3 items")
+    now = now + 760
+    eq(hub.running().value, "00:12:40", "the clock of the watcher's elapsed line")
     Changes(function() FT.TogglePause() end, "hub: refreshed on pause")
     text, color = State()
     eq(text, "Paused"); eq(color, "grey")
-    eq(hub.running().text, "Farming (paused)")
+    eq(hub.running().text, "Farming"); eq(hub.running().detail, "Paused"); eq(hub.running().paused, true)
+    now = now + 1000
+    eq(hub.running().value, "00:12:40", "a paused clock stands still")
     Changes(function() FT.TogglePause() end, "hub: refreshed on resume")
     Changes(function() hub.helper.toggle() end, "hub: refreshed on stop")
     eq(FT.Current(), nil, "hub: toggle stops farming")
@@ -753,8 +767,14 @@ local good, problem = pcall(function()
     text, color = State()
     eq(text, "Fishing"); eq(color, "green")
     eq(hub.running().text, "Fishing", "hub: the running entry follows the kind")
+    eq(hub.running().detail, "0 catches"); eq(hub.running().icon, "hubFishing")
+    loot.fishing, loot.slots = true, { { id = 6289, name = "Raw Longjaw Mud Snapper", quality = 1, qty = 1 } }
+    Changes(function() fire("LOOT_READY"); fire("LOOT_CLOSED") end, "hub: refreshed on a catch")
+    eq(hub.running().detail, "1 catch", "hub: singular")
+    fire("LOOT_READY"); fire("LOOT_CLOSED")
+    eq(hub.running().detail, "2 catches")
     FT.TogglePause()
-    eq(hub.running().text, "Fishing (paused)")
+    eq(hub.running().text, "Fishing"); eq(hub.running().detail, "Paused")
     FT.TogglePause()
     printed = nil
     hub.helper.toggle()

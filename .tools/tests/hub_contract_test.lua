@@ -1,10 +1,11 @@
 addon("Core/Hub/Contract.lua")
 local C = ns.HubContract
 
-eq(#C.GROUPS, 3)
+eq(#C.GROUPS, 4)
 for i, want in ipairs({ { "go", "Go" }, { "track", "Track" }, { "tools", "Tools" } }) do
     eq(C.GROUPS[i].id, want[1]); eq(C.GROUPS[i].label, want[2])
 end
+eq(C.GROUPS[4].id, "settings"); eq(C.GROUPS[4].hidden, nil); eq(C.GROUPS[4].label, nil)
 
 local function Good()
     return {
@@ -67,13 +68,17 @@ Bad("running without toggle", function(h) h.helper = { running = function() end 
 Bad("toggle without running", function(h) h.helper = { toggle = function() end } end, "hub.helper.running is required when hub.helper.toggle")
 Bad("running", function(h) h.running = "x" end, "hub.running")
 Bad("hub.sectoin", function(h) h.sectoin = {} end, "hub.sectoin")
-Bad("section.icon", function(h) h.section.icon = "x" end, "hub.section.icon")
+Bad("section.icon", function(h) h.section.icon = 4 end, "hub.section.icon")
+Bad("progress", function(h) h.progress = 1 end, "hub.progress")
+Bad("helper.hint", function(h) h.helper.hint = 2 end, "hub.helper.hint")
+local richer = Good(); richer.progress = function() end; richer.section.icon = "hubToday"; richer.helper.hint = "Starts when you fish."
+eq(C.Validate(richer), true)
 Bad("helper.stop", function(h) h.helper.stop = function() end end, "hub.helper.stop")
 Bad("two bad fields report the first in order", function(h) h.section.group = "misc"; h.section.id = "" end, "hub.section.id")
 Bad("two bad fields, later one", function(h) h.section.show = 1; h.section.title = 1 end, "hub.section.title")
 Bad("two unknown keys, alphabetical", function(h) h.section.zeta = 1; h.section.alpha = 1 end, "hub.section.alpha")
 local _, groupErr = C.Validate({ section = { id = "a", group = "misc", order = 1, title = "A", build = function() end, show = function() end } })
-ok(groupErr:find("go, track, tools", 1, true), "group error lists GROUPS in order")
+ok(groupErr:find("go, track, tools, settings", 1, true), "group error lists GROUPS in order")
 
 local running = {}
 ns.IsRunning = function(key) return running[key] ~= false end

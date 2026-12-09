@@ -216,18 +216,25 @@ local function Group(key)
     return source and source.dedup or key
 end
 
-function Mix.Routed(key)
-    local ids, group = {}, Group(key)
+local function EachRouted(key, visit)
     for _, leg in ipairs(ns.RouteState and ns.RouteState.legs or {}) do
-        local stop = leg.stop
-        if not leg.done then
-            for k, id in ipairs(stop.questIds) do
-                local own = stop.sourceKeys and stop.sourceKeys[k]
-                if own and Group(own) == group then ids[id] = true end
-            end
+        local keys = leg.stop.sourceKeys
+        for k, id in ipairs(not leg.done and keys and leg.stop.questIds or {}) do
+            if keys[k] and Group(keys[k]) == Group(key) and visit(id) then break end
         end
     end
+end
+
+function Mix.Routed(key)
+    local ids = {}
+    EachRouted(key, function(id) ids[id] = true end)
     return ids
+end
+
+function Mix.RoutedStops(key)
+    local n = 0
+    EachRouted(key, function() n = n + 1; return true end)
+    return n
 end
 
 function Mix.NewStops(key, stops)

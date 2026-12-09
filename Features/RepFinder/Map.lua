@@ -9,7 +9,7 @@ function R.Located(npc)
 end
 
 function R.MapNpc(rec)
-    if not rec then return nil end
+    if not rec or rec.state == "done" then return nil end
     if rec.inProgress and rec.finisher then return rec.finisher end
     return rec.giver or R.Located(rec.dropFrom)
 end
@@ -22,7 +22,7 @@ function R.MapPoint(npc, hint)
     return nil
 end
 
-local function MapTarget(rec)
+function R.MapTarget(rec)
     local npc = R.MapNpc(rec)
     if not npc then return nil end
     local hint
@@ -31,11 +31,11 @@ local function MapTarget(rec)
 end
 
 function R.CanShowOnMap(rec)
-    return MapTarget(rec) ~= nil
+    return R.MapTarget(rec) ~= nil
 end
 
 function R.ShowOnMap(rec)
-    local point, title = MapTarget(rec)
+    local point, title = R.MapTarget(rec)
     if point then Wp.Show(point, title, { deferKey = "KLH_RepFinderMap" }) end
 end
 
@@ -54,17 +54,17 @@ function R.ShowPrereqOnMap(req)
     if rec then R.ShowOnMap(rec) end
 end
 
-local function VendorPoint(vendor)
+function R.VendorPoint(vendor)
     local npc = vendor and vendor.npc
     if not npc then return nil end
     return R.MapPoint(npc, R.HintFor(npc))
 end
 
 function R.CanShowVendorOnMap(vendor)
-    return VendorPoint(vendor) ~= nil
+    return R.VendorPoint(vendor) ~= nil
 end
 
 function R.ShowVendorOnMap(vendor)
-    local point, title = VendorPoint(vendor)
+    local point, title = R.VendorPoint(vendor)
     if point then Wp.Show(point, title, { deferKey = "KLH_RepFinderVendor" }) end
 end

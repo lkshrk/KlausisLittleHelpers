@@ -7,7 +7,6 @@ B.UI = B.UI or {}
 
 local MAP_KEY, MARKS_KEY, PIN_KEY = "KLH_BooksMap", "KLH_BooksMarks", "KLH_BooksPin"
 local ALL_DONE = "Every book is handed in."
-local LIST_W = 392
 
 local function GroupCount(g, view)
     if view.hideDone and g.shown < g.total then return g.shown .. "/" .. g.total end
@@ -17,10 +16,6 @@ end
 local function AllHidden(model, view)
     local p = model.progress or {}
     return view.hideDone and (p.total or 0) > 0 and p.handedIn == p.total
-end
-
-local function PaneWidth(pageWidth)
-    return pageWidth - 3 * UI.Layout.PAD - LIST_W
 end
 
 local function OpenBook(selected, model, groups)
@@ -36,60 +31,39 @@ local function OpenBook(selected, model, groups)
     return nil
 end
 
-local function Top()
-    return -(B.UI.HeaderHeight() + UI.Layout.ROW_GAP)
-end
-
 local function List(win, handlers)
-    local Lay = UI.Layout
-    local area = UI.ScrollArea(win.body)
-    area:SetPoint("TOPLEFT", win.body, "TOPLEFT", Lay.PAD, Top())
-    area:SetPoint("BOTTOMLEFT", win.body, "BOTTOMLEFT", Lay.PAD, Lay.BOTTOM)
-    area:SetWidth(LIST_W)
+    local area = win.collectionPanel.area
     local function NewHeader(parent) return UI.ZoneHeader(parent, handlers.onCollapse) end
     local function NewRow(parent) return B.UI.BookRow(parent, handlers) end
-
-    local function Place(state, frame, x, height)
-        frame:ClearAllPoints()
-        frame:SetPoint("TOPLEFT", area.content, "TOPLEFT", x, -state.y)
-        state.y = state.y + height
-    end
-
-    local function AddRows(state, g, model, open)
-        for i, book in ipairs(g.rows) do
-            if i > 1 then state.y = state.y + Lay.ROW_GAP end
-            local bookState = model.states[book.quest]
-            local openable = B.UI.Openable(book, bookState)
-            local isOpen = open ~= nil and open.book.quest == book.quest
-            local row = area:Acquire("row", NewRow)
-            row:SetRowWidth(state.width)
-            row:Update(book, bookState, { openable = openable, selected = isOpen })
-            win.rows[#win.rows + 1] = row
-            win.rowTops[book.quest] = state.y
-            Place(state, row, 0, row:GetHeight())
-        end
-    end
 
     function area:Build(model, view, groups, open)
         self:ReleaseAll()
         win.rows, win.headers, win.rowTops = {}, {}, {}
-        local state = { y = 0, width = self:ContentWidth() }
+        local frames = {}
         for _, g in ipairs(groups) do
             if g.total > 0 or #g.rows > 0 then
-                if state.y > 0 then state.y = state.y + Lay.GROUP_GAP end
                 local h = self:Acquire("header", NewHeader)
-                h:SetWidth(state.width)
                 h:Set(g.id, g.name, GroupCount(g, view), g.collapsed)
                 h:SetStatus(g.total > 0 and g.done == g.total and "done" or nil)
                 win.headers[#win.headers + 1] = h
-                Place(state, h, 0, h:GetHeight())
-                if not g.collapsed and #g.rows > 0 then
-                    state.y = state.y + Lay.ROW_GAP
-                    AddRows(state, g, model, open)
+                frames[#frames + 1] = h
+                if not g.collapsed then
+                    for _, book in ipairs(g.rows) do
+                        local bookState = model.states[book.quest]
+                        local row = self:Acquire("row", NewRow)
+                        row:Update(book, bookState, { openable = B.UI.Openable(book, bookState),
+                            selected = open ~= nil and open.book.quest == book.quest })
+                        win.rows[#win.rows + 1] = row
+                        frames[#frames + 1] = row
+                    end
                 end
             end
         end
-        self:SetContentHeight(state.y + Lay.BOTTOM)
+        win.collectionPanel:Stack(frames)
+        for _, row in ipairs(win.rows) do
+            local _, _, _, _, y = row:GetPoint()
+            win.rowTops[row.book.quest] = -y
+        end
     end
     return area
 end
@@ -131,24 +105,25 @@ function B.CreatePage(host, width, height)
             Redraw()
         end,
     }
-    win.header = B.UI.Header(win.body, handlers)
-    win.header:SetPoint("TOPLEFT", win.body, "TOPLEFT", 0, 0)
-    win.header:SetPoint("TOPRIGHT", win.body, "TOPRIGHT", 0, 0)
+    win.band = UI.TitleBand(win.body)
+    win.band:SetTitle("Books")
+    win.header = B.UI.Header(win.band, handlers)
+    win.band:SetActions({ win.header.hide, win.header.route, win.header.markAll })
+    win.collectionPanel = UI.Panel(win.body, { slot = { 0, 6, 0, 6 }, title = "Collection", scroll = true })
+    win.detailPanel = UI.Panel(win.body, { slot = { 6, 6, 0, 3 }, title = "Selected book", scroll = true })
+    win.rewardsPanel = UI.Panel(win.body, { slot = { 6, 6, 3, 3 }, title = "Rewards" })
+    win.rewardLines = {}
+    for i = 1, 4 do win.rewardLines[i] = UI.TwoLineRow(win.rewardsPanel:Body(), { height = 36 }) end
     local Lay = UI.Layout
     win.list = List(win, handlers)
     win.rows, win.headers, win.rowTops = {}, {}, {}
-    win.detail = UI.ScrollArea(win.body)
-    win.detail:SetPoint("TOPLEFT", win.body, "TOPLEFT", Lay.PAD + LIST_W + Lay.PAD, Top())
-    win.detail:SetPoint("BOTTOMRIGHT", win.body, "BOTTOMRIGHT", -Lay.PAD, Lay.BOTTOM)
-    win.detail:SetWidth(PaneWidth(width))
+    win.detail = win.detailPanel.area
     win.hint = B.UI.HintBlock(win.detail.content, handlers)
     win.hint:SetPoint("TOPLEFT", win.detail.content, "TOPLEFT", 0, 0)
     win.hint:Hide()
     win.detail:Hide()
-    win.emptyArea = CreateFrame("Frame", nil, win.body)
-    win.emptyArea:SetPoint("TOPLEFT", win.body, "TOPLEFT", Lay.PAD, Top())
-    win.emptyArea:SetPoint("BOTTOMRIGHT", win.body, "BOTTOMRIGHT", -Lay.PAD, Lay.BOTTOM)
-    win.empty = UI.EmptyState(win.body)
+    win.emptyArea = win.collectionPanel.body
+    win.empty = UI.EmptyState(win.emptyArea)
     win.empty:SetPoint("CENTER", win.emptyArea, "CENTER", 0, 0)
     win:SetScript("OnHide", function()
         if UI.IsMenuOpen(win.header.route) then UI.CloseMenus() end
@@ -158,6 +133,27 @@ function B.CreatePage(host, width, height)
         self.model = model
         local view = B.View()
         self.header:Update(model, view)
+        local p = model.progress or {}
+        self.band:SetSummary((p.handedIn or 0) .. "/" .. (p.total or 0) .. " handed in", (p.found or 0) .. " found")
+        self.band:SetSummaryTip(B.UI.CountLines(p))
+        self.collectionPanel:SetCount(tostring(p.total or 0))
+        local milestones = (ns.Data.Books and ns.Data.Books.milestones) or {}
+        local rewards = {}
+        for i, milestone in ipairs(milestones) do
+            local row = self.rewardLines[i]
+            if row then
+                local done = model.facts.completed and model.facts.completed[milestone.quest]
+                local value = done and "Complete" or (p.handedIn or 0) >= milestone.books and "Ready" or
+                    tostring(milestone.books - (p.handedIn or 0)) .. " more"
+                if not done and (p.handedIn or 0) >= milestone.books and milestone.level and (model.facts.level or 0) < milestone.level then
+                    value = "Level " .. milestone.level
+                end
+                row:Set({ title = milestone.name, detail = milestone.books .. " books", value = value, done = done,
+                    tooltip = { { text = milestone.name, gold = true }, { text = milestone.books .. " books" }, { text = value } } })
+                rewards[#rewards + 1] = row
+            end
+        end
+        self.rewardsPanel:Stack(rewards)
         if AllHidden(model, view) then
             self.list:ReleaseAll()
             self.rows, self.headers = {}, {}
@@ -185,6 +181,7 @@ function B.CreatePage(host, width, height)
     end
 
     function win:UpdateDetail(open)
+        self.detailPanel:SetEmpty(not open and { icon = UI.Textures.NAMES.loreBook.file, heading = "Select a book to see its hints." } or nil)
         self.detail:SetShown(open ~= nil)
         if not open then
             self.hint:Hide()
@@ -205,7 +202,7 @@ function B.CreatePage(host, width, height)
 end
 
 B.HubSection = {
-    id = "books", group = "track", order = 20, title = "Books",
+    id = "books", group = "track", order = 20, title = "Books", icon = "hubBooks",
     build = function(h, w, ht)
         B.window = B.CreatePage(h, w, ht)
         return B.window

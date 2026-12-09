@@ -45,7 +45,7 @@ _G.C_Reputation = {
 }
 _G.C_Item = {
     GetItemCount = function(id, bank) return (bank and totalCount[id]) or bagCount[id] or 0 end,
-    GetItemInfo = function(id) if id == 21377 then return "Deadwood Headdress Feather", nil, 1 end end,
+    GetItemInfo = function(id) if id == 21377 then return "Deadwood Headdress Feather", nil, 1, nil, nil, nil, nil, nil, nil, 133940 end end,
 }
 _G.GetQuestID = function() return quest.id end
 _G.GetNumQuestItems = function() return #quest.items end
@@ -87,7 +87,7 @@ local FILES = {
     "Features/RepTracker/Data/TurnInCounts.lua", "Features/RepTracker/RepTrackerLogic.lua",
     "Features/RepTracker/RepTrackerTurnIns.lua", "Features/RepTracker/RepTrackerState.lua",
     "Features/RepTracker/RepTrackerLines.lua", "Features/RepTracker/RepTrackerEvents.lua", "Features/RepTracker/RepTrackerItems.lua",
-    "Features/RepTracker/RepTrackerRoute.lua", "Features/RepTracker/RepTracker.lua",
+    "Features/RepTracker/RepTrackerRoute.lua", "Features/RepTracker/RepTracker.lua", "Features/RepTracker/RepTrackerHub.lua",
     "Features/FarmTracker/FarmTrackerLogic.lua", "Features/FarmTracker/FarmTrackerLoot.lua", "Features/FarmTracker/FarmTracker.lua",
 }
 
@@ -215,6 +215,7 @@ bagCount[21377], totalCount[21377] = 3, 15
 Fire("BAG_UPDATE_DELAYED")
 local m = RT.Model()
 eq(m.held[21377], 3, "before a bank visit held is bags only")
+eq(m.itemNames[21377] and m.itemNames[21377].icon, 133940, "the model keeps the item icon")
 eq(m.bankState, "unknown")
 local view = ns.RepTrackerLines.View(m)
 eq(view.hint.text, "Bank not seen: open your bank once")
@@ -658,7 +659,8 @@ do
 end
 do
     local hub = ns.features.RepTracker.hub
-    local I, Lines = ns.RepTrackerItems, ns.RepTrackerLines
+    setfenv(assert(loadfile(".tools/tests/hub_contract_guard.lua")), getfenv(1))()(hub)
+    local I = ns.RepTrackerItems
     factions[529] = { name = "Argent Dawn", standing = 0 }
     listed[#listed + 1] = 529
     ns.RepTrackerEvents.RebuildNames()
@@ -683,29 +685,83 @@ do
     local text, color = hub.helper.state()
     eq(text, "Tracking"); eq(color, "green"); eq(hub.helper.running(), true)
     local entry = hub.running()
-    eq(entry.text, "Rep: Argent Dawn"); eq(entry.section, "reputation"); eq(entry.target.faction, 529)
+    eq(entry.text, "Argent Dawn"); eq(entry.section, "reputation"); eq(entry.target.faction, 529)
+    eq(entry.icon, "hubReputation"); eq(entry.detail, ns.Reputation.Standing(ns.RepTrackerEvents.FactionData(529), nil).label, "the standing, no rate yet")
+    local live = RT.Current()
+    live.samples[529] = { { 3500, 10 } }
+    live.seconds, live.segmentStart = 3600, nil
+    local standing = ns.Reputation.Standing(ns.RepTrackerEvents.FactionData(529), nil)
+    local running = hub.running()
+    eq(running.value, "01:00:00"); eq(running.bar.cur, standing.cur); eq(running.bar.max, standing.max); eq(running.bar.reaction, standing.reaction)
+    eq(running.pause, RT.TogglePause); eq(running.stop, RT.Stop); eq(running.paused, nil)
+    eq(hub.helper.hint, "Track a faction from its page.")
+    local realData = ns.RepTrackerEvents.FactionData
+    ns.RepTrackerEvents.FactionData = function(id)
+        local data = realData(id)
+        if data then data.nextReactionThreshold = data.currentReactionThreshold end
+        return data
+    end
+    eq(hub.running().bar, nil, "a capped standing has no bar")
+    ns.RepTrackerEvents.FactionData = function() end
+    eq(hub.running().bar, nil, "no faction data, no bar")
+    ns.RepTrackerEvents.FactionData = realData
+    eq(hub.running().detail, entry.detail .. ns.UI.Style.SEP .. "60/h", "the standing and the recent rate")
+    live.samples[529] = {}
     hub.helper.open()
     eq(opens[#opens][1], "reputation"); eq(opens[#opens][2].faction, 529, "Open goes to the session faction")
 
-    local realTurnIns, realHeld = I.TurnIns, Lines.HeldValue
+    local realTurnIns, realModel, realPlanner = I.TurnIns, RT.Model, ns.RoutePlanner
     eq(hub.today(), nil, "no today line while the turn-ins are unknown")
     I.TurnIns = function(id) if id == 529 then return nil end end
     eq(hub.today(), nil, "nil without turn-ins")
     I.TurnIns = function(id) if id == 529 then return {} end end
-    Lines.HeldValue = function() return 1250 end
+    local model = { name = "Argent Dawn", hasTurnIns = true, value = 1250, turnIns = { { items = { { 21377, 5 } }, quests = { 8466 }, rep = 50 } }, sAfter = 0, observed = {},
+        held = { [21377] = 14 }, looted = {}, itemNames = { [21377] = { name = "Deadwood Headdress Feather" } } }
+    RT.Model = function() return model end
+    local icon
+    for _, f in ipairs(ns.Data.RepFactions) do if f.id == 529 then icon = f.icon end end
+    ok(icon ~= nil, "Argent Dawn has an icon")
     local line = hub.today()[1]
-    eq(line.text, "+1,250 rep in held hand-in items (Argent Dawn)"); eq(line.color, "green")
-    eq(line.section, "reputation"); eq(line.target.faction, 529)
-    Lines.HeldValue = function() return 0 end
+    eq(line.text, "Rep hand-ins"); eq(line.detail, "14 Deadwood Headdress Feather held (Argent Dawn)")
+    eq(line.value, "+1,250"); eq(line.valueColor, "green"); eq(line.color, nil); eq(line.iconFile, icon, "no item icon cached: the faction icon")
+    model.itemNames[21377].icon = 133940
+    eq(hub.today()[1].iconFile, 133940, "the held item's icon leads the line")
+    model.itemNames[21377].icon = nil
+    local named = model.itemNames[21377]
+    model.itemNames[21377] = nil
+    eq(hub.today()[1].detail, "14 held (Argent Dawn)", "an uncached item name is left out, never an item id")
+    model.itemNames[21377] = named
+    eq(line.section, "reputation"); eq(line.target.faction, 529); eq(line.action, nil, "no planner, no action")
+    local added
+    ns.RoutePlanner = { Ready = function() return true end, AddSources = function(keys) added = keys end }
+    line = hub.today()[1]
+    eq(line.action.icon, "add"); eq(line.action.verb, "Add to the route"); eq(line.action.detail, "Routes the hand-in NPCs.")
+    line.action.run(); eq(added[1], "repitems")
+    ns.RoutePlanner.Ready = function() return false end
+    eq(hub.today()[1].action, nil, "a planner that is not ready, no action")
+    local blocked = { items = { { 21377, 5 } }, quests = { 8467 }, rep = 50, maxRep = 0 }
+    local open = { items = { { 21378, 5 } }, quests = { 8468 }, rep = 50 }
+    model.turnIns, model.sAfter, model.observed = { blocked }, 0, {}
+    eq(hub.today()[1].detail, "Argent Dawn", "a turn-in that can no longer be handed in is not the main item")
+    model.turnIns, model.held[21378], model.itemNames[21378] = { blocked, open }, 7, { name = "Other Item" }
+    eq(hub.today()[1].detail, "7 Other Item held (Argent Dawn)", "the first allowed turn-in's item")
+    ns.RoutePlanner = { Ready = function() return true end, AddSources = function(keys) added = keys end }
+    local run = hub.today()[1].action.run
+    added = nil
+    ns.RoutePlanner.Ready = function() return false end
+    run(); eq(added, nil, "the action checks the planner again when it runs")
+    ns.RoutePlanner = nil
+    model.turnIns = {}
+    model.value = 0
     eq(hub.today(), nil, "nil at 0")
-    Lines.HeldValue = realHeld
-    I.TurnIns = realTurnIns
+    RT.Model, I.TurnIns, ns.RoutePlanner = realModel, realTurnIns, realPlanner
 
     refreshed = 0
     RT.TogglePause()
     text, color = hub.helper.state()
     eq(text, "Paused"); eq(color, "grey")
-    eq(hub.running().text, "Rep: Argent Dawn (paused)")
+    entry = hub.running()
+    eq(entry.text, "Argent Dawn"); eq(entry.detail, "Paused"); eq(entry.icon, "hubReputation"); eq(entry.paused, true)
     ok(refreshed >= 1, "pausing refreshes the hub")
     RT.TogglePause()
 
@@ -724,7 +780,8 @@ do
     RT.Start()
     RT.Current().faction = nil
     entry = hub.running()
-    eq(entry.text, "Rep tracking"); eq(entry.section, "helpers"); eq(entry.target, nil, "no faction yet")
+    eq(entry.text, "Rep tracking"); eq(entry.section, "today"); eq(entry.target, nil, "no faction yet"); eq(entry.bar, nil)
+    eq(entry.detail, "Waiting for a kill"); eq(entry.icon, "hubReputation")
     RT.Stop()
     refreshed = 0
     RT.Start(529)

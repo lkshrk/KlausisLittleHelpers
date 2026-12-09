@@ -4,7 +4,7 @@ local R = ns.RepFinder or {}
 ns.RepFinder = R
 R.UI = R.UI or {}
 
-local WIDTH = 128
+local WIDTH = 146
 
 function R.TrackState(factionID)
     local RT = ns.RepTracker

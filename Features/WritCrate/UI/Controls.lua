@@ -3,7 +3,7 @@ local UI = ns.UI
 local WP = ns.WritPage
 
 local STRETCH = "UIMenuButtonStretchTemplate"
-local BUTTON_H, BUTTON_W, GEAR, STATUS_H, TARGET_MAX, MAX_LETTERS = 22, 78, 20, 18, 200, 64
+local BUTTON_H, BUTTON_W, STATUS_H, TARGET_MAX, MAX_LETTERS = 22, 78, 18, 200, 64
 local TEXT_INSET, ARROW_ROOM = 6, 24
 
 local function Tip(title, detail)
@@ -115,16 +115,13 @@ local function Create(parent, width, handlers)
     c.rep:SetPoint("TOPLEFT", c, "TOPLEFT", 0, rowY)
     c.favor:SetPoint("LEFT", c.rep, "RIGHT", Lay.ROW_GAP, 0)
 
-    c.gear = UI.SettingsButton(c, GEAR, handlers.onSettings)
-    c.gear:SetPoint("TOPRIGHT", c, "TOPRIGHT", 0, rowY - (BUTTON_H - GEAR) / 2)
-
     c.search = S.Button(c, { text = "Search", width = BUTTON_W, template = STRETCH,
         onClick = function() handlers.onSearch() end,
         tooltip = function(self) return self.tipLines end })
 
     BuildTarget(c, handlers)
     c.target:SetPoint("LEFT", c.favor, "RIGHT", Lay.GROUP_GAP, 0)
-    local room = width - 2 * BUTTON_W - Lay.ROW_GAP - GEAR - BUTTON_W - 3 * Lay.GROUP_GAP
+    local room = width - 2 * BUTTON_W - Lay.ROW_GAP - BUTTON_W - 3 * Lay.GROUP_GAP
     c.target:SetWidth(math.max(BUTTON_W, math.min(TARGET_MAX, room)))
     c.search:SetPoint("LEFT", c.target, "RIGHT", Lay.GROUP_GAP, 0)
 

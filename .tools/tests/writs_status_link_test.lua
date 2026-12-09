@@ -50,7 +50,7 @@ do
     local hit = fx.win.controls.statusHit
     eq(#Tip(fx, hit), 0, "without a Reputation section the line has no action tooltip")
     fx.env.Fire(hit, "OnClick", "LeftButton")
-    eq(fx.ns.Hub.Current(), "writs", "and a click does nothing")
+    eq(fx.P.ViewShown(), true, "and a click does nothing")
     fx.Done()
 end
 
@@ -61,6 +61,6 @@ do
     local hit = fx.win.controls.statusHit
     eq(#Tip(fx, hit), 0, "without a faction id the line is not a link")
     fx.env.Fire(hit, "OnClick", "LeftButton")
-    eq(fx.ns.Hub.Current(), "writs", "and a click does nothing")
+    eq(fx.P.ViewShown(), true, "and a click does nothing")
     fx.Done()
 end

@@ -10,7 +10,7 @@ local DEFAULT_WORDS = {
     stopIcon = "questActive",
 }
 local MIXED_NOUN, MIXED_TIP = { "stop", "stops" }, "Route your stops again."
-local SPEC_FIELDS = { "title", "order", "collect", "count", "hidden", "done", "questLog", "noun", "empty", "verb", "windowTitle", "refreshTip", "finishedText", "stopIcon", "ended", "hint" }
+local SPEC_FIELDS = { "title", "order", "collect", "count", "hidden", "done", "questLog", "noun", "empty", "verb", "windowTitle", "refreshTip", "finishedText", "stopIcon", "ended", "hint", "preview" }
 
 local sources = {}
 
@@ -120,6 +120,36 @@ function Src.Collect(keys, carry, routedKeys)
         count = count + #stop.questIds
     end
     return merged, unknown, count, failed, off, failedKeys, reasons
+end
+
+function Src.NewRows(key, stops, limit, detail)
+    limit = limit or math.huge
+    local routed, rows = ns.RouteMix.Routed(key), {}
+    for _, stop in ipairs(stops) do
+        if #rows >= limit then break end
+        local fresh = 0
+        for _, id in ipairs(stop.questIds or {}) do
+            if not routed[id] then fresh = fresh + 1 end
+        end
+        if fresh > 0 then rows[#rows + 1] = { name = stop.name or "?", detail = detail(stop, fresh) } end
+    end
+    return rows
+end
+
+local previewReported = {}
+
+function Src.Preview(key, limit)
+    local source = sources[key]
+    if not (source and source.preview and ns.RouteMix.Enabled(key)) then return nil end
+    limit = limit or math.huge
+    local good, rows = xpcall(function() return source.preview(limit) end, function(err)
+        if previewReported[key] then return end
+        previewReported[key] = true
+        local handler = _G.geterrorhandler
+        if handler then handler()(err) end
+    end)
+    if good and type(rows) == "table" then return rows end
+    return nil
 end
 
 function Src.WaypointSteps(mode, hasOldRoute)

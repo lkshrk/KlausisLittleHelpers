@@ -157,7 +157,7 @@ eq(mb:IsEnabled(), true); eq(mb.icon.alpha, ns.UI.IDLE_ALPHA, "idle-dimmed")
 _G.TomTom = nil
 mb:Update(rec)
 eq(mb:IsEnabled(), true, "without TomTom the pin uses the game's own waypoint")
-eq(MapTip(page), "Mark on the map|Barkskin Matriarch (Mount Hyjal)", "and names its target as usual")
+eq(MapTip(page), "Barkskin Matriarch|50.0, 50.0|Click to mark on the map.", "and names its target as usual")
 hit.map = nil; env.Fire(mb, "OnClick"); eq(hit.map, rec.id, "the map handler runs without TomTom")
 _G.TomTom = { AddWaypoint = function() end }
 mb:Update(rec)
@@ -185,22 +185,22 @@ page:Update({ id = 1, name = "Pouches", rep = 1500, repeatable = true, requireme
     giver = { mapID = 1447, x = 0.5, y = 0.5, name = "Ekkal", zone = "Azshara" }, time = 95 }, fm, view)
 eq(page.loss.shown, false)
 eq(#page.reqLines, 0); eq(#page.items, 0); eq(#page.repLines, 0); eq(page:SectionText("Reputation"), nil, "no losses, no Reputation section")
-eq(MapTip(page), "Mark on the map|Ekkal (Azshara), 2 min away", "the giver and its travel time in the tooltip")
+eq(MapTip(page), "Ekkal|50.0, 50.0" .. ns.UI.Style.SEP .. "2 min away|Click to mark on the map.", "the giver and its travel time in the tooltip")
 do
     local provider = ns.Waypoints.Provider
     ns.Waypoints.Provider = function() return nil end
-    eq(MapTip(page), "Mark on the map|Ekkal (Azshara), 2 min away|No waypoint addon: the map opens without a marker.", "no provider: the tooltip says what the pin does")
+    eq(MapTip(page), "Ekkal|50.0, 50.0" .. ns.UI.Style.SEP .. "2 min away|Click to open the map without a marker.", "no provider: the tooltip says what the pin does")
     ns.Waypoints.Provider = provider
 end
 env.Fire(page.mapButton, "OnClick"); eq(hit.map, 1)
 page:Update({ id = 1, name = "Pouches", rep = 1500, requirements = {}, items = {}, chain = {}, canStart = true, giver = { mapID = 1447, x = 0.5, y = 0.5, name = "Ekkal" }, time = math.huge }, fm, view)
-eq(MapTip(page), "Mark on the map|Ekkal", "no time when the travel time is unknown")
+eq(MapTip(page), "Ekkal|50.0, 50.0|Click to mark on the map.", "no time when the travel time is unknown")
 page:Update({ id = 1, name = "Pouches", rep = 1500, requirements = {}, items = {}, chain = {}, canStart = true, giver = { mapID = 1447, x = 0.5, y = 0.5, name = "Ekkal" }, time = 20 }, fm, view)
-eq(MapTip(page), "Mark on the map|Ekkal, <1 min away")
+eq(MapTip(page), "Ekkal|50.0, 50.0" .. ns.UI.Style.SEP .. "<1 min away|Click to mark on the map.")
 
 page:Update({ id = 2, name = "Item", rep = 1, requirements = {}, items = {}, chain = {}, startItem = { id = 7, name = "Totem", have = 1 } }, fm, view)
 eq(page.mapButton:IsEnabled(), false); eq(page.mapButton.icon.alpha, 0.35, "dimmed while disabled")
-eq(MapTip(page), "Mark on the map|No map location known.", "explain the missing target")
+eq(MapTip(page), "Map location|No map location known.", "explain the missing target")
 eq(page:SectionText("Start"), "Totem", "an item-started quest shows its item under Start")
 eq(Section(page, "Start").column, "left")
 eq(#page.items, 1); eq(page.items[1].label.text, "Totem"); eq(page.items[1].itemID, 7)
@@ -219,19 +219,19 @@ eq(page:SectionText("Start"), "Head of Scaldaron")
 eq(page:SectionText("Notes"), "Dropped by Scaldaron (Riverglades)", "the detail pane says where the start item drops")
 eq(Section(page, "Notes").column, "left")
 eq(page.mapButton:IsEnabled(), true, "shows the drop NPC on the map")
-eq(MapTip(page), "Mark on the map|Scaldaron (Riverglades)", "no time while the drop NPC is not timed")
+eq(MapTip(page), "Scaldaron|31.0, 73.0|Click to mark on the map.", "no time while the drop NPC is not timed")
 page:Update({ id = 95935, name = "Hail the Dragonslayer", rep = 150, requirements = {}, items = {}, chain = {}, awaitsItem = true, time = 30, dropTime = 150,
     startItem = { id = 271612, name = "Head of Scaldaron", have = 0 }, dropFrom = scaldaron }, fm, view)
-eq(MapTip(page), "Mark on the map|Scaldaron (Riverglades), 3 min away", "the drop NPC's own travel time")
+eq(MapTip(page), "Scaldaron|31.0, 73.0" .. ns.UI.Style.SEP .. "3 min away|Click to mark on the map.", "the drop NPC's own travel time")
 hit.map = nil; page.mapButton:Click(); eq(hit.map, 95935)
 page:Update({ id = 95935, name = "Hail the Dragonslayer", rep = 150, requirements = {}, items = {}, chain = {},
     startItem = { id = 271612, name = "Head of Scaldaron", have = 0 }, dropFrom = { name = "Scaldaron" } }, fm, view)
 eq(page:SectionText("Notes"), "Dropped by Scaldaron", "a drop without a zone")
 eq(page.mapButton:IsEnabled(), false, "an unlocated drop has no map target")
-eq(MapTip(page), "Mark on the map|No map location known.", "an unlocated drop explains the disabled pin")
+eq(MapTip(page), "Map location|No map location known.", "an unlocated drop explains the disabled pin")
 page:Update({ id = 95935, name = "Hail the Dragonslayer", rep = 150, requirements = {}, items = {}, chain = {}, awaitsItem = true, dropTime = 150,
     startItem = { id = 271612, name = "Head of Scaldaron", have = 0 }, dropFrom = { name = "Scaldaron" } }, fm, view)
-eq(MapTip(page), "Mark on the map|No map location known."); eq(page.mapButton:IsEnabled(), false)
+eq(MapTip(page), "Map location|No map location known."); eq(page.mapButton:IsEnabled(), false)
 page:Update({ id = 95935, name = "Hail the Dragonslayer", rep = 150, requirements = {}, items = {}, chain = {}, inProgress = true,
     startItem = { id = 271612, name = "Head of Scaldaron", have = 0 }, dropFrom = scaldaron }, fm, view)
 eq(page:SectionText("Notes"), nil, "no drop line once the quest is in the log")
@@ -248,28 +248,28 @@ eq(page.items[1].count.shown, true, "a recycled start item entry shows its count
 
 page:Update({ id = 4, name = "Logged", rep = 1, requirements = {}, items = {}, chain = {}, inProgress = true, giver = { mapID = 1447, x = 0.5, y = 0.5, name = "Giver" } }, fm, view)
 eq(page.mapButton:IsEnabled(), true, "an in-progress quest without a known finisher shows its giver")
-eq(MapTip(page), "Mark on the map|Giver")
+eq(MapTip(page), "Giver|50.0, 50.0|Click to mark on the map.")
 eq(page:SectionText("Start"), "Giver")
 eq(page.meta.text, "", "the state is the icon, not words"); eq(page.stateIcon.iconName, "questInProgress")
 page:Update({ id = 5, name = "Logged", rep = 1, requirements = {}, items = {}, chain = {}, inProgress = true, giver = { mapID = 1447, x = 0.5, y = 0.5, name = "Giver" },
     finisher = { mapID = 1447, x = 0.5, y = 0.5, name = "Ender", zone = "Felwood" }, time = 60 }, fm, view)
 hit.map = nil; page.mapButton:Click(); eq(hit.map, 5, "an in-progress quest shows its finisher")
 eq(page:SectionText("End"), "Ender (Felwood)", "an in-progress quest names its finisher")
-eq(MapTip(page), "Mark on the map|Ender (Felwood)", "the finisher, without the giver's travel time")
+eq(MapTip(page), "Ender|50.0, 50.0|Click to mark on the map.", "the finisher, without the giver's travel time")
 local lost = { id = 6, name = "Deep", rep = 1, requirements = {}, items = {}, chain = {}, canStart = true,
     giver = { mapID = NOWHERE, x = 0.5, y = 0.5, name = "Lost", zone = "Old Dungeon" }, time = 60 }
 page:Update(lost, fm, view)
 eq(page.mapButton:IsEnabled(), false, "a giver on a map this client lacks, with no entrance, leaves the pin inactive")
-eq(MapTip(page), "Mark on the map|No map location known.", "and its tooltip says why")
+eq(MapTip(page), "Lost|No map location known.", "and its tooltip says why")
 hit.map = nil; env.Fire(page.mapButton, "OnClick"); eq(hit.map, nil, "an unmappable target never invokes the map handler")
 ns.Data.RepHints = { [77] = { entrance = { mapID = 1444, x = 0.5, y = 0.5, name = "Old Dungeon entrance" } } }
 lost.giver.npcId = 77; lost.hint = ns.Data.RepHints[77]; page:Update(lost, fm, view)
 eq(page.mapButton:IsEnabled(), true, "a known entrance makes the giver mappable")
-eq(MapTip(page), "Mark on the map|Lost (Old Dungeon), 1 min away")
+eq(MapTip(page), "Lost via Old Dungeon entrance|50.0, 50.0" .. ns.UI.Style.SEP .. "1 min away|Click to mark on the map.")
 env.combat = true
-eq(MapTip(page), "Mark on the map|Lost (Old Dungeon), 1 min away|Runs after combat.", "in combat the tooltip says the mark waits")
+eq(MapTip(page), "Lost via Old Dungeon entrance|50.0, 50.0" .. ns.UI.Style.SEP .. "1 min away|Click to mark on the map.|Runs after combat.", "in combat the tooltip says the mark waits")
 lost.hint = nil; ns.Data.RepHints = nil; page:Update(lost, fm, view)
-eq(MapTip(page), "Mark on the map|No map location known.", "no combat line on an inactive pin")
+eq(MapTip(page), "Lost|No map location known.", "no combat line on an inactive pin")
 env.combat = false
 
 page:Update(nil, fm, view); eq(page.shown, false, "no quest hides the pane"); eq(page.empty, nil, "no empty text of its own")
@@ -328,8 +328,8 @@ local pre = { kind = "quest", text = "Complete Of Friend and Fur", met = false, 
     outside = "available", stateText = "To pick up now", mappable = true, giver = ekkal }
 local blocked = { kind = "quest", text = "Complete Barkskin Breakout", met = false, outside = "progress", stateText = "In progress", mappable = false, giver = ekkal }
 page:Update({ id = 150, name = "Sweetpaw Jam", rep = 30, chain = {}, items = {}, requirements = { pre, blocked } }, magram, view)
-lines = nil; env.Fire(page.reqLines[1], "OnEnter"); eq(lines[1].left, "Mark on the map", "the same action title as the map pin")
-eq(lines[1].gold, true); eq(lines[2].left, "Ekkal", "and the giver in grey"); eq(lines[2].grey, true)
+lines = nil; env.Fire(page.reqLines[1], "OnEnter"); eq(lines[1].left, "Ekkal", "the destination title")
+eq(lines[1].gold, true); eq(lines[2].left, "40.0, 40.0"); eq(lines[2].grey, nil); eq(lines[3].grey, true)
 local oi = page.reqLines[1].outsideIcon
 eq(oi.shown, true); eq(oi.icon.iconName, "questAvailable", "the outside state icon"); eq(oi.width, 12, "as small as the line's status icon")
 eq(anchor(oi, "TOPRIGHT")[2], page.reqLines[1], "at the line end"); eq(anchor(oi, "TOPRIGHT")[3], "TOPRIGHT")

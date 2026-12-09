@@ -1,4 +1,5 @@
-local CORE = { "Palette", "Textures", "Style", "Button", "IconButton", "ScrollArea", "ZoneHeader", "EmptyState", "Window" }
+local CORE = { "Palette", "Textures", "Style", "Button", "IconButton", "ScrollArea", "ProgressBar", "ZoneHeader", "EmptyState", "Window",
+    "Grid", "TitleBand", "Panel", "TwoLineRow", "StatCell" }
 
 local function Facade(accent, looks)
     local function Noop() end
@@ -70,10 +71,16 @@ return function(opts)
             today = function() return fx.rep.lines end,
             helper = { state = function() return "Idle", "grey" end, running = function() return false end, toggle = function() end },
         } })
-        ns.Hub.AddFeature({ key = "Gated", title = "Gated", description = "Needs an addon.", requires = { "Auctionator" }, hub = {} })
-        ns.Hub.AddFeature({ key = "Off", title = "Switchable", description = "Can be switched off.", hub = { today = function() return { { text = "Never shown" } } end } })
+        ns.Hub.AddFeature({ key = "Gated", title = "Gated", description = "Needs an addon.", requires = { "Auctionator" }, hub = { helper = { open = function() end } } })
+        ns.Hub.AddFeature({ key = "Off", title = "Switchable", description = "Can be switched off.", hub = { helper = { open = function() end }, today = function() return { { text = "Never shown" } } end } })
         hubFx.SetRunning("Off", false)
-        ns.Hub.AddFeature({ key = "Configurable", title = "Configurable", description = "Has options.", options = function() return {} end, hub = {} })
+        for _, key in ipairs({ "FarmTracker", "RepTracker" }) do
+            ns.Hub.AddFeature({ key = key, title = key, hub = { helper = {
+                state = function() return "Idle", "grey" end,
+                running = function() return false end, toggle = function() end, open = function() end,
+            } } })
+        end
+        ns.Hub.AddFeature({ key = "Configurable", title = "Configurable", description = "Has options.", options = function() return {} end, hub = { helper = { open = function() end } } })
     end
     hubFx.Other()
 

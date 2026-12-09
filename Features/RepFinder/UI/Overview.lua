@@ -10,7 +10,7 @@ local ROW_W, ROW_H, HINT_H = 384, 26, 16
 local HEADER_H, LABEL_X = Lay.HEADER_H, Lay.LABEL_X
 local GAP, GROUP_GAP = Lay.ROW_GAP, Lay.GROUP_GAP
 local LIST_W = ROW_W * 2 + GAP
-local TITLE_TOP, SUMMARY_GAP, BAR_GAP, NO_MATCH_TOP, HEADLINE_GAP, MESSAGE_RIGHT = 10, 4, 8, 20, 12, 4
+local TITLE_TOP, SUMMARY_GAP, BAR_GAP, NO_MATCH_TOP, MESSAGE_RIGHT = 10, 4, Lay.NAV_GAP, 20, 4
 
 local function Headline(n, repeatables)
     if n == 0 and repeatables > 0 then return "Only repeatable quests to pick up now" end
@@ -24,16 +24,16 @@ local function TopBar(view, handlers)
     view.title = S.Text(head, "title")
     view.title:SetPoint("TOPLEFT", head, "TOPLEFT", 0, -TITLE_TOP)
     view.title:SetText("Factions")
-    view.hide = UI.HideToggle(head, { title = "Hide completed", shownText = "Exalted and completed factions are shown.",
+    view.hide = UI.HideToggle(view.nav, { title = "Hide completed", shownText = "Exalted and completed factions are shown.",
         hiddenText = "Exalted and completed factions are hidden.", onToggle = function() R.UI.Call(handlers, "onHideFinished") end })
-    view.hide:SetPoint("RIGHT", head, "RIGHT", 0, 0)
-    view.filter = R.UI.FilterButton(head, handlers)
+    view.hide:SetPoint("TOPRIGHT", view, "TOPRIGHT", -Lay.PAD, -Lay.NAV_TOP)
+    view.filter = R.UI.FilterButton(view.nav, handlers)
     view.filter:SetPoint("RIGHT", view.hide, "LEFT", -BAR_GAP, 0)
-    view.search = R.UI.SearchBox(head, function(text) R.UI.Call(handlers, "onSearch", text) end)
+    view.search = R.UI.SearchBox(view.nav, function(text) R.UI.Call(handlers, "onSearch", text) end)
     view.search:SetPoint("RIGHT", view.filter, "LEFT", -BAR_GAP, 0)
     view.headline = S.Text(head, "small")
     view.headline:SetPoint("TOPLEFT", view.title, "BOTTOMLEFT", 0, -SUMMARY_GAP)
-    view.headline:SetPoint("RIGHT", view.search, "LEFT", -HEADLINE_GAP, 0)
+    view.headline:SetPoint("RIGHT", head, "RIGHT", -MESSAGE_RIGHT, 0)
     view.headline:SetJustifyH("LEFT")
     view.headline:SetWordWrap(true)
     view.headline:SetMaxLines(2)

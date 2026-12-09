@@ -13,17 +13,8 @@ local function Text(vendor)
 end
 
 local function TipLines(vendor)
-    local lines = { { left = "Mark on the map", gold = true } }
-    if not R.CanShowVendorOnMap(vendor) then
-        lines[#lines + 1] = { left = "No map location known.", grey = true }
-        return lines
-    end
-    lines[#lines + 1] = { left = Text(vendor), grey = true }
-    if not ns.Waypoints.Provider() then
-        lines[#lines + 1] = { left = "No waypoint addon: the map opens without a marker.", grey = true }
-    end
-    if InCombatLockdown() then lines[#lines + 1] = { left = "Runs after combat.", grey = true } end
-    return lines
+    local point, title = R.VendorPoint(vendor)
+    return UI.PinTooltip(title or vendor.name, point)
 end
 
 function R.UI.VendorLine(parent)

@@ -185,7 +185,6 @@ do
         onMode = function(m) calls.mode = m end,
         onSearch = function() calls.search = (calls.search or 0) + 1 end,
         onSubmit = function() calls.submit = (calls.submit or 0) + 1 end,
-        onSettings = function() calls.settings = (calls.settings or 0) + 1 end,
         clean = function(text) return (text:gsub("%D", "")) end,
         standingItems = function() return { { text = "Honored", onClick = function() end } } end,
     }
@@ -252,7 +251,7 @@ do
     for _, b in ipairs({ c.rep, c.favor, c.search }) do
         eq(b:GetHeight(), 22, "a labelled button is 22 px"); eq(b.template, "UIMenuButtonStretchTemplate")
     end
-    eq(c.gear:GetWidth(), 20, "the settings gear is 20 px")
+    eq(c.gear, nil, "settings are reached through the hub")
     eq(c.target:GetHeight(), 22, "the target host is 22 px"); eq(c.box:GetParent(), c.target)
     eq(c.target.kind, "Button")
 
@@ -260,7 +259,6 @@ do
     env.Fire(c.favor, "OnClick"); eq(calls.mode, "favor")
     c:Update({ mode = "rep", searchText = "Search", searchActive = true })
     env.Fire(c.search, "OnClick"); eq(calls.search, 1)
-    env.Fire(c.gear, "OnClick"); eq(calls.settings, 1)
 
     c.box:SetText("58a00")
     env.Fire(c.box, "OnTextChanged", false)
@@ -337,7 +335,7 @@ do
     for _, l in ipairs(p.area.pools.line.all) do if l.shown ~= false then n = n + 1 end end
     eq(n, 0, "no plan lines hides the spare lines")
     local at = p.reset.points[1]
-    eq(at[1], "BOTTOMLEFT"); eq(at[5], UI.Layout.BOTTOM, "the buttons sit BOTTOM above the pane's bottom edge")
+    eq(at[1], "BOTTOMLEFT"); eq(at[5], UI.Layout.ROW_GAP, "the buttons sit inside the pane footer")
 end
 
 env.Restore()

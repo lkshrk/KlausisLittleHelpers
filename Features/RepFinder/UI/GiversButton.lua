@@ -4,7 +4,7 @@ local R = ns.RepFinder or {}
 ns.RepFinder = R
 R.UI = R.UI or {}
 
-local WIDTH = 176
+local WIDTH = 185
 local ADD, REMOVE = "Add givers to route", "Remove givers from route"
 local NO_PLANNER = "Needs the Turn-in Route, which needs Questie."
 local SWITCHED_OFF = "Rep givers are switched off on the Route page."

@@ -3,13 +3,26 @@ local Build = setfenv(assert(loadfile(".tools/tests/books_window_fixture.lua")),
 do
     local fx = Build({ atlases = "none" })
     local B, ns = fx.B, fx.ns
-    eq(B.HubSection.id, "books"); eq(B.HubSection.group, "track"); eq(B.HubSection.order, 20); eq(B.HubSection.title, "Books")
+    eq(B.HubSection.id, "books"); eq(B.HubSection.group, "track"); eq(B.HubSection.order, 20); eq(B.HubSection.title, "Books"); eq(B.HubSection.icon, "hubBooks")
     eq(ns.HubContract.Validate({ section = B.HubSection }), true)
     eq(B.HubCount(), "0/" .. B.model.progress.total)
     local live = fx.Live()
     fx.game.completed[live[1].quest] = true
     fx.Refresh()
     eq(B.HubCount(), "1/" .. B.model.progress.total)
+    eq(select(2, B.HubCount()), nil, "no style until every book is in")
+    for _, book in ipairs(live) do fx.game.completed[book.quest] = true end
+    fx.Refresh()
+    local total = B.model.progress.total
+    local text, style = B.HubCount()
+    eq(text, total .. "/" .. total); eq(style, "done", "every live book handed in is done")
+    fx.env.RunTimers(0)
+    local railLine
+    for _, line in ipairs(fx.hub.rail.lines) do
+        if line:IsShown() and line.title.text == "Books" then railLine = line end
+    end
+    ok(railLine and railLine.doneIcon:IsShown(), "the rail's Books line shows the done check")
+    eq(railLine.count:IsShown(), false)
     fx.Done()
 
     fx = Build({ atlases = "none" })
@@ -88,7 +101,7 @@ do
     fx.env.RunTimers(0)
     fx.hubfx.Open("books")
     eq(fx.Row("Rumi of Gnomeregan: The Collected Works").icon.iconName, "done", "switching back shows the hand-in")
-    eq(fx.win.header.count.text, "1/" .. fx.B.model.progress.total, "and its count")
+    ok(fx.win.band.summary:GetText():find("1/" .. fx.B.model.progress.total, 1, true), "and its count")
     fx.Done()
 end
 
@@ -259,5 +272,37 @@ do
     B.Rebuild()
     eq(refreshes, 1, "a changed book state does")
     ns.Hub.Refresh = realRefresh
+    fx.Done()
+end
+
+do
+    local fx = Build({ atlases = "all", realWidths = true })
+    local win, milestones = fx.win, fx.ns.Data.Books.milestones
+    eq(#win.rewardsPanel.rows, #milestones, "all reward milestones are shown")
+    eq(win.rewardsPanel.columns, 1, "rewards use the full width to show their names")
+    for i, milestone in ipairs(milestones) do
+        eq(win.rewardLines[i].title.text, milestone.name, "reward name is shown")
+        eq(win.rewardLines[i].detail.text, milestone.books .. " books", "reward threshold is shown")
+        ok(not fx.ns.UI.IsCut(win.rewardLines[i].title), "full milestone name fits at real font widths")
+    end
+    fx.game.completed[milestones[#milestones].quest] = true
+    fx.env.FireEvent("QUEST_TURNED_IN")
+    fx.env.RunTimers(0)
+    eq(win.rewardLines[#milestones].value.text, "Complete", "a later reward updates independently of the first unclaimed reward")
+    fx.game.level = 1
+    fx.Refresh()
+    eq(win.rewardLines[2].value.text, "20 more", "level only matters once enough books are handed in")
+    for i = 1, 20 do fx.game.completed[fx.Live()[i].quest] = true end
+    fx.game.completed[milestones[1].quest] = true
+    fx.Refresh()
+    eq(win.rewardLines[2].value.text, "Level 20", "level gate shown after reaching threshold")
+    ok(win.rewardLines[1].icon:IsShown(), "claimed reward shows completion icon")
+    local check = fx.ns.UI.Textures
+    local probe = win:CreateTexture()
+    check.ApplyDone(probe, win.rewardLines[1].iconSize)
+    eq(win.rewardLines[1].icon.file, probe.file, "the icon is the shared completion file")
+    eq(win.rewardLines[1].icon.atlas, probe.atlas, "the icon is the shared completion atlas")
+    eq(win.rewardLines[1].value.text, "Complete", "claimed reward is complete")
+    eq(#win.collectionPanel.rows, #win.rows + #win.headers, "collection is managed by Panel:Stack")
     fx.Done()
 end

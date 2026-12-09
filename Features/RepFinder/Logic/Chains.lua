@@ -17,8 +17,8 @@ local function walk(id, step, seen)
 end
 
 function L.StepState(id, currentId, completed)
-    if id == currentId then return "current" end
-    return completed(id) and "done" or "todo"
+    if completed(id) then return "done" end
+    return id == currentId and "current" or "todo"
 end
 
 function L.ChainAt(chain, id, completed)
@@ -91,10 +91,10 @@ local function OpenBefore(path, id, lookup)
     return false
 end
 
-local function Representative(chain, lookup, skip)
+local function Representative(chain, lookup, skip, finished)
     local start, open
     for _, step in ipairs(chain) do
-        local rec = step.state ~= "done" and not skip[step.id] and lookup(step.id)
+        local rec = (finished or step.state ~= "done") and not skip[step.id] and lookup(step.id)
         if rec then
             if rec.inProgress then return rec end
             if rec.canStart and not start then start = rec end
@@ -137,9 +137,9 @@ local function BranchSteps(shown, others, repId)
     for _, path in ipairs(others) do
         local after = false
         for _, step in ipairs(path) do
-            if after and not inShown[step.id] and step.state ~= "done" then
+            if after and not inShown[step.id] then
                 inShown[step.id] = true
-                out[#out + 1] = { id = step.id, name = step.name, rep = step.rep, losses = step.losses, state = "todo" }
+                out[#out + 1] = { id = step.id, name = step.name, rep = step.rep, losses = step.losses, state = step.state == "done" and "done" or "todo" }
             end
             after = after or step.id == repId
         end
@@ -237,7 +237,7 @@ local function MemberMap(entries, lookup)
     return memberOf
 end
 
-function L.FoldChains(recs, lookup)
+function L.FoldChains(recs, lookup, finished)
     local walks, byRep, order, done = {}, {}, {}, {}
     for _, rec in ipairs(recs) do
         local chain = rec.chain or {}
@@ -261,10 +261,10 @@ function L.FoldChains(recs, lookup)
     table.sort(keys)
     for _, key in ipairs(keys) do
         local path, skip = walks[key], {}
-        local rep = Representative(path, lookup, skip)
+        local rep = Representative(path, lookup, skip, finished)
         while rep and byRep[rep.id] and not SamePrefix(byRep[rep.id].walks[1], path, rep.id) and OpenBefore(path, rep.id, lookup) do
             skip[rep.id] = true
-            rep = Representative(path, lookup, skip)
+            rep = Representative(path, lookup, skip, finished)
         end
         if rep then
             if not byRep[rep.id] then

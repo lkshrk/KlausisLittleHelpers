@@ -76,6 +76,24 @@ function P.MarketResult()
     return market
 end
 
+local TODAY_LABEL = { rep = "Rep writs", favor = "Favor crates" }
+
+function P.HubToday()
+    local result = P.MarketResult()
+    for _, which in ipairs({ "rep", "favor" }) do
+        local m = result and result[which]
+        if m and m.tier == "cheap" and type(m.pct) == "number" then
+            local percent = math.floor(-m.pct * 100 + 0.5)
+            return { {
+                text = "Writ market", detail = TODAY_LABEL[which] .. " " .. percent .. "% below usual",
+                value = "-" .. percent .. "%", valueColor = "green", icon = "hubWrits",
+                action = { icon = "pageNext", verb = "Open planner", detail = "Compare writ and crate costs.",
+                    run = function() P.OpenWindow(true) end },
+            } }
+        end
+    end
+end
+
 local scanWatch = { scanning = false, elapsed = 0 }
 
 local function ScanTick(_, elapsed)
@@ -99,7 +117,7 @@ function P.ShowAHButton(retried)
     end
     if not ahButton then
         ahButton = UI.Style.Button(host, { text = "Writ Planner", width = 210, template = STRETCH,
-            onClick = function() ns.Hub.Open("writs") end })
+            onClick = function() P.OpenWindow(true) end })
         ahButton:SetPoint("TOPLEFT", host, "TOPRIGHT", 4, 0)
         local label = ahButton:GetFontString()
         label:ClearAllPoints()

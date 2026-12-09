@@ -122,7 +122,7 @@ function M.Entries(root)
         entries[#entries + 1] = { id = Id(group.path), label = Label(group), level = 1, heading = tree }
         if tree then
             for _, child in ipairs(VisibleGroups(group)) do
-                entries[#entries + 1] = { id = Id(child.path), label = Label(child), level = 2, heading = false }
+                entries[#entries + 1] = { id = Id(child.path), label = Label(child), description = Value(child, "desc"), level = 2, heading = false }
             end
         end
     end
