@@ -59,6 +59,7 @@ function St.Save()
             local stop = SavedPoint(leg.stop)
             stop.quests, stop.questIds = CopyTable(leg.stop.quests), CopyTable(leg.stop.questIds)
             stop.levels = leg.stop.levels and CopyTable(leg.stop.levels)
+            stop.sourceKeys = leg.stop.sourceKeys and CopyTable(leg.stop.sourceKeys)
             stop.hint = leg.stop.hint
             stop.entrance = leg.stop.entrance and SavedPoint(leg.stop.entrance)
             local steps = {}

@@ -130,6 +130,7 @@ local meta = { keys = { 'quests' } }
 ns.RouteState = { legs = {}, Meta = function() return meta end, SetMeta = function(keys) meta = { keys = keys } end,
     Start = noop, SetStart = noop, Waypoints = noop, SetWaypoints = noop, Save = noop }
 ns.RouteSources = { Get = function() end, Words = ns.RouteSources.Words, WaypointSteps = function() return {} end }
+ns.RouteMix = { LeftOut = function() return 0 end, Add = noop, SetLeftOut = noop, SetMessage = noop, QuestLogDriven = function() return true end }
 ns.RouteView = { Attach = noop, Init = noop, Draw = noop }
 ns.RouteWaypoints = { Attach = noop, Init = noop, Guided = function() return false end, Marks = function() return false end,
     Guidance = noop, NewRoute = noop, RemoveRoute = noop, ArrowLeg = noop,
@@ -191,3 +192,69 @@ local bw, bh = ns.UI.Textures.DrawDims('loreBook', 16)
 eq(stopIcon.width, bw); eq(stopIcon.height, bh, 'the book icon keeps its own proportions')
 win:Render(ns.RouteRows.View({ leg(1) }, {}), {})
 eq(stopIcon.atlas or stopIcon.file, Probe('questActive'), 'a later quest route shows the quest icon again')
+
+do
+    local opened = {}
+    local title = win.titleButton
+    ok(title, 'the title is a button')
+    eq(title.shown ~= false, true)
+    ns.Hub = { Open = function(id) opened[#opened + 1] = id end }
+    env.Fire(title, 'OnClick'); eq(#opened, 1); eq(opened[1], 'route', 'the title opens the Route page')
+    env.Fire(title, 'OnEnter')
+    eq(env.tooltip.lines[1].left, 'Open the route')
+    eq(env.tooltip.lines[2].left, 'Shows every stop and what you can add.')
+    env.Fire(title, 'OnLeave'); eq(env.tooltip.shown, false)
+    ns.Hub = nil
+    local okClick = pcall(env.Fire, title, 'OnClick'); ok(okClick, 'no hub: the title click does nothing')
+    eq(#opened, 1)
+    eq(title:GetScript('OnDragStart') ~= nil, true, 'the title button keeps the window draggable')
+end
+
+do
+    local l1, l2, l3 = leg(1), leg(2), leg(3)
+    win:Render(ns.RouteRows.View({ l1, l2, l3 }, { arrowLeg = l2, strip = true, leftOut = 1 }), {})
+    eq(win.blocks[1]:IsShown(), true); eq(win.blocks[2] == nil or not win.blocks[2]:IsShown(), true, 'the strip draws one block')
+    eq(win.count.text, '3 left - 1 left out', 'a cut count shortens before it drops the stop count')
+end
+
+do
+    local C = ns.UI.Style.Color
+    local title, opened = win.titleButton, 0
+    ns.Hub = { Open = function() opened = opened + 1 end }
+    env.Fire(title, 'OnEnter')
+    local gr, gg, gb = C('gold'); local yr, yg, yb = C('grey')
+    local l1, l2 = env.tooltip.lines[1], env.tooltip.lines[2]
+    eq(l1.r, gr); eq(l1.g, gg); eq(l1.b, gb, 'the tooltip title is gold')
+    eq(l2.r, yr); eq(l2.g, yg); eq(l2.b, yb, 'the detail line is grey')
+    env.Fire(title, 'OnLeave')
+    settings.windowPoint = nil
+    env.Fire(title, 'OnDragStart'); eq(win.frame.moving, true, 'a drag on the title moves the window')
+    env.Fire(title, 'OnDragStop'); eq(win.frame.moving, false); ok(settings.windowPoint, 'the drag saves the position')
+    eq(opened, 0, 'a drag does not click')
+    env.Fire(title, 'OnClick'); eq(opened, 1); eq(win.frame.moving, false, 'a click starts no drag')
+    ns.Hub = nil
+end
+
+do
+    local wide = ns.RouteRows.View({ leg(1), leg(2) }, { strip = true, leftOut = 12 })
+    wide.count, wide.shortCount, wide.leftOutText = '25 stops left - 12 left out', '25 left - 12 left out', '12 left out'
+    win:Render(wide, {})
+    eq(win.count.text, '25 left - 12 left out')
+    wide.shortCount = string.rep('x', 40)
+    win:Render(wide, {})
+    local room = win.count.width or 0
+    ok(room > 0 and room <= 270 - 8 - win.refresh.width - win.stop.width - 8, 'the count has a width that ends before Refresh')
+    eq(win.count.text, '12 left out', 'a cut count keeps the left-out part')
+    win:Render(ns.RouteRows.View({ leg(1), leg(2) }, { strip = true, leftOut = 1 }), {})
+    eq(win.count.text, '2 left - 1 left out')
+    win:Render(ns.RouteRows.View({ leg(1), leg(2) }, { strip = true }), {})
+    eq(win.count.text, '2 stops left', 'a count that fits shows in full')
+    for i = 1, 12 do many[i].done = nil end
+    win:Render(ns.RouteRows.View(many, { arrowLeg = many[12], strip = true }), {})
+    local realContent = win.scroll.SetContentHeight
+    win.scroll.SetContentHeight = function() end
+    win.scroll.offset = 77
+    win:Render(ns.RouteRows.View({}, { finished = true }), {})
+    eq(win.scroll.offset, 0, 'a message state resets the scroll')
+    win.scroll.SetContentHeight = realContent
+end

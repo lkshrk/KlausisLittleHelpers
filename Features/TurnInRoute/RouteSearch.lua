@@ -75,8 +75,9 @@ function G.KeyCosts(vertices, edges, keys)
     local cost, searches = {}, {}
     for a = 1, keys do
         local dist, prev, via = G.Dijkstra(vertices, edges, a)
-        cost[a], searches[a] = {}, { prev = prev, via = via }
+        cost[a] = {}
         for b = 1, keys do cost[a][b] = dist[b] end
+        searches[a] = { prev = prev, via = via, dist = cost[a] }
     end
     return cost, searches
 end

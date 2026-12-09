@@ -102,7 +102,7 @@ do
     local win, env, UI = fx.win, fx.env, fx.ns.UI
     eq(win.header.route:IsEnabled(), false, "no planner: Route is inactive")
     local tip = Lines(win.header.route, env)
-    eq(tip[1], "Plan a route"); eq(tip[2], "Needs the Turn-in Route, which needs Questie.")
+    eq(tip[1], "Add to the route"); eq(tip[2], "Needs the Turn-in Route, which needs Questie.")
     local menus = {}
     local realDropdown = UI.DropdownMenu
     UI.DropdownMenu = function(_, items) menus[#menus + 1] = items end
@@ -141,5 +141,26 @@ do
     eq(stops, afterUpdate, "the tooltip and the menu reuse the route counts")
     eq(marks, marksAfter, "the mark control reuses the targets")
     L.RouteStops, L.MarkTargets = realStops, realMarks
+    fx.Done()
+end
+
+do
+    local fx = Build({ atlases = "all" })
+    local win, env, UI = fx.win, fx.env, fx.ns.UI
+    local off = { ["books-here"] = true }
+    fx.ns.RouteMix = { Enabled = function(key) return not off[key] end }
+    fx.Refresh()
+    local menus = {}
+    local realDropdown = UI.DropdownMenu
+    UI.DropdownMenu = function(_, items) menus[#menus + 1] = items end
+    env.Fire(win.header.route, "OnClick")
+    eq(menus[1][1].disabled, true, "This continent is disabled while its source is switched off")
+    eq(menus[1][2].disabled, false, "All continents still works")
+    off["books-all"] = true
+    fx.Refresh()
+    eq(win.header.route:IsEnabled(), false, "both off: Route is inactive")
+    eq(Lines(win.header.route, env)[2], "Books are switched off on the Route page.", "with the reason")
+    UI.DropdownMenu = realDropdown
+    fx.ns.RouteMix = nil
     fx.Done()
 end

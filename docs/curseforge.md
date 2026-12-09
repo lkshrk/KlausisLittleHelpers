@@ -6,6 +6,7 @@ Small helpers for questing, routes and professions. Runs on **retail** and **WoW
 
 - **Today** lists what is ready now (reputation quests to pick up, quests ready to turn in, books to hand in) and what is running (a farm or rep session, a route). Click a line to open its page.
 - **Helpers** lists every helper with its state, Start and Stop for the ones that run, Open and a gear for its settings. A helper that needs an addon says which; one that is off says "Off".
+- **Route** shows the route you are following: every stop in order, what you can add to it, and Refresh and Stop (see Turn-in Route below). The rail shows how many stops are left.
 - **Reputation** is the Rep Finder, below.
 
 ## Rep Finder (WoW Forever)
@@ -23,6 +24,7 @@ Every reputation quest you can still do, on the Reputation page of the Klausi's 
 - Quests that are not in WoW Forever, or not for your side or race, are hidden.
 - Open it with `/klh rep`, a key binding or the Reputation page of the window. The rail lists the pages; Reputation shows how many quests you can pick up now.
 - **Track this faction** on a faction's page starts a rep session for it, or switches the running one (see the Rep Tracker).
+- **Add givers to route** on a faction's page adds every quest giver you can pick up from now to your route (see Turn-in Route); **Remove givers from route** takes them off again. It needs Questie and the Turn-in Route.
 
 ## Library Books (WoW Forever)
 
@@ -35,7 +37,7 @@ All 40 library books on one page of the KLH window, so you can see what is left 
 - The pin on a row marks the book on the map.
 - The header counts your books. Hover it for found, handed in and the next reward.
 - **Mark all** adds every missing book as a waypoint (needs TomTom).
-- **Route** plans a trip to the books you still need, on this continent or on all. It needs Questie and the Turn-in Route. Found books drop off the route by themselves, and in combat it plans once the fight is over.
+- **Route** adds the books you still need, on this continent or on all, to your route. It needs Questie and the Turn-in Route. Found books drop off the route by themselves, and in combat it plans once the fight is over.
 - The eye hides the books you have handed in.
 
 ## Rep Tracker (WoW Forever)
@@ -48,10 +50,17 @@ Follows a reputation farm while you play. Open it with `/klh repfarm` (optionall
 - Item rows show what you looted, hold, still need and what a hand-in gives.
 - Left-click the title to open the tracked faction on the Reputation page; right-click it to pick a faction, or leave it on Automatic. The Farm Tracker's title opens the Helpers page.
 - Pause and stop icons sit in the header. It pauses by itself after a few idle minutes, and a session survives /reload and relog.
+- **Rep hand-ins** is a Turn-in Route source: it adds a stop for each repeatable turn-in you can hand in with the items in your bags (not the bank), at the quest's finisher. It works with or without a running session, once the Rep Finder's quest data is loaded.
 
 ## Other helpers
 
-- **Turn-in Route** (Forever): plans the fastest route to every quest and writ ready to turn in, with flights, ships and zeppelins, guided by the waypoint provider you choose (see Waypoints below). At a flight master it flies you to the route's next flight destination (hold Shift to choose yourself).
+- **Turn-in Route** (Forever): plans the fastest route to your stops, with flights, ships and zeppelins, guided by the waypoint provider you choose (see Waypoints below). At a flight master it flies you to the route's next flight destination (hold Shift to choose yourself).
+  - **One route, several sources.** Quests ready to turn in, writs, library books, Rep Finder quest givers and Rep Tracker hand-ins can all be in the same route. Each stop shows the verb of its source ("Turn in", "Pick up", "Hand in") and its icon.
+  - **Adding.** The checkmark on the world map adds every ready quest and writ (right-click to add one source, such as Rep givers or Books, or to stop the route); Rep givers and Rep hand-ins join a route only through the Route page or the faction page; Route in Library Books, Add givers to route in the Rep Finder and the Add buttons on the Route page add one source each. Every add goes into the route you already have and plans again from where you stand. Only Refresh starts over from the sources.
+  - **The Route page** lists every stop (click one to aim the arrow at it, Ctrl+click to skip it), has a line per source with a switch, the number of stops it would add now (stops already on the route do not count) and an Add button, and Refresh and Stop. A source you switch off is skipped in later plans ("Switched off: ..."); its stops stay until you refresh. The factions you chose for Rep givers are forgotten when the route ends. With no route it says why the last plan added nothing.
+  - **The Quest Route window** is a strip with the current stop and a count like "4 stops left - 2 left out". Click its title to open the Route page.
+  - **Limit.** A route holds 25 stops. The rest is reported as "N stops left out" in the message, on the strip and on the Route page, and an add looks at them again.
+  - **Finished stops leave by themselves**: a turned-in quest, a handed-in or found book, a picked-up quest or a hand-in whose items are gone. A source whose data is not loaded yet keeps its stops and says so ("their stops stay") instead of failing.
 - **Waypoints** (Forever): chooses what shows KLH's waypoints and arrow for the Turn-in Route, the Rep Finder and Library Books: Automatic (the first available), TomTom, Shortest Path Forever, the game waypoint or EllesmereUI's arrow. TomTom shows many waypoints at once; the others show one at a time. Unavailable choices say why and are greyed.
 - **Writ & Crate Planner** (Forever): the cheapest writs, crates and receipts for a reputation or Merchant's Favor target from your Auctionator prices, with a buy-or-wait price check.
 - **RestedXP Quest Sync** (Forever): keeps your quest tracker on the current RestedXP guide.

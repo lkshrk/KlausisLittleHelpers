@@ -115,11 +115,7 @@ local function NpcLookup(of, quest)
         DistanceUtils.GetNearestFinisherOrStarter, function(area) return ZoneDB:GetUiMapIdByAreaId(area) end)
 end
 
-local function Giver(quest)
-    return NpcLookup(R.GiverOf, quest)
-end
-
-local function Finisher(id, entry)
+function R.Finisher(id, entry)
     if not entry.inQuestie then return nil end
     if entry.finisher == nil then entry.finisher = NpcLookup(R.FinisherOf, QuestieDB.GetQuest(id)) or false end
     return entry.finisher or nil
@@ -140,7 +136,7 @@ function R.Static(id)
             if extra and extra.npc and not (starts and starts.NPC and starts.NPC[1]) then
                 quest, starts = { Starts = { NPC = { extra.npc } } }, nil
             end
-            entry = { data = R.ApplyFix(data, fix), giver = Giver(quest), extra = extra, inQuestie = inQuestie }
+            entry = { data = R.ApplyFix(data, fix), giver = NpcLookup(R.GiverOf, quest), extra = extra, inQuestie = inQuestie }
             if starts and starts.Item and starts.Item[1] and not ((starts.NPC and starts.NPC[1]) or (starts.GameObject and starts.GameObject[1])) then
                 entry.startItem = starts.Item[1]
             end
@@ -283,7 +279,7 @@ function R.Record(id, factionId, inSet, kind, text)
     }
     if entry.startItem then q.startItem, q.dropFrom = Item(entry.startItem), entry.dropFrom end
     if kind == "log" or kind == "progress" then
-        q.finisher = Finisher(id, entry)
+        q.finisher = R.Finisher(id, entry)
         q.complete = C_QuestLog.IsComplete ~= nil and C_QuestLog.IsComplete(id) == true
     end
     if kind == "blocked" then q.blockedText = text end

@@ -106,6 +106,7 @@ end
 
 function G.Design(ctx)
     DesignHelpers(ctx)
+    setfenv(assert(loadfile(".tools/tests/route_page_guards.lua")), getfenv(1))().Design(ctx)
     local W, Walk, Report = ctx.W, ctx.Walk, ctx.Report
     local lists = G.Lists(W)
     for _, run in ipairs(RUNS) do
@@ -136,6 +137,7 @@ function G.Design(ctx)
 end
 
 function G.Tooltips(ctx)
+    setfenv(assert(loadfile(".tools/tests/route_page_guards.lua")), getfenv(1))().Tooltips(ctx)
     local W, Hover = ctx.W, ctx.Hover
     local plain = W.Allow(HUB.Join(HUB.plain, { { "rows[]", "Today row text cut, shown in full" } }))
     local item, titleOnly = W.Allow({}), W.Allow({})
@@ -203,6 +205,7 @@ end
 
 function G.Layout(ctx)
     HelpersLayout(ctx)
+    setfenv(assert(loadfile(".tools/tests/route_page_guards.lua")), getfenv(1))().Layout(ctx)
     local W, Rhythm, Point = ctx.W, ctx.Rhythm, ctx.Point
     local L = ns.UI.Layout
     for _, run in ipairs({ { name = "full" }, { name = "ready empty" } }) do

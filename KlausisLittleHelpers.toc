@@ -80,10 +80,13 @@ Features\TurnInRoute\RouteZones.lua
 Features\TurnInRoute\RouteTravel.lua
 Features\TurnInRoute\RouteState.lua
 Features\TurnInRoute\RouteSources.lua
+Features\TurnInRoute\RouteMix.lua
 Features\TurnInRoute\RouteAutoFly.lua
 Features\TurnInRoute\RouteRows.lua
 Features\TurnInRoute\RouteLeg.lua
 Features\TurnInRoute\RouteWindow.lua
+Features\TurnInRoute\RouteStopRow.lua
+Features\TurnInRoute\RoutePage.lua
 Features\TurnInRoute\RoutePlanner.lua
 Features\TurnInRoute\TurnInRoute.lua
 Features\Books\Data\Books.lua
@@ -114,6 +117,7 @@ Features\RepFinder\State.lua
 Features\RepFinder\Map.lua
 Features\RepFinder\Vendors.lua
 Features\RepFinder\MapMarks.lua
+Features\RepFinder\RouteGivers.lua
 Features\RepFinder\UI\Style.lua
 Features\RepFinder\UI\Crest.lua
 Features\RepFinder\UI\TopFrame.lua
@@ -122,6 +126,7 @@ Features\RepFinder\UI\SearchBox.lua
 Features\RepFinder\UI\FilterButton.lua
 Features\RepFinder\UI\PageActions.lua
 Features\RepFinder\UI\TrackButton.lua
+Features\RepFinder\UI\GiversButton.lua
 Features\RepFinder\UI\Overview.lua
 Features\RepFinder\UI\QuestRow.lua
 Features\RepFinder\UI\StepRow.lua
@@ -143,6 +148,7 @@ Features\RepTracker\RepTrackerState.lua
 Features\RepTracker\RepTrackerLines.lua
 Features\RepTracker\RepTrackerEvents.lua
 Features\RepTracker\RepTrackerItems.lua
+Features\RepTracker\RepTrackerRoute.lua
 Features\RepTracker\RepTracker.lua
 Features\WritCrate\WritCrateHistory.lua
 Features\WritCrate\WritCrateDepth.lua

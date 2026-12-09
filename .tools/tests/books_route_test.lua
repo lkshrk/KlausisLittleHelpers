@@ -28,13 +28,14 @@ ns.RoutePlanner = {
     Ready = function() return ready end,
     Active = function() return active end,
     StopDone = function(quest) stopped[#stopped + 1] = quest end,
-    PlanSources = function(keys, settings, done, getter) planned[#planned + 1] = { keys = keys, settings = settings, done = done, getter = getter } end,
+    PlanSources = function() end,
+    AddSources = function(keys, done) planned[#planned + 1] = { keys = keys, done = done } end,
 }
 B.RegisterRoutes()
 for _, key in ipairs({ "books-here", "books-all" }) do
     local spec = registered[key]
     ok(spec, key .. " registered")
-    eq(spec.hidden, true); eq(spec.refresh, true); eq(spec.questLog, nil); eq(spec.verb, "Pick up"); eq(spec.windowTitle, "Book Route"); eq(spec.stopIcon, "loreBook", "book stops show the book icon")
+    eq(spec.hidden, true); eq(spec.refresh, true); eq(spec.dedup, "books"); eq(spec.questLog, nil); eq(spec.verb, "Pick up"); eq(spec.windowTitle, "Book Route"); eq(spec.stopIcon, "loreBook", "book stops show the book icon")
     eq(spec.noun[1], "book"); eq(spec.noun[2], "books")
     eq(spec.refreshTip, "Route the books you still need again.")
     eq(spec.finishedText, "Refresh routes the books you still need.")
@@ -55,6 +56,7 @@ local stops, unknown = registered["books-here"].collect()
 eq(Quests(stops), "1,3,4", "this continent keeps its own books"); eq(unknown, 0)
 stops = registered["books-all"].collect()
 eq(Quests(stops), "1,2,3,4", "all continents keeps every book")
+eq(registered["books-here"].count(), 3, "the count is the stops this continent would route"); eq(registered["books-all"].count(), 4)
 states[4] = "inBags"
 unknownMap[30] = true
 stops, unknown = registered["books-here"].collect()
@@ -63,6 +65,7 @@ continent = nil
 stops, unknown = registered["books-here"].collect()
 eq(#stops, 0, "no continent, no stops here"); eq(unknown, 0)
 eq(#registered["books-all"].collect(), 2, "all continents works without a continent")
+eq(registered["books-here"].count(), 0, "no continent, nothing to count here"); eq(registered["books-all"].count(), 2)
 states[4], unknownMap[30], continent = "missing", nil, 1415
 B.NamedBooks = function()
     local named = {}
@@ -96,7 +99,7 @@ local planner = ns.RoutePlanner
 ns.RoutePlanner = nil
 good, reason = B.CanRoute()
 eq(good, false, "no planner, no route"); eq(reason, "Needs the Turn-in Route, which needs Questie.")
-ok(pcall(B.SyncRoute, { 1 }), "sync without the planner does nothing")
+ok(B.SyncRoute == nil and B.RouteActive == nil, "the books route is judged by the sweep, not by Books")
 ns.RoutePlanner = planner
 
 local profile = {}
@@ -110,7 +113,7 @@ eq(#planned, 0, "in combat the route waits")
 eq(#deferred, 1); eq(deferred[1].key, "KLH_BooksRoute")
 deferred[1].fn()
 eq(#planned, 1, "after combat it plans once")
-eq(table.concat(planned[1].keys, ","), "books-here"); eq(planned[1].settings, profile); eq(planned[1].getter(), profile)
+eq(table.concat(planned[1].keys, ","), "books-here", "a plan adds to the route")
 planned[1].done("Routed.")
 eq(printed[1], "Routed.")
 deferred, printed = {}, {}
@@ -124,30 +127,6 @@ ns.UI = { Defer = function(_, fn) fn() end }
 B.Plan("all")
 eq(#planned, 2); eq(table.concat(planned[2].keys, ","), "books-all")
 
-active, meta = false, { keys = { "books-all" } }
-B.SyncRoute({ 1, 2 })
-eq(#stopped, 0, "no active route, no change")
-active = true
-for _, keys in ipairs({ { "questie" }, { "books-all", "questie" }, {} }) do
-    meta = { keys = keys }
-    B.SyncRoute({ 1, 2 })
-end
-meta = {}
-B.SyncRoute({ 1, 2 })
-eq(#stopped, 0, "other routes are left alone")
-for _, key in ipairs({ "books-here", "books-all" }) do
-    meta = { keys = { key } }
-    stopped = {}
-    B.SyncRoute({ 1, 2 })
-    eq(table.concat(stopped, ","), "1,2", "a books route drops each found book once")
-    ok(B.RouteActive(), key .. " is a books route")
-end
-B.SyncRoute({})
-eq(#stopped, 2, "nothing found, nothing dropped")
-ok(pcall(B.SyncRoute, nil), "no found list does not error")
-eq(#stopped, 2, "and drops nothing")
-active = false
-ok(not B.RouteActive(), "an idle planner has no books route")
 ns.RouteState, ns.RoutePlanner, ns.UI = nil, nil, nil
 
 local charStore = {}

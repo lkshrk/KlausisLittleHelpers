@@ -140,10 +140,10 @@ do
     local route = win.header.route
     eq(route.width, 88); eq(route:GetText(), "Route"); eq(route.height, 22)
     tip = Lines(route, env)
-    eq(tip[1], "Plan a route"); eq(tip[2], "To every book left on this continent or on all.")
+    eq(tip[1], "Add to the route"); eq(tip[2], "Adds every book left on this continent or on all.")
     ok(not Has(tip, "Replaces the current route."))
     fx.route.active = true
-    ok(Has(Lines(route, env), "Replaces the current route."), "a running route is replaced")
+    ok(not Has(Lines(route, env), "Replaces the current route."), "a running route is added to, never replaced")
     env.combat = true
     ok(Has(Lines(route, env), "Runs after combat."))
     env.combat = false
@@ -163,7 +163,7 @@ do
     tip = Lines(win.header.countHit, env)
     eq(tip[1], "Library Books"); eq(tip[2], "0 handed in"); eq(tip[3], "0 found, not handed in")
     eq(tip[4], p.next.need .. " more for Friend of the Library")
-    ok(not Has(tip, "Route turn-ins hands them in."))
+    ok(not Has(tip, "Add Quests on the Route page to hand them in."))
 
     local zones = fx.ns.Data.Books.zones
     local function ContinentOf(b) return zones[b.spots[1].mapID].continent end
@@ -182,9 +182,9 @@ do
     tip = Lines(win.header.countHit, env)
     eq(tip[2], "10 handed in"); eq(tip[3], "2 found, not handed in")
     eq(tip[4], "Reward ready: Friend of the Library")
-    ok(Has(tip, "1 ready to hand in")); ok(Has(tip, "Route turn-ins hands them in."))
+    ok(Has(tip, "1 ready to hand in")); ok(Has(tip, "Add Quests on the Route page to hand them in."))
     for _, l in ipairs(fx.B.UI.CountLines(fx.B.model.progress)) do
-        if l.left == "Route turn-ins hands them in." then eq(l.grey, true, "the turn-in hint is a grey secondary line") end
+        if l.left == "Add Quests on the Route page to hand them in." then eq(l.grey, true, "the turn-in hint is a grey secondary line") end
         if l.left == "1 ready to hand in" then ok(not l.grey, "the ready count is a white data line") end
     end
     eq(win.header.count.text, "10/" .. p.total)

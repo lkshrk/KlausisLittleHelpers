@@ -25,12 +25,6 @@ local before = L.States(B.list, facts({ items = { [rumi.item] = 1 } }))
 local after = L.States(B.list, facts({ items = { [rumi.item] = 0 } }))
 eq(before[79093], "inBags", "before delete")
 eq(after[79093], "missing", "deleted item is missing again")
-eq(#L.NewlyFound(after, before), 1, "newly found one")
-eq(L.NewlyFound(after, before)[1], 79093, "newly found rumi")
-eq(#L.NewlyFound(before, after), 0, "lost is not found")
-local inLogStates = L.States(B.list, facts({ inLog = { [79093] = true } }))
-eq(L.NewlyFound(after, inLogStates)[1], 79093, "newly found in log")
-eq(#L.NewlyFound(inLogStates, before), 0, "inLog to inBags is not new")
 
 local function doneFacts(n, extra)
     local c = {}

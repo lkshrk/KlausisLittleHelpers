@@ -102,6 +102,7 @@ ns.RegisterFeature({
         R.connected = not notice
         R.WatchEvents()
         R.WatchChainNames()
+        R.RegisterRoutes()
     end,
     onReset = function()
         R.SessionStart()

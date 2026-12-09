@@ -16,9 +16,9 @@ function RW.Create(opts)
     local footer = CreateFrame('Frame', nil, frame.body); footer:SetHeight(31); footer:SetPoint('BOTTOMLEFT', frame.body, 'BOTTOMLEFT'); footer:SetPoint('BOTTOMRIGHT', frame.body, 'BOTTOMRIGHT')
     local rule = UI.Solid(footer, 'BORDER', unpack(UI.Palette.lineSoft)); rule:SetHeight(1); rule:SetPoint('TOPLEFT', footer, 'TOPLEFT', 8, 0); rule:SetPoint('TOPRIGHT', footer, 'TOPRIGHT', -8, 0)
     w.count = UI.Style.Text(footer, 'small', 'grey'); w.count:SetPoint('LEFT', footer, 'LEFT', 8, 0)
-    w.stop = UI.Style.Button(footer, { text = 'Stop', width = 56, height = 22, onClick = opts.onStop, tooltip = function() return w.stopTip end })
+    w.stop = UI.Style.Button(footer, { text = 'Stop', width = 56, height = 22, onClick = opts.onStop, tooltip = function() return w.stopTip and RR.ActionTip('Stop the route', w.stopTip) end })
     w.stop:SetPoint('RIGHT', footer, 'RIGHT', -8, 0)
-    w.refresh = UI.Style.Button(footer, { text = 'Refresh', width = 72, height = 22, onClick = opts.onRefresh, tooltip = function() return w.refreshTip end })
+    w.refresh = UI.Style.Button(footer, { text = 'Refresh', width = 72, height = 22, onClick = opts.onRefresh, tooltip = function() return w.refreshTip and RR.ActionTip('Refresh', w.refreshTip) end })
     local message = CreateFrame('Frame', nil, scroll.content); w.message = message
     message:SetPoint('TOPLEFT', scroll.content, 'TOPLEFT'); message:SetPoint('TOPRIGHT', scroll.content, 'TOPRIGHT')
     message.icon = message:CreateTexture(nil, 'ARTWORK'); message.icon:SetSize(20, 19); message.icon:SetPoint('TOPLEFT', message, 'TOPLEFT', 6, -8); UI.Textures.Apply(message.icon, 'checkmark')
@@ -30,18 +30,23 @@ function RW.Create(opts)
         scroll:ClearAllPoints(); local inset = view.banner and 32 or 4
         scroll:SetPoint('TOPLEFT', frame.body, 'TOPLEFT', 0, -inset); scroll:SetPoint('TOPRIGHT', frame.body, 'TOPRIGHT', 0, -inset)
         self.count:SetShown(view.state == 'active'); self.count:SetText(view.count or '')
+        self.count:SetWidth(frame.width - 8 - 8 - self.stop:GetWidth() - 4 - self.refresh:GetWidth() - 4)
+        for _, text in ipairs({ view.shortCount, view.leftOutText }) do
+            if UI.IsCut(self.count) then self.count:SetText(text) end
+        end
         self.stop:SetShown(view.state == 'active'); self.refresh:ClearAllPoints()
         if view.state == 'active' then self.refresh:SetPoint('RIGHT', self.stop, 'LEFT', -4, 0)
         else self.refresh:SetPoint('RIGHT', footer, 'RIGHT', -8, 0) end
         local y, currentTop, currentBottom = 0, nil, nil
-        for i, block in ipairs(view.blocks) do
+        local blocks = view.strip and RR.Strip(view) or view.blocks
+        for i, block in ipairs(blocks) do
             local b = self.blocks[i] or RW.Leg(scroll.content, opts); self.blocks[i] = b
             b:ClearAllPoints(); b:SetPoint('TOPLEFT', scroll.content, 'TOPLEFT', 0, -y); b:Show()
-            local h = b:Update(block, 262, { first = i == 1, guidance = view.guidance, paused = view.paused, words = view.words })
+            local h = b:Update(block, 262, { first = i == 1, guidance = view.guidance, paused = view.paused, words = view.words, sourceOf = view.sourceOf })
             if block.current then currentTop, currentBottom = y, y + h end
             y = y + h
         end
-        for i = #view.blocks + 1, #self.blocks do self.blocks[i]:Hide() end
+        for i = #blocks + 1, #self.blocks do self.blocks[i]:Hide() end
         message:SetShown(view.state ~= 'active')
         if view.message then
             local title = view.message.title
@@ -55,9 +60,22 @@ function RW.Create(opts)
         local height = RR.WindowHeight(content, UIParent:GetHeight()); frame:SetHeight(height)
         local viewHeight = math.max(0, height - 26 - inset - 4 - 31)
         scroll:SetHeight(viewHeight); scroll:SetWidth(270); scroll:SetContentHeight(y)
-        if currentTop then scroll:SetScroll(RR.ScrollTo(currentTop, currentBottom, scroll:GetScroll(), viewHeight)) end
+        if currentTop then scroll:SetScroll(RR.ScrollTo(currentTop, currentBottom, scroll:GetScroll(), viewHeight))
+        elseif view.state ~= 'active' then scroll:SetScroll(0) end
     end
-    function w:SetTitle(text) frame.title:SetText(text) end
+    local titleButton = CreateFrame('Button', nil, frame.titleBar); w.titleButton = titleButton
+    titleButton:SetHeight(frame.titleBar.height); titleButton:SetPoint('CENTER', frame.title, 'CENTER', 0, 0)
+    titleButton:RegisterForDrag('LeftButton'); UI.HoverWash(titleButton)
+    titleButton:SetScript('OnDragStart', function() frame.titleBar:GetScript('OnDragStart')(frame.titleBar) end)
+    titleButton:SetScript('OnDragStop', function() frame.titleBar:GetScript('OnDragStop')(frame.titleBar) end)
+    titleButton:SetScript('OnClick', function() if ns.Hub then ns.Hub.Open('route') end end)
+    titleButton:SetScript('OnEnter', function(self)
+        UI.ShowLinesTooltip(self, { { left = 'Open the route', gold = true }, { left = 'Shows every stop and what you can add.', grey = true } })
+    end)
+    titleButton:SetScript('OnLeave', UI.HideTooltip)
+    local function FitTitle() titleButton:SetWidth(math.max(20, UI.TextWidth(frame.title))) end
+    function w:SetTitle(text) frame.title:SetText(text); FitTitle() end
+    FitTitle()
     function w:Show() frame:Show() end
     function w:Hide() frame:Hide() end
     function w:IsShown() return frame:IsShown() end

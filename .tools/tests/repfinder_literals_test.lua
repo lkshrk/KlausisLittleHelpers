@@ -80,6 +80,7 @@ eq(seeded, "SetAlpha 0.4; SetColorTexture alpha 0.12; UI.PanelFill alpha 0.5; UI
 local function TocPath(line)
     return line:match("^(Core\\UI\\[^\\]+%.lua)") or line:match("^(Features\\RepFinder\\UI\\[^\\]+%.lua)")
         or line:match("^(Features\\Books\\UI\\[^\\]+%.lua)") or line:match("^(Core\\Hub\\[^\\]+%.lua)") or line:match("^(Features\\RepTracker\\[^\\]+%.lua)")
+        or line:match("^(Features\\TurnInRoute\\RoutePage%.lua)") or line:match("^(Features\\TurnInRoute\\RouteStopRow%.lua)")
 end
 eq(TocPath("Core\\Hub\\Seed.lua"), "Core\\Hub\\Seed.lua", "seeded: a Core/Hub file is in scope")
 eq(table.concat(Scan("rail:SetAlpha(0.4)"), "; "), "SetAlpha 0.4", "seeded: a Hub file with a literal alpha is flagged")
@@ -98,6 +99,9 @@ eq(bookPaths, 4, "the scan covers the book window UI")
 local hubPaths = {}
 for _, path in ipairs(paths) do if path:find("^Core/Hub/") then hubPaths[#hubPaths + 1] = path end end
 eq(table.concat(hubPaths, ","), "Core/Hub/Contract.lua,Core/Hub/Hub.lua,Core/Hub/Rail.lua,Core/Hub/Window.lua,Core/Hub/Today.lua,Core/Hub/Helpers.lua", "the scan covers the hub files")
+local routePaths = 0
+for _, path in ipairs(paths) do if path:find("^Features/TurnInRoute/") then routePaths = routePaths + 1 end end
+eq(routePaths, 2, "the scan covers the Route page and its row")
 local repTrackerPaths = 0
 for _, path in ipairs(paths) do if path:find("^Features/RepTracker/") then repTrackerPaths = repTrackerPaths + 1 end end
 ok(repTrackerPaths >= 7, "the scan covers the Rep Tracker: " .. repTrackerPaths)

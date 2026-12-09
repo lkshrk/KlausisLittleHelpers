@@ -9,7 +9,7 @@ local EVENTS = {
     "QUEST_LOG_UPDATE", "BAG_UPDATE_DELAYED", "BANKFRAME_OPENED", "GET_ITEM_INFO_RECEIVED",
 }
 
-local states, synced, dirty, scheduled, eventFrame, bookItems, named, forceRender
+local states, dirty, scheduled, eventFrame, bookItems, named, forceRender
 local namesStale, renamedPending = true, false
 local progress, progressStale, hubDirty = nil, true, false
 
@@ -52,9 +52,7 @@ end
 
 local function Refresh()
     local facts = B.Facts()
-    local first = states == nil
     states = ns.BooksLogic.States(ns.Data.Books.list, facts)
-    if first then synced = states end
     dirty = false
     return facts
 end
@@ -159,14 +157,9 @@ local function Flush()
         forceRender = false
     elseif dirty and B.model and ns.Hub and ns.Hub.IsShown() then
         B.Rebuild()
-    elseif dirty and B.RouteActive() then
-        Refresh()
     end
     if progressStale and ns.Hub and ns.Hub.IsShown() then B.Progress(true) end
     NotifyHub()
-    if not states then return end
-    B.SyncRoute(ns.BooksLogic.NewlyFound(synced, states))
-    synced = states
 end
 
 local function MarkDirty()

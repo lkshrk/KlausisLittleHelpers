@@ -23,6 +23,7 @@ R.Connect(_G.QuestieLoader)
 ns.Data.RepQuestFixes = { [210] = { maxRep = { 609, 3000 } }, [211] = { maxRep = { 576, 1 } }, [212] = { minRep = { 609, 9000 } } }
 
 eq(#ns.RepQuests.Repeatables(576), 0, "no index yet")
+eq(ns.RepQuests.HandIn(201), nil, "no hand-in lookup without an index")
 local ready = 0
 R.index = nil
 eq(ns.RepQuests.HasIndex(), false, "no index before the build")
@@ -45,7 +46,7 @@ eq(#caught, 1); ok(tostring(caught[1]):find("first waiter fails", 1, true), "the
 _G.geterrorhandler = realHandler
 
 local list = ns.RepQuests.Repeatables(576)
-eq(#list, 1); eq(list[1].id, 201); eq(list[1].rep, 50); eq(list[1].items[1], 21377); eq(#list[1].items, 2, "duplicate items collapse"); eq(list[1].items[2], 21378); eq(list[1].maxRep, nil); eq(list[1].minRep, nil)
+eq(#list, 1, "quest 204 is not listed: the player's race cannot take it"); eq(list[1].id, 201); eq(list[1].rep, 50); eq(list[1].items[1], 21377); eq(#list[1].items, 2, "duplicate items collapse"); eq(list[1].items[2], 21378); eq(list[1].maxRep, nil); eq(list[1].minRep, nil)
 eq(ns.RepQuests.Repeatables(909)[1].maxRep, 500)
 eq(#ns.RepQuests.Repeatables(909), 3); eq(ns.RepQuests.Repeatables(909)[2].maxRep, nil, "a cap on another faction is ignored")
 eq(ns.RepQuests.Repeatables(909)[3].maxRep, 700, "a fix for another faction falls back to Questie")

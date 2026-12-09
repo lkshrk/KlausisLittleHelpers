@@ -52,6 +52,7 @@ do
         Abort = function() calls[#calls + 1] = "abort" end, ShowWindow = function() calls[#calls + 1] = "show" end,
         Sources = function() return { { key = "quests" }, { key = "writs" } } end,
         PlanSources = function(keys) planned = keys end,
+        AddSources = function(keys) planned = keys end,
     }
     ns.GetSettings = function() return {} end
     local printed = {}
@@ -62,6 +63,7 @@ do
         GetNumQuestLogEntries = function() return #log end,
         GetInfo = function(i) return log[i] end,
         IsComplete = function(id) return complete[id] or false end,
+        GetLogIndexForQuestID = function() return nil end,
     }
     local questieCalls = 0
     local function Questie() questieCalls = questieCalls + 1 end
@@ -76,12 +78,15 @@ do
     end
     _G.QuestieLoader = { ImportModule = function(_, name) return api[name] end }
     _G.WorldMapFrame = { HookScript = function() end, IsShown = function() return false end }
+    addon("Features/TurnInRoute/RouteMix.lua")
+    ns.RouteState = ns.RouteState or { Meta = function() return { keys = {} } end }
+    addon("Features/TurnInRoute/RoutePage.lua")
     addon("Features/TurnInRoute/TurnInRoute.lua")
     local spec = specs.TurnInRoute
     local hub = spec.hub
 
     local lines = hub.today()
-    eq(#lines, 1); eq(lines[1].text, "3 quests ready to turn in", "writ quests are not counted"); eq(lines[1].section, "helpers")
+    eq(#lines, 1); eq(lines[1].text, "3 quests ready to turn in", "writ quests are not counted"); eq(lines[1].section, "route")
     complete[2], complete[3] = nil, nil
     eq(hub.today()[1].text, "1 quest ready to turn in")
     complete[1] = nil
@@ -92,18 +97,16 @@ do
     eq(hub.helper.running(), false)
     legs, active = 4, true
     local entry = hub.running()
-    eq(entry.text, "Route: 4 stops"); eq(entry.section, "helpers")
+    eq(entry.text, "Route: 4 stops"); eq(entry.section, "route")
     eq(hub.helper.state(), "4 stops"); eq(hub.helper.running(), true)
     legs = 1
     eq(hub.running().text, "Route: 1 stop"); eq(hub.helper.state(), "1 stop")
 
     hub.helper.toggle()
     eq(calls[1], "abort", "Stop ends the route"); eq(planned, nil)
-    hub.helper.open()
-    eq(calls[2], "show", "Open shows the Quest Route window")
+    eq(hub.helper.open, nil, "Open is the section's default")
+    eq(hub.section, ns.RoutePage.HubSection, "the Route page is the entry's section"); eq(hub.section.id, "route")
     active, legs = false, 0
-    hub.helper.open()
-    eq(planned, nil, "a route that cannot plan yet plans nothing"); eq(#printed, 0)
     local frames, timers, walks = {}, {}, 0
     _G.CreateFrame = function()
         local f = { events = {} }
@@ -120,10 +123,8 @@ do
     end
     spec.enable()
     hub.helper.toggle()
-    eq(#planned, 2, "Start plans every source"); planned = nil
-    hub.helper.open()
-    eq(#planned, 2, "Open plans when no route runs")
-    eq(#calls, 2, "neither touches the window or aborts")
+    eq(#planned, 2, "Start plans every source")
+    eq(#calls, 1, "Start neither touches the window nor aborts again")
     eq(questieCalls, 0, "no Questie call from the hub entry")
 
     local countEntries = _G.C_QuestLog.GetNumQuestLogEntries
@@ -148,6 +149,15 @@ do
     eq(refreshes, 1, "a changed count refreshes once")
     frame.OnEvent(frame, "QUEST_LOG_UPDATE"); RunTimers()
     eq(refreshes, 1, "and the new count is remembered")
+    ok(frame.events.BAG_UPDATE_DELAYED, "bag changes are watched for the writ count")
+    local bag = {}
+    ns.Data.Writs = { { writID = 10, itemID = 11, questID = 500, name = "W", npc = "N", mapID = 1, x = 1, y = 1 } }
+    ns.WritState = { BagCounts = function() return bag end }
+    frame.OnEvent(frame, "BAG_UPDATE_DELAYED"); RunTimers()
+    eq(refreshes, 1, "the first reading of the writ count refreshes nothing")
+    bag[10], bag[11] = 1, 1
+    frame.OnEvent(frame, "BAG_UPDATE_DELAYED"); RunTimers()
+    eq(refreshes, 2, "a writ arriving in the bags refreshes the hub")
     ns.Hub = nil
     _G.QuestieLoader, _G.WorldMapFrame, _G.C_QuestLog, _G.CreateFrame, _G.C_Timer = nil, nil, nil, nil, nil
 end

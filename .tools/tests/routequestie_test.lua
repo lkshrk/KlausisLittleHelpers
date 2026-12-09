@@ -9,6 +9,8 @@ Stub({ KLH = false })
 
 addon("Core/Core.lua"); addon("Core/UI.lua")
 ns.IS_FOREVER = true
+local charStore = {}
+ns.CharData = function(key) charStore[key] = charStore[key] or {}; return charStore[key] end
 local coreSettings = ns.GetSettings
 ns.GetSettings = function(key) if key == "Guidance" then return { provider = "auto" } end return coreSettings(key) end
 for _, f in ipairs(assert(loadfile(".tools/tests/routefiles.lua"))()) do addon(f) end
@@ -100,9 +102,10 @@ inCombat = true
 wipe(printed)
 T.Plan({ "quests" })
 eq(#hidden, 0, "RestedXP is not hidden in combat")
-ok(printed[1]:find("RestedXP paused", 1, true), printed[1])
+eq(#printed, 0, "an add waits for combat to end")
 inCombat = false
 scripts.OnEvent(frame, "PLAYER_REGEN_ENABLED")
+ok(printed[1]:find("RestedXP paused", 1, true), printed[1])
 eq(#hidden, 1, "hidden once combat ends"); eq(hidden[1], "hide")
 T.Plan({ "quests" })
 eq(#hidden, 2, "out of combat it hides at once")

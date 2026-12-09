@@ -13,6 +13,7 @@ local RAW_BUTTONS = {
     ["Features/RepFinder/UI/DetailPage.lua"] = { 1, "loss icon hover" },
     ["Features/RepFinder/UI/RewardsPage.lua"] = { 2, "reward rows and price hover" },
     ["Features/Books/UI/BookRow.lua"] = { 1, "book rows" },
+    ["Features/TurnInRoute/RouteStopRow.lua"] = { 1, "route stop rows" },
     ["Core/Hub/Rail.lua"] = { 1, "rail section and running lines" },
     ["Core/Hub/Today.lua"] = { 1, "Today rows: a wash row with an optional click" },
     ["Features/WritCrate/WritCrateUse.lua"] = { 1, "secure action button" },
@@ -140,7 +141,7 @@ eq(seed, "template UIPanelButtonTemplate; height 24; tab = true; icon button siz
     "seeded: a panel template, a tall button, a tab, an odd icon button size and an oversized icon are flagged")
 
 local function InContractScope(path)
-    return path:find("^Features/RepFinder/") or path:find("^Features/Books/") or path:find("^Core/Hub/") or path == "Core/UI/HideToggle.lua" or path == "Core/UI/MarkButton.lua"
+    return path:find("^Features/RepFinder/") or path:find("^Features/Books/") or path:find("^Core/Hub/") or path == "Features/TurnInRoute/RoutePage.lua" or path == "Features/TurnInRoute/RouteStopRow.lua" or path == "Core/UI/HideToggle.lua" or path == "Core/UI/MarkButton.lua"
 end
 ok(InContractScope("Core/Hub/Seed.lua"), "seeded: a Core/Hub file is in the contract scan")
 ok(#Contract('local b = UI.IconButton(p, { icon = "gear", size = 24 })') > 0, "seeded: a Hub icon button of 24 px is flagged")

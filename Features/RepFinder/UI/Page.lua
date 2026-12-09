@@ -66,6 +66,10 @@ function R.UI.CreatePage(host, width, height)
         onMarkAll = Then(function(fm) R.MarkAll(fm, R.Redraw) end),
         onMap = Then(function(rec) R.ShowOnMap(rec) end),
         onPrereqMap = Then(function(req) R.ShowPrereqOnMap(req) end),
+        onGivers = function(fm, remove)
+            if remove then R.RemoveFactionFromRoute(fm.faction.id) else R.AddFactionToRoute(fm.faction.id) end
+            R.RefreshActions()
+        end,
         onTrack = function(fm)
             ns.RepTracker.Track(fm.faction.id)
             R.RefreshActions()

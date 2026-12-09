@@ -1,7 +1,7 @@
 local TT = dofile(".tools/tests/tomtom_stub.lua")
 local CORE = { "Palette", "Textures", "Style", "Button", "IconButton", "ScrollArea", "ProgressBar", "ZoneHeader", "HideToggle", "EmptyState", "MarkButton", "Section", "RequirementLine", "Window" }
-local FEATURE = { "Logic/Standing", "Logic/Grouping", "State", "Givers", "Map", "Vendors", "MapMarks", "UI/Style", "UI/Crest", "UI/TopFrame", "UI/FactionRow",
-    "UI/SearchBox", "UI/FilterButton", "UI/PageActions", "UI/TrackButton", "UI/Overview", "UI/QuestRow", "UI/StepRow", "UI/QuestList", "UI/ItemEntry",
+local FEATURE = { "Logic/Standing", "Logic/Grouping", "State", "Givers", "Map", "Vendors", "MapMarks", "RouteGivers", "UI/Style", "UI/Crest", "UI/TopFrame", "UI/FactionRow",
+    "UI/SearchBox", "UI/FilterButton", "UI/PageActions", "UI/TrackButton", "UI/GiversButton", "UI/Overview", "UI/QuestRow", "UI/StepRow", "UI/QuestList", "UI/ItemEntry",
     "UI/DetailBody", "UI/DetailMapButton", "UI/DetailPage", "UI/VendorLine", "UI/RewardsPage", "UI/FactionPage", "UI/Page" }
 
 local function Facade(accent, looks)
@@ -89,6 +89,16 @@ return function(opts)
         RT.MODE = { stop = function() RT.Stop() end }
         ns.RepTracker, tracker.RT = RT, RT
     end
+    local planner
+    if opts.planner then
+        planner = { added = {}, removed = {}, ready = opts.planner == "ready" }
+        ns.RoutePlanner = {
+            Ready = function() return planner.ready end,
+            AddSources = function(keys) planner.added[#planner.added + 1] = keys[1]; C_Timer.After(0, function() ns.Hub.Refresh() end) end,
+            StopDoneMany = function(ids) planner.removed[#planner.removed + 1] = #ids end,
+        }
+    end
+    if opts.chosen then ns.CharData("repFinder").routeFactions = { [576] = true } end
     for _, f in ipairs(FEATURE) do addon("Features/RepFinder/" .. f .. ".lua") end
     if opts.atlases == "all" then
         for _, spec in pairs(ns.UI.Textures.NAMES) do
@@ -134,7 +144,7 @@ return function(opts)
     win.page.detail:Update(a, fm, { selected = { [576] = 100 } })
     for _, fn in ipairs(looks) do fn() end
 
-    local fixture = { errors = errors, win = win, hub = hubFx.Frame(), model = model, fm = fm, rec = a, R = R, tracker = tracker, env = env, ns = ns, skinned = opts.skinned == true }
+    local fixture = { errors = errors, win = win, hub = hubFx.Frame(), model = model, fm = fm, rec = a, R = R, tracker = tracker, planner = planner, env = env, ns = ns, skinned = opts.skinned == true }
     function fixture.ClearErrors()
         for i = #errors, 1, -1 do errors[i] = nil end
     end

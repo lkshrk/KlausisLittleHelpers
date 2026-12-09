@@ -1,7 +1,7 @@
 addon("Features/TurnInRoute/RouteSources.lua")
 addon("Features/TurnInRoute/RouteRows.lua")
 local RR = ns.RouteRows
-eq(RR.View({}, { emptyMessage = "Index unavailable" }).message.text, "Index unavailable")
+eq(RR.View({}, {}).message.text, "Nothing to turn in.", "an empty view says the default empty text")
 local sw = { name = "Stormwind" }
 eq(RR.StepText({ kind = "flight", from = { name = "Ironforge" }, to = sw }), "Fly Ironforge to Stormwind")
 eq(RR.StepText({ kind = "entrance", from = { name = "Dire Maul entrance" }, to = sw }), "Enter via Dire Maul entrance")
@@ -95,8 +95,6 @@ eq(v.message.text, "Every book is found.")
 eq(v.refreshTip, "Route the books you still need again.")
 v = RR.View({}, { words = bookWords, finished = true })
 eq(v.message.text, "Refresh routes the books you still need.")
-v = RR.View({}, { words = bookWords, emptyMessage = "Custom." })
-eq(v.message.text, "Custom.", "an explicit message wins over the source's empty text")
 v = RR.View({ Leg(2) }, { words = { verb = "Pick up" } })
 eq(v.refreshTip, "Route your turn-ins again.", "unset words keep their defaults")
 eq(v.words.verb, "Pick up")
@@ -116,3 +114,34 @@ eq(Src.Words({ "iconic" }).stopIcon, "loreBook", "a source declares its stop ico
 eq(source.key, "wordy"); eq(source.title, "W"); eq(source.order, 0); eq(source.questLog, nil, "sources keep no questLog flag")
 eq(select(2, Src.Words({ "wordy", "other" })), nil, "several sources use the defaults")
 eq(Src.Words({ "wordy", "other" }).verb, "Turn in")
+
+do
+    local leg = Leg(3, {}, { quests = { "Q1", "Q2" }, questIds = { 1, 2 }, sourceKeys = { "books-all", "quests" }, levels = false })
+    local sources = { ["books-all"] = { verb = "Pick up", stopIcon = "loreBook" } }
+    local ctx = { sourceOf = function(key) return sources[key] end, words = { verb = "Turn in", stopIcon = "questActive" } }
+    local lines = RR.Tooltip(leg, { words = ctx.words, sourceOf = ctx.sourceOf })
+    eq(lines[3].left, "Pick up: Q1", "per quest verb"); eq(lines[4].left, "Turn in: Q2")
+    eq(RR.View({ leg }, ctx).sourceOf, ctx.sourceOf)
+    eq(RR.View({ leg }, ctx).blocks[1].stop.icon, "loreBook", "first quest's source icon")
+    sources["books-all"] = { verb = "Pick up" }
+    eq(RR.View({ leg }, ctx).blocks[1].stop.icon, "questActive", "falls back to words")
+end
+
+do
+    local l1, l2, l3 = Leg(1), Leg(2), Leg(3)
+    local sv = RR.View({ l1, l2, l3 }, { arrowLeg = l2, strip = true })
+    local only = RR.Strip(sv)
+    eq(#only, 1, "strip shows the current leg only"); eq(only[1].leg, l2); eq(only[1].current, true)
+    eq(sv.strip, true); eq(#sv.blocks, 3, "the view keeps every leg for the planner's readers")
+    eq(sv.count, "3 stops left")
+    eq(RR.View({ l1, l2, l3 }, { arrowLeg = l2, strip = true, leftOut = 2 }).count, "3 stops left - 2 left out")
+    eq(RR.View({ l1, l2, l3 }, { arrowLeg = l2, leftOut = 2 }).count, "3 stops left", "the full view keeps its count")
+    eq(#RR.View({ l1, l2, l3 }, { arrowLeg = l2 }).blocks, 3)
+    eq(RR.Strip(RR.View({ l1, l2, l3 }, { strip = true }))[1].leg, l1, "no arrow: the first leg")
+    eq(RR.View({ l1 }, { strip = true, guidance = tomtom }).guidance, tomtom)
+end
+
+local mixed = ns.RouteSources.Words({ "a", "b" })
+eq(mixed.noun[1], "stop"); eq(mixed.noun[2], "stops", "a mixed route counts stops"); eq(mixed.refreshTip, "Route your stops again.")
+eq(mixed.verb, "Turn in", "the other words stay default")
+eq(RR.ActionTip("Refresh", "text")[1].gold, true); eq(RR.ActionTip("Refresh", "text")[2].grey, true)

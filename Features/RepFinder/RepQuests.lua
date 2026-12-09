@@ -36,6 +36,12 @@ function RepQuests.HasIndex()
     return R.index ~= nil
 end
 
+function RepQuests.HandIn(questId)
+    if not R.index then return nil end
+    local entry = R.Static(questId)
+    return entry and (R.Finisher(questId, entry) or entry.giver) or nil
+end
+
 function RepQuests.Repeatables(factionID)
     local out = {}
     local faction = ns.RepFinderLogic.FactionById(factionID)

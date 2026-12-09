@@ -253,3 +253,30 @@ ok(vs[14].zones and vs[13].zones and vs[2].zones, "placeable stops keep their zo
 eq(vs[15].zones, nil, "only the stop that fits nowhere is released")
 eq(rebuilt, 1, "one rebuild after the release")
 ok(total < math.huge and searches[1] ~= nil, "a finite order")
+
+do
+    addon("Features/TurnInRoute/RouteMix.lua")
+    Gates(NEEDLES_GATES)
+    known = { [39] = true, [31] = true, [79] = true }
+    start = taxi[39]
+    local function At(mapID, x, y, id)
+        return { mapID = mapID, x = x, y = y, zone = "Z" .. id, quests = { "Q" .. id, "R" .. id }, questIds = { id, id + 100 } }
+    end
+    local mixed = TV.Plan({ At(1441, 0.344, 0.401, 1), At(1444, 0.5, 0.5, 2), At(1446, 0.4, 0.6, 3) }, {})
+    eq(#mixed.route, 3, "three legs")
+    local sum = 0
+    for _, leg in ipairs(mixed.route) do
+        ok(type(leg.time) == "number" and leg.time > 0, "every leg has a travel time")
+        sum = sum + leg.time
+    end
+    ok(math.abs(sum - mixed.total) < 1e-6, "leg times sum to the plan total")
+    local full = mixed.total
+    local cap = ns.RouteMix.STOP_CAP
+    ns.RouteMix.STOP_CAP = 2
+    ns.RouteMix.Cap(mixed)
+    ns.RouteMix.STOP_CAP = cap
+    eq(#mixed.route, 2); eq(mixed.leftOut, 1); eq(mixed.leftOutQuests, 2)
+    ok(mixed.total < full, "the total drops with the cut leg")
+    eq(mixed.total, mixed.route[1].time + mixed.route[2].time, "the total is the kept legs' sum")
+    eq(mixed.count, mixed.unknown + mixed.unreachable + mixed.routed + mixed.leftOutQuests, "every quest is accounted for")
+end

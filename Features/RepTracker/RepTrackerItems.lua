@@ -19,6 +19,10 @@ function I.Learned()
     return ns.QuestItemCounts.Store()
 end
 
+function I.Built()
+    return allBuilt == true
+end
+
 function I.TurnIns(id)
     return id and turnIns[id]
 end
@@ -94,6 +98,13 @@ local function Ready(id)
     if id and not turnIns[id] then Build(id) end
     I.RefreshBags()
     E.Redraw()
+end
+
+function I.BuildNow()
+    if allBuilt then return true end
+    if not (ns.RepQuests and ns.RepQuests.HasIndex()) then return false end
+    Ready(nil)
+    return allBuilt == true
 end
 
 local function Retry(step)

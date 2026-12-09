@@ -74,7 +74,7 @@ graph TB
 - **`RewardItems.lua`**: `R.RewardItems` (`Get`, `Failed`, `Retry`, `SetChanged`).
 - **`Model.lua`**: `R.BuildModel`, `R.Retime`, `R.UpdateTravel`, `R.TravelTime`, `R.Today`.
 - **`State.lua`**: the view (`R.view`) and the settings accessors.
-- **`Map.lua`**, **`MapMarks.lua`**: map actions.
+- **`Map.lua`**, **`MapMarks.lua`**: map actions. **`RouteGivers.lua`**: the `repgivers` Turn-in Route source.
 - **`Logic/Standing.lua`**, **`Requirements.lua`**, **`Chains.lua`**, **`Grouping.lua`**, **`PostRace.lua`**: `ns.RepFinderLogic`, no game calls.
 
 ## Data
@@ -117,6 +117,13 @@ Without quest data a fallback model keeps the factions, standings and rewards wi
 - `R.ShowOnMap(rec)` places its point through `ns.Waypoints.Show` under the defer key `KLH_RepFinderMap`: a TomTom waypoint (the arrow only when no route uses it), or without TomTom the game's own user waypoint, then the world map. `R.ShowPrereqOnMap(req)` does the same for an earlier quest outside the faction that can be picked up now.
 - `R.MarkTargets(fm)` lists one point per located giver of a quest to pick up and per located drop NPC of a quest awaiting its item (no repeatables), and counts targets without a map point. `R.MarkAll` goes through `ns.Waypoints.AddAll` (defer key `KLH_RepFinderMarks_<faction id>`) and adds a TomTom waypoint for each one that is not already a waypoint. It never removes waypoints. The redraw registers with `ns.Waypoints.OnChanged`: TomTom's `WaypointAdded` and `WaypointRemoved` callbacks redraw the shown window once per frame, so the mark count follows waypoints changed anywhere.
 
+### Route givers (`RouteGivers.lua`, `UI/GiversButton.lua`)
+
+- `R.GiverStops(fm)` (in `MapMarks.lua`) returns the located giver stops of the quests to pick up and the number of unlocated givers; `R.MarkTargets` is built on it, so Mark all and the route use the same givers. A quest id seen twice (a chain representative) is listed once.
+- `RouteGivers.lua` registers the source `repgivers` (title "Rep givers", order 30, verb "Pick up", icon `questAvailable`, `refresh`, `questLog = false`) through `R.RegisterRoutes()` (called by `enable`). The factions the player chose are kept per character in `ns.CharData("repFinder")` (`routedGivers` maps a routed quest to its faction). `R.AddFactionToRoute(id)` chooses the faction and adds it with `RP.AddSources`; `R.RemoveFactionFromRoute(id)` unchooses it and removes its quests that no other chosen faction offers; both need a ready planner to add.
+- `count` is the number of giver stops and is nil unless the cached model is real (loaded, current, no notice). `collect` builds a fresh model when the index exists, else returns `nil, reason`, so the planner keeps the faction's stops and shows the reason. A faction is unchosen only from a real model, and only when it has no stop and no unlocated giver left. `done(questId)` is true when the quest is completed or in the log. Neither `count` nor `done` starts the index or builds a model (`R.GiverPlan` is memoised per model and skipped while Questie is not ready).
+- **Givers button** (`UI/GiversButton.lua`): `R.UI.GiversButton(parent, handlers)`, a 176 px stretch button on the faction page's actions (slot 2, left of Track this faction), hidden for a `noQuests` faction. It reads "Add givers to route" (grey line "N givers to route"), or "Remove givers from route" ("Takes this faction's givers off the route.") once the faction is chosen, and is inactive with a reason: the planner's ("Needs the Turn-in Route..."), "No map location known." when only unlocated givers remain or "No quests to pick up now.". A click goes through the `onGivers` handler, which calls `R.AddFactionToRoute` or `R.RemoveFactionFromRoute` and `R.RefreshActions()`. Tests: `repfinder_route_test`, `repfinder_givers_button_test`, `repfinder_givers_guards` (loaded through `repfinder_givers_load.lua`).
+
 ### State and settings (`State.lua`)
 
 - `R.view` holds the open faction, the selected quest per faction, the expanded chain (at most one), the search text and the step trail. The open faction is kept five minutes after the hub closes or another section is selected. The search clears on each open.
@@ -152,7 +159,7 @@ Shared geometry and text roles are in `UI/Style.lua` (`R.UI.Layout`, which copie
 - Logic: `repfinder_standing_test`, `repfinder_requirements_test`, `repfinder_chains_test`, `repfinder_fold_test`, `repfinder_leadin_chain_test`, `repfinder_grouping_test`, `repfinder_overview_logic_test`.
 - Data: `repfinder_data_test`, `repfinder_rewards_test`.
 - Questie, model and state: `repfinder_test`, `repfinder_questie_test`, `repfinder_model_test`, `repfinder_state_test`, `repfinder_chainnames_test`, `repfinder_reward_items_test`, `repfinder_reward_model_test`, `repfinder_reward_events_test`.
-- Map: `repfinder_map_test`, `repfinder_mapmarks_test`.
+- Map and route: `repfinder_map_test`, `repfinder_mapmarks_test`, `repfinder_route_test`.
 - UI components: `repfinder_factionrow_test`, `repfinder_filterbutton_test`, `repfinder_hidetoggle_test`, `repfinder_searchbox_test`, `repfinder_overview_test`, `repfinder_row_test`, `repfinder_steprow_test`, `repfinder_zoneheader_test`, `repfinder_itementry_test`, `questitemcounts_test`, `repfinder_detail_test`, `repfinder_page_test`, `repfinder_empty_state_test`, `repfinder_rewards_ui_test`, `repfinder_layout_test`.
 - Design guards over the hub window with the Reputation page (`KLHHubWindow`): `repfinder_design_walk_test`, `repfinder_tooltip_shape_test`, `repfinder_layout_constants_test`, `repfinder_literals_test`, plus `typescale_test`, `textures_test` and `ui_button_contract_test` (see [Tooling and Tests](<Tooling and Tests.md>)).
 - Updaters (Python): `repfinder_catalog_test.py`, `repfinder_price_merge_test.py`, `repfinder_rewards_sources_test.py`, `repfinder_quests_script_test.py`.

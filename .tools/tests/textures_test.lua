@@ -159,7 +159,7 @@ eq(Hits('t:SetAtlas("foo")'), "atlas"); eq(Hits('b:SetNormalAtlas("foo")'), "atl
 eq(Hits('t:SetAtlas(name)'), "", "an atlas from a variable is fine"); eq(Hits('UI.SkinMedia("icons\\x")'), "media"); eq(Hits("t:SetTexture(134400)"), "fileid")
 eq(Hits('local c = UI.Hex("#687282"); local x = 0.1234567'), "", "hex colours and decimals are no file ids")
 local function InScope(path)
-    local rep = (path:find("^Features/RepFinder/") or path:find("^Features/Books/")) and not path:find("^Features/[^/]+/Data/")
+    local rep = (path:find("^Features/RepFinder/") or path:find("^Features/Books/") or path == "Features/TurnInRoute/RoutePage.lua" or path == "Features/TurnInRoute/RouteStopRow.lua") and not path:find("^Features/[^/]+/Data/")
     local core = (path:find("^Core/Hub/") or path:find("^Core/UI/[^/]+%.lua$") and path ~= "Core/UI/Textures.lua") or path == "Core/UI.lua"
     return rep or core
 end
@@ -173,6 +173,9 @@ ok(Hits('t:SetTexture("Interface\\\\Icons\\\\x")') ~= "", "seeded: a Hub file wi
 ok(#files > 30, "the scan covers the Rep Finder, book window and Core/UI files")
 local bookFiles = 0
 for _, p in ipairs(files) do if p:find("^Features/Books/") then bookFiles = bookFiles + 1 end end
+local routeFiles = 0
+for _, p in ipairs(files) do if p:find("^Features/TurnInRoute/") then routeFiles = routeFiles + 1 end end
+eq(routeFiles, 2, "the scan covers the Route page and its row")
 local hubFiles = {}
 for _, p in ipairs(files) do if p:find("^Core/Hub/") then hubFiles[#hubFiles + 1] = p end end
 eq(table.concat(hubFiles, ","), "Core/Hub/Contract.lua,Core/Hub/Hub.lua,Core/Hub/Rail.lua,Core/Hub/Window.lua,Core/Hub/Today.lua,Core/Hub/Helpers.lua", "the scan covers the hub files")

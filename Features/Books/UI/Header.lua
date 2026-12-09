@@ -51,24 +51,23 @@ local function RouteState(h)
     if not good then return false, reason end
     if model.progress.remaining == 0 then return false, ALL_FOUND end
     if h.here == 0 and h.all == 0 then return false, "No map location known." end
+    if B.ScopeOff("here") and B.ScopeOff("all") then return false, B.OFF end
     return true
 end
 
 local function RouteTip(h)
     local model = h.model
     local active, reason = RouteState(h)
-    local lines = { { left = "Plan a route", gold = true } }
+    local lines = { { left = "Add to the route", gold = true } }
     if not active then
         if reason and reason ~= "" then lines[#lines + 1] = { left = reason, grey = true } end
         return lines
     end
-    lines[#lines + 1] = { left = "To every book left on this continent or on all.", grey = true }
+    lines[#lines + 1] = { left = "Adds every book left on this continent or on all.", grey = true }
     if model.facts.continent == nil then
         local why = model.facts.inInstance and "not available inside an instance" or "your zone is on no known continent"
         lines[#lines + 1] = { left = "This continent: " .. why .. ".", grey = true }
     end
-    local RP = ns.RoutePlanner
-    if RP and RP.Active() then lines[#lines + 1] = { left = "Replaces the current route.", grey = true } end
     local Wp = ns.Waypoints
     local provider = Wp.Provider()
     if not provider then
@@ -98,7 +97,7 @@ function B.UI.CountLines(p)
     if nextLine then lines[#lines + 1] = { left = nextLine } end
     if (p.toHandIn or 0) > 0 then
         lines[#lines + 1] = { left = p.toHandIn .. " ready to hand in" }
-        lines[#lines + 1] = { left = "Route turn-ins hands them in.", grey = true }
+        lines[#lines + 1] = { left = "Add Quests on the Route page to hand them in.", grey = true }
     end
     return lines
 end
@@ -132,9 +131,9 @@ local function RouteButton(h, handlers)
         local model = h.model
         local here, all = h.here, h.all
         return {
-            { text = "This continent", right = tostring(here), disabled = here == 0 or model.facts.continent == nil,
+            { text = "This continent", right = tostring(here), disabled = here == 0 or model.facts.continent == nil or B.ScopeOff("here"),
                 onClick = function() handlers.onRoute("here") end },
-            { text = "All continents", right = tostring(all), disabled = all == 0,
+            { text = "All continents", right = tostring(all), disabled = all == 0 or B.ScopeOff("all"),
                 onClick = function() handlers.onRoute("all") end },
         }
     end

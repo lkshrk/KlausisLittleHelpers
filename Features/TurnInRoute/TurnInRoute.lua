@@ -4,7 +4,8 @@ local RP = ns.RoutePlanner
 
 local KEY = "TurnInRoute"
 local ICON = "Interface\\RaidFrame\\ReadyCheck-Ready"
-local TOOLTIP = "Turn-in Route: click to plan every ready turn-in, right-click for sources and to stop the route."
+local TOOLTIP = "Turn-in Route: click to add every ready quest and writ, right-click to add one source or stop the route."
+local PLAN_ALL = { quests = true, writs = true }
 
 local T = {}
 ns.TurnInRoute = T
@@ -113,15 +114,29 @@ local function PauseRestedXP()
     return true
 end
 
-function T.Plan(keys)
-    if not keys then
-        keys = {}
-        for _, source in ipairs(RP.Sources()) do keys[#keys + 1] = source.key end
+local function AllKeys()
+    local keys, seen = {}, {}
+    for _, source in ipairs(RP.Sources()) do
+        if PLAN_ALL[source.key] then keys[#keys + 1], seen[source.key] = source.key, true end
     end
-    RP.PlanSources(keys, ns.GetSettings(KEY), function(message, started)
-        if started and PauseRestedXP() then message = message .. " RestedXP paused, /rxp show resumes it." end
-        ns.Print(message)
-    end, function() return ns.GetSettings(KEY) end)
+    for _, key in ipairs(ns.RouteState.Meta().keys or {}) do
+        if not seen[key] then keys[#keys + 1], seen[key] = key, true end
+    end
+    return keys
+end
+
+local function Announce(message, started, quiet)
+    if started and PauseRestedXP() then message = message .. " RestedXP paused, /rxp show resumes it." end
+    if not quiet then ns.Print(message) end
+end
+
+function T.Plan(keys)
+    RP.AddSources(keys or AllKeys(), Announce)
+end
+
+-- Refresh of a route whose sources are not all refreshable, or saved without keys
+function T.Replan()
+    RP.PlanSources(AllKeys(), ns.GetSettings(KEY), Announce, function() return ns.GetSettings(KEY) end)
 end
 
 local function RouteTurnIns()
@@ -167,7 +182,7 @@ local function PlanAll()
     if ready then T.Plan(nil) elseif unavailableMessage then ns.Print(unavailableMessage) end
 end
 
-local lastReady, checkQueued
+local lastReady, lastWrits, checkQueued
 
 local function LogComplete(id)
     return ns.Plain.Flag(C_QuestLog.IsComplete(id))
@@ -180,10 +195,54 @@ local function ReadyCount()
     return count
 end
 
+local function QuestCount()
+    local routed, count = ns.RouteMix.Routed("quests"), 0
+    EachCompleteQuest(LogComplete, function(_, id) if not routed[id] then count = count + 1 end end)
+    return count
+end
+
+local function InLog(id)
+    local index = C_QuestLog.GetLogIndexForQuestID(id)
+    return ns.Plain.IsSecret(index) or index ~= nil
+end
+
+local function QuestDone(id)
+    if InLog(id) then return false end
+    if ns.RouteMix.Restoring() and (ns.Plain.Number(C_QuestLog.GetNumQuestLogEntries()) or 0) == 0 then
+        return ns.Plain.Flag(C_QuestLog.IsQuestFlaggedCompleted(id))
+    end
+    return true
+end
+
+local function Bags()
+    return ns.RouteMix.Memo("bags", function()
+        return ns.WritState and ns.WritState.BagCounts and ns.WritState.BagCounts() or {}
+    end)
+end
+
+local function WritCount()
+    local writs = ns.Data.Writs
+    if not writs then return nil end
+    local counts = Bags()
+    local stops = T.ReadyWrits(writs, function(id) return counts[id] or 0 end, InLog)
+    lastWrits = ns.RouteMix.NewStops("writs", stops)
+    return lastWrits
+end
+
+local function WritDone(id)
+    if InLog(id) then return false end
+    for _, writ in ipairs(ns.Data.Writs or {}) do
+        if writ.questID == id then
+            return (Bags()[writ.writID] or 0) < 1
+        end
+    end
+    return true
+end
+
 local function HubToday()
     local count = ReadyCount()
     if count == 0 then return end
-    return { { text = UI.Plural(count, "1 quest ready to turn in", "%d quests ready to turn in"), section = "helpers" } }
+    return { { text = UI.Plural(count, "1 quest ready to turn in", "%d quests ready to turn in"), section = "route" } }
 end
 
 local function HubShown()
@@ -193,9 +252,9 @@ end
 local function CheckReady()
     checkQueued = false
     if not HubShown() then return end
-    local before = lastReady
-    local count = ReadyCount()
-    if before ~= nil and count ~= before then ns.Hub.Refresh() end
+    local before, beforeWrits = lastReady, lastWrits
+    local count, writs = ReadyCount(), WritCount()
+    if (before ~= nil and count ~= before) or (beforeWrits ~= nil and writs ~= beforeWrits) then ns.Hub.Refresh() end
 end
 
 local questLogFrame
@@ -204,7 +263,7 @@ local function WatchQuestLog()
     if questLogFrame then return end
     local frame = _G.CreateFrame("Frame")
     questLogFrame = frame
-    for _, event in ipairs({ "QUEST_LOG_UPDATE", "QUEST_ACCEPTED", "QUEST_REMOVED" }) do frame:RegisterEvent(event) end
+    for _, event in ipairs({ "QUEST_LOG_UPDATE", "QUEST_ACCEPTED", "QUEST_REMOVED", "BAG_UPDATE_DELAYED" }) do frame:RegisterEvent(event) end
     frame:SetScript("OnEvent", function()
         if checkQueued or not HubShown() then return end
         checkQueued = true
@@ -212,14 +271,11 @@ local function WatchQuestLog()
     end)
 end
 
-local function Stops()
-    local count = RP.LegCount()
-    if count > 0 then return UI.Plural(count, "1 stop", "%d stops") end
-end
+local Stops = ns.RoutePage.Count
 
 local function HubRunning()
     local stops = Stops()
-    if stops then return { text = "Route: " .. stops, section = "helpers" } end
+    if stops then return { text = "Route: " .. stops, section = "route" } end
 end
 
 ns.RegisterFeature({
@@ -227,18 +283,18 @@ ns.RegisterFeature({
     title = "Turn-in Route",
     launcher = { text = "Turn-in Route", onClick = PlanAll },
     hub = {
+        section = ns.RoutePage.HubSection,
         today = HubToday,
         helper = {
             state = Stops,
             running = function() return RP.Active() end,
             toggle = function() if RP.Active() then RP.Abort() else PlanAll() end end,
-            open = function() if RP.Active() then RP.ShowWindow() else PlanAll() end end,
         },
         running = HubRunning,
     },
     tab = "helpers",
     description = "Adds a world map button that draws the fastest route to every quest and writ ready to turn in, with flights, ships and zeppelins, optionally your hearthstone and mage teleports, numbered map markers and waypoints.",
-    help = "Plans the fastest route to every quest and writ ready to turn in. Click the checkmark on the world map (right-click to pick Quests or Writs); in the Quest Route window, click a stop to be guided there, Ctrl+click to skip it.",
+    help = "Plans the fastest route to every quest and writ ready to turn in. Click the checkmark on the world map (right-click to add one source, such as Rep givers or Books, or to stop the route); the Quest Route strip shows the current stop (click it to be guided there, Ctrl+click to skip it), and its title opens the Route page with every stop.",
     defaults = { useHearth = false, useTeleports = false, waypoints = "add", autoFly = true },
     requires = { "Questie" },
     optional = { "TomTom" },
@@ -261,9 +317,9 @@ ns.RegisterFeature({
             ns.Print(unavailableMessage)
             return
         end
-        RP.RegisterSource("quests", { title = "Quests", order = 1, collect = CollectTurnIns })
-        RP.RegisterSource("writs", { title = "Writs", order = 2, collect = CollectWrits })
-        RP.Init({ hbd = HBD, onRefresh = function() T.Plan(nil) end })
+        RP.RegisterSource("quests", { title = "Quests", order = 1, refresh = true, collect = CollectTurnIns, done = QuestDone, count = QuestCount })
+        RP.RegisterSource("writs", { title = "Writs", order = 2, refresh = true, collect = CollectWrits, done = WritDone, count = WritCount, questLog = false })
+        RP.Init({ hbd = HBD, onRefresh = T.Replan })
         _G.WorldMapFrame:HookScript("OnShow", CreateMapButton)
         if _G.WorldMapFrame:IsShown() then CreateMapButton() end
         ready = true
@@ -279,7 +335,7 @@ ns.RegisterFeature({
         end
         return {
             hint = { type = "description", order = 1, fontSize = "medium",
-                     name = "Click the checkmark button on the world map to plan every ready turn-in. Right-click it to plan one source or stop the route." },
+                     name = "Click the checkmark button on the world map to add every ready quest and writ. Right-click it to add one source or stop the route." },
             useHearth = Setting("useHearth", 2, "Use Hearthstone",
                 "Let the route start with your hearthstone when it is bound, ready and faster."),
             useTeleports = Setting("useTeleports", 3, "Use Mage Teleports",

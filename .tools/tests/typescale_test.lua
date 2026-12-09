@@ -13,7 +13,7 @@ local function Read(path)
 end
 
 local function InScope(path)
-    return path:find("^Features/RepFinder/") or path:find("^Features/Books/") or path:find("^Core/UI/[^/]+%.lua$") or path:find("^Core/Hub/")
+    return path:find("^Features/RepFinder/") or path:find("^Features/Books/") or path:find("^Core/UI/[^/]+%.lua$") or path:find("^Core/Hub/") or path == "Features/TurnInRoute/RoutePage.lua" or path == "Features/TurnInRoute/RouteStopRow.lua"
 end
 local scanned, all = {}, {}
 local toc = io.open("KlausisLittleHelpers.toc", "r")
@@ -34,6 +34,9 @@ ok(#scanned > 20, "the scan covers the Rep Finder and Core/UI files")
 local bookScanned = 0
 for _, s in ipairs(scanned) do if s.path:find("^Features/Books/") then bookScanned = bookScanned + 1 end end
 eq(bookScanned, 8, "the scan covers the book feature")
+local routeScanned = 0
+for _, s in ipairs(scanned) do if s.path:find("^Features/TurnInRoute/") then routeScanned = routeScanned + 1 end end
+eq(routeScanned, 2, "the scan covers the Route page and its row")
 local hubScanned = {}
 for _, s in ipairs(scanned) do if s.path:find("^Core/Hub/") then hubScanned[#hubScanned + 1] = s.path end end
 eq(table.concat(hubScanned, ","), "Core/Hub/Contract.lua,Core/Hub/Hub.lua,Core/Hub/Rail.lua,Core/Hub/Window.lua,Core/Hub/Today.lua,Core/Hub/Helpers.lua", "the scan covers the hub files")
@@ -215,4 +218,13 @@ ok(#strays == 0, "book window empty state off the type scale: " .. table.concat(
 eq(Size(books.win.empty.heading), 16, "the empty state heading is a heading")
 books.Done()
 
+local route = setfenv(assert(loadfile(".tools/tests/route_page_fixture.lua")), getfenv(1))()({ atlases = "all", legs = 3 })
+strays, seen = {}, 0
+Walk(route.hub, "KLHHubWindow")
+ok(seen > 30, "the walk reached the Route page's strings: " .. seen)
+ok(#strays == 0, "Route page strings off the type scale: " .. table.concat(strays, "; "))
+local stopRow = route.page.view.rows[1]
+eq(Size(stopRow.title), 12, "stop title is body"); eq(Size(stopRow.sub), 10, "stop line 2 is small"); eq(Size(stopRow.number), 12, "the stop number is body")
+eq(Size(route.page.title), 16, "the page title is a heading"); eq(Size(route.page.summary), 10, "the summary is small")
+route.Done()
 for name, v in pairs(saved) do _G[name] = v[1] end

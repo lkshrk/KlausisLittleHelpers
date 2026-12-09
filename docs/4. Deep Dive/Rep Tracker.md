@@ -13,12 +13,13 @@ The Rep Tracker follows a reputation farm on WoW Forever. It is a second mode of
 - **`Features/RepTracker/RepTrackerTurnIns.lua`**: pure turn-in entries and the hand-in value simulation.
 - **`Features/RepTracker/RepTrackerItems.lua`**: turn-in building, bag and bank counts, loot, hand-in counts.
 - **`Features/RepTracker/RepTrackerLines.lua`**: the pure watcher view.
+- **`Features/RepTracker/RepTrackerRoute.lua`**: `ns.RepTrackerRoute`, the Turn-in Route source `repitems` (see below).
 - **`Features/RepTracker/Data/TurnInCounts.lua`**: what Questie lacks, with every value sourced in `docs/rep-tracker-turnins.md`.
 - **`Features/RepFinder/RepQuests.lua`**: `ns.RepQuests`, the Rep Finder's Questie index offered to other features.
 - **`Core/Reputation.lua`**: `ns.Reputation`, standings, thresholds and standing colours, shared with the Rep Finder.
 - **`Core/GlobalPatterns.lua`**: `ns.GlobalPatterns`, client global strings as Lua patterns.
 - **`Core/UI/Watcher.lua`**, **`Core/UI/WatcherParts.lua`**: the shared watcher and its parts.
-- **Tests**: `reptracker_test.lua`, `reptrackerstate_test.lua`, `reptrackerlogic_test.lua`, `reptrackerlines_test.lua`, `reptracker_turnins_test.lua`, `reptracker_data_test.lua`, `reputation_test.lua`, `globalpatterns_test.lua`, `repquests_test.lua`, `ui_watcher_test.lua`.
+- **Tests**: `reptracker_test.lua`, `reptrackerstate_test.lua`, `reptrackerlogic_test.lua`, `reptrackerlines_test.lua`, `reptracker_turnins_test.lua`, `reptracker_data_test.lua`, `reptracker_route_test.lua`, `reputation_test.lua`, `globalpatterns_test.lua`, `repquests_test.lua`, `ui_watcher_test.lua`.
 
 ## Sessions
 
@@ -69,6 +70,15 @@ The value is a greedy simulation: best rep per item first, each set raises the s
 ## Items and bank
 
 Bag counts update on `BAG_UPDATE_DELAYED`. The bank count is read while the bank is open and kept until the next visit. Loot counts from `LOOT_READY` once per fresh source and never from bag items. On a fresh login the bank count is "stale" until the bank opens again.
+
+## Hand-ins on the route
+
+`RepTrackerRoute.lua` registers the Turn-in Route source `repitems` (title "Rep hand-ins", order 40, verb "Hand in", icon `questActive`, `refresh`, `questLog = false`; `Register()` is called by `enable`, `Reset()` clears its cache). It works with or without a session and never starts the Rep Finder index.
+
+- `collect` (a click) builds the turn-ins with `RepTrackerItems.BuildNow()` when the index exists, then makes one stop per turn-in the bags can cover, at the hand-in NPC. Without the index it returns `nil, reason` and the planner keeps any stops it has. `RepQuests.HandIn(questId)` gives the NPC (the Questie finisher, else the giver); the points are resolved once when the turn-ins are built, and an NPC with no map location is returned as unknown.
+- Held counts are bag counts only (`GetItemCount(item, false)`, never the bank). One set of items covers one turn-in, allocated in `T.Options` order, so shared items are counted once.
+- `count` reads only that cache: nil until prepared (it then schedules one deferred build and a hub refresh when the index exists). `done(questId)` is pure: true when a needed item is no longer covered in the bags, or when `T.Allowed` is false at the current standing once the turn-ins are built. Because of `questLog = false`, a hand-in is not removed on `QUEST_TURNED_IN` while more can be handed in.
+- Each routed quest is recorded in `ns.CharData("repTracker").routed[questId] = { items = { { itemID, need } }, faction }`; `collect` prunes entries whose quest is neither offered nor on a leg.
 
 ## Options
 

@@ -316,6 +316,7 @@ ns.RegisterFeature({
         enabled = true
         ns.UI.Watcher.RegisterMode("rep", MODE)
         ns.RegisterSlashCommand("repfarm", RT.Toggle)
+        ns.RepTrackerRoute.Register()
         E.Enable()
         E.Login()
         if RT.Current() then ns.UI.Watcher.Refresh() end

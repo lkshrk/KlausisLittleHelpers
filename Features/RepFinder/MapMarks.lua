@@ -23,8 +23,8 @@ local function TargetOf(rec)
     end
 end
 
-function R.MarkTargets(fm)
-    local out, seen, unlocated = {}, {}, 0
+function R.GiverStops(fm)
+    local stops, byKey, unlocated = {}, {}, 0
     local groups = fm and fm.groups or {}
     local recs = {}
     for _, zone in ipairs(groups.zones or {}) do
@@ -39,17 +39,39 @@ function R.MarkTargets(fm)
             if member and not member.repeatable then recs[#recs + 1] = member end
         end
     end
+    local counted = {}
     for _, rec in ipairs(recs) do
-        local npc, hint = TargetOf(rec)
+        local duplicate = rec.id and counted[rec.id]
+        if rec.id then counted[rec.id] = true end
+        local npc, hint
+        if not duplicate then npc, hint = TargetOf(rec) end
         local point, title
         if npc then point, title = R.MapPoint(npc, hint) end
         local key = point and point.x and point.y and (point.mapID .. ":" .. point.x .. ":" .. point.y)
-        if key and not seen[key] then
-            seen[key] = true
-            out[#out + 1] = { mapID = point.mapID, x = point.x, y = point.y, title = title }
-        elseif npc and not key then
+        if key then
+            local stop = byKey[key]
+            if not stop then
+                stop = { mapID = point.mapID, x = point.x, y = point.y, name = title, title = title, hint = hint and hint.text,
+                    quests = {}, questIds = {}, levels = {} }
+                byKey[key] = stop
+                stops[#stops + 1] = stop
+            end
+            if rec.id and not duplicate then
+                local n = #stop.questIds + 1
+                stop.questIds[n], stop.quests[n], stop.levels[n] = rec.id, rec.name or ("Quest " .. rec.id), tonumber(rec.level) or false
+            end
+        elseif npc then
             unlocated = unlocated + 1
         end
+    end
+    return stops, unlocated
+end
+
+function R.MarkTargets(fm)
+    local stops, unlocated = (R.GiverPlan or R.GiverStops)(fm)
+    local out = {}
+    for i, stop in ipairs(stops) do
+        out[i] = { mapID = stop.mapID, x = stop.x, y = stop.y, title = stop.title }
     end
     return out, unlocated
 end

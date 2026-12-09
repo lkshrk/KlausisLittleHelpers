@@ -364,4 +364,5 @@ eq(books.win.detail.shown, false, "the pane hides with the empty state")
 books.Done()
 
 setfenv(assert(loadfile(".tools/tests/repfinder_track_guards.lua")), getfenv(1))().Layout({ Build = Build, Edges = Edges })
+setfenv(assert(loadfile(".tools/tests/repfinder_givers_guards.lua")), getfenv(1))().Layout({ Build = Build, Edges = Edges })
 setfenv(assert(loadfile(".tools/tests/hub_pages_guards.lua")), getfenv(1))().Layout({ W = W, Rhythm = Rhythm, Point = Point })

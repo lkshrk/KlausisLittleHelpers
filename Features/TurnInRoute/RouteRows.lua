@@ -51,11 +51,17 @@ local function questTitle(stop, k)
     return stop.quests[k] or ("Quest " .. stop.questIds[k])
 end
 
+local function QuestSource(stop, k, sourceOf)
+    local key = stop.sourceKeys and stop.sourceKeys[k]
+    return key and sourceOf and sourceOf(key) or nil
+end
+
 function RR.Tooltip(leg, opts)
     local stop = leg.stop
     local lines = { { left = leg.number .. ". " .. stop.name }, { left = stop.zone, grey = true } }
     for k in ipairs(stop.questIds) do
-        lines[#lines + 1] = { left = Word(opts.words, "verb") .. ": " .. questTitle(stop, k) }
+        local source = QuestSource(stop, k, opts.sourceOf)
+        lines[#lines + 1] = { left = ((source and source.verb) or Word(opts.words, "verb")) .. ": " .. questTitle(stop, k) }
     end
     if stop.hint then
         lines[#lines + 1] = { left = " " }
@@ -71,6 +77,19 @@ function RR.Tooltip(leg, opts)
     return lines
 end
 
+RR.STOP_TIP = "Ends it and clears its waypoints."
+
+function RR.ActionTip(verb, detail)
+    return { { left = verb, gold = true }, { left = detail, grey = true } }
+end
+
+function RR.Strip(view)
+    for _, block in ipairs(view.blocks) do
+        if block.current then return { block } end
+    end
+    return view.blocks
+end
+
 function RR.View(legs, ctx)
     local blocks, current = {}, nil
     for _, leg in ipairs(legs) do
@@ -80,24 +99,33 @@ function RR.View(legs, ctx)
         end
     end
     current = current or (blocks[1] and blocks[1].leg)
-    local view = { blocks = blocks, paused = ctx.paused, guidance = ctx.guidance }
+    local view = { blocks = blocks, paused = ctx.paused, guidance = ctx.guidance, sourceOf = ctx.sourceOf }
     view.words, view.refreshTip = ctx.words, Word(ctx.words, "refreshTip")
     if #blocks == 0 then
         view.state = ctx.finished and "finished" or "empty"
         if ctx.finished then
             view.message = { title = "Route complete.", text = Word(ctx.words, "finishedText") }
         else
-            view.message = { text = ctx.emptyMessage or Word(ctx.words, "empty") }
+            view.message = { text = Word(ctx.words, "empty") }
         end
         return view
     end
-    view.state, view.count, view.stopTip = "active", RR.Count(#blocks), "Stop the route."
+    view.state, view.count, view.stopTip = "active", RR.Count(#blocks), RR.STOP_TIP
+    if ctx.strip then
+        if (ctx.leftOut or 0) > 0 then
+            view.leftOutText = ctx.leftOut .. " left out"
+            view.shortCount = #blocks .. " left - " .. view.leftOutText
+            view.count = view.count .. " - " .. view.leftOutText
+        end
+        view.strip = true
+    end
     if ctx.paused then view.banner = "Paused until you leave the instance" end
     for _, block in ipairs(blocks) do
         local leg, stop = block.leg, block.leg.stop
         block.current = leg == current
         block.steps, block.quests = {}, {}
-        block.stop = { number = leg.number, name = stop.name, zone = stop.zone, icon = Word(ctx.words, "stopIcon") }
+        local first = QuestSource(stop, 1, ctx.sourceOf)
+        block.stop = { number = leg.number, name = stop.name, zone = stop.zone, icon = first and first.stopIcon or Word(ctx.words, "stopIcon") }
         local marked = false
         for _, step in ipairs(leg.steps) do
             local text = RR.StepText(step)

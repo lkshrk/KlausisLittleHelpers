@@ -22,6 +22,32 @@ local stops, unknown, count, failed = RP.Collect({ "good", "bad" })
 eq(#stops, 1); eq(unknown, 2); eq(count, 1); eq(failed[1], "Bad")
 eq(RP.Sources()[1].key, "good"); eq(RP.Sources()[2].title, "Bad")
 eq(#RP.Collect({ "missing" }), 0)
+do
+    local keyed = { name = "K", mapID = 7, x = 0.1, y = 0.1, quests = { "K" }, questIds = { 71 }, sourceKeys = { "k" } }
+    local bare = { name = "K", mapID = 7, x = 0.1, y = 0.1, quests = { "B" }, questIds = { 72 } }
+    local mk = RP.MergeStops({ { keyed }, { bare } })
+    eq(mk[1].sourceKeys, nil, "a stop with an unkeyed quest has no source keys at all"); eq(mk[1].seen, nil, "no scratch field leaks")
+    eq(table.concat(RP.MergeStops({ { keyed } })[1].sourceKeys, ","), "k")
+end
+do
+    local at = { name = "T", mapID = 5, x = 0.3, y = 0.3, quests = { "A1", "A2" }, questIds = { 1, 2 } }
+    local bt = { name = "T", mapID = 5, x = 0.3, y = 0.3, quests = { "B3", "B1" }, questIds = { 3, 1 } }
+    RP.RegisterSource("a", { title = "A", collect = function() return { at } end })
+    RP.RegisterSource("b", { title = "B", collect = function() return { bt } end })
+    local tagged, _, n = RP.Collect({ "a", "b" })
+    eq(#tagged, 1); eq(table.concat(tagged[1].questIds, ","), "1,2,3"); eq(n, 3)
+    eq(table.concat(tagged[1].sourceKeys, ","), "a,a,b", "collect tags source keys")
+    eq(at.sourceKeys, nil, "sources keep their stops")
+    _G.CopyTable = function(t) local copy = {} for k, v in pairs(t) do copy[k] = v end return copy end
+    ns.RouteState.SetMeta({ "a", "b" })
+    ns.RouteState.SetStart({ kind = "start", name = "S" })
+    ns.RouteState.legs[1] = { number = 1, stop = tagged[1], steps = {} }
+    ns.RouteState.Save()
+    eq(table.concat(charStore.turnInRoute.route.legs[1].stop.sourceKeys, ","), "a,a,b", "save keeps source keys")
+    ns.RouteState.legs[1] = nil
+    ns.RouteState.SetStart(nil)
+    ns.RouteState.Save()
+end
 eq(table.concat(RP.WaypointSteps("add", true), ","), "remove-route,add")
 eq(table.concat(RP.WaypointSteps("add", false), ","), "add")
 eq(table.concat(RP.WaypointSteps("replace", true), ","), "remove-route,clear-all,add")
@@ -120,11 +146,9 @@ _G.TomTom = nil
 wipe(log)
 RP.Start(OnePlan(), { waypoints = "replace" })
 RP.Abort()
-RP.ShowEmpty({ 'questie' }, 'Empty')
 eq(#log, 0, "no TomTom, no calls")
 RP.Start(OnePlan(), {})
 windowOptions.onSkip(ns.RouteState.legs[1])
-RP.ShowEmpty({ 'questie' }, 'Empty')
 eq(table.concat(RP.RestoreKeep({ 5, 6, 7 }, function(id) return id == 6 end), ","), "1,3", "restore drops only turned-in quests")
 eq(#RP.RestoreKeep({}, function() return false end), 0)
 local doneFn = function() return true end
@@ -135,14 +159,18 @@ eq(worded.title, "Books"); eq(worded.done, doneFn); eq(worded.refresh, true); eq
 eq(worded.windowTitle, "Book Route"); eq(worded.refreshTip, "Refresh books"); eq(worded.finishedText, "All found.")
 wipe(titles)
 RP.Abort()
-RP.ShowEmpty({ 'worded' }, 'Empty')
+local function Keyed(keys)
+    ns.RouteState.SetMeta(keys)
+    RP.Start(OnePlan(), {})
+end
+Keyed({ 'worded' })
 eq(titles[#titles], "Book Route", "a single source's window title")
 eq(lastView.words.verb, "Route books"); eq(lastView.refreshTip, "Refresh books")
-RP.ShowEmpty({ 'worded', 'questie' }, 'Empty')
+Keyed({ 'worded', 'questie' })
 eq(titles[#titles], "Quest Route", "a multi-source route gets the default title"); eq(lastView.words.verb, "Turn in", "and the default words")
-RP.ShowEmpty({ 'worded' }, 'Empty')
-RP.ShowEmpty({ 'questie' }, 'Empty')
+Keyed({ 'questie' })
 eq(titles[#titles], "Quest Route", "a source without a title restores the default")
+RP.Abort()
 
 local function TwoStops()
     local one = { kind = "stop", name = "A", zone = "Z", mapID = 1, x = 0.2, y = 0.2, quests = { "Q1" }, questIds = { 1 } }
@@ -160,9 +188,21 @@ RP.StopDone(2)
 eq(renders, 1, "a two-quest stop refreshes once")
 eq(legs[2].done, nil, "and keeps its leg")
 eq(table.concat(legs[2].stop.questIds, ","), "3"); eq(legs[2].stop.quests[1], "Q3"); eq(legs[2].stop.levels[1], 6)
+eq(legs[2].stop.sourceKeys, nil, "a stop without source keys stays without")
 renders = 0
 RP.StopDone(99)
 eq(renders, 0, "an unknown quest changes nothing")
+RP.Abort()
+do
+    local plan = TwoStops()
+    plan.route[2].stop.sourceKeys = { "b", "c" }
+    RP.Start(plan, {})
+    RP.StopDone(2)
+    eq(table.concat(ns.RouteState.legs[2].stop.sourceKeys, ","), "c", "removing a quest removes its source key")
+    eq(#ns.RouteState.legs[2].stop.questIds, 1)
+    ns.RouteState.Save()
+    eq(table.concat(charStore.turnInRoute.route.legs[2].stop.sourceKeys, ","), "c", "and the save stays aligned")
+end
 RP.Abort()
 eq(ns.RouteShortestPath, nil, "no Shortest Path hand-off module")
 eq(RP.UsingShortestPath, nil); eq(RP.SettingsChanged, nil)

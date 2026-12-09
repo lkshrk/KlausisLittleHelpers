@@ -108,7 +108,7 @@ local QDB = S.QDB
 local fullPointers = QDB.QuestPointers
 QDB.QuestPointers = nil
 spec.enable({})
-eq(next(sources), nil, "the Rep Finder registers no route source")
+local only = next(sources); eq(only, "repgivers", "the Rep Finder registers only the rep givers route source"); eq(next(sources, only), nil)
 for _, name in ipairs({ "RouteQuest", "RouteAll", "RegisterRouteSource" }) do eq(R[name], nil, name .. " is gone") end
 eq(R.window, nil, "no window before the first open")
 local scrolls, realScroll = {}, ns.UI.ScrollArea

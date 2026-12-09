@@ -25,6 +25,9 @@ _G.GetSubZoneText = function() return "" end
 _G.time = function() return 1700000000 end
 ns.QuestieReady = function() counts.questie = counts.questie + 1; return false end
 ns.RegisterSlashCommand = function() end
+local routeSources = {}
+local realRegister = ns.RoutePlanner.RegisterSource
+ns.RoutePlanner.RegisterSource = function(key, spec) routeSources[key] = spec; if realRegister then return realRegister(key, spec) end end
 ns.RoutePlanner.LegCount = function() return 2 end
 ns.RoutePlanner.Active = function() return true end
 ns.RouteState = { Meta = function() return { keys = {} } end }
@@ -36,11 +39,11 @@ R.StartIndex = Count("index")
 R.BuildModel = function() counts.build = counts.build + 1; return { loading = false, factions = {}, byId = {}, available = 0 } end
 
 addon("Features/Books/Logic.lua"); addon("Features/Books/Route.lua"); addon("Features/Books/UI/Page.lua"); addon("Features/Books/Books.lua")
-addon("Features/TurnInRoute/TurnInRoute.lua")
+addon("Features/TurnInRoute/RouteMix.lua"); addon("Features/TurnInRoute/RoutePage.lua"); addon("Features/TurnInRoute/TurnInRoute.lua")
 addon("Core/UI/WatcherParts.lua"); addon("Core/UI/Watcher.lua"); addon("Core/GlobalPatterns.lua")
 for _, f in ipairs({ "FarmTrackerLogic", "FarmTrackerLoot", "FarmTracker", "FarmTrackerHub" }) do addon("Features/FarmTracker/" .. f .. ".lua") end
 addon("Features/RepFinder/RepQuests.lua")
-for _, f in ipairs({ "Data/TurnInCounts", "RepTrackerLogic", "RepTrackerTurnIns", "RepTrackerState", "RepTrackerLines", "RepTrackerEvents", "RepTrackerItems", "RepTracker" }) do
+for _, f in ipairs({ "Data/TurnInCounts", "RepTrackerLogic", "RepTrackerTurnIns", "RepTrackerState", "RepTrackerLines", "RepTrackerEvents", "RepTrackerItems", "RepTrackerRoute", "RepTracker" }) do
     addon("Features/RepTracker/" .. f .. ".lua")
 end
 local entries = ns.Hub.Entries()
@@ -61,6 +64,7 @@ R.ToggleFavourite(576)
 
 ns.RepQuests.Ensure = function(done) done(); return true end
 ns.RepQuests.HasIndex = function() return true end
+ns.RepQuests.HandIn = function() end
 ns.RepQuests.Repeatables = function() return { { id = 9001, rep = 100, items = { 777 } } } end
 local createFrame = _G.CreateFrame
 _G.CreateFrame = function(...)
@@ -98,6 +102,17 @@ local function Walk()
             if not good then failures[#failures + 1] = e.key .. " " .. name .. " errors: " .. tostring(err) end
         end
     end
+    for _, key in ipairs({ "books-here", "books-all" }) do
+        local good, err = pcall(routeSources[key].count)
+        if not good then failures[#failures + 1] = key .. " count errors: " .. tostring(err) end
+    end
+    local repitems = routeSources.repitems
+    if repitems then
+        for name, fn in pairs({ count = repitems.count, done = function() return repitems.done(9001) end }) do
+            local good, err = pcall(fn)
+            if not good then failures[#failures + 1] = "repitems " .. name .. " errors: " .. tostring(err) end
+        end
+    end
     for _, fn in ipairs({ ns.HubToday.Collect, ns.HubHelpers.Groups }) do
         local good, err = pcall(fn)
         if not good then failures[#failures + 1] = "hub page collect errors: " .. tostring(err) end
@@ -111,6 +126,8 @@ end
 
 local function Join(failures) return table.concat(failures, "; ") end
 
+eq(routeSources["books-here"].count(), 0, "the books count reads cached states only: no continent, nothing here")
+eq(routeSources["books-all"].count(), 0, "and all continents counts none: the one book is already in the log (non-zero values: books_route_test)")
 local failures = Walk()
 eq(Join(failures), "", "no hub function builds the index, asks Questie or errors")
 R.outdated = true
@@ -125,7 +142,7 @@ ok(#ns.HubHelpers.Groups() > 0, "the Helpers page lists rows")
 local EXPECT = {
     RepFinder = { count = "5", state = "5 to pick up", lines = 2, first = "5 reputation quests to pick up" },
     Books = { count = "0/1", state = "0/1", lines = 1, first = "1 book ready to hand in" },
-    TurnInRoute = { state = "2 stops", lines = 1, first = "2 quests ready to turn in", running = "table", helperRunning = true },
+    TurnInRoute = { count = "2 stops", state = "2 stops", lines = 1, first = "2 quests ready to turn in", running = "table", helperRunning = true },
     FarmTracker = { state = "Farming", running = "table", helperRunning = true },
     RepTracker = { state = "Tracking", running = "table", helperRunning = true },
 }
@@ -160,4 +177,22 @@ for key, seed in pairs(seeds) do
     if key ~= "error" then ok(counts[key] > 0, "and the " .. key .. " counter moved") end
 end
 eq(Join(Walk()), "", "the guard is clean again after the seeds")
+
+do
+    local hasIndex, handIn = ns.RepQuests.HasIndex, ns.RepQuests.HandIn
+    ns.RepQuests.HasIndex = function() return false end
+    ns.RepQuests.HandIn = function() counts.questie = counts.questie + 1 end
+    for key in pairs(counts) do counts[key] = 0 end
+    ns.RepTrackerRoute.Reset()
+    eq(routeSources.repitems.count(), nil, "no index: the hand-ins count is nil")
+    env.RunTimers()
+    eq(counts.questie + counts.ensure + counts.index + counts.build, 0, "no deferred hand-in build runs without the index")
+    ns.RepQuests.HasIndex = function() return true end
+    ns.RepTrackerRoute.Reset()
+    routeSources.repitems.count()
+    env.RunTimers()
+    ok(counts.questie > 0, "with the index the deferred build does read hand-ins, so the spy can see it")
+    ns.RepQuests.HasIndex, ns.RepQuests.HandIn = hasIndex, handIn
+    ns.RepTrackerRoute.Reset()
+end
 S.Restore()

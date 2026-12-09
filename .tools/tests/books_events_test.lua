@@ -61,8 +61,6 @@ _G.CreateFrame = function()
 end
 
 addon("Features/Books/Logic.lua")
-local L = ns.BooksLogic
-eq(#L.NewlyFound(nil, { [1] = "inBags" }), 0, "nothing before, nothing newly found")
 
 local specs, commands, printed = {}, {}, {}
 ns.RegisterFeature = function(spec) specs[#specs + 1] = spec end
@@ -192,7 +190,7 @@ counts[102] = 1
 frame.OnEvent(frame, "BAG_UPDATE_DELAYED")
 RunTimers()
 eq(window.renders, 3, "no render while hidden")
-eq(#stopped, 1, "a book found while hidden leaves the books route"); eq(stopped[1], 2)
+eq(#stopped, 0, "the flush no longer touches the route")
 onChanged.fn()
 eq(window.renders, 3, "no redraw while hidden")
 
@@ -203,7 +201,6 @@ RunTimers()
 counts[102] = 1
 frame.OnEvent(frame, "BAG_UPDATE_DELAYED")
 RunTimers()
-eq(#stopped, 1, "no route, no sync")
 B.Toggle()
 eq(window.renders, 4, "reopening rebuilds")
 eq(B.model.states[2], "inBags")
@@ -217,16 +214,10 @@ eq(B.States()[2], "missing", "States refreshes stale states while hidden without
 active = true
 frame.OnEvent(frame, "QUEST_LOG_UPDATE")
 RunTimers()
-local stopCount = #stopped
 counts[102] = 1
 frame.OnEvent(frame, "BAG_UPDATE_DELAYED")
 eq(B.States()[2], "inBags", "States refreshes before the flush")
-eq(#stopped, stopCount, "States never syncs the route")
 RunTimers()
-eq(#stopped, stopCount + 1, "the next flush still sees the newly found book"); eq(stopped[#stopped], 2)
-frame.OnEvent(frame, "QUEST_LOG_UPDATE")
-RunTimers()
-eq(#stopped, stopCount + 1, "a found book leaves the route once")
 active = false
 
 frame.OnEvent(frame, "GET_ITEM_INFO_RECEIVED", 999)
@@ -272,10 +263,9 @@ frame.OnEvent(frame, "BAG_UPDATE_DELAYED")
 RunTimers()
 eq(B.model.states[2], "missing", "the model follows a lost book while another page shows")
 counts[102] = 1
-local rendersHidden, refreshesBefore, stoppedBefore = window.renders, hubRefreshes, #stopped
+local rendersHidden, refreshesBefore = window.renders, hubRefreshes
 frame.OnEvent(frame, "BAG_UPDATE_DELAYED")
 RunTimers()
-eq(stopped[#stopped], 2, "a found book leaves the route while another page shows"); eq(#stopped, stoppedBefore + 1)
 eq(window.renders, rendersHidden, "no render while hidden")
 eq(B.model.states[2], "inBags", "the model stays current")
 eq(hubRefreshes, refreshesBefore + 1, "the rail redraws once")
@@ -313,27 +303,6 @@ do
     otherPage = false
 end
 
-active, counts[102] = true, 0
-local loginBooks, loginFrame = FreshBooks()
-local loginWindow = setmetatable({ shown = false, renders = 0 }, { __index = window })
-loginBooks.window = loginWindow
-loginWindow.shown = true
-loginBooks.ShowPage()
-local before = #stopped
-counts[102] = 1
-loginFrame.OnEvent(loginFrame, "BAG_UPDATE_DELAYED")
-RunTimers()
-eq(#stopped, before + 1, "the first book found after opening at login leaves the route"); eq(stopped[#stopped], 2)
-
-counts[102] = 0
-local restoredBooks, restoredFrame = FreshBooks()
-eq(restoredBooks.States()[2], "missing", "restore computes the first states")
-before = #stopped
-counts[102] = 1
-restoredFrame.OnEvent(restoredFrame, "BAG_UPDATE_DELAYED")
-RunTimers()
-eq(#stopped, before + 1, "the first book found after a restore leaves the route"); eq(stopped[#stopped], 2)
-active = false
 
 _G.QuestieLoader = nil
 local text, point = B.HandIn(1)

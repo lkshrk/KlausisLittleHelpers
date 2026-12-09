@@ -353,7 +353,7 @@ function TV.Plan(stops, opts)
     for i = 2, #path do
         local a, b = path[i - 1], path[i]
         local stop = vertices[b]
-        plan.route[#plan.route + 1] = { stop = stop, steps = G.Steps(vertices, searches[a].prev, searches[a].via, a, b) }
+        plan.route[#plan.route + 1] = { stop = stop, steps = G.Steps(vertices, searches[a].prev, searches[a].via, a, b), time = searches[a].dist[b] }
         plan.routed = plan.routed + #stop.quests
     end
     plan.unreachable = count - unknown - plan.routed

@@ -183,15 +183,3 @@ function L.RouteStops(books, states, scope, continent, zones, knownMap)
     end
     return stops, unknown
 end
-
-function L.NewlyFound(before, after)
-    local found = {}
-    if not before then return found end
-    for quest, state in pairs(after) do
-        if before[quest] == "missing" and (state == "inBags" or state == "inLog") then
-            found[#found + 1] = quest
-        end
-    end
-    table.sort(found)
-    return found
-end

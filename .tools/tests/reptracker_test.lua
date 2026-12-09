@@ -87,7 +87,7 @@ local FILES = {
     "Features/RepTracker/Data/TurnInCounts.lua", "Features/RepTracker/RepTrackerLogic.lua",
     "Features/RepTracker/RepTrackerTurnIns.lua", "Features/RepTracker/RepTrackerState.lua",
     "Features/RepTracker/RepTrackerLines.lua", "Features/RepTracker/RepTrackerEvents.lua", "Features/RepTracker/RepTrackerItems.lua",
-    "Features/RepTracker/RepTracker.lua",
+    "Features/RepTracker/RepTrackerRoute.lua", "Features/RepTracker/RepTracker.lua",
     "Features/FarmTracker/FarmTrackerLogic.lua", "Features/FarmTracker/FarmTrackerLoot.lua", "Features/FarmTracker/FarmTracker.lua",
 }
 
