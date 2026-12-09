@@ -15,7 +15,7 @@ local MOUNT_SAMPLES = 5
 local LANDING_RADIUS = 100
 
 local HBD
-local flightPlan
+local flightPlan, taxiTarget, taxiTargetAt
 local continentOfInstance = {}
 
 function TV.Init(hbd)
@@ -31,11 +31,7 @@ local function CharData()
     return ns.CharData("turnInRoute")
 end
 
-local function Plain(value)
-    local isSecret = _G.issecretvalue
-    if type(value) ~= "number" or (isSecret and isSecret(value)) then return nil end
-    return value
-end
+local Plain = ns.Plain.Number
 
 local function RunSpeed()
     local _, run = GetUnitSpeed("player")
@@ -84,15 +80,14 @@ local function OnLanded()
     data.taxiSamples = samples + 1
 end
 
-local function WaitForTakeoff(tries)
-    local plan = flightPlan
-    if not plan or plan.started then return end
+local function WaitForTakeoff(plan, tries)
+    if plan ~= flightPlan or plan.started then return end
     if UnitOnTaxi("player") then
         plan.started = GetTime()
     elseif tries > 0 then
-        C_Timer.After(0.5, function() WaitForTakeoff(tries - 1) end)
+        C_Timer.After(0.5, function() WaitForTakeoff(plan, tries - 1) end)
     else
-        flightPlan = nil
+        flightPlan, taxiTarget = nil, nil
     end
 end
 
@@ -101,8 +96,9 @@ local function OnTakeTaxiNode(slot)
     local mapID = GetTaxiMapID()
     local nodeAt, nodeBySlot = {}, {}
     for _, node in ipairs(mapID and C_TaxiMap.GetAllTaxiNodes(mapID) or {}) do
-        nodeAt[node.slotIndex], nodeBySlot[node.slotIndex] = node.nodeID, node
+        nodeAt[node.slotIndex], nodeBySlot[node.slotIndex] = Plain(node.nodeID), node
     end
+    taxiTarget, taxiTargetAt = nodeAt[slot], GetTime()
     local yards, delay = 0, 0
     for route = 1, GetNumRoutes(slot) do
         local from, to = nodeAt[TaxiGetNodeSlot(slot, route, true)], nodeAt[TaxiGetNodeSlot(slot, route, false)]
@@ -116,7 +112,7 @@ local function OnTakeTaxiNode(slot)
     if position then wx, wy, instance = HBD:GetWorldCoordinatesFromZone(position.x, position.y, mapID) end
     if yards > 0 and wx then
         flightPlan = { yards = yards, delay = delay, destination = { wx = wx, wy = wy, instance = instance } }
-        WaitForTakeoff(20)
+        WaitForTakeoff(flightPlan, 20)
     end
 end
 
@@ -163,6 +159,14 @@ local function ContinentOf(uiMapID)
         if not info.parentMapID or info.parentMapID == 0 then return end
         info = C_Map.GetMapInfo(info.parentMapID)
     end
+end
+
+function TV.PlayerContinent()
+    local inside = IsInInstance()
+    if ns.Plain.IsSecret(inside) or inside then return nil, true end
+    local mapID = Plain(C_Map.GetBestMapForUnit("player"))
+    if not mapID then return nil, false end
+    return (ContinentOf(mapID)), false
 end
 
 local function ContinentAt(instance, wx, wy)
@@ -234,9 +238,33 @@ local function Docks(continentMaps)
     return docks
 end
 
+local function Edges(graph)
+    local edges = G.GroundEdges(graph.vertices, graph.speed, GROUND_DETOUR, graph.gated)
+    local function Edge(a, b, time, step)
+        edges[a][#edges[a] + 1] = { to = b, time = time, step = step }
+    end
+    for _, flight in ipairs(graph.flights) do
+        local k = #flight.nodes
+        for i = 1, k do
+            for j = 1, k do
+                if i ~= j and flight.time[i][j] < math.huge then
+                    Edge(flight.first + i - 1, flight.first + j - 1, FLIGHT_OVERHEAD + flight.time[i][j],
+                        { kind = "flight", hops = G.FlightHops(flight.nodes, flight.hop, i, j) })
+                end
+            end
+        end
+    end
+    for _, dock in ipairs(graph.docks) do
+        for _, ride in ipairs(dock.rides) do Edge(graph.dockVertex[dock], graph.dockVertex[ride.to], ride.time, "boat") end
+    end
+    for _, jump in ipairs(graph.jumps) do Edge(1, jump.vertex, jump.time, jump.kind) end
+    return edges
+end
+
 local function TravelGraph(start, stops, opts)
     local continentMaps = {}
-    local startMap = ContinentOf(C_Map.GetBestMapForUnit("player"))
+    local startMapID = C_Map.GetBestMapForUnit("player")
+    local startMap = ContinentOf(startMapID)
     if startMap then continentMaps[start.instance] = startMap end
     for _, stop in ipairs(stops) do
         local continentMap = ContinentOf(stop.mapID)
@@ -248,14 +276,9 @@ local function TravelGraph(start, stops, opts)
             continentMaps[shortcut.instance] = ContinentAt(shortcut.instance, shortcut.wx, shortcut.wy)
         end
     end
-
     local vertices = { start }
     for _, stop in ipairs(stops) do vertices[#vertices + 1] = stop end
     local keys = #vertices
-    local edges
-    local function Edge(a, b, time, step)
-        edges[a][#edges[a] + 1] = { to = b, time = time, step = step }
-    end
 
     local flights = {}
     for instance, continentMap in pairs(continentMaps) do
@@ -284,24 +307,10 @@ local function TravelGraph(start, stops, opts)
         vertices[#vertices + 1] = landing
         jumps[#jumps + 1] = { vertex = #vertices, time = shortcut.time, kind = shortcut.kind }
     end
-
-    edges = G.GroundEdges(vertices, GroundSpeed(), GROUND_DETOUR)
-    for _, flight in ipairs(flights) do
-        local k = #flight.nodes
-        for i = 1, k do
-            for j = 1, k do
-                if i ~= j and flight.time[i][j] < math.huge then
-                    Edge(flight.first + i - 1, flight.first + j - 1, FLIGHT_OVERHEAD + flight.time[i][j],
-                        { kind = "flight", hops = G.FlightHops(flight.nodes, flight.hop, i, j) })
-                end
-            end
-        end
-    end
-    for _, dock in ipairs(docks) do
-        for _, ride in ipairs(dock.rides) do Edge(dockVertex[dock], dockVertex[ride.to], ride.time, "boat") end
-    end
-    for _, jump in ipairs(jumps) do Edge(1, jump.vertex, jump.time, jump.kind) end
-    return vertices, edges, keys
+    ns.RouteZones.AddGates(vertices, startMapID, continentMaps, function(m, x, y) return HBD:GetWorldCoordinatesFromZone(x, y, m) end)
+    local graph = { vertices = vertices, flights = flights, docks = docks, dockVertex = dockVertex, jumps = jumps }
+    graph.speed, graph.gated = GroundSpeed(), ns.RouteZones.Gated()
+    return vertices, Edges(graph), keys, function() return Edges(graph) end
 end
 
 local function Locate(stop)
@@ -336,20 +345,10 @@ function TV.Plan(stops, opts)
     end
     local start = { kind = "start", name = "Start", wx = px, wy = py, instance = playerInstance }
     plan.start = start
-    local vertices, edges, keys = TravelGraph(start, stops, opts)
-    local cost, searches = {}, {}
-    for a = 1, keys do
-        local dist, prev, via = G.Dijkstra(vertices, edges, a)
-        cost[a], searches[a] = {}, { prev = prev, via = via }
-        for b = 1, keys do cost[a][b] = dist[b] end
-    end
-    local reachable = { 1 }
-    for b = 2, keys do
-        if cost[1][b] < math.huge then reachable[#reachable + 1] = b end
-    end
+    local vertices, edges, keys, rebuild = TravelGraph(start, stops, opts)
+    local searches, path, total = ns.RouteZones.Order(vertices, edges, keys, rebuild)
     plan.unreachable = count - unknown
-    if #reachable < 2 then return plan end
-    local path, total = G.ShortestPath(cost, reachable)
+    if not path then return plan end
     plan.total = total
     for i = 2, #path do
         local a, b = path[i - 1], path[i]
@@ -377,8 +376,9 @@ function TV.TravelTimes(points, opts)
     local dist = {}
     if #located > 0 then
         local start = { kind = "start", name = "Start", wx = px, wy = py, instance = playerInstance }
-        local vertices, edges = TravelGraph(start, located, opts or {})
+        local vertices, edges, keys, rebuild = TravelGraph(start, located, opts or {})
         dist = G.Dijkstra(vertices, edges, 1)
+        if ns.RouteZones.Release(vertices, dist, keys) then dist = G.Dijkstra(vertices, rebuild(), 1) end
     end
     local times = {}
     for i = 1, #points do times[i] = vertexOf[i] and dist[vertexOf[i]] or math.huge end
@@ -391,3 +391,4 @@ end
 
 TV.Locate, TV.MapName, TV.ContinentOf = Locate, MapName, ContinentOf
 TV.OnTakeTaxiNode, TV.RecordMountSpeed, TV.OnHearthBound = OnTakeTaxiNode, RecordMountSpeed, OnHearthBound
+function TV.TakeTaxiTarget() local node = taxiTarget; taxiTarget = nil; return GetTime() - (taxiTargetAt or 0) <= 10 and node or nil end

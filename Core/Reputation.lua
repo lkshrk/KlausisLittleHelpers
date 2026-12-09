@@ -40,30 +40,27 @@ function Rep.StandingLabel(value)
     return Rep.TierLabel(Rep.TierIndex(value))
 end
 
+local function Build(index, value, cur, max)
+    local out = { label = Rep.TierLabel(index), reaction = Rep.STANDINGS[index][2], value = value, cur = cur, max = max, capped = false }
+    if max <= 0 then out.cur, out.max, out.capped = 1, 1, true end
+    return out
+end
+
 function Rep.Standing(data, start)
     if not data then
         local value = math.max(tonumber(start) or 0, Rep.STANDINGS[1][1])
         local index = Rep.TierIndex(value)
         local floor = Rep.STANDINGS[index][1]
         local ceil = Rep.STANDINGS[index + 1] and Rep.STANDINGS[index + 1][1] or floor
-        local out = { label = Rep.TierLabel(index), reaction = Rep.STANDINGS[index][2], value = value, cur = value - floor, max = ceil - floor, start = true, capped = false }
-        if out.max <= 0 then out.cur, out.max, out.capped = 1, 1, true end
-        return out
+        return Build(index, value, value - floor, ceil - floor)
     end
     local floor = data.currentReactionThreshold or 0
-    local max = (data.nextReactionThreshold or 0) - floor
     local index = data.reaction and Rep.STANDINGS[data.reaction] and data.reaction or Rep.TierIndex(data.currentStanding or 0)
-    local out = { label = Rep.TierLabel(index), reaction = Rep.STANDINGS[index][2], value = data.currentStanding, cur = (data.currentStanding or 0) - floor, max = max, start = false, capped = false }
-    if max <= 0 then out.capped, out.cur, out.max = true, 1, 1 end
-    return out
+    return Build(index, data.currentStanding, (data.currentStanding or 0) - floor, (data.nextReactionThreshold or 0) - floor)
 end
 
 function Rep.Reaction(st)
-    if st and st.reaction then return st.reaction end
-    for _, standing in ipairs(Rep.STANDINGS) do
-        if st and (st.label == standing[3] or st.label == _G["FACTION_STANDING_LABEL" .. standing[2]]) then return standing[2] end
-    end
-    return 4
+    return st and st.reaction or 4
 end
 
 function Rep.Color(reaction)

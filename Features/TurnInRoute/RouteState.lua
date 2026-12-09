@@ -65,7 +65,7 @@ function St.Save(shortestPath)
             for i, step in ipairs(leg.steps) do
                 steps[i] = {
                     kind = step.kind, spellID = step.spellID, from = SavedPoint(step.from), to = SavedPoint(step.to),
-                    hops = step.hops and CopyTable(step.hops), passed = step.passed, passedBy = step.passedBy,
+                    hops = step.hops and CopyTable(step.hops), passed = step.passed, passedBy = step.passedBy, taken = step.taken,
                 }
             end
             saved.legs[#saved.legs + 1] = { number = leg.number, stop = stop, steps = steps }

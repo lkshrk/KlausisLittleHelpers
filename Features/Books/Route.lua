@@ -14,7 +14,8 @@ local FOUND = { done = true, inLog = true, inBags = true }
 
 local function Collect(scope)
     local data = ns.Data.Books
-    return ns.BooksLogic.RouteStops(data.list, B.States(), scope, B.Facts().continent, data.zones, B.MapKnown)
+    local books = B.NamedBooks and B.NamedBooks() or data.list
+    return ns.BooksLogic.RouteStops(books, B.States(), scope, (B.Continent()), data.zones, B.MapKnown)
 end
 
 local function Found(quest)
@@ -27,8 +28,8 @@ function B.RegisterRoutes()
     for _, s in ipairs(SCOPES) do
         local scope = s.scope
         RP.RegisterSource(s.key, {
-            title = s.title, hidden = true, refresh = true, verb = "Pick up", windowTitle = "Book Route",
-            noun = { "book", "books" }, empty = s.empty,
+            title = s.title, hidden = true, refresh = true, verb = "Pick up", windowTitle = "Book Route", stopIcon = "loreBook",
+            noun = { "book", "books" }, empty = s.empty, questLog = false,
             refreshTip = "Route the books you still need again.", finishedText = "Refresh routes the books you still need.",
             collect = function() return Collect(scope) end,
             done = Found,

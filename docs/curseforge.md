@@ -42,7 +42,7 @@ Follows a reputation farm while you play. Open it with `/klh repfarm`, optionall
 
 ## Other helpers
 
-- **Turn-in Route** (Forever): plans the fastest route to every quest and writ ready to turn in, with flights, ships and zeppelins, guided by Shortest Path Forever when installed.
+- **Turn-in Route** (Forever): plans the fastest route to every quest and writ ready to turn in, with flights, ships and zeppelins, guided by Shortest Path Forever when installed. At a flight master it flies you to the route's next flight destination (hold Shift to choose yourself).
 - **Writ & Crate Planner** (Forever): the cheapest writs, crates and receipts for a reputation or Merchant's Favor target from your Auctionator prices, with a buy-or-wait price check.
 - **RestedXP Quest Sync** (Forever): keeps your quest tracker on the current RestedXP guide.
 - **Soulstone Reminder** (Forever): warns when a soulstone is ready and no healer has one.
@@ -67,6 +67,7 @@ Bundled data:
 - [Data from ForeverDB.net](https://foreverdb.net) (GPL-3.0 with an attribution term): `Features/RepFinder/Data/Rewards.lua` ships the vendor prices ForeverDB players saw at the Powderfuse, Earthen Ring, Kirin Tor and Nightclaw Druids vendors, the Cenarion Circle vendor prices (Mishta and Vargus, seen in Forever, and Kania, from ForeverDB's Classic record) and the Merchant's Favor costs of the Azeroth Commerce Authority and Durotar Supply and Logistics rewards. Rep Finder quest sides, givers and which quests are live in WoW Forever were also checked against ForeverDB; those records are not shipped, only the corrections drawn from them.
 - [QuestieDB](https://github.com/Questie/QuestieDB): the writ turn-in data in `Data/Writs.lua` is derived from QuestieDB Forever, used under GPL-3.0 as its [LICENSE.md](https://github.com/Questie/QuestieDB/blob/master/LICENSE.md) allows. The Rep Finder reads the installed Questie addon at runtime. The Library Books ids (quests, items, containers) and the coordinates of the book containers in `Features/Books/Data/Books.lua` come from QuestieDB Forever, under the same GPL-3.0 terms.
 - [CMaNGOS classic-db](https://github.com/cmangos/classic-db) (GPL-3.0): the landing points of the six mage city teleports in `Data/Teleports.lua`.
+- [Carbonite-Forever](https://github.com/Alexsir-Wolf/Carbonite-Forever) (GPL-3.0): the walkable zone crossings in `Data/ZoneGates.lua` come from its WoW Forever zone connections; [docs/zone-gates.md](https://github.com/lkshrk/KlausisLittleHelpers/blob/main/docs/zone-gates.md) lists each one.
 - [wago.tools](https://wago.tools): WoW Forever client tables: taxi paths and spell names behind `Data/TaxiPaths.lua` and `Data/Teleports.lua`, `Faction` (faction identity) behind the Rep Finder factions and `ItemSparse` (reward standings) behind its reward catalog. That game data belongs to Blizzard Entertainment.
 - [Forever Knowledge Base](https://github.com/gBlaku/wow-forever-kb): its item and item source exports, read by the Rep Finder rewards updater, corroborate the reward standings in `Features/RepFinder/Data/Rewards.lua`.
 - [Wowhead Forever](https://www.wowhead.com/forever): item tooltips behind `Data/WaylaidCrates.lua`.

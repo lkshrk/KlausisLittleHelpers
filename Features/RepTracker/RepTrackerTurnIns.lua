@@ -3,15 +3,7 @@ local _, ns = ...
 local T = {}
 ns.RepTrackerTurnIns = T
 
-local function number(value)
-    if _G.issecretvalue ~= nil and _G.issecretvalue(value) then return nil end
-    if type(value) == "number" then return value end
-end
-
-local function validCount(value)
-    value = number(value)
-    if value and value >= 1 then return value end
-end
+local number = ns.Plain.Number
 
 local function tableItems(entry)
     local items = {}
@@ -27,7 +19,7 @@ local function itemsOf(quest, entry, learnedFor)
     for _, itemID in ipairs(ids) do
         if not seen[itemID] then
             seen[itemID] = true
-            local count = validCount(learnedFor and learnedFor[itemID]) or validCount(entry and entry[itemID])
+            local count = ns.QuestItemCounts.Pick(learnedFor, entry, itemID)
             if not count then unknown = true end
             items[#items + 1] = { itemID, count }
         end

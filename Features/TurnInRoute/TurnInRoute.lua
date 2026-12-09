@@ -161,7 +161,7 @@ ns.RegisterFeature({
     tab = "helpers",
     description = "Adds a world map button that draws the fastest route to every quest and writ ready to turn in, with flights, ships and zeppelins, optionally your hearthstone and mage teleports, numbered map markers and TomTom waypoints.",
     help = "Plans the fastest route to every quest and writ ready to turn in. Click the checkmark on the world map (right-click to pick Quests or Writs); in the Quest Route window, click a stop to point TomTom there, Ctrl+click to skip it.",
-    defaults = { useHearth = false, useTeleports = false, useShortestPath = true, waypoints = "add" },
+    defaults = { useHearth = false, useTeleports = false, useShortestPath = true, waypoints = "add", autoFly = true },
     requires = { "Questie" },
     optional = { "TomTom" },
     optionalReason = "waypoints",
@@ -227,6 +227,8 @@ ns.RegisterFeature({
                 get = function() return ns.GetSettings(KEY).waypoints or "add" end,
                 set = function(_, v) ns.GetSettings(KEY).waypoints = v end,
             },
+            autoFly = Setting("autoFly", 6, "Fly to the next stop",
+                "With a route active, a flight master flies you to the route's next flight destination. Hold Shift to choose yourself."),
         }
     end,
 })

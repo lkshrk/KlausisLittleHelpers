@@ -69,7 +69,10 @@ ns.RegisterFeature = function(spec) specs[#specs + 1] = spec end
 ns.RegisterSlashCommand = function(name, fn) commands[name] = fn end
 ns.Print = function(msg) printed[#printed + 1] = msg end
 local stopped, active = {}, false
-ns.RouteTravel = { ContinentOf = function(mapID) return mapID == 1436 and 1415 or nil end }
+ns.RouteTravel = { PlayerContinent = function()
+    if inInstance then return nil, true end
+    return bestMap == 1436 and 1415 or nil, false
+end }
 ns.RouteState = { Meta = function() return { keys = { "books-all" } } end }
 local registeredSources = {}
 ns.RoutePlanner = {
@@ -79,7 +82,8 @@ ns.RoutePlanner = {
     StopDone = function(quest) stopped[#stopped + 1] = quest end,
 }
 local onChanged
-ns.Waypoints = { OnChanged = function(owner, fn) onChanged = { owner = owner, fn = fn } end }
+addon("Core/Waypoints.lua")
+ns.Waypoints.OnChanged = function(owner, fn) onChanged = { owner = owner, fn = fn } end
 
 addon("Features/Books/Route.lua")
 addon("Features/Books/Books.lua")
@@ -112,21 +116,20 @@ local facts = B.Facts()
 eq(facts.completed[1], true); eq(facts.completed[2], nil)
 eq(facts.items[102], 1); eq(facts.items[101], 0)
 eq(facts.inLog[900], true, "milestone quests are read too"); eq(facts.complete[900], true)
-eq(facts.continent, 1415); eq(facts.level, 30)
+eq(facts.continent, 1415); eq(facts.level, 30); eq(facts.inInstance, false)
 inInstance = true
-eq(B.Facts().continent, nil, "no continent inside an instance")
-inInstance = secret
-eq(B.Facts().continent, nil, "a secret instance state gives no continent")
+local inside = B.Facts()
+eq(inside.continent, nil, "no continent inside an instance"); eq(inside.inInstance, true, "the facts say the player is inside")
 inInstance = false
 local travel = ns.RouteTravel
 ns.RouteTravel = nil
 local good, noTravel = pcall(B.Facts)
 ok(good, "facts without the planner do not error"); eq(good and noTravel.continent, nil, "no planner, no continent")
+eq(noTravel.inInstance, false)
 ns.RouteTravel = travel
-bestMap, level = secret, secret
-local secretFacts = B.Facts()
-eq(secretFacts.continent, nil, "a secret map is dropped"); eq(secretFacts.level, 0, "a secret level is dropped")
-bestMap, level = 1436, 30
+level = secret
+eq(B.Facts().level, 0, "a secret level is dropped")
+level = 30
 completed[2] = secret
 eq(B.Facts().completed[2], nil, "a secret completion is dropped")
 completed[2] = nil
@@ -159,7 +162,9 @@ eq(model.progress.handedIn, 1)
 eq(model.books[1].name, "Real Book A", "names come from the client")
 eq(model.books[2].name, "Book B", "else from the data")
 eq(ns.Data.Books.list[1].name, "Book A", "the data keeps its own name")
-eq(model.continent, 1415)
+eq(B.NamedBooks()[1].name, "Real Book A", "routes get the client's book names")
+eq(B.NamedBooks()[2].name, "Book B")
+eq(model.facts.continent, 1415); eq(model.continent, nil, "the continent lives in the facts")
 
 frame.OnEvent(frame, "QUEST_LOG_UPDATE")
 frame.OnEvent(frame, "BAG_UPDATE_DELAYED")
@@ -230,10 +235,33 @@ frame.OnEvent(frame, "GET_ITEM_INFO_RECEIVED", 102)
 eq(#timers, 1, "a book name arriving schedules a rebuild")
 RunTimers()
 eq(window.model.books[2].name, "Real Book B", "a late name replaces the data name")
+local rendersNow, namesAsked = window.renders, 0
+local realName = _G.C_Item.GetItemNameByID
+_G.C_Item.GetItemNameByID = function(item) namesAsked = namesAsked + 1; return realName(item) end
+frame.OnEvent(frame, "BAG_UPDATE_DELAYED")
+RunTimers()
+eq(window.renders, rendersNow, "an event that changes nothing does not redraw"); eq(namesAsked, 0, "and asks for no names")
+level = 31
+frame.OnEvent(frame, "PLAYER_ENTERING_WORLD")
+RunTimers()
+eq(window.renders, rendersNow + 1, "a level change redraws")
+level = 30
+frame.OnEvent(frame, "GET_ITEM_INFO_RECEIVED", 101)
+RunTimers()
+eq(window.renders, rendersNow + 2, "a book name arriving redraws"); eq(namesAsked, 3, "and reads the names again")
+_G.C_Item.GetItemNameByID = realName
+names[101] = "Renamed Book A"
+frame.OnEvent(frame, "GET_ITEM_INFO_RECEIVED", 101)
+B.NamedBooks()
+RunTimers()
+local renamedShown
+for _, book in ipairs(window.model.books) do if book.item == 101 then renamedShown = book.name end end
+eq(renamedShown, "Renamed Book A", "a name read first by a route collect still redraws the window")
+eq(window.renders, rendersNow + 3, "and renders once")
 
 local function FreshBooks()
     local fresh = { Data = { Books = ns.Data.Books }, RouteTravel = ns.RouteTravel, RouteState = ns.RouteState,
-        RoutePlanner = ns.RoutePlanner, Print = ns.Print, Waypoints = { OnChanged = function() end } }
+        RoutePlanner = ns.RoutePlanner, Print = ns.Print, Waypoints = { OnChanged = function() end, MapKnown = ns.Waypoints.MapKnown }, Plain = ns.Plain, QuestieReady = ns.QuestieReady, OnQuestieReady = ns.OnQuestieReady }
     local freshSpec
     fresh.RegisterFeature = function(s) freshSpec = s end
     fresh.RegisterSlashCommand = function() end

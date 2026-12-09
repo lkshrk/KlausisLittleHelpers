@@ -24,6 +24,7 @@ function Methods:SetPoint(...) self.points[#self.points + 1] = { ... } end
 function Methods:ClearAllPoints() self.points = {} end
 function Methods:SetWidth(w) self.width = w end
 function Methods:GetWidth() return rawget(self, "width") or 0 end
+function Methods:GetUnboundedStringWidth() return 0 end
 function Methods:GetFrameLevel() return rawget(self, "level") or 0 end
 function Methods:SetFrameLevel(level) self.level = level end
 function Methods:SetHeight(h) self.height = h end

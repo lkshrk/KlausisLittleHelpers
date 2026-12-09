@@ -5,6 +5,12 @@ ns.RouteSources = Src
 
 local W, Pause, TV = ns.RouteWaypoints, ns.RoutePause, ns.RouteTravel
 local POPUP = "KLH_ROUTE_REPLACE_SHORTEST_PATH"
+local DEFAULT_WORDS = {
+    noun = { "turn-in", "turn-ins" }, verb = "Turn in", windowTitle = "Quest Route", empty = "Nothing to turn in.",
+    refreshTip = "Route your turn-ins again.", finishedText = "Refresh routes your next turn-ins.",
+    stopIcon = "questActive",
+}
+local SPEC_FIELDS = { "title", "order", "collect", "hidden", "done", "noun", "empty", "verb", "windowTitle", "refreshTip", "finishedText", "stopIcon" }
 
 local sources = {}
 local planGeneration, cancelPlan, pending, planKeys = 0, nil, false, nil
@@ -74,11 +80,17 @@ function Src.Merge(lists)
 end
 
 function Src.Register(key, spec)
-    sources[key] = {
-        key = key, title = spec.title or key, order = spec.order or 0, collect = spec.collect, hidden = spec.hidden,
-        noun = spec.noun, empty = spec.empty, done = spec.done, refresh = spec.refresh == true or nil, verb = spec.verb,
-        windowTitle = spec.windowTitle, refreshTip = spec.refreshTip, finishedText = spec.finishedText,
-    }
+    local source = { key = key, refresh = spec.refresh == true or nil, questLog = spec.questLog ~= false }
+    for _, field in ipairs(SPEC_FIELDS) do source[field] = spec[field] end
+    source.title, source.order = spec.title or key, spec.order or 0
+    sources[key] = source
+end
+
+function Src.Words(keys)
+    local source = keys and #keys == 1 and sources[keys[1]] or nil
+    local words = {}
+    for field, default in pairs(DEFAULT_WORDS) do words[field] = source and source[field] or default end
+    return words, source
 end
 function Src.Get(key)
     return sources[key]
@@ -129,25 +141,34 @@ end
 function Src.Intent()
     return planGeneration
 end
-function Src.CancelPlanning(pendingOnly)
-    local wasPending = cancelPlan ~= nil
-    if pendingOnly and not wasPending then return false end
+function Src.PlanReadsQuestLog()
+    for _, key in ipairs(planKeys or {}) do
+        local source = sources[key]
+        if not source or source.questLog then return true end
+    end
+    return false
+end
+local function CancelPending(settle)
     planGeneration = planGeneration + 1
     if cancelPlan then cancelPlan(); cancelPlan = nil end
     CloseConfirmation()
-    Settled(false)
+    if settle then Settled(false) end
+end
+
+function Src.CancelPlanning(pendingOnly)
+    local wasPending = cancelPlan ~= nil
+    if pendingOnly and not wasPending then return false end
+    CancelPending(true)
     return wasPending, planKeys
 end
 
 function Src.PlanSources(keys, settings, done, getSettings)
-    planGeneration = planGeneration + 1
+    CancelPending(false)
     local generation = planGeneration
     pending, planKeys = true, { unpack(keys) }
-    if cancelPlan then cancelPlan(); cancelPlan = nil end
-    CloseConfirmation()
     settings = settings or {}
-    local spec = #keys == 1 and sources[keys[1]] or {}
-    local noun = spec.noun or { "turn-in", "turn-ins" }
+    local words = Src.Words(keys)
+    local noun = words.noun
     local stops, unknown, _, failed = Src.Collect(keys)
     local function Noun(n) return n == 1 and noun[1] or noun[2] end
     local function Count(n) return n .. " " .. Noun(n) end
@@ -171,12 +192,7 @@ function Src.PlanSources(keys, settings, done, getSettings)
     local function cancel()
         if finished then return end
         finished = true
-        if generation == planGeneration then
-            planGeneration = planGeneration + 1
-            if cancelPlan then cancelPlan(); cancelPlan = nil end
-            CloseConfirmation()
-            Settled(false)
-        end
+        if generation == planGeneration then CancelPending(true) end
     end
     local function fallback()
         if finished or generation ~= planGeneration then return end
@@ -187,7 +203,7 @@ function Src.PlanSources(keys, settings, done, getSettings)
         local message, started
         local collectionFailed = #failed > 0
         if plan.count == 0 then
-            message = #failed > 0 and ("Couldn't read quests from %s."):format(table.concat(failed, ", ")) or (spec.empty or "Nothing to turn in.")
+            message = #failed > 0 and ("Couldn't read quests from %s."):format(table.concat(failed, ", ")) or words.empty
             if not ns.RoutePlanner.Active() then ns.RoutePlanner.ShowEmpty(keys, #failed > 0 and message or nil) end
             if #failed > 0 then failed = {} end
         elseif #plan.route == 0 then

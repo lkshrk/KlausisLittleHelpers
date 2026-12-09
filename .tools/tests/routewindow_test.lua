@@ -4,7 +4,7 @@ local savedErrorHandler = _G.geterrorhandler
 _G.geterrorhandler = function() return function(err) error(err) end end
 addon('Core/UI.lua'); addon('Core/Skin.lua')
 for _, f in ipairs({ 'Palette', 'Textures', 'Style', 'IconButton', 'ScrollArea', 'Window' }) do addon('Core/UI/' .. f .. '.lua') end
-addon('Features/TurnInRoute/RouteRows.lua')
+addon('Features/TurnInRoute/RouteSources.lua'); addon('Features/TurnInRoute/RouteRows.lua')
 addon('Features/TurnInRoute/RouteLeg.lua'); addon('Features/TurnInRoute/RouteWindow.lua')
 local settings = { windowPoint = { 'CENTER', 'CENTER', 35, -45 } }
 ns.GetSettings = function() return settings end
@@ -127,7 +127,7 @@ _G.wipe = function(t) for k in pairs(t) do t[k] = nil end return t end
 local meta = { keys = { 'quests' } }
 ns.RouteState = { legs = {}, Meta = function() return meta end, SetMeta = function(keys) meta = { keys = keys } end,
     Start = noop, SetStart = noop, Waypoints = noop, SetWaypoints = noop, Save = noop }
-ns.RouteSources = { Get = function() end, Intent = function() return 0 end, WaypointSteps = function() return {} end }
+ns.RouteSources = { Get = function() end, Words = ns.RouteSources.Words, Intent = function() return 0 end, WaypointSteps = function() return {} end }
 ns.RouteShortestPath = { Attach = noop, Using = function() return false end }
 ns.RouteView = { Attach = noop, Init = noop, Draw = noop }
 ns.RouteWaypoints = { Attach = noop, Init = noop, Has = function() return false end, ArrowLeg = noop,
@@ -159,3 +159,32 @@ local wordsView = ns.RouteRows.View({ leg(1) }, { words = { verb = 'Pick up' } }
 win:Render(wordsView, {}); eq(win.blocks[1].opts.words.verb, 'Pick up', 'view.words reaches the leg update')
 win:SetTitle('Book Route'); eq(win.frame.title.text, 'Book Route', 'the title follows SetTitle')
 win:SetTitle('Quest Route'); eq(win.frame.title.text, 'Quest Route')
+
+local short, wrapped = leg(1), leg(1)
+short.steps = { { kind = 'flight', from = { name = 'A' }, to = { name = 'B' } } }
+wrapped.steps = { { kind = 'flight', from = { name = 'Gadgetzan, Tanaris' }, to = { name = "Marshal's Refuge, Un'Goro Crater and well beyond the edge" } } }
+win:Render(ns.RouteRows.View({ short }, {}), {}); local oneLine = win.blocks[1].height
+win:Render(ns.RouteRows.View({ wrapped }, {}), {})
+local stepRow = win.blocks[1].steps[1].text
+eq(stepRow.wordWrap, true, 'a long travel step wraps instead of cutting')
+ok(win.blocks[1].height > oneLine, 'a wrapped travel step makes its leg taller')
+ok(stepRow.height >= stepRow:GetStringHeight(), 'the step line is as tall as its wrapped text')
+eq(stepRow.height, 30, 'a two-line travel step is measured before its height is fixed')
+local threeLines = leg(1)
+threeLines.steps = { { kind = 'flight', from = { name = string.rep('Gadgetzan ', 12) }, to = { name = string.rep('Refuge ', 12) } } }
+win:Render(ns.RouteRows.View({ threeLines }, {}), {})
+eq(win.blocks[1].steps[1].text.height, 42, 'a travel step wraps to at most three lines')
+local function Probe(name)
+    local t = win.frame:CreateTexture(nil, 'ARTWORK'); ns.UI.Textures.Apply(t, name)
+    return t.atlas or t.file
+end
+win:Render(ns.RouteRows.View({ leg(1) }, {}), {})
+local stopIcon = win.blocks[1].stopIcon
+eq(stopIcon.atlas or stopIcon.file, Probe('questActive'), 'a quest route stop shows the quest icon')
+eq(stopIcon.width, ns.UI.Textures.DrawSize('questActive', 16))
+win:Render(ns.RouteRows.View({ leg(1) }, { words = { stopIcon = 'loreBook' } }), {})
+eq(stopIcon.atlas or stopIcon.file, Probe('loreBook'), 'a book route stop shows the book icon')
+local bw, bh = ns.UI.Textures.DrawDims('loreBook', 16)
+eq(stopIcon.width, bw); eq(stopIcon.height, bh, 'the book icon keeps its own proportions')
+win:Render(ns.RouteRows.View({ leg(1) }, {}), {})
+eq(stopIcon.atlas or stopIcon.file, Probe('questActive'), 'a later quest route shows the quest icon again')

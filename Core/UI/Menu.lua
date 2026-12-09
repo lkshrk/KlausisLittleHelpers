@@ -43,6 +43,11 @@ local function OnMenuMouseDown(self)
     self:Hide()
 end
 
+local function RightKind(item)
+    if item.right then return "text" end
+    if item.checked ~= nil or item.isActive ~= nil then return "check" end
+end
+
 local function FillMenu(menu)
     local rr, rg, rb, ra = UI.RuleColor()
     local cr, cg, cb = UI.CheckColor()
@@ -52,10 +57,11 @@ local function FillMenu(menu)
         button.item = item
         button.text:SetWidth(math.max(1, menu.textWidth))
         button.text:SetText(item.text or "")
-        button.right:SetText(item.right or "")
+        local kind = RightKind(item)
+        button.right:SetText(kind == "text" and item.right or "")
         button.rule:SetShown(item.divider == true)
         button.rule:SetColorTexture(rr, rg, rb, ra)
-        button.check:SetShown(item.checked == true or (item.isActive == true and not item.right))
+        button.check:SetShown(item.checked == true or (item.isActive == true and kind == "check"))
         button.check:SetVertexColor(cr, cg, cb)
         if item.isActive or item.checked then button.text:SetTextColor(UI.Accent()) else button.text:SetTextColor(UI.Style.Color("white")) end
         local alpha = item.disabled and UI.DISABLED_ALPHA or 1
@@ -69,7 +75,7 @@ end
 
 local function Measure(menu, text)
     menu.measure:SetText(text or "")
-    return UI.TextWidth(menu.measure) or 0
+    return UI.TextWidth(menu.measure)
 end
 
 local function ContentWidths(menu)
@@ -78,9 +84,10 @@ local function ContentWidths(menu)
     for _, item in ipairs(menu.items) do
         if not item.divider then
             textW = math.max(textW, Measure(menu, item.text))
-            if item.right then
+            local kind = RightKind(item)
+            if kind == "text" then
                 rightW = math.max(rightW, Measure(menu, item.right))
-            elseif item.checked ~= nil or item.isActive ~= nil then
+            elseif kind == "check" then
                 rightW = math.max(rightW, checkW)
             end
         end

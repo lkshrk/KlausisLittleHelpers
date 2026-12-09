@@ -211,6 +211,22 @@ RP.PlanSources({ "pending", "pendingBooks" }, {}, function() end)
 Fire("QUEST_REMOVED", 98)
 eq(printed[#printed], "Your quests changed while routing. Route again.", "several sources keep the quest text")
 RP.Abort()
+do
+    RP.RegisterSource("pendingShelf", { title = "Shelf", noun = { "book", "books" }, questLog = false, collect = function()
+        return { { name = "Shelf", mapID = 1, x = 0.5, y = 0.5, quests = { "B" }, questIds = { 97 } } }
+    end })
+    local cancelled = false
+    ns.ShortestPath.Order = function() return function() cancelled = true end end
+    local count = #printed
+    RP.PlanSources({ "pendingShelf" }, {}, function() end)
+    Fire("QUEST_TURNED_IN", 4242)
+    Fire("QUEST_REMOVED", 4243)
+    eq(cancelled, false, "a book plan survives an unrelated quest turn-in"); eq(#printed, count, "and says nothing")
+    RP.PlanSources({ "pendingShelf", "pending" }, {}, function() end)
+    Fire("QUEST_TURNED_IN", 4242)
+    eq(cancelled, true, "a plan with a quest log source still cancels")
+    RP.Abort()
+end
 ns.ShortestPath = nil
 
 local function Kinds(plan)
@@ -1467,6 +1483,201 @@ RP.Restore()
 eq(entries[1].leg.steps[1].passed, true, "restore inside the instance keeps it passed")
 RP.Abort()
 Stub({ IsInInstance = function() return false, "none" end })
+
+ok(watchedEvents.TAXIMAP_OPENED, "the planner watches the flight map");
+(function()
+    local function AutoFlyPasses(flown)
+        local at = 10
+        local function TaxiNodes()
+            local list = {}
+            for i, id in ipairs({ 10, 20, 30 }) do list[i] = { slotIndex = i, nodeID = id, name = "N" .. id, state = id == at and 0 or 1 } end
+            return list
+        end
+        Stub({ C_TaxiMap = { GetTaxiNodesForMap = C_TaxiMap.GetTaxiNodesForMap, GetAllTaxiNodes = TaxiNodes } })
+        local function TwoFlights()
+            local flightLeg = Leg("Far", 9.5, { 1 })
+            flightLeg.steps = {
+                { kind = "flight", from = Point("taxi", "N10", 0.01, 0), to = Point("taxi", "N20", 5, 0), hops = { 10, 20 } },
+                { kind = "flight", from = Point("taxi", "N20", 5.01, 0), to = Point("taxi", "N30", 9, 0), hops = { 20, 30 } },
+            }
+            return { start = Point("start", "Start", 0, 0), route = { flightLeg } }
+        end
+        local function TakeOff(dest)
+            Fire("TAXIMAP_OPENED")
+            local slot = flown[#flown]
+            hooks.TakeTaxiNode(slot)
+            onTaxi = true
+            Fire("PLAYER_CONTROL_LOST"); RunTimers()
+            onTaxi, at = false, dest
+            return slot
+        end
+
+        local savedTomTom = _G.TomTom
+        _G.TomTom = nil
+        at = 10
+        RP.Start(TwoFlights(), {})
+        local steps = entries[1].leg.steps
+        eq(TakeOff(20), 2, "without TomTom the first flight is taken")
+        eq(steps[1].passed, true, "taking off to a flight step's destination marks it passed")
+        eq(steps[2].passed, nil, "and only that step")
+        eq(TakeOff(30), 3, "the second flight in the same flightLeg is taken too")
+        eq(steps[2].passed, true, "and marked passed on takeoff")
+        eq(charStore.turnInRoute.route.legs[1].steps[2].passed, true, "the saved route keeps it passed")
+        RP.Abort()
+        _G.TomTom = savedTomTom
+
+        at = 10
+        RP.Start(TwoFlights(), { waypoints = "add" })
+        local flightLeg = entries[1].leg
+        eq(#flightLeg.transit, 2, "with TomTom both flights get transit waypoints")
+        local firstUid, secondUid = flightLeg.transit[1].uid, flightLeg.transit[2].uid
+        TakeOff(20)
+        eq(flightLeg.steps[1].passed, true, "with TomTom the flight taken is passed")
+        eq(flightLeg.steps[2].passed, nil, "the next flight is not marked as well")
+        eq(valid[firstUid], nil, "the flight's own waypoint is removed"); eq(valid[secondUid], true, "the next flight keeps its waypoint")
+        TakeOff(30)
+        eq(flightLeg.steps[2].passed, true, "the second flight passes on its own takeoff")
+        RP.Abort()
+
+        at = 10
+        RP.Start(TwoFlights(), { waypoints = "add" })
+        flightLeg = entries[1].leg
+        onTaxi = true; Fire("PLAYER_CONTROL_LOST"); RunTimers(); onTaxi = false
+        eq(flightLeg.steps[1].passed, true, "a taxi without a known destination still passes the first flight waypoint")
+        eq(flightLeg.steps[2].passed, nil)
+        RP.Abort()
+    end
+
+    local function AutoFlyFindings(flown)
+        local at = 10
+        Stub({ C_TaxiMap = { GetTaxiNodesForMap = C_TaxiMap.GetTaxiNodesForMap, GetAllTaxiNodes = function()
+            local list = {}
+            for i, id in ipairs({ 10, 20, 30, 40 }) do list[i] = { slotIndex = i, nodeID = id, name = "N" .. id, state = id == at and 0 or 1, position = { x = i * 0.1, y = 0 } } end
+            return list
+        end } })
+        local function Flight(id, from, to, hops)
+            return { kind = "flight", from = Point("taxi", from, id * 0.01, 0), to = Point("taxi", to, id * 0.1, 0), hops = hops }
+        end
+        local function Route(...)
+            local route = {}
+            for i, steps in ipairs({ ... }) do
+                route[i] = Leg("Stop" .. i, 9 + i * 0.1, { i })
+                route[i].steps = steps
+            end
+            return { start = Point("start", "Start", 0, 0), route = route }
+        end
+        local function Open()
+            local count = #flown
+            Fire("TAXIMAP_OPENED")
+            return flown[count + 1]
+        end
+        local function TakeOff(slot, dest)
+            hooks.TakeTaxiNode(slot)
+            onTaxi = true
+            Fire("PLAYER_CONTROL_LOST"); RunTimers()
+            onTaxi, at = false, dest
+        end
+
+        local savedDefault, savedAdd = TomTom.DefaultCallbacks, TomTom.AddWaypoint
+        local reached = {}
+        TomTom.DefaultCallbacks = function()
+            return { distance = { [10] = function(_, uid) TomTom:RemoveWaypoint(uid) end } }
+        end
+        TomTom.AddWaypoint = function(self, mapID, x, y, opts)
+            local uid = savedAdd(self, mapID, x, y, opts)
+            reached[uid] = opts.callbacks.distance[10]
+            return uid
+        end
+        at = 10
+        RP.Start(Route({ Flight(1, "N10", "N20", { 10, 20 }) }), { waypoints = "add" })
+        local flightLeg = entries[1].leg
+        local transit = flightLeg.transit[1].uid
+        reached[transit]("distance", transit); RunTimers()
+        eq(flightLeg.steps[1].passed, true, "reaching the flight point clears its waypoint and passes the step")
+        eq(Open(), 2, "auto-fly still flies at the flight master after the arrival clear")
+        TakeOff(2, 20)
+        eq(flightLeg.steps[1].taken, true, "taking that flight marks it taken")
+        eq(Open(), nil, "a taken flight does not fly again")
+        RP.Abort()
+        TomTom.DefaultCallbacks, TomTom.AddWaypoint = savedDefault, savedAdd
+
+        at = 10
+        RP.Start(Route({ Flight(1, "N10", "N20", { 10, 20 }), { kind = "ground", from = Point("taxi", "N20", 0.1, 0), to = Point("taxi", "N30", 0.3, 0) }, Flight(3, "N30", "N40", { 30, 40 }) }), { waypoints = "add" })
+        flightLeg = entries[1].leg
+        TakeOff(2, 20)
+        eq(flightLeg.steps[1].taken, true, "the first flight of an A-B, walk, C-D leg is taken")
+        TakeOff(1, 10)
+        eq(flightLeg.steps[3].passed, nil, "a taxi to a node no flight goes to passes nothing")
+        eq(flightLeg.steps[3].taken, nil, "and takes nothing")
+        RP.Abort()
+
+        local savedTomTom = _G.TomTom
+        _G.TomTom = nil
+        at = 10
+        RP.Start(Route({ { kind = "boat", from = Point("dock", "Menethil", 0.02, 0), to = Point("dock", "Theramore", 0.03, 0) },
+            Flight(1, "N10", "N20", { 10, 20 }) }), {})
+        eq(Open(), 2, "boat Menethil-Theramore, then fly Theramore-Gadgetzan without TomTom flies")
+        RP.Abort()
+
+        RP.Start(Route({ Flight(1, "N10", "N20", { 10, 20 }) }), {})
+        hooks.TakeTaxiNode(2)
+        for _ = 1, 21 do RunTimers() end
+        onTaxi = true; Fire("PLAYER_CONTROL_LOST"); RunTimers(); onTaxi = false
+        eq(entries[1].leg.steps[1].passed, nil, "a scripted taxi after a given-up takeoff takes nothing")
+        RP.Abort()
+        RP.Start(Route({ Flight(1, "N10", "N30", { 10, 30 }) }), {})
+        hooks.TakeTaxiNode(3)
+        now = now + 11
+        onTaxi = true; Fire("PLAYER_CONTROL_LOST"); RunTimers(); onTaxi = false
+        eq(entries[1].leg.steps[1].passed, nil, "a scripted taxi long after an untimed TakeTaxiNode takes nothing")
+        RP.Abort()
+        hooks.TakeTaxiNode(3)
+        onTaxi = true; Fire("PLAYER_CONTROL_LOST"); RunTimers(); onTaxi = false
+        RP.Start(Route({ Flight(1, "N10", "N30", { 10, 30 }) }), {})
+        onTaxi = true; Fire("PLAYER_CONTROL_LOST"); RunTimers(); onTaxi = false
+        eq(entries[1].leg.steps[1].passed, nil, "a taxi taken with no route leaves no target for a later one")
+        RP.Abort()
+        _G.TomTom = savedTomTom
+
+        at = 10
+        RP.Start(Route({ Flight(1, "N10", "N20", { 10, 20 }) }, { Flight(2, "N10", "N30", { 10, 30 }) }), { waypoints = "add" })
+        eq(Open(), 2, "without a picked stop the first open leg's flight flies")
+        RP.Abort()
+        RP.Start(Route({ Flight(1, "N10", "N20", { 10, 20 }) }, { Flight(2, "N10", "N30", { 10, 30 }) }), { waypoints = "add" })
+        winOpts.onArrow(entries[2].leg)
+        eq(Open(), 3, "a picked stop's leg decides the flight")
+        TakeOff(3, 30)
+        eq(entries[2].leg.steps[1].taken, true, "the takeoff marks the picked leg's flight")
+        eq(entries[1].leg.steps[1].taken, nil, "not the first leg's")
+        RP.Abort()
+    end
+
+    local flown = {}
+    Stub({
+        Enum = { FlightPathState = { Current = 0, Reachable = 1, Unreachable = 2 } },
+        IsShiftKeyDown = function() return false end,
+        InCombatLockdown = function() return false end,
+        TakeTaxiNode = function(slot) flown[#flown + 1] = slot end,
+        C_TaxiMap = {
+            GetTaxiNodesForMap = C_TaxiMap.GetTaxiNodesForMap,
+            GetAllTaxiNodes = function()
+                return { { slotIndex = 1, nodeID = 10, name = "A", state = 0 }, { slotIndex = 2, nodeID = 20, name = "B", state = 1 } }
+            end,
+        },
+    })
+    ns.GetSettings = function() return { autoFly = true } end
+    Fire("TAXIMAP_OPENED")
+    eq(#flown, 0, "no route: the flight map opens as usual")
+    RP.Start(TwoLegs(), {})
+    local printedBefore = #printed
+    Fire("TAXIMAP_OPENED")
+    eq(flown[1], 2, "an active route flies to its next flight destination")
+    eq(printed[printedBefore + 1], "Quest Route: flying to B. Hold Shift at a flight master to choose yourself.", "and says so")
+    ok(hooks.TakeTaxiNode == ns.RouteTravel.OnTakeTaxiNode, "flight timing still hooks TakeTaxiNode")
+    RP.Abort()
+    AutoFlyPasses(flown)
+    AutoFlyFindings(flown)
+end)()
 
 ns.GetSettings = savedGetSettings
 for k, saved in pairs(touched) do _G[k] = saved[1] end

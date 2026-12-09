@@ -56,7 +56,6 @@ eq(opened[#opened], 999, "the map still opens")
 _G.TomTom = tomtom
 eq(Wp.HasTomTom(), true)
 existing[Key(1, 0.1, 0.2, "A")] = true
-eq(Wp.Exists(a), true, "Exists asks WaypointExists"); eq(Wp.Exists(b), false)
 local open = Wp.Unmarked(targets)
 eq(#open, 1, "a target already a waypoint is skipped"); eq(open[1], b)
 Wp.AddAll(targets, "k")
@@ -127,5 +126,29 @@ end }
 _G.TomTom = late
 Wp.Unmarked(targets)
 eq(late.registrations, 2, "a TomTom table loaded later is watched too")
+
+local infoCalls, secretMap = 0, {}
+_G.issecretvalue = function(v) return v == secretMap end
+_G.C_Map = { GetMapInfo = function(id)
+    infoCalls = infoCalls + 1
+    if id == 10 then return { mapID = 10 } end
+    if id == 20 then return secretMap end
+end }
+eq(Wp.MapKnown(10), true); eq(Wp.MapKnown(11), false)
+eq(Wp.MapKnown(10), true); eq(Wp.MapKnown(11), false)
+eq(infoCalls, 2, "map knowledge is asked once per map")
+local secretInfo = true
+_G.C_Map.GetMapInfo = function(id)
+    infoCalls = infoCalls + 1
+    if id == 10 then return { mapID = 10 } end
+    if id == 20 and secretInfo then return secretMap end
+end
+infoCalls = 0
+eq(Wp.MapKnown(20), true, "a secret map info counts as known for that call")
+secretInfo = false
+eq(Wp.MapKnown(20), false, "a secret map info is not cached")
+eq(infoCalls, 2, "the map is asked again after a secret answer")
+eq(Wp.MapKnown(secretMap), false, "a secret map id is unknown"); eq(Wp.MapKnown(nil), false)
+_G.issecretvalue = nil
 
 for k, v in pairs(saved) do _G[k] = v[1] end

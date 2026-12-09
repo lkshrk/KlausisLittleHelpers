@@ -13,14 +13,7 @@ local TEMPLATES = {
 local MIN_SECONDS = 60
 local MAX_ETA_HOURS = 999
 
-local function secret(value)
-    return _G.issecretvalue ~= nil and _G.issecretvalue(value)
-end
-
-local function number(value)
-    if secret(value) or type(value) ~= "number" then return nil end
-    return value
-end
+local secret, number = ns.Plain.IsSecret, ns.Plain.Number
 
 function L.ParseFactionMessage(text, strings)
     if type(text) ~= "string" or secret(text) or type(strings) ~= "table" then return end

@@ -147,7 +147,7 @@ function B.CreateWindow()
         self.empty:Hide()
         self.list:Show()
         local groups = ns.BooksLogic.Groups(model.books, model.states,
-            { continent = model.continent, hideDone = view.hideDone, collapsed = view.collapsed })
+            { continent = model.facts.continent, hideDone = view.hideDone, collapsed = view.collapsed })
         local offset = self.list:GetScroll()
         self.list:Build(model, view, groups)
         self.list:SetScroll(offset)

@@ -10,7 +10,7 @@ ns.UI.HexCode = function(r, g, b)
 end
 addon("Features/FarmTracker/FarmTrackerLogic.lua")
 addon("Features/RepTracker/RepTrackerLogic.lua")
-addon("Features/RepTracker/RepTrackerTurnIns.lua")
+addon("Core/QuestItemCounts.lua"); addon("Features/RepTracker/RepTrackerTurnIns.lua")
 addon("Features/RepTracker/RepTrackerLines.lua")
 local V, T = ns.RepTrackerLines.View, ns.RepTrackerTurnIns
 _G.ITEM_QUALITY_COLORS = { [1] = { hex = "|cffffffff" }, [2] = { hex = "|cff1eff00" } }
@@ -260,3 +260,8 @@ local onlyPaws = V(pawModel(T.Build({ { id = 7899, rep = 100, items = { 5134 }, 
 eq(sub(onlyPaws, "To Friendly", "rep").value, "0 / 2,750", "no turn-in covers the standing: held rep of the rep needed")
 eq(sub(onlyPaws, "To Friendly", "rep").tooltip[3][1], "3 x 5 Small Furry Paw (+100 each), capped at Neutral 500")
 eq(onlyPaws.rows[1].cells[3], "15")
+
+local noData = V(model({ clear = { "data" }, start = -3000, value = 0, valueToNext = 0, perItem = {} }))
+ok(line(noData, "Standing").value:find("Unfriendly", 1, true), "no faction data: the standing from the faction's start")
+eq(labels(noData):find("To ", 1, true), nil, "no faction data: no To sections")
+eq(noData.bar, nil, "no faction data: no standing bar")

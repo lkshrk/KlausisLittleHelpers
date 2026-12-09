@@ -187,7 +187,7 @@ _G.CreateFrame = function(...)
     return frame
 end
 addon("Features/RepFinder/RewardItems.lua")
-addon("Features/RepFinder/Events.lua")
+addon("Core/QuestItemCounts.lua"); addon("Features/RepFinder/Events.lua")
 R.view = { faction = 1 }
 R.WatchEvents()
 loaderFrame = nil

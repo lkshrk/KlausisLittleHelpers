@@ -1,3 +1,4 @@
+addon("Features/TurnInRoute/RouteSources.lua")
 addon("Features/TurnInRoute/RouteRows.lua")
 local RR = ns.RouteRows
 eq(RR.View({}, { emptyMessage = "Index unavailable" }).message.text, "Index unavailable")
@@ -90,3 +91,18 @@ v = RR.View({ Leg(2) }, { words = { verb = "Pick up" } })
 eq(v.refreshTip, "Route your turn-ins again.", "unset words keep their defaults")
 eq(v.words.verb, "Pick up")
 eq(RR.Tooltip(Leg(7), { words = bookWords })[3].left, "Pick up: Q7")
+
+local Src = ns.RouteSources
+local d = Src.Words(nil)
+eq(d.verb, "Turn in"); eq(d.windowTitle, "Quest Route"); eq(d.noun[2], "turn-ins"); eq(d.empty, "Nothing to turn in.")
+eq(d.stopIcon, "questActive", "a route stop shows the quest icon by default")
+eq(RR.View({ Leg(2) }, {}).blocks[1].stop.icon, "questActive", "a view without words draws the quest icon")
+eq(RR.View({ Leg(2) }, { words = { stopIcon = "loreBook" } }).blocks[1].stop.icon, "loreBook", "a source's stop icon reaches the view")
+Src.Register("wordy", { title = "W", noun = { "book", "books" }, verb = "Pick up" })
+local w, source = Src.Words({ "wordy" })
+eq(w.verb, "Pick up"); eq(w.noun[1], "book"); eq(w.windowTitle, "Quest Route", "a missing word falls back")
+Src.Register("iconic", { title = "I", stopIcon = "loreBook" })
+eq(Src.Words({ "iconic" }).stopIcon, "loreBook", "a source declares its stop icon")
+eq(source.key, "wordy"); eq(source.title, "W"); eq(source.order, 0); eq(source.questLog, true)
+eq(select(2, Src.Words({ "wordy", "other" })), nil, "several sources use the defaults")
+eq(Src.Words({ "wordy", "other" }).verb, "Turn in")

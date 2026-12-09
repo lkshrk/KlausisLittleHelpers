@@ -52,6 +52,7 @@ function RW.Leg(parent, handlers)
             local row = self.steps[i]
             if not row then
                 row = { icon = texture(self, 'flightmaster', 14, 9, 0), done = texture(self, 'stepDone', 9, 12, 0), text = font(self, 'small') }
+                row.text:SetWordWrap(true); row.text:SetMaxLines(3)
                 self.steps[i] = row
             end
             row.icon:ClearAllPoints(); row.icon:SetPoint('TOPLEFT', self, 'TOPLEFT', 9, -y - 2)
@@ -70,13 +71,17 @@ function RW.Leg(parent, handlers)
                 end
             end
             UI.Style.SetText(row.text, step.mark and 'body' or 'small')
-            row.text:SetText(step.text); row.text:SetAlpha(step.passed and 0.72 or 1); line(row.text, y, 18); row.text:Show()
+            row.text:SetText(step.text); row.text:SetAlpha(step.passed and 0.72 or 1); line(row.text, y, 0)
+            row.text:SetWidth(width - 38)
+            local rowH = math.max(18, math.ceil(row.text:GetStringHeight()) + 6)
+            row.text:SetHeight(rowH); row.text:Show()
             if step.mark then markY = y end
-            y = y + 18
+            y = y + rowH
         end
         for i = #v.steps + 1, #self.steps do local r = self.steps[i]; r.icon:Hide(); r.done:Hide(); r.text:Hide() end
         local stop = v.stop
-        local size = UI.Textures.DrawSize('questActive', 16); self.stopIcon:SetSize(size, size); UI.Textures.Apply(self.stopIcon, 'questActive')
+        local icon = stop.icon or 'questActive'
+        self.stopIcon:SetSize(UI.Textures.DrawDims(icon, 16)); UI.Textures.Apply(self.stopIcon, icon)
         self.stopIcon:ClearAllPoints(); self.stopIcon:SetPoint('TOPLEFT', self, 'TOPLEFT', 8, -y - 1)
         self.number:SetText(stop.number .. '. '); self.number:ClearAllPoints(); self.number:SetPoint('TOPLEFT', self, 'TOPLEFT', 30, -y)
         self.npc:SetText(stop.name); self.npc:ClearAllPoints(); self.npc:SetPoint('LEFT', self.number, 'RIGHT', 0, 0)

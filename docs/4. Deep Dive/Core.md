@@ -62,6 +62,8 @@ classDiagram
 
 - **`Core/Core.lua`**: everything described here.
 - **`Core/Schema.lua`**: the storage schema engine (see below).
+- **`Core/Questie.lua`**: `ns.QuestieLoaded()`, `ns.QuestieReady()` (`Questie.started`) and `ns.OnQuestieReady(key, fn, keepWaiting)`, one shared one-second wait for Questie to start; a key is dropped when `keepWaiting()` returns false.
+- **`Core/Plain.lua`**: `ns.Plain`, the one secret-value guard: `IsSecret`, `Value`, `Number`, `Text` and `Flag`. Each returns nil (or false) for a secret value and always exactly one value.
 - **`Core/Bindings.lua`**, **`Bindings.xml`**: key binding names and bindings.
 - **`Core/Waypoints.lua`**: `ns.Waypoints`, the shared map and TomTom marking (see below).
 - **`.tools/tests/core_test.lua`**, **`slash_test.lua`**: tests for the gate, `ShouldEnable`, `RequiresText` and the slash handler.
@@ -154,9 +156,9 @@ Loaded after `Core/UI/` and before `Features/`. The Rep Finder, the Library Book
 | Function | Behavior |
 |---|---|
 | `Wp.HasTomTom()` | TomTom is loaded and has `AddWaypoint`. |
-| `Wp.Exists(t)` | `t = { mapID, x, y, title }`; true when TomTom's `WaypointExists` finds it. False without TomTom. |
-| `Wp.Unmarked(targets)` | The targets that are not waypoints yet; all of them without TomTom. Registers the TomTom callbacks on first use. |
-| `Wp.AddAll(targets, deferKey, onDone)` | Adds the missing ones in one `ns.UI.Defer` batch under the required `deferKey`, re-checking TomTom and `Exists`, with `crazy = false`. `onDone` runs only when the batch ran deferred (in combat). |
+| `Wp.MapKnown(mapID)` | Whether `C_Map.GetMapInfo` has the map; memoised per map for the session. False for a secret or missing id or a missing info; a secret info counts as known for that call and is not memoised. |
+| `Wp.Unmarked(targets)` | The targets (`{ mapID, x, y, title }`) that are not waypoints yet (TomTom's `WaypointExists`); all of them without TomTom. Registers the TomTom callbacks on first use. |
+| `Wp.AddAll(targets, deferKey, onDone)` | Adds the missing ones in one `ns.UI.Defer` batch under the required `deferKey`, re-checking TomTom and `WaypointExists`, with `crazy = false`. `onDone` runs only when the batch ran deferred (in combat). |
 | `Wp.Show(point, title, opts)` | With TomTom, adds a waypoint unless it exists and gives it the arrow unless a route is active or the TomTom arrow is busy. Without TomTom, sets the game's user waypoint (super-tracked) where `C_Map.CanSetUserWaypointOnMap` allows. Then opens the world map. Deferred under the required `opts.deferKey`. |
 | `Wp.OnChanged(owner, fn)` | Registers `fn` to run when TomTom adds or removes a waypoint. TomTom may load later, so the `WaypointAdded` and `WaypointRemoved` callbacks are registered once per TomTom table, on the first `Unmarked` or `AddAll`. Each owner's `fn` runs at most once per frame (`C_Timer.After(0)`). |
 

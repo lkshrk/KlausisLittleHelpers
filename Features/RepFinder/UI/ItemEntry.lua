@@ -9,6 +9,7 @@ local WIDTH, HEIGHT, ICON = 147, 41, 39
 local NAME_FRAME_X, NAME_FRAME_W = -10, 118
 local NAME_X, NAME_W, NAME_H = 15, 90, 36
 local COUNT_X, COUNT_Y = -2, 2
+local UNKNOWN_LINES = { { "Amount shown once the quest is in your log or you talk to its quest giver.", "grey" } }
 
 local function Info(id)
     local api = _G.C_Item
@@ -19,8 +20,9 @@ end
 
 local function CountText(item)
     local have = tostring(item.have or 0)
-    if item.need then return have .. "/" .. tostring(item.need) end
-    return have
+    if item.need then return have .. "/" .. tostring(item.need), have .. "/" .. tostring(item.need) end
+    local grey = UI.HexCode(UI.Style.Color("grey"))
+    return have .. "/|cff" .. grey .. "?|r", have .. "/?"
 end
 
 local function BorderFrame(parent, inset, r, g, b)
@@ -96,7 +98,7 @@ function R.UI.ItemEntry(parent)
     UI.HoverWash(entry)
 
     entry:SetScript("OnEnter", function(self)
-        if self.itemID then UI.ShowItemTooltip(self, self.itemID) end
+        if self.itemID then UI.ShowItemTooltip(self, self.itemID, self.unknownNeed and UNKNOWN_LINES or nil) end
     end)
     entry:SetScript("OnLeave", function() UI.HideTooltip() end)
     entry:SetScript("OnClick", function(self)
@@ -119,12 +121,13 @@ function R.UI.ItemEntry(parent)
         Paint(self)
         local counted = not (opts and opts.count == false)
         self.count:SetShown(counted)
+        self.unknownNeed = counted and item.need == nil
         if not counted then return name end
-        local text = CountText(item)
-        self.count:SetText(text)
+        local shown, plain = CountText(item)
+        self.count:SetText(shown)
         local short = item.need and (item.have or 0) < item.need
         self.count:SetTextColor(S.Color(short and "red" or "white"))
-        return name .. " " .. text
+        return name .. " " .. plain
     end
 
     function entry:OnLooksChanged()

@@ -1,4 +1,4 @@
-addon("Data/Teleports.lua"); addon("Features/TurnInRoute/TurnInRouteGraph.lua")
+addon("Data/Teleports.lua"); addon("Features/TurnInRoute/TurnInRouteGraph.lua"); addon("Features/TurnInRoute/RouteSearch.lua")
 local G = ns.RouteGraph
 eq(#ns.Teleports, 6)
 local hearth = { name = "Inn", wx = 1, wy = 2, instance = 0 }

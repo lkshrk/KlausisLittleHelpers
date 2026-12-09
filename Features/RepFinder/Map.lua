@@ -18,9 +18,9 @@ end
 
 function R.MapPoint(npc, hint)
     if not npc then return nil end
-    if npc.mapID and npc.x and npc.y and C_Map.GetMapInfo(npc.mapID) then return npc, npc.name end
+    if npc.mapID and npc.x and npc.y and ns.Waypoints.MapKnown(npc.mapID) then return npc, npc.name end
     local e = hint and hint.entrance
-    if e and C_Map.GetMapInfo(e.mapID) then return e, npc.name .. " via " .. e.name end
+    if e and ns.Waypoints.MapKnown(e.mapID) then return e, npc.name .. " via " .. e.name end
     return nil
 end
 

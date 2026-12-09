@@ -17,8 +17,11 @@ Libs\embeds.xml
 Core\Core.lua
 Core\Bindings.lua
 Core\Schema.lua
+Core\Plain.lua
+Core\Questie.lua
 Core\Reputation.lua
 Core\GlobalPatterns.lua
+Core\QuestItemCounts.lua
 Core\UI.lua
 Core\Skin.lua
 Core\UI\Palette.lua
@@ -48,6 +51,7 @@ Core\OptionsWindow.lua
 Core\ListWindow.lua
 Data\TaxiPaths.lua
 Data\Teleports.lua
+Data\ZoneGates.lua
 Data\Writs.lua
 Data\WaylaidCrates.lua
 Features\WritCrate\WritCrateSearch.lua
@@ -55,13 +59,16 @@ Features\WritCrate\WritCrateState.lua
 Features\TustUIXPBar\TustUIXPBar.lua
 Features\QuestSync\QuestieRXPSync.lua
 Features\TurnInRoute\TurnInRouteGraph.lua
+Features\TurnInRoute\RouteSearch.lua
 Features\TurnInRoute\ShortestPath.lua
 Features\TurnInRoute\RouteDraw.lua
 Features\TurnInRoute\RouteWaypoints.lua
 Features\TurnInRoute\RoutePause.lua
+Features\TurnInRoute\RouteZones.lua
 Features\TurnInRoute\RouteTravel.lua
 Features\TurnInRoute\RouteState.lua
 Features\TurnInRoute\RouteSources.lua
+Features\TurnInRoute\RouteAutoFly.lua
 Features\TurnInRoute\RouteShortestPath.lua
 Features\TurnInRoute\RouteRows.lua
 Features\TurnInRoute\RouteLeg.lua

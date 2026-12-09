@@ -13,7 +13,7 @@ addon("Core/Reputation.lua"); addon("Features/RepFinder/Logic/Standing.lua")
 ns.RepFinder = { RewardItems = { SetChanged = function(fn) changed = fn end }, view = {} }
 local R = ns.RepFinder
 R.Render = function() renders = renders + 1 end
-addon("Features/RepFinder/Events.lua")
+addon("Core/QuestItemCounts.lua"); addon("Features/RepFinder/Events.lua")
 R.WatchEvents()
 ok(eventFrame.registered.BAG_UPDATE_DELAYED, "bag changes refresh costs")
 ok(eventFrame.registered.CURRENCY_DISPLAY_UPDATE, "currency changes refresh costs")

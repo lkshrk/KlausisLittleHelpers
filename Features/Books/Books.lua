@@ -10,31 +10,19 @@ local EVENTS = {
     "QUEST_LOG_UPDATE", "BAG_UPDATE_DELAYED", "BANKFRAME_OPENED", "GET_ITEM_INFO_RECEIVED",
 }
 
-local QUESTIE_POLL = 1
+local states, synced, dirty, scheduled, window, eventFrame, bookItems, named, forceRender
+local namesStale, renamedPending = true, false
 
-local states, synced, dirty, scheduled, window, eventFrame, bookItems, polling
-
-local function Plain(value)
-    if _G.issecretvalue and _G.issecretvalue(value) then return nil end
-    return value
-end
-
-local function Data()
-    return ns.Data.Books
-end
+local Plain = ns.Plain.Value
 
 function B.MapKnown(mapID)
-    return Plain(C_Map.GetMapInfo(mapID)) ~= nil
+    return ns.Waypoints.MapKnown(mapID)
 end
 
-local function Continent()
+function B.Continent()
     local TV = ns.RouteTravel
-    if not (TV and TV.ContinentOf) then return nil end
-    local inside = IsInInstance()
-    if (_G.issecretvalue and _G.issecretvalue(inside)) or inside then return nil end
-    local mapID = Plain(C_Map.GetBestMapForUnit("player"))
-    if type(mapID) ~= "number" then return nil end
-    return (Plain(TV.ContinentOf(mapID)))
+    if not (TV and TV.PlayerContinent) then return nil, false end
+    return TV.PlayerContinent()
 end
 
 local function ReadQuest(facts, quest)
@@ -46,11 +34,12 @@ local function ReadQuest(facts, quest)
 end
 
 function B.Facts()
-    local data = Data()
+    local data = ns.Data.Books
     local level = Plain(UnitLevel("player"))
+    local continent, inInstance = B.Continent()
     local facts = {
         completed = {}, inLog = {}, complete = {}, items = {},
-        continent = Continent(), level = type(level) == "number" and level or 0,
+        continent = continent, inInstance = inInstance, level = type(level) == "number" and level or 0,
     }
     for _, book in ipairs(data.list) do
         ReadQuest(facts, book.quest)
@@ -64,7 +53,7 @@ end
 local function Refresh()
     local facts = B.Facts()
     local first = states == nil
-    states = ns.BooksLogic.States(Data().list, facts)
+    states = ns.BooksLogic.States(ns.Data.Books.list, facts)
     if first then synced = states end
     dirty = false
     return facts
@@ -75,37 +64,60 @@ function B.States()
     return states
 end
 
-local function Named(list)
-    local books = {}
-    for i, book in ipairs(list) do
+local function Named()
+    if named and not namesStale then return named end
+    named, namesStale, renamedPending = {}, false, true
+    for i, book in ipairs(ns.Data.Books.list) do
         local copy = {}
         for k, v in pairs(book) do copy[k] = v end
         local name = Plain(C_Item.GetItemNameByID(book.item))
         if type(name) == "string" and name ~= "" then copy.name = name end
-        books[i] = copy
+        named[i] = copy
     end
-    return books
+    return named
+end
+
+function B.NamedBooks()
+    return Named()
 end
 
 local function Shown()
     return window ~= nil and window:IsShown()
 end
 
-function B.Rebuild()
+local function SameFlat(a, b)
+    for k, v in pairs(a) do
+        if type(v) ~= "table" and b[k] ~= v then return false end
+    end
+    for k, v in pairs(b) do
+        if type(v) ~= "table" and a[k] == nil then return false end
+    end
+    return true
+end
+
+local function Unchanged(old, new)
+    if not old then return false end
+    local of, nf = old.facts, new.facts
+    if of.continent ~= nf.continent or of.inInstance ~= nf.inInstance or of.level ~= nf.level then return false end
+    return SameFlat(old.states, new.states) and SameFlat(old.progress, new.progress)
+        and SameFlat(old.progress.next or {}, new.progress.next or {})
+end
+
+function B.Rebuild(force)
     local facts = Refresh()
-    local books = Named(Data().list)
-    B.model = {
-        books = books, states = states, facts = facts, continent = facts.continent,
-        progress = ns.BooksLogic.Progress(books, states, facts),
-    }
-    if Shown() then window:Render(B.model) end
-    return B.model
+    local books = Named()
+    local model = { books = books, states = states, facts = facts, progress = ns.BooksLogic.Progress(books, states, facts) }
+    local same = not (force or renamedPending) and Unchanged(B.model, model)
+    B.model = model
+    if Shown() and not same then window:Render(model); renamedPending = false end
+    return model
 end
 
 local function Flush()
     scheduled = false
     if Shown() then
-        if dirty then B.Rebuild() end
+        if dirty then B.Rebuild(forceRender) end
+        forceRender = false
     elseif dirty and B.RouteActive() then
         Refresh()
     end
@@ -124,13 +136,16 @@ end
 local function IsBookItem(item)
     if not bookItems then
         bookItems = {}
-        for _, book in ipairs(Data().list) do bookItems[book.item] = true end
+        for _, book in ipairs(ns.Data.Books.list) do bookItems[book.item] = true end
     end
     return type(Plain(item)) == "number" and bookItems[item] == true
 end
 
 local function OnEvent(_, event, arg)
-    if event == "GET_ITEM_INFO_RECEIVED" and not IsBookItem(arg) then return end
+    if event == "GET_ITEM_INFO_RECEIVED" then
+        if not IsBookItem(arg) then return end
+        namesStale = true
+    end
     MarkDirty()
 end
 
@@ -151,12 +166,12 @@ function B.Toggle()
         return
     end
     window:Show()
-    B.Rebuild()
+    B.Rebuild(true)
 end
 
 local function Questie()
     local loader = _G.QuestieLoader
-    if not (type(_G.Questie) == "table" and _G.Questie.started == true) then return nil end
+    if not ns.QuestieReady() then return nil end
     if not (loader and loader.ImportModule) then return nil end
     local db, zones, distance = loader:ImportModule("QuestieDB"), loader:ImportModule("ZoneDB"), loader:ImportModule("DistanceUtils")
     if type(db) == "table" and type(db.GetQuest) == "function" and type(zones) == "table"
@@ -166,19 +181,10 @@ local function Questie()
     end
 end
 
-local function PollQuestie()
-    polling = false
-    if not Shown() then return end
-    if Questie() then MarkDirty(); return end
-    polling = true
-    C_Timer.After(QUESTIE_POLL, PollQuestie)
-end
-
 function B.HandIn(questId)
     local db, zones, distance = Questie()
-    if not db and not polling and Shown() then
-        polling = true
-        C_Timer.After(QUESTIE_POLL, PollQuestie)
+    if not ns.QuestieReady() and Shown() then
+        ns.OnQuestieReady("Books", function() forceRender = true; MarkDirty() end, Shown)
     end
     local quest = db and questId and db.GetQuest(questId)
     if not (quest and quest.Finisher) then return NO_FINISHER end

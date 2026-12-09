@@ -28,7 +28,7 @@ return function(opts)
     if opts.skinned then SetG("EllesmereUI", { RegisterSkin = function(_, fn) register = fn end }) end
 
     local game = { completed = {}, inLog = {}, complete = {}, counts = {}, names = {}, unknownMaps = {}, level = 60,
-        mapID = not opts.noContinent and (opts.mapID or 1413) or nil }
+        mapID = not opts.noContinent and (opts.mapID or 1413) or nil, inInstance = opts.inInstance == true }
     SetG("C_QuestLog", {
         IsQuestFlaggedCompleted = function(q) return game.completed[q] == true end,
         GetLogIndexForQuestID = function(q) return game.inLog[q] and 1 or nil end,
@@ -42,7 +42,7 @@ return function(opts)
         GetBestMapForUnit = function() return game.mapID end,
         GetMapInfo = function(id) if not game.unknownMaps[id] then return { mapID = id, name = "Map " .. id } end end,
     })
-    SetG("IsInInstance", function() return false end)
+    SetG("IsInInstance", function() return game.inInstance end)
     SetG("UnitLevel", function() return game.level end)
     local tomtom = { added = {}, marked = {} }
     if opts.tomtom ~= false then
@@ -74,9 +74,10 @@ return function(opts)
         Active = function() return route.active end,
         RegisterSource = function() end,
     }
-    ns.RouteTravel = { ContinentOf = function(mapID)
-        local zone = ns.Data.Books and ns.Data.Books.zones[mapID]
-        return zone and zone.continent
+    ns.RouteTravel = { PlayerContinent = function()
+        if game.inInstance then return nil, true end
+        local zone = ns.Data.Books and ns.Data.Books.zones[game.mapID]
+        return zone and zone.continent, false
     end }
     for _, f in ipairs(FEATURE) do addon("Features/Books/" .. f .. ".lua") end
     local looks = {}
@@ -96,13 +97,20 @@ return function(opts)
         return realAddAll(targets, key, onDone)
     end
 
+    ns.RegisterSlashCommand = function() end
+    for _, spec in ipairs(specs) do if spec.key == "Books" then spec.enable() end end
     B.Toggle()
     for _, fn in ipairs(looks) do fn() end
     local win = _G.KLHBookWindow
 
     local fixture = { win = win, B = B, ns = ns, env = env, game = game, tomtom = tomtom, route = route, shows = shows, adds = adds,
         printed = printed, charData = charData, skinned = opts.skinned == true }
-    function fixture.Refresh() return B.Rebuild() end
+    function fixture.Refresh()
+        local fresh = { Plain = ns.Plain, UI = ns.UI }
+        assert(loadfile("Core/Waypoints.lua"))("KlausisLittleHelpers", fresh)
+        ns.Waypoints.MapKnown = fresh.Waypoints.MapKnown
+        return B.Rebuild(true)
+    end
     function fixture.Book(name)
         for _, book in ipairs(ns.Data.Books.list) do
             if book.name == name then return book end

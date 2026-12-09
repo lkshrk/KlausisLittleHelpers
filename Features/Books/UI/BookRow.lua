@@ -27,6 +27,10 @@ function B.UI.Points(book)
             break
         end
     end
+    local path = book.path
+    if not primary and path and B.MapKnown(path.mapID) then
+        primary = { mapID = path.mapID, x = path.x, y = path.y, title = book.name .. " (" .. path.name .. ")" }
+    end
     local all = ns.BooksLogic.MarkTargets({ book }, { [book.quest] = "missing" }, B.MapKnown)
     local others = {}
     for _, t in ipairs(all) do

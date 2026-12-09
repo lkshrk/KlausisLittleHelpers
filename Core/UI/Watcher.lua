@@ -17,7 +17,7 @@ local modes, order = {}, {}
 local labelStrings, valueStrings, nameStrings, cellStrings = {}, {}, {}, {}
 local tipFrames, lineFrames = {}, {}
 local sticky = {}
-local frame, shown
+local frame, shown, ticker
 
 local function Migrate(mode)
     local legacy = mode.legacyPointKey and ns.GetSettings(mode.legacyPointKey)
@@ -47,11 +47,14 @@ function W.Place()
 end
 
 local function Running()
-    local list = {}
+    local list, set = {}, {}
     for _, key in ipairs(order) do
-        if modes[key].running() then list[#list + 1] = key end
+        if modes[key].running() then
+            list[#list + 1] = key
+            set[key] = true
+        end
     end
-    return list
+    return list, set
 end
 
 local function Other()
@@ -192,10 +195,10 @@ local function Anchor(fs, x, y)
 end
 
 local function ValueWidth(fs, reserve)
-    local w = fs:GetStringWidth() or 0
+    local w = UI.TextWidth(fs)
     if not reserve then return w end
     frame.measure:SetText(reserve)
-    return math.max(w, frame.measure:GetStringWidth() or 0)
+    return math.max(w, UI.TextWidth(frame.measure))
 end
 
 local function HideFrom(pool, first)
@@ -208,13 +211,12 @@ local function HideUnused(pool, keep)
     end
 end
 
-local function Draw(mode)
+local function Draw(mode, switching)
     local f = frame or Build()
     local paused = mode.paused()
     SetPauseIcon(f.pause, paused)
     f.header:SetText(mode.title() .. (paused and " (Paused)" or ""))
     P.DrawTitle(mode, f.header)
-    local switching = #Running() > 1
     f.switch:SetShown(switching)
     local controls = STOP_SIZE * (switching and 3 or 2) + BUTTON_GAP * (switching and 4 or 3)
     local view = mode.view()
@@ -224,10 +226,10 @@ local function Draw(mode)
         local fs = Text(labelStrings, i, true)
         fs:SetText(line.label)
         fs:SetTextColor(UI.Style.Color(line.labelColor or "gold"))
-        labelWidth = math.max(labelWidth, (line.indent and SUB_INDENT or 0) + (fs:GetStringWidth() or 0))
+        labelWidth = math.max(labelWidth, (line.indent and SUB_INDENT or 0) + UI.TextWidth(fs))
     end
     local valueX = PAD + labelWidth + LABEL_GAP
-    local width = math.max(MIN_WIDTH, PAD + (f.header:GetStringWidth() or 0) + controls)
+    local width = math.max(MIN_WIDTH, PAD + UI.TextWidth(f.header) + controls)
     local y = P.DrawBar(view.bar, CONTENT_TOP)
     local keepTips = {}
     for i, line in ipairs(summary) do
@@ -264,14 +266,14 @@ local function Draw(mode)
     for i, row in ipairs(rows) do
         local fs = Text(nameStrings, i)
         fs:SetText(row.name)
-        nameWidth = math.max(nameWidth, fs:GetStringWidth() or 0)
+        nameWidth = math.max(nameWidth, UI.TextWidth(fs))
         for j, cell in ipairs(row.cells) do
             cellStrings[j] = cellStrings[j] or {}
             local c = Text(cellStrings[j], i)
             c:SetJustifyH("RIGHT")
             c:SetText(cell)
             c:SetTextColor(UI.Style.Color(row.colors and row.colors[j] or "white"))
-            columns[j] = math.max(columns[j] or 0, c:GetStringWidth() or 0)
+            columns[j] = math.max(columns[j] or 0, UI.TextWidth(c))
         end
     end
     local header = #rows > 0 and view.header or nil
@@ -331,18 +333,45 @@ function W.Started(key)
     W.Refresh()
 end
 
-function W.Refresh()
+local PAUSED_REDRAW, pausedTicks = 5, 0
+
+local function Tick()
+    local dirty = false
     for _, key in ipairs(order) do
-        if not modes[key].running() then sticky[key] = nil end
+        local mode = modes[key]
+        if mode.tick and mode.running() and mode.tick() then dirty = true end
     end
+    local mode = shown and modes[shown]
+    pausedTicks = pausedTicks + 1
+    if dirty or pausedTicks >= PAUSED_REDRAW or not (mode and mode.running() and mode.paused()) then
+        pausedTicks = 0
+        W.Refresh()
+    end
+end
+
+local function SyncTicker(running)
+    if running and not ticker then
+        ticker = _G.C_Timer.NewTicker(1, Tick)
+    elseif not running and ticker then
+        ticker:Cancel()
+        ticker = nil
+    end
+end
+
+function W.Refresh()
+    local running, isRunning = Running()
+    for _, key in ipairs(order) do
+        if not isRunning[key] then sticky[key] = nil end
+    end
+    SyncTicker(#running > 0)
     local before = shown
-    if not (shown and modes[shown].running()) then shown = Running()[1] end
+    if not (shown and isRunning[shown]) then shown = running[1] end
     if shown ~= before and shown then sticky[shown] = nil end
     if not shown then
         if frame then frame:Hide() end
         return
     end
-    Draw(modes[shown])
+    Draw(modes[shown], #running > 1)
 end
 
 function W.Frame()

@@ -19,7 +19,9 @@ _G.IsModifiedClick = function() return modified end
 _G.HandleModifiedItemClick = function(link) linked = link; return true end
 local shown
 local showItem = ns.UI.ShowItemTooltip
-ns.UI.ShowItemTooltip = function(owner, id) shown = { owner, id } end
+ns.UI.ShowItemTooltip = function(owner, id, extra) shown = { owner, id, extra } end
+local greyHex = ns.UI.HexCode(ns.UI.Style.Color("grey"))
+local UNKNOWN = "1/|cff" .. greyHex .. "?|r"
 local function anchor(frame, point)
     for _, pt in ipairs(frame.points) do
         if pt[1] == point then return pt end
@@ -38,12 +40,12 @@ eq(anchor(entry.label, "LEFT")[2], entry.nameFrame); eq(anchor(entry.label, "LEF
 local cp = anchor(entry.count, "BOTTOMRIGHT"); eq(cp[2], entry.slot); eq(cp[4], -2); eq(cp[5], 2, "the count sits on the icon")
 
 local text = entry:Set({ id = 5, name = "item 5", have = 1 })
-eq(text, "Deadwood Key 1")
+eq(text, "Deadwood Key 1/?", "an unknown need reads have/? for screen readers too")
 eq(entry.label.text, "Deadwood Key", "the live item name replaces the placeholder")
 eq(entry.label.textColor[1], 0.12); eq(entry.label.textColor[2], 1, "the name is in its quality colour")
 eq(entry.icon.file, 135); eq(entry.placeholder.shown, false)
-eq(entry.count.text, "1", "without a needed count only what the player has"); eq(entry.count.shown, true)
-eq(entry.count.textColor[1], 1); eq(entry.count.textColor[2], 1, "white without a need")
+eq(entry.count.text, UNKNOWN, "without a known need: have, then a grey ?"); eq(entry.count.shown, true)
+eq(entry.count.textColor[1], 1); eq(entry.count.textColor[2], 1, "the have part stays white")
 eq(entry.quality.shown, true, "an uncommon item gets the quality border"); eq(entry.quality.file, "Interface\\Common\\WhiteIconFrame")
 eq(entry.quality.vertexColor[2], 1); eq(entry.quality.vertexColor[1], 0.12)
 eq(entry.quality.layer, "OVERLAY")
@@ -52,6 +54,8 @@ local iw
 for _, c in ipairs(entry.children) do if c.layer == "HIGHLIGHT" and c.colorTexture then iw = c end end
 ok(iw and math.abs(iw.colorTexture[4] - ns.UI.HOVER_ALPHA) < 1e-6, "the item entry gets the shared hover wash")
 env.Fire(entry, "OnEnter"); eq(shown[1], entry); eq(shown[2], 5, "hovering shows the game's tooltip for the item")
+eq(shown[3][1][1], "Amount shown once the quest is in your log or you talk to its quest giver.", "an unknown need explains itself")
+eq(shown[3][1][2], "grey", "as a grey secondary line"); eq(shown[3][2], nil)
 env.Fire(entry, "OnLeave")
 env.Fire(entry, "OnClick", "LeftButton"); eq(linked, nil, "a plain click links nothing")
 modified = true; env.Fire(entry, "OnClick", "LeftButton")
@@ -64,6 +68,7 @@ eq(entry.label.text, "item 6", "an uncached item shows its placeholder name")
 eq(entry.label.textColor[1], 1); eq(entry.label.textColor[3], 1, "in white until its quality is known")
 eq(entry.quality.shown, false); eq(entry.placeholder.shown, true, "no icon yet, the placeholder shows")
 eq(entry.count.text, "4/10", "a needed count shows have/need")
+env.Fire(entry, "OnEnter"); eq(shown[3], nil, "a known need adds no line"); env.Fire(entry, "OnLeave")
 local rr, rg = ns.RepFinder.UI.Style.Color("red"); eq(entry.count.textColor[1], rr); eq(entry.count.textColor[2], rg, "red when short")
 env.Fire(entry, "OnClick", "LeftButton"); eq(linked, nil, "no link before the item is cached")
 entry:Set({ id = 6, name = "item 6", have = 10, need = 10 }); eq(entry.count.text, "10/10"); eq(entry.count.textColor[2], 1, "white when met")
@@ -73,10 +78,11 @@ eq(entry.label.text, "Owlbeast Pelt", "the name updates once the data arrives");
 eq(entry.quality.shown, true, "a common item gets the border too"); eq(entry.quality.vertexColor[1], 1)
 info[7] = { "Junk", "|cff9d9d9d|Hitem:7|h[Junk]|h|r", 0, 137 }
 entry:Set({ id = 7, name = "item 7", have = 2 }); eq(entry.quality.shown, false, "a poor item has no border")
-eq(entry.count.text, "2", "a recycled entry drops the old need")
+eq(entry.count.text, "2/|cff" .. greyHex .. "?|r", "a recycled entry drops the old need")
 text = entry:Set({ id = 5, name = "item 5", have = 1 }, { count = false })
 eq(entry.count.shown, false, "a start item shows no count"); eq(text, "Deadwood Key")
-entry:Set({ id = 5, name = "item 5", have = 3 }); eq(entry.count.shown, true, "the count returns when reused"); eq(entry.count.text, "3")
+env.Fire(entry, "OnEnter"); eq(shown[3], nil, "and no unknown-amount line"); env.Fire(entry, "OnLeave")
+entry:Set({ id = 5, name = "item 5", have = 3 }); eq(entry.count.shown, true, "the count returns when reused"); eq(entry.count.text, "3/|cff" .. greyHex .. "?|r")
 
 local register
 local calls = {}

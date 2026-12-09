@@ -107,12 +107,13 @@ eq(top(bring), top(start) - start.height - 14, "14 px between sections"); eq(top
 eq(top(repSec), top(reqs) - reqs.height - 14)
 eq(notes.icon == nil or notes.icon.shown == false, true, "Notes has no icon, like the other headings")
 eq(page:SectionText("Start"), "Barkskin Matriarch (Mount Hyjal)")
-eq(page:SectionText("Required items"), "Deadwood Key 0")
+local UNKNOWN_NEED = "/|cff" .. ns.UI.HexCode(ns.UI.Style.Color("grey")) .. "?|r"
+eq(page:SectionText("Required items"), "Deadwood Key 0/?", "an unknown amount needed reads ?")
 eq(#page.reqLines, 2); eq(page.reqLines[1].text.text, "Requires level 55"); eq(top(page.reqLines[2]), -18, "18 px requirement lines")
 eq(page.reqLines[1].width, 194)
 eq(page.reqLines[1].status.width, 12, "12 px requirement icons in the pane"); eq(page.reqLines[1].text.wordWrap, true)
 eq(#page.items, 1); eq(page.items[1].itemID, 1); eq(page.items[1].width, 147); eq(page.items[1].height, 41)
-eq(page.items[1].count.text, "0"); eq(page.items[1].count.shown, true)
+eq(page.items[1].count.text, "0" .. UNKNOWN_NEED); eq(page.items[1].count.shown, true)
 local ip = anchor(page.items[1], "TOPLEFT"); eq(ip[2], bring.body); eq(ip[4], 0, "flush with the content edge so the scroll frame does not clip the icon"); eq(ip[5], -1)
 eq(bring.bodyHeight, 42)
 eq(#page.repLines, 2, "the open faction first, then each loss")
@@ -233,7 +234,7 @@ eq(Drop({ name = "Hive'Ashi Stinger", zone = "Silithus", others = 2 }), "Dropped
 eq(Drop({ name = "Skullsplitter Mystic", others = 1 }), "Dropped by Skullsplitter Mystic and 1 other")
 eq(Drop({ name = "A Dusty Tome", object = 179547, others = 0 }), "Contained in A Dusty Tome", "an object source")
 page:Update({ id = 21, name = "Bring", rep = 1, requirements = {}, chain = {}, giver = { mapID = 1447, x = 0.5, y = 0.5, name = "G" }, items = { { id = 7, name = "Totem", have = 2 } } }, fm, view)
-eq(page.items[1].count.shown, true, "a recycled start item entry shows its count again"); eq(page.items[1].count.text, "2")
+eq(page.items[1].count.shown, true, "a recycled start item entry shows its count again"); eq(page.items[1].count.text, "2" .. UNKNOWN_NEED)
 
 page:Update({ id = 4, name = "Logged", rep = 1, requirements = {}, items = {}, chain = {}, inProgress = true, giver = { mapID = 1447, x = 0.5, y = 0.5, name = "Giver" } }, fm, view)
 eq(page.mapButton:IsEnabled(), true, "an in-progress quest without a known finisher shows its giver")
@@ -280,7 +281,7 @@ page:Update({ id = 3, name = "Long", rep = 1, requirements = {}, chain = {}, giv
     items = { { id = 2, name = "Pelt", have = 1, need = 8 }, { id = 3, name = "Key", have = 2, icon = 5 } } }, fm, view)
 eq(Section(page, "Objectives").section.height, 14 + 4 + 12 * 5, "a long objective wraps in full")
 eq(page.scroll.contentHeight > 234, true, "long content scrolls")
-eq(page.items[1].count.text, "1/8"); eq(page.items[2].count.text, "2", "a recycled entry shows its own count")
+eq(page.items[1].count.text, "1/8"); eq(page.items[2].count.text, "2" .. UNKNOWN_NEED, "a recycled entry shows its own count")
 eq(top(page.items[2]), -(1 + 41 + 4), "one item per row, 4 px apart"); eq(left(page.items[2]), 0)
 eq(Section(page, "Required items").section.bodyHeight, 1 + 41 + 4 + 41)
 page:Update({ id = 31, name = "Gated", rep = 1, chain = {}, giver = { mapID = 1447, x = 0.5, y = 0.5, name = "A" }, requirements = {

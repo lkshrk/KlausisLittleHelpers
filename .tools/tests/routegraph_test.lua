@@ -1,4 +1,4 @@
-addon("Features/TurnInRoute/TurnInRouteGraph.lua")
+addon("Features/TurnInRoute/TurnInRouteGraph.lua"); addon("Features/TurnInRoute/RouteSearch.lua")
 local G = ns.RouteGraph
 local function near(a, b, msg)
     ok(math.abs(a - b) < 1e-9, (msg or "near") .. ": " .. tostring(a) .. " ~= " .. tostring(b))
@@ -51,6 +51,9 @@ eq(prev[4], 3); eq(prev[3], 2); eq(prev[2], 1); eq(prev[1], nil)
 eq(via[2], "ground"); eq(via[4].kind, "flight")
 dist = G.Dijkstra(vs, { { link(2, 1, "ground") }, {}, {}, {} }, 1)
 eq(dist[3], math.huge)
+local keyCost, searches = G.KeyCosts(vs, edges, 2)
+eq(keyCost[1][2], 1); eq(keyCost[2][1], math.huge); eq(keyCost[1][4], nil, "only key columns")
+eq(searches[1].prev[4], 3); eq(searches[2].via[3], "ground")
 
 local steps = G.Steps(vs, prev, via, 1, 4)
 eq(#steps, 2, "ground links merge")
@@ -128,6 +131,37 @@ eq(#ge, 3); eq(#ge[1], 1); eq(#ge[2], 1); eq(#ge[3], 0)
 eq(ge[1][1].to, 2); eq(ge[2][1].to, 1); eq(ge[1][1].step, "ground")
 near(ge[1][1].time, 500 * 1.3 / 10); near(ge[2][1].time, 500 * 1.3 / 10)
 
+local gated = { [1449] = true, [1441] = true, [1446] = true }
+local function zv(wx, zones, wy) return { wx = wx, wy = wy or 0, instance = 0, zones = zones } end
+local function hasEdge(list, a, b)
+    for _, e in ipairs(list[a]) do if e.to == b then return true end end
+    return false
+end
+local pair = { zv(0, { 1449 }), zv(1000, { 1441 }) }
+ok(not hasEdge(G.GroundEdges(pair, 10, 1.3, gated), 1, 2), "gated zones need a gate")
+ok(hasEdge(G.GroundEdges(pair, 10, 1.3), 1, 2), "no gated set keeps the edge")
+
+local chain = { zv(0, { 1449 }), zv(1000, { 1441 }), zv(500, { 1446 }), zv(250, { 1449, 1446 }, 300), zv(750, { 1446, 1441 }, 300) }
+local ce = G.GroundEdges(chain, 10, 1.3, gated)
+ok(not hasEdge(ce, 1, 2), "Un'Goro and Needles stay apart")
+ok(not hasEdge(ce, 1, 3), "Un'Goro and Tanaris stay apart")
+local chainDist = G.Dijkstra(chain, ce, 1)
+local leg = math.sqrt(250 * 250 + 300 * 300)
+near(chainDist[2], (leg + 500 + leg) * 1.3 / 10, "Needles reached through both gates")
+ok(chainDist[2] > 1000 * 1.3 / 10, "the gate route is longer than the straight line")
+local plainDist = G.Dijkstra(chain, G.GroundEdges(chain, 10, 1.3), 1)
+near(plainDist[2], 1000 * 1.3 / 10, "no gated set walks straight")
+
+local same = G.GroundEdges({ zv(0, { 1449 }), zv(300, { 1449 }) }, 10, 1.3, gated)
+near(same[1][1].time, 300 * 1.3 / 10, "same zone keeps straight-line cost")
+
+local emptyZones = G.GroundEdges({ zv(0, {}), zv(100, { 1449 }) }, 10, 1.3, gated)
+ok(hasEdge(emptyZones, 1, 2), "an empty zone list keeps straight lines")
+
+local open = { zv(0, nil), zv(100, { 1999 }), zv(200, { 1449 }) }
+local oe = G.GroundEdges(open, 10, 1.3, gated)
+ok(hasEdge(oe, 1, 2) and hasEdge(oe, 1, 3) and hasEdge(oe, 2, 3), "no zone or ungated zone connects to all")
+
 addon("Data/TaxiPaths.lua")
 ok(next(ns.TaxiPaths) ~= nil, "taxi paths present")
 for from, row in pairs(ns.TaxiPaths) do
@@ -169,3 +203,25 @@ near(shiftedTotal, G.PathCost(offset, shifted), "or-opt total matches its path")
 local plain, plainTotal = G.ShortestPath(big, bigKeys)
 near(shiftedTotal, plainTotal, "key ids do not change the heuristic")
 for q = 1, 16 do eq(shifted[q], plain[q] + 100) end
+
+local hub = { zv(0, { 1449 }), zv(500, nil), zv(1000, { 1441 }) }
+local he = G.GroundEdges(hub, 10, 1.3, gated)
+local hubDist, hubPrev, hubVia = G.Dijkstra(hub, he, 1)
+near(hubDist[2], 500 * 1.3 / 10, "a walk may end at a free vertex")
+eq(hubDist[3], math.huge, "a free vertex never chains two ground edges")
+local hubSteps = G.Steps(hub, hubPrev, hubVia, 1, 2)
+eq(#hubSteps, 1); eq(hubSteps[1].to, hub[2], "steps end at the free vertex")
+near(G.Dijkstra(hub, he, 2)[3], 500 * 1.3 / 10, "a free vertex starts a new walk")
+he[1][#he[1] + 1] = { to = 2, time = 1, step = { kind = "flight", hops = { 1, 2 } } }
+hubDist, hubPrev, hubVia = G.Dijkstra(hub, he, 1)
+near(hubDist[3], 1 + 500 * 1.3 / 10, "arriving by flight, the free vertex is left on foot")
+hubSteps = G.Steps(hub, hubPrev, hubVia, 1, 3)
+eq(hubSteps[1].kind, "flight"); eq(hubSteps[2].kind, "ground"); eq(hubSteps[2].to, hub[3])
+eq(G.Steps(hub, hubPrev, hubVia, 1, 2)[1].kind, "flight", "the cheaper label wins for the free vertex itself")
+he[1][#he[1]].time = 1000
+hubDist, hubPrev, hubVia = G.Dijkstra(hub, he, 1)
+near(hubDist[2], 500 * 1.3 / 10, "the walk-in label is the cheaper one")
+eq(G.Steps(hub, hubPrev, hubVia, 1, 2)[1].kind, "ground")
+hubSteps = G.Steps(hub, hubPrev, hubVia, 1, 3)
+eq(hubSteps[1].kind, "flight", "the path onward still uses the flight-in label")
+near(hubDist[3], 1000 + 500 * 1.3 / 10)

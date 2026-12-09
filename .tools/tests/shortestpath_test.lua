@@ -1,4 +1,4 @@
-addon("Features/TurnInRoute/TurnInRouteGraph.lua")
+addon("Features/TurnInRoute/TurnInRouteGraph.lua"); addon("Features/TurnInRoute/RouteSearch.lua")
 addon("Features/TurnInRoute/ShortestPath.lua")
 local oldFrame, oldAPI = _G.CreateFrame, _G.ShortestPathForever
 local callback, calls, frameCalls, framesCreated = nil, 0, 0, 0

@@ -34,10 +34,8 @@ end
 
 local function Render()
     local tomtom, paused = W.Has(), Pause.IsPaused()
-    local keys = St.Meta().keys
-    local source = keys and #keys == 1 and Src.Get(keys[1]) or nil
-    local words = source and { verb = source.verb, refreshTip = source.refreshTip, finishedText = source.finishedText, empty = source.empty }
-    window:SetTitle(source and source.windowTitle or "Quest Route")
+    local words = Src.Words(St.Meta().keys)
+    window:SetTitle(words.windowTitle)
     window:Render(ns.RouteRows.View(legs, { arrowLeg = W.ArrowLeg(), paused = paused, words = words,
         finished = finished, empty = not finished, emptyMessage = emptyMessage, tomtom = tomtom }), { tomtom = tomtom, paused = paused })
 end
@@ -151,14 +149,16 @@ end
 RP.StopDone = RemoveQuest
 
 local function ChangedText(keys)
-    local source = keys and #keys == 1 and Src.Get(keys[1])
-    local noun = source and source.noun and source.noun[2] or "quests"
+    local words, source = Src.Words(keys)
+    local noun = source and source.noun and words.noun[2] or "quests"
     return ("Your %s changed while routing. Route again."):format(noun)
 end
 
 local function OnQuestGone(questId)
-    local cancelled, keys = Src.CancelPlanning(true)
-    if cancelled then ns.Print(ChangedText(keys)) end
+    if Src.PlanReadsQuestLog() then
+        local cancelled, keys = Src.CancelPlanning(true)
+        if cancelled then ns.Print(ChangedText(keys)) end
+    end
     RemoveQuest(questId)
 end
 
@@ -317,9 +317,10 @@ local EVENTS = {
     QUEST_TURNED_IN = function(questId) OnQuestGone(questId) end,
     QUEST_REMOVED = function(questId) OnQuestGone(questId) end,
     PLAYER_MOUNT_DISPLAY_CHANGED = function() C_Timer.After(1, TV.RecordMountSpeed) end,
-    PLAYER_CONTROL_LOST = function() if #legs > 0 then C_Timer.After(1, W.OnTaxiTaken) end end,
+    PLAYER_CONTROL_LOST = function() C_Timer.After(1, W.OnTaxiTaken) end,
     PLAYER_CONTROL_GAINED = TV.OnControlGained,
     HEARTHSTONE_BOUND = function() C_Timer.After(1, TV.OnHearthBound) end,
+    TAXIMAP_OPENED = function() if #legs > 0 then ns.RouteAutoFly.OnOpened(legs, St.Meta().keys, W.ArrowLeg()) end end,
 }
 
 function RP.Init(opts)

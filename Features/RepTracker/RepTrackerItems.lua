@@ -11,40 +11,47 @@ local POLL_SECONDS = 30
 
 local turnIns, repeatables, bags, seenSources, reported = {}, {}, {}, {}, {}
 local looting, bankOpen, allBuilt, retry, lastPoll
+local itemSets, itemIDs, factionOfItem, questIndex
 
-local function Secret(v)
-    return _G.issecretvalue ~= nil and _G.issecretvalue(v)
-end
-
-local function Number(v)
-    if not Secret(v) and type(v) == "number" then return v end
-end
-
-local function Text(v)
-    if not Secret(v) and type(v) == "string" then return v end
-end
+local Number, Text = ns.Plain.Number, ns.Plain.Text
 
 function I.Learned()
-    local global = ns.GetDB().global
-    if type(global.RepTracker) ~= "table" then global.RepTracker = {} end
-    if type(global.RepTracker.counts) ~= "table" then global.RepTracker.counts = {} end
-    return global.RepTracker.counts
+    return ns.QuestItemCounts.Store()
 end
 
 function I.TurnIns(id)
     return id and turnIns[id]
 end
 
+local function Invalidate()
+    itemSets, itemIDs, factionOfItem, questIndex = {}, nil, nil, nil
+end
+Invalidate()
+
+local function ItemSet(id)
+    local set = itemSets[id]
+    if not set and turnIns[id] then
+        set = T.ItemIDs(turnIns[id])
+        itemSets[id] = set
+    end
+    return set
+end
+
 local function ItemIDs()
-    local ids = {}
-    for _, list in pairs(turnIns) do
-        for itemID in pairs(T.ItemIDs(list)) do ids[itemID] = true end
+    if itemIDs then return itemIDs end
+    local ids, owners = {}, {}
+    for id in pairs(turnIns) do
+        for itemID in pairs(ItemSet(id)) do
+            ids[itemID] = true
+            owners[itemID] = owners[itemID] or id
+        end
     end
     for _, entry in pairs(ns.Data.RepTurnInCounts or {}) do
         for key in pairs(entry) do
             if type(key) == "number" then ids[key] = true end
         end
     end
+    itemIDs, factionOfItem = ids, owners
     return ids
 end
 
@@ -69,9 +76,14 @@ function I.Held(itemID)
     return (bags[itemID] or 0) + (bank and bank.counts and bank.counts[itemID] or 0)
 end
 
+local function Assemble(id)
+    turnIns[id] = T.Build(repeatables[id], ns.Data.RepTurnInCounts, I.Learned(), ns.Data.RepTurnInSkip)
+    Invalidate()
+end
+
 local function Build(id)
     repeatables[id] = ns.RepQuests.Repeatables(id)
-    turnIns[id] = T.Build(repeatables[id], ns.Data.RepTurnInCounts, I.Learned(), ns.Data.RepTurnInSkip)
+    Assemble(id)
 end
 
 local function Ready(id)
@@ -117,18 +129,23 @@ function I.EnsureTurnIns(id)
 end
 
 local function RebuildTurnIns()
-    for id in pairs(turnIns) do Build(id) end
+    for id in pairs(turnIns) do Assemble(id) end
     I.RefreshBags()
 end
 
 local function TurnInOf(questID)
-    for factionID, list in pairs(turnIns) do
-        for _, t in ipairs(list) do
-            for _, id in ipairs(t.quests) do
-                if id == questID then return t, factionID end
+    if not questIndex then
+        questIndex = {}
+        for factionID, list in pairs(turnIns) do
+            for _, t in ipairs(list) do
+                for _, id in ipairs(t.quests) do
+                    questIndex[id] = questIndex[id] or { t, factionID }
+                end
             end
         end
     end
+    local entry = questIndex[questID]
+    if entry then return entry[1], entry[2] end
 end
 
 function I.OnTurnedIn(questID)
@@ -161,24 +178,10 @@ local function Report(questID, itemID, count)
         .. "; the turn-in table says " .. listed .. ".")
 end
 
-function I.OnProgress()
-    local questID = Number(_G.GetQuestID and _G.GetQuestID())
-    if not questID or not Known(questID) then return end
-    local learned = false
-    for i = 1, Number(_G.GetNumQuestItems()) or 0 do
-        local _, _, count, _, _, itemID = _G.GetQuestItemInfo("required", i)
-        count, itemID = Number(count), Number(itemID)
-        if count and itemID and count >= 1 then
-            local counts = I.Learned()
-            counts[questID] = counts[questID] or {}
-            if counts[questID][itemID] ~= count then
-                counts[questID][itemID] = count
-                learned = true
-            end
-            Report(questID, itemID, count)
-        end
-    end
-    if learned then
+function I.OnProgress(questID, items, changed)
+    if not Known(questID) then return end
+    for _, item in ipairs(items) do Report(questID, item[1], item[2]) end
+    if changed then
         RebuildTurnIns()
         E.Redraw()
     end
@@ -187,10 +190,10 @@ end
 local function FactionOf(itemID)
     local session = E.Store().session
     local tracked = session and session.faction
-    if tracked and turnIns[tracked] and T.ItemIDs(turnIns[tracked])[itemID] then return tracked end
-    for id, list in pairs(turnIns) do
-        if T.ItemIDs(list)[itemID] then return id end
-    end
+    local set = tracked and ItemSet(tracked)
+    if set and set[itemID] then return tracked end
+    ItemIDs()
+    return factionOfItem[itemID]
 end
 
 local function SlotIsFresh(i, fresh)
@@ -235,9 +238,14 @@ end
 
 function I.SessionStarted()
     seenSources, lastPoll = {}, nil
+    I.RefreshBags()
 end
 
 function I.OnBags()
+    if not E.Store().session then
+        if bankOpen then TakeBank() end
+        return
+    end
     I.RefreshBags()
     if bankOpen then TakeBank() end
     E.Redraw()

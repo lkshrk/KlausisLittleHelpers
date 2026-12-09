@@ -57,7 +57,7 @@ return function(opts)
     if opts.skinned then SetG("EllesmereUI", { RegisterSkin = function(_, fn) register = fn end }) end
     addon("Core/Reputation.lua"); addon("Core/UI.lua"); addon("Core/Skin.lua")
     for _, f in ipairs(CORE) do addon("Core/UI/" .. f .. ".lua") end
-    addon("Core/Waypoints.lua")
+    addon("Core/Waypoints.lua"); addon("Core/QuestItemCounts.lua")
     for _, f in ipairs(FEATURE) do addon("Features/RepFinder/" .. f .. ".lua") end
     if opts.atlases == "all" then
         for _, spec in pairs(ns.UI.Textures.NAMES) do

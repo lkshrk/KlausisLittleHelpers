@@ -43,13 +43,8 @@ function RR.ScrollTo(top, bottom, offset, viewHeight)
     return offset
 end
 
-local DEFAULT_WORDS = {
-    verb = "Turn in", refreshTip = "Route your turn-ins again.",
-    finishedText = "Refresh routes your next turn-ins.", empty = "Nothing to turn in.",
-}
-
 local function Word(words, field)
-    return words and words[field] or DEFAULT_WORDS[field]
+    return words and words[field] or ns.RouteSources.Words()[field]
 end
 
 local function questTitle(stop, k)
@@ -100,7 +95,7 @@ function RR.View(legs, ctx)
         local leg, stop = block.leg, block.leg.stop
         block.current = leg == current
         block.steps, block.quests = {}, {}
-        block.stop = { number = leg.number, name = stop.name, zone = stop.zone }
+        block.stop = { number = leg.number, name = stop.name, zone = stop.zone, icon = Word(ctx.words, "stopIcon") }
         local marked = false
         for _, step in ipairs(leg.steps) do
             local text = RR.StepText(step)

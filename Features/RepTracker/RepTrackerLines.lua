@@ -236,7 +236,7 @@ end
 function Lines.View(m)
     local Rep, L, T, F = ns.Reputation, ns.RepTrackerLogic, ns.RepTrackerTurnIns, ns.FarmLogic
     local data = m.data or {}
-    local st = Rep.Standing(data)
+    local st = Rep.Standing(m.data, m.start)
     local standing = data.currentStanding
     local exalted = standing ~= nil and standing >= Rep.EXALTED
     local toNext, toExalted = L.Remaining(data)
@@ -264,7 +264,7 @@ function Lines.View(m)
 
     if m.hasTurnIns then add("Held items", "+" .. fmt(value) .. " rep") end
 
-    if not exalted then
+    if not exalted and standing ~= nil then
         local itemsOnly = m.killCap ~= nil and standing ~= nil and standing >= m.killCap
         local rate
         if itemsOnly then rate = m.itemRate else rate = m.recentRate end
@@ -284,7 +284,7 @@ function Lines.View(m)
     if also then summary[#summary + 1] = also end
 
     local bar
-    if not exalted then
+    if not exalted and standing ~= nil then
         bar = { cur = st.cur, max = st.max, projected = st.cur + math.min(value, toNext), reaction = st.reaction,
             name = m.name, standingText = standingText }
     end

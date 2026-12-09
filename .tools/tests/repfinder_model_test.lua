@@ -59,7 +59,7 @@ eq(#tm.groups.repeatable, 1); eq(#tm.groups.later, 1, "the chain step after Pouc
 eq(#tm.groups.zones[1].quests, 1); eq(tm.memberOf[101], 100, "the step maps to its chain's entry"); eq(tm.recs[100].entry.key, 100)
 eq(tm.recs[100].entry.chain[2].id, 101); eq(tm.recs[100].chainName, nil, "no chain name without BtWQuests"); eq(#tm.entries, 3, "Pouches chain, Gated, Repeat")
 eq(m.factions[1].faction.id, 576, "factions with open quests first"); eq(m.available, 1)
-local ad = m.byId[529]; eq(ad.standing.start, true); eq(ad.standing.label, "Neutral"); eq(ad.standing.max, 3000)
+local ad = m.byId[529]; eq(ad.discovered, false); eq(ad.standing.label, "Neutral"); eq(ad.standing.max, 3000)
 eq(ad.total, 0); eq(ad.allDone, false, "a faction without quests is not all done")
 eq(m.byId[2798], nil, "the other side's faction is left out")
 
@@ -92,7 +92,7 @@ eq(log.inProgress, true); eq(log.reason, nil, "a quest in the log is never block
 eq(tm.recs[130].state, "open"); eq(tm.recs[130].canStart, true, "a quest missing from Questie is open"); eq(tm.recs[130].time, 30)
 eq(tm.recs[131].canStart, false); eq(tm.recs[131].reason, "Requires level 70", "an added quest's level is checked")
 local bark = m.byId[2747]
-eq(bark.standing.start, true); eq(bark.standing.label, "Hostile")
+eq(bark.discovered, false); eq(bark.standing.label, "Hostile")
 eq(bark.recs[140].requirements[1].met, false); eq(bark.recs[140].reason, "Requires Unfriendly", "an undiscovered faction uses its start")
 
 db[141] = { name = "Friendly batch", reputationReward = { { 2747, 20 } } }

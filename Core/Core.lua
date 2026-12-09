@@ -127,7 +127,7 @@ function ns.ShouldEnable(spec, ctx)
     return spec.alwaysOn == true or ctx.enabled == true
 end
 
-local commandOwner, readThrough, unlistedWarned, otherClientCommands = {}, {}, {}, {}
+local commandOwner, readThrough, unlistedWarned = {}, {}, {}
 
 local function ReadThrough(defaults)
     return { __index = function(t, k)
@@ -156,7 +156,7 @@ function ns.RegisterFeature(spec)
         return
     end
     if not ns.ClientAllows(spec.key, ns.IS_FOREVER) then
-        for _, name in ipairs(spec.commands or {}) do otherClientCommands[name:lower()] = true end
+        for _, name in ipairs(spec.commands or {}) do commandOwner[name:lower()] = commandOwner[name:lower()] or spec.key end
         return
     end
     ns.features[spec.key] = spec
@@ -275,13 +275,14 @@ local function OnSlash(msg)
         return
     end
     local fn = commands[name:lower()]
-    local owner = ns.features[commandOwner[name:lower()] or ""]
+    local ownerKey = commandOwner[name:lower()]
+    local owner = ns.features[ownerKey or ""]
     local missing = owner and ns.MissingAddons(owner, AddonLoaded) or {}
     if fn then
         fn(rest)
     elseif #missing > 0 then
         ns.Print(owner.title .. ": " .. ns.RequiresText(missing, ns.AddonTitle))
-    elseif otherClientCommands[name:lower()] then
+    elseif ownerKey and not ns.ClientAllows(ownerKey, ns.IS_FOREVER) then
         ns.Print("Not available on this client.")
     elseif #commandOrder == 0 then
         ns.Print("Unknown command " .. name .. ". /klh opens the options.")

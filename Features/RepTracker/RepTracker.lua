@@ -14,9 +14,7 @@ local function Settings()
     return ns.GetSettings(KEY)
 end
 
-local function Number(v)
-    if not (_G.issecretvalue and _G.issecretvalue(v)) and type(v) == "number" then return v end
-end
+local Number, Text = ns.Plain.Number, ns.Plain.Text
 
 local function Notify()
     if ns.NotifyOptionsChanged then ns.NotifyOptionsChanged() end
@@ -113,11 +111,18 @@ local function Also(session, tracked)
     return also
 end
 
+local function StartOf(id)
+    for _, faction in ipairs(ns.Data.RepFactions or {}) do
+        if faction.id == id then return faction.start end
+    end
+end
+
 local function ItemInfo(itemID)
     local get = _G.C_Item and _G.C_Item.GetItemInfo
     if not get then return end
     local name, _, quality = get(itemID)
-    if type(name) ~= "string" or (_G.issecretvalue and _G.issecretvalue(name)) then return end
+    name = Text(name)
+    if not name then return end
     return { name = name, quality = Number(quality) }
 end
 
@@ -143,7 +148,7 @@ function RT.Model()
     local minutes = Number(Settings().recentMinutes) or 10
     local bank = store.bank
     return {
-        data = data, name = (data and data.name) or NameOf(id), observed = store.observed,
+        data = data, start = StartOf(id), name = (data and data.name) or NameOf(id), observed = store.observed,
         elapsed = elapsed, allElapsed = allElapsed, gain = f.gain, allGain = allGain, recentMinutes = minutes,
         recentRate = L.RecentRate(session.samples[id], elapsed, minutes * 60),
         sessionRate = L.Rate(f.gain, elapsed), allRate = L.Rate(allGain, allElapsed),
@@ -215,6 +220,7 @@ local MODE = {
     view = View,
     titleClick = TitleClick,
     running = function() return RT.Current() ~= nil end,
+    tick = function() return E.Tick() end,
     paused = function()
         local session = RT.Current()
         return session ~= nil and session.paused == true

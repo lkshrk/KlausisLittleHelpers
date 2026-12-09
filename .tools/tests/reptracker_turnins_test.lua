@@ -1,6 +1,6 @@
 addon("Core/Reputation.lua")
 addon("Features/RepTracker/Data/TurnInCounts.lua")
-addon("Features/RepTracker/RepTrackerTurnIns.lua")
+addon("Core/QuestItemCounts.lua"); addon("Features/RepTracker/RepTrackerTurnIns.lua")
 local T = ns.RepTrackerTurnIns
 
 local repeatables = {

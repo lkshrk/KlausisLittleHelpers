@@ -37,6 +37,12 @@ local function NewEnv()
         if path == "Core/Core.lua" then
             assert(loadfile("Core/Schema.lua"))("KlausisLittleHelpers", env.ns)
         end
+        if not env.ns.Plain and path ~= "Core/Plain.lua" then
+            assert(loadfile("Core/Plain.lua"))("KlausisLittleHelpers", env.ns)
+        end
+        if not env.ns.QuestieReady and path ~= "Core/Questie.lua" then
+            assert(loadfile("Core/Questie.lua"))("KlausisLittleHelpers", env.ns)
+        end
         chunk("KlausisLittleHelpers", env.ns)
     end
     return env

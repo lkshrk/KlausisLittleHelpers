@@ -210,7 +210,6 @@ function UI.ShowTooltip(owner, text, anchor)
     GameTooltip:Show()
 end
 
---- lines: { { left, right?, label?, header?, gold?, grey?, warn?, color? }, ... }; shrinks the tooltip when taller than the screen.
 --- below: true opens it under owner with left edges aligned instead of to its right.
 function UI.ShowLinesTooltip(owner, lines, below)
     RestoreTooltipScale()

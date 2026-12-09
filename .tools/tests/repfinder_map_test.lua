@@ -4,6 +4,7 @@ ns.Print = function(m) printed[#printed + 1] = m end
 ns.GetSettings = function(k) return { key = k } end
 local sources = {}
 ns.RoutePlanner = { Ready = function() return true end, RegisterSource = function(k, s) sources[k] = s end, Active = function() return false end }
+local function FreshMaps() addon("Core/Waypoints.lua") end
 addon("Features/RepFinder/Givers.lua"); addon("Core/Waypoints.lua"); addon("Features/RepFinder/Map.lua")
 local R = ns.RepFinder
 for _, name in ipairs({ "RouteAll", "RouteAllStops", "RouteQuest", "RoutePrereq", "RouteStops", "RefreshPickups", "RefillStops",
@@ -42,7 +43,7 @@ local good, problem = pcall(function()
         RemoveWaypoint = function(_, uid) removed[#removed + 1] = uid end }
     local active = ns.RoutePlanner.Active
     ns.RoutePlanner.Active = function() return routeActive end
-    _G.C_Map = { GetMapInfo = function(m) return known[m] and {} or nil end }
+    _G.C_Map = { GetMapInfo = function(m) return known[m] and {} or nil end }; FreshMaps()
     eq(R.CanShowOnMap(open), true, "a giver on a known map can be shown")
     eq(select("#", R.ShowOnMap(open)), 0, "showing on the map returns nothing"); eq(opened, 236); eq(waypoint[4], "Lorekeeper Lydros")
     eq(waypoint.from, "KlausisLittleHelpers"); eq(waypoint.persistent, false)
@@ -50,30 +51,30 @@ local good, problem = pcall(function()
     opened, waypoint = nil, nil
     R.ShowOnMap(open)
     eq(waypoint, nil); eq(added, 1); eq(opened, 236, "the map still opens"); eq(#removed, 0, "an existing waypoint is not added again, and none is removed")
-    known[236] = nil; arrowEmpty = false
+    known[236] = nil; arrowEmpty = false; FreshMaps()
     eq(R.CanShowOnMap(open), true, "a giver on a missing map with a known entrance can be shown")
     R.ShowOnMap(open)
     eq(opened, 1444); eq(waypoint[1], 1444); eq(waypoint[2], 0.59); eq(waypoint[3], 0.45); eq(#removed, 0, "the earlier waypoint stays")
     eq(waypoint.crazy, false, "an arrow pointing elsewhere is kept"); eq(added, 2)
     eq(waypoint[4], "Lorekeeper Lydros via Dire Maul entrance", "the entrance waypoint names the NPC first")
-    marks = {}; arrowEmpty = true; routeActive = true; known[236] = true
+    marks = {}; arrowEmpty = true; routeActive = true; known[236] = true; FreshMaps()
     R.ShowOnMap(open); eq(waypoint.crazy, false, "an active route keeps the arrow")
-    routeActive = false; ns.RoutePlanner.Active = active; marks = {}; known[236] = nil
+    routeActive = false; ns.RoutePlanner.Active = active; marks = {}; known[236] = nil; FreshMaps()
     R.ShowOnMap(open)
-    known[1444] = nil; opened, waypoint = nil, nil
+    known[1444] = nil; opened, waypoint = nil, nil; FreshMaps()
     eq(R.CanShowOnMap(open), false, "an entrance on a missing map is no entrance")
     R.ShowOnMap(open)
     eq(opened, nil); eq(waypoint, nil); eq(#removed, 0)
-    known[1444] = true
+    known[1444] = true; FreshMaps()
     opened, waypoint = nil, nil
     eq(R.CanShowOnMap({ id = 2, giver = giver }), false, "a giver on a missing map without an entrance cannot be shown")
     R.ShowOnMap({ id = 2, giver = giver })
     eq(opened, nil, "no map and no entrance opens nothing"); eq(waypoint, nil); eq(#removed, 0)
-    known[236] = true
+    known[236] = true; FreshMaps()
     _G.TomTom = nil
     local canSet = true
     _G.C_Map = { GetMapInfo = function(m) return known[m] and {} or nil end, CanSetUserWaypointOnMap = function() return canSet end,
-        SetUserWaypoint = function(p) user = p end }
+        SetUserWaypoint = function(p) user = p end }; FreshMaps()
     _G.UiMapPoint = { CreateFromCoordinates = function(m, x, y) return { m, x, y } end }
     _G.C_SuperTrack = { SetSuperTrackedUserWaypoint = function(on) tracked = on end }
     R.ShowOnMap(open); eq(user[1], 236); eq(tracked, true, "the user waypoint is supertracked")
@@ -85,20 +86,20 @@ local good, problem = pcall(function()
     eq(R.CanShowOnMap({ id = 4, giver = pointless }), false, "a giver on a known map without coordinates cannot be shown")
     eq(R.CanShowOnMap({ id = 4, giver = pointless, hint = hint }), true, "it falls back to its entrance")
     local p, t = R.MapPoint(pointless, hint); eq(p.mapID, 1444); eq(t, "Pointless via Dire Maul entrance")
-    known[2557] = true; opened = nil
+    known[2557] = true; opened = nil; FreshMaps()
     R.ShowOnMap(hunt); eq(opened, 2557, "an item-started quest shows the drop NPC")
     opened = nil; R.ShowOnMap({ id = 3, startItem = head, dropFrom = { name = "Nowhere" } }); eq(opened, nil, "an unlocated drop shows nothing")
     eq(R.CanShowOnMap({ id = 3, startItem = head, dropFrom = { name = "Nowhere" } }), false)
-    known[1423] = true; opened = nil
+    known[1423] = true; opened = nil; FreshMaps()
     local going = { id = 22, giver = giver, finisher = finisher, inProgress = true, hint = hint }
     R.ShowOnMap(going); eq(opened, 1423, "an in-progress quest shows its finisher")
-    known[1423] = nil; opened = nil
+    known[1423] = nil; opened = nil; FreshMaps()
     R.ShowOnMap(going); eq(opened, nil, "the giver's entrance is not the finisher's"); eq(R.CanShowOnMap(going), false)
     local hints = ns.Data and ns.Data.RepHints
     ns.Data = ns.Data or {}; ns.Data.RepHints = { [finisher.npcId] = { entrance = { mapID = 1444, x = 0.1, y = 0.2, name = "Scholomance entrance" } } }
     R.ShowOnMap(going); eq(opened, 1444, "a finisher on a missing map shows its own entrance"); eq(R.CanShowOnMap(going), true)
     ns.Data.RepHints = hints
-    known[1423] = true; opened = nil
+    known[1423] = true; opened = nil; FreshMaps()
     R.ShowOnMap({ id = 23, giver = giver, inProgress = true }); eq(opened, 236, "no known finisher keeps the giver")
     opened = nil; R.ShowOnMap({ id = 24, giver = giver, finisher = finisher, canStart = true }); eq(opened, 236, "a quest not in progress keeps the giver")
     local queued
@@ -116,7 +117,7 @@ local opened2, points = nil, {}
 _G.OpenWorldMap = function(id) opened2 = id end
 _G.TomTom = { AddWaypoint = function(_, m, x, y, o) points[#points + 1] = { m, x, y, o.title }; return {} end,
     WaypointExists = function() return false end, IsCrazyArrowEmpty = function() return true end }
-_G.C_Map = { GetMapInfo = function(m) return (m == 236 or m == 1444) and {} or nil end }
+_G.C_Map = { GetMapInfo = function(m) return (m == 236 or m == 1444) and {} or nil end }; FreshMaps()
 R.HintFor = function(g) return g == giver and hint or nil end
 eq(R.CanShowPrereqOnMap({ questId = 151, need = "Of Friend and Fur", giver = giver, mappable = true }), true)
 eq(select("#", R.ShowPrereqOnMap({ questId = 151, need = "Of Friend and Fur", giver = giver, mappable = true })), 0)

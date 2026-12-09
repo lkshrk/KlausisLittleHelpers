@@ -153,21 +153,29 @@ function W.DropTransit(leg, step)
     end
 end
 
+local function TakeFlight(leg, step)
+    for _, transit in ipairs(leg.transit) do
+        if transit.step == step and transit.uid then RemoveOwn(transit.uid); transit.uid = nil end
+    end
+    step.passed, step.taken = true, true
+    Refresh()
+end
+
 function W.OnTaxiTaken()
+    local TV = ns.RouteTravel
+    local node = TV and TV.TakeTaxiTarget and TV.TakeTaxiTarget()
     if not UnitOnTaxi("player") then return end
-    for _, leg in ipairs(legs) do
-        if not leg.done then
-            for _, transit in ipairs(leg.transit) do
-                if transit.kind == "flight" and ValidWaypoint(transit.uid) then
-                    RemoveOwn(transit.uid)
-                    transit.uid = nil
-                    transit.step.passed = true
-                    Refresh()
-                    return
-                end
-            end
-            return
+    local leg = ns.RouteAutoFly.Leg(legs, W.ArrowLeg())
+    if not leg then return end
+    for _, step in ipairs(leg.steps) do
+        local hops = step.hops
+        if step.kind == "flight" and not step.taken and type(hops) == "table" and hops[#hops] == node then
+            return TakeFlight(leg, step)
         end
+    end
+    if node ~= nil then return end
+    for _, transit in ipairs(leg.transit) do
+        if transit.kind == "flight" and ValidWaypoint(transit.uid) then return TakeFlight(leg, transit.step) end
     end
 end
 

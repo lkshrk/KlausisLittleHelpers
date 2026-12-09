@@ -100,8 +100,9 @@ do
     local win, env, UI = fx.win, fx.env, fx.ns.UI
     local book = fx.Book("Bewitchments and Glamours")
     fx.game.names[book.item] = "Bewitchments (client)"
-    fx.Refresh()
-    ok(fx.Row("Bewitchments (client)"), "the client's item name when cached")
+    env.FireEvent("GET_ITEM_INFO_RECEIVED", book.item)
+    env.RunTimers(0)
+    ok(fx.Row("Bewitchments (client)"), "the client's item name once it arrives")
     ok(fx.Row("Archmage Theocritus' Research Journal"), "else the data name")
 
     local mark = win.header.markAll
@@ -253,7 +254,16 @@ do
     UI.DropdownMenu = realDropdown
     eq(menus[1][1].disabled, true, "no continent: This continent is disabled")
     eq(menus[1][2].disabled, false, "All continents still works")
-    ok(Has(Lines(win.header.route, env), "This continent: not inside an instance."), "the tooltip says why This continent is off")
+    ok(Has(Lines(win.header.route, env), "This continent: your zone is on no known continent."),
+        "the tooltip says why This continent is off")
+    fx.Done()
+end
+
+do
+    local fx = Build({ atlases = "all", inInstance = true })
+    local tip = Lines(fx.win.header.route, fx.env)
+    ok(Has(tip, "This continent: not available inside an instance."), "inside an instance the tooltip says so")
+    ok(not Has(tip, "This continent: your zone is on no known continent."))
     fx.Done()
 end
 
@@ -319,6 +329,11 @@ do
     local path = false
     for _, t in ipairs(add.targets) do if t.x == row.book.path.x and t.y == row.book.path.y then path = true end end
     ok(path, "with TomTom the pin also marks the path")
+    local reportedFirst = { quest = 99999, name = "Probe", spots = { { mapID = 1413, x = 0.1, y = 0.1, maybe = true } },
+        path = { mapID = 1413, x = 0.5, y = 0.6, name = "Cave mouth" } }
+    local primary, others = fx.B.UI.Points(reportedFirst)
+    eq(primary.x, 0.5, "the pin prefers the path over a reported spot"); eq(primary.y, 0.6)
+    eq(#others, 1); eq(others[1].x, 0.1, "the reported spot is one of the others")
 
     local rumi = fx.Book("Rumi of Gnomeregan: The Collected Works")
     rumi.spots[2].mapID = 9999
@@ -355,5 +370,26 @@ do
     eq(win.header.route:IsEnabled(), false, "no known map: Route is inactive")
     eq(Lines(win.header.route, env)[2], "No map location known.")
     eq(Lines(win.header.markAll, env)[2], "No map location known.")
+    fx.Done()
+end
+
+do
+    local fx = Build({ atlases = "all" })
+    local win, env, L = fx.win, fx.env, fx.ns.BooksLogic
+    local stops, marks = 0, 0
+    local realStops, realMarks = L.RouteStops, L.MarkTargets
+    L.RouteStops = function(...) stops = stops + 1; return realStops(...) end
+    L.MarkTargets = function(...) marks = marks + 1; return realMarks(...) end
+    fx.Refresh()
+    local afterUpdate, marksAfter = stops, marks
+    ok(afterUpdate > 0 and marksAfter > 0, "an update computes the route counts and mark targets")
+    Lines(win.header.route, env); Lines(win.header.markAll, env)
+    local realDropdown = fx.ns.UI.DropdownMenu
+    fx.ns.UI.DropdownMenu = function() end
+    env.Fire(win.header.route, "OnClick")
+    fx.ns.UI.DropdownMenu = realDropdown
+    eq(stops, afterUpdate, "the tooltip and the menu reuse the route counts")
+    eq(marks, marksAfter, "the mark control reuses the targets")
+    L.RouteStops, L.MarkTargets = realStops, realMarks
     fx.Done()
 end

@@ -394,4 +394,35 @@ S.view = function() return { summary = { { label = "To:", value = "1" }, { label
 W.Refresh()
 eq(frame.labels[2].textColor[1], gr, "a reused label string gets gold back"); eq(frame.labels[2].points[1][4], 6, "and no indent")
 S.on = false; W.Refresh()
+
+do
+    for _, m in ipairs({ A, B }) do m.on = false end
+    W.Refresh()
+    local T, U = Mode("Ticked"), Mode("Other")
+    local draws, tickDirty, ticks = 0, false, 0
+    T.view = function() draws = draws + 1; return { summary = {}, rows = {} } end
+    function T.tick() ticks = ticks + 1; return tickDirty end
+    W.RegisterMode("t", T); W.RegisterMode("u", U)
+    local tickersBefore = #env.tickers
+    T.on = true; W.Started("t")
+    eq(#env.tickers, tickersBefore + 1, "a running mode starts one shared ticker")
+    local ticker = env.tickers[#env.tickers]
+    U.on = true; W.Started("t")
+    eq(#env.tickers, tickersBefore + 1, "a second running mode shares the ticker")
+    draws = 0; ticker.fn()
+    eq(ticks, 1, "the ticker runs a running mode's tick"); eq(draws, 1, "and redraws a running shown mode every second")
+    T.isPaused = true; draws = 0
+    for _ = 1, 4 do ticker.fn() end
+    eq(draws, 0, "a paused shown mode skips the per-second redraw")
+    ticker.fn()
+    eq(draws, 1, "a paused shown mode still redraws every five seconds")
+    draws = 0; tickDirty = true; ticker.fn()
+    eq(draws, 1, "a paused mode whose tick reports a change redraws at once")
+    tickDirty = false; T.on = false; ticks = 0; ticker.fn()
+    eq(ticks, 0, "a stopped mode's tick is skipped")
+    ok(not ticker.cancelled, "the ticker runs while one mode still runs")
+    U.on = false; W.Refresh()
+    ok(ticker.cancelled, "the ticker is cancelled once the last mode stops")
+    T.isPaused = false
+end
 env.Restore()

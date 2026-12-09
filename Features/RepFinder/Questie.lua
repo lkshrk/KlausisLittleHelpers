@@ -296,6 +296,8 @@ function R.Record(id, factionId, inSet, kind, text)
             q.items[#q.items + 1] = it
         end
     end
+    local inLog = q.items[1] and ns.QuestItemCounts.Objectives(id)
+    for _, it in ipairs(q.items) do it.need = ns.QuestItemCounts.Need(id, it.id, it.name, #q.items, inLog) end
     return q
 end
 
@@ -365,7 +367,7 @@ function R.StartIndex(onDone, quiet)
     if not QuestieDB then return end
     local modules = { QuestieDB = QuestieDB, ZoneDB = ZoneDB, DistanceUtils = DistanceUtils }
     local missing = R.MissingApi(modules)
-    if missing == "QuestieDB.QuestPointers" or (type(_G.Questie) == "table" and _G.Questie.started ~= true) then
+    if missing == "QuestieDB.QuestPointers" or (ns.QuestieLoaded() and not ns.QuestieReady()) then
         Notice("Rep Finder: Questie is still loading. Try again in a moment.", quiet)
         return
     elseif missing then

@@ -7,29 +7,15 @@ local S, L = ns.RepTrackerState, ns.RepTrackerLogic
 
 local EVENTS = {
     "PLAYER_LOGOUT", "UPDATE_FACTION", "FACTION_STANDING_CHANGED", "CHAT_MSG_COMBAT_FACTION_CHANGE",
-    "QUEST_COMPLETE", "QUEST_FINISHED", "QUEST_TURNED_IN", "QUEST_PROGRESS", "LOOT_READY", "LOOT_CLOSED",
+    "QUEST_COMPLETE", "QUEST_FINISHED", "QUEST_TURNED_IN", "LOOT_READY", "LOOT_CLOSED",
     "BAG_UPDATE_DELAYED", "BANKFRAME_OPENED", "BANKFRAME_CLOSED", "PLAYERBANKSLOTS_CHANGED",
 }
 
 local rt = { window = {}, recentGains = {}, pending = {}, seenThisLogin = false }
-local snapshot, names, missed = {}, {}, {}
-local frame, ticker, updatePending
+local snapshot, names, missed, waiting = {}, {}, {}, {}
+local frame, updatePending, redrawPending
 
-local function Secret(v)
-    return _G.issecretvalue ~= nil and _G.issecretvalue(v)
-end
-
-local function Number(v)
-    if not Secret(v) and type(v) == "number" then return v end
-end
-
-local function Text(v)
-    if not Secret(v) and type(v) == "string" then return v end
-end
-
-local function Flag(v)
-    return not Secret(v) and v == true
-end
+local Number, Text, Flag = ns.Plain.Number, ns.Plain.Text, ns.Plain.Flag
 
 function E.Now()
     return _G.GetTime()
@@ -44,7 +30,12 @@ function E.Runtime()
 end
 
 function E.Redraw()
-    if E.Store().session then ns.UI.Watcher.Refresh() end
+    if redrawPending then return end
+    redrawPending = true
+    _G.C_Timer.After(0, function()
+        redrawPending = false
+        if E.Store().session then ns.UI.Watcher.Refresh() end
+    end)
 end
 
 function E.FactionData(id)
@@ -72,7 +63,7 @@ local function EachListed(fn)
     end
     for _, faction in ipairs(ns.Data.RepFactions or {}) do
         local data = E.FactionData(faction.id)
-        fn(faction.id, data and data.name, data and data.currentStanding)
+        fn(faction.id, data and data.name or faction.name, data and data.currentStanding)
     end
 end
 
@@ -99,7 +90,7 @@ function E.NameOf(id)
 end
 
 function E.TakeSnapshot()
-    snapshot = {}
+    snapshot, waiting = {}, {}
     EachListed(function(id, _, standing)
         if standing then snapshot[id] = standing end
     end)
@@ -110,10 +101,26 @@ function E.FactionChanged()
     if session then ns.RepTrackerItems.EnsureTurnIns(session.faction) end
 end
 
+local function SeedExpired(now)
+    for id, w in pairs(waiting) do
+        if now - w.at >= S.WINDOW then
+            if not snapshot[id] then snapshot[id] = w.standing end
+            waiting[id] = nil
+        end
+    end
+end
+
 local function Diff(id, readable, amount)
     local data = E.FactionData(id)
     if not data then return end
+    SeedExpired(E.Now())
     local old = snapshot[id]
+    -- A first sighting without an amount waits for a chat gain, else seeds from its standing after the window.
+    if not old and readable and amount == nil then
+        waiting[id] = waiting[id] or { at = E.Now(), standing = data.currentStanding }
+        return
+    end
+    waiting[id] = nil
     snapshot[id] = data.currentStanding
     local delta
     if old then delta = data.currentStanding - old elseif readable then delta = amount end
@@ -149,27 +156,15 @@ local function OnChat(text)
     if id then Diff(id, true, amount) end
 end
 
-local function Tick()
+function E.Tick()
     local store, now = E.Store(), E.Now()
-    if not store.session then
-        E.StopTicker()
-        return
-    end
-    S.Idle(store, now, (Number(ns.GetSettings("RepTracker").idleMinutes) or 0) * 60)
+    SeedExpired(now)
+    if not store.session then return false end
+    local changed = S.Idle(store, now, (Number(ns.GetSettings("RepTracker").idleMinutes) or 0) * 60)
+    local pending = #(rt.pending or {})
     S.Settle(store, rt, now)
     ns.RepTrackerItems.Poll(now)
-    ns.UI.Watcher.Refresh()
-end
-
-function E.StartTicker()
-    if not ticker then ticker = _G.C_Timer.NewTicker(1, Tick) end
-end
-
-function E.StopTicker()
-    if ticker then
-        ticker:Cancel()
-        ticker = nil
-    end
+    return changed or #(rt.pending or {}) ~= pending
 end
 
 function E.Start(factionID)
@@ -179,12 +174,10 @@ function E.Start(factionID)
     S.Start(E.Store(), E.Now(), factionID)
     E.TakeSnapshot()
     ns.RepTrackerItems.EnsureTurnIns(factionID)
-    E.StartTicker()
 end
 
 function E.Stop()
     S.Stop(E.Store(), E.Now())
-    E.StopTicker()
 end
 
 function E.Login()
@@ -195,7 +188,6 @@ function E.Login()
     E.TakeSnapshot()
     ns.RepTrackerItems.RefreshBags()
     if not store.session then return end
-    E.StartTicker()
     E.FactionChanged()
 end
 
@@ -214,7 +206,6 @@ local HANDLERS = {
     QUEST_COMPLETE = function() S.QuestDialog(rt, E.Now()) end,
     QUEST_FINISHED = function() S.QuestDone(rt, E.Now()) end,
     QUEST_TURNED_IN = Items("OnTurnedIn"),
-    QUEST_PROGRESS = Items("OnProgress"),
     LOOT_READY = Items("OnLootReady"),
     LOOT_CLOSED = Items("OnLootClosed"),
     BAG_UPDATE_DELAYED = Items("OnBags"),
@@ -228,4 +219,5 @@ function E.Enable()
     frame = _G.CreateFrame("Frame")
     for _, event in ipairs(EVENTS) do frame:RegisterEvent(event) end
     frame:SetScript("OnEvent", function(_, event, ...) HANDLERS[event](...) end)
+    ns.QuestItemCounts.OnProgress(Items("OnProgress"))
 end

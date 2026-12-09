@@ -5,7 +5,7 @@ ns.Waypoints = Wp
 
 local FROM = "KlausisLittleHelpers"
 local listener, watched = {}, nil
-local owners, order, pending = {}, {}, {}
+local owners, order, pending, mapKnown = {}, {}, {}, {}
 
 function Wp.HasTomTom()
     return _G.TomTom and _G.TomTom.AddWaypoint and true or false
@@ -41,9 +41,17 @@ local function ExistsIn(TomTom, t)
     return TomTom.WaypointExists and TomTom:WaypointExists(t.mapID, t.x, t.y, t.title) and true or false
 end
 
-function Wp.Exists(t)
-    local TomTom = _G.TomTom
-    return TomTom and ExistsIn(TomTom, t) or false
+function Wp.MapKnown(mapID)
+    mapID = ns.Plain.Number(mapID)
+    if not mapID then return false end
+    local known = mapKnown[mapID]
+    if known == nil then
+        local info = C_Map.GetMapInfo(mapID)
+        if ns.Plain.IsSecret(info) then return true end
+        known = info ~= nil
+        mapKnown[mapID] = known
+    end
+    return known
 end
 
 function Wp.Unmarked(targets)

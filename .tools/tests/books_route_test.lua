@@ -15,7 +15,7 @@ ns.Data.Books = {
 }
 local states = { [1] = "missing", [2] = "missing", [3] = "missing", [4] = "missing" }
 local continent, unknownMap = 1415, {}
-B.Facts = function() return { continent = continent } end
+B.Continent = function() return continent end
 B.States = function() return states end
 B.MapKnown = function(mapID) return not unknownMap[mapID] end
 
@@ -34,7 +34,7 @@ B.RegisterRoutes()
 for _, key in ipairs({ "books-here", "books-all" }) do
     local spec = registered[key]
     ok(spec, key .. " registered")
-    eq(spec.hidden, true); eq(spec.refresh, true); eq(spec.verb, "Pick up"); eq(spec.windowTitle, "Book Route")
+    eq(spec.hidden, true); eq(spec.refresh, true); eq(spec.questLog, false); eq(spec.verb, "Pick up"); eq(spec.windowTitle, "Book Route"); eq(spec.stopIcon, "loreBook", "book stops show the book icon")
     eq(spec.noun[1], "book"); eq(spec.noun[2], "books")
     eq(spec.refreshTip, "Route the books you still need again.")
     eq(spec.finishedText, "Refresh routes the books you still need.")
@@ -64,6 +64,20 @@ stops, unknown = registered["books-here"].collect()
 eq(#stops, 0, "no continent, no stops here"); eq(unknown, 0)
 eq(#registered["books-all"].collect(), 2, "all continents works without a continent")
 states[4], unknownMap[30], continent = "missing", nil, 1415
+B.NamedBooks = function()
+    local named = {}
+    for i, book in ipairs(ns.Data.Books.list) do
+        local copy = {}
+        for k, v in pairs(book) do copy[k] = v end
+        copy.name = "Client " .. book.name
+        named[i] = copy
+    end
+    return named
+end
+stops = registered["books-all"].collect()
+eq(stops[1].name, "Client Book A", "route stops carry the client's book names")
+eq(stops[1].quests[1], "Client Book A")
+B.NamedBooks = nil
 
 states = { [1] = "done", [2] = "inLog", [3] = "inBags", [4] = "missing", [5] = "notLive" }
 for _, key in ipairs({ "books-here", "books-all" }) do
@@ -158,7 +172,7 @@ ns.RouteWindow.Create = function()
 end
 RP.Init({ hbd = { GetPlayerWorldPosition = function() return nil end } })
 B.RegisterRoutes()
-local FIELDS = { "key", "title", "order", "hidden", "refresh", "verb", "windowTitle", "empty", "refreshTip", "finishedText" }
+local FIELDS = { "key", "title", "order", "hidden", "refresh", "questLog", "verb", "windowTitle", "empty", "refreshTip", "finishedText", "stopIcon" }
 local function Snap(key)
     local source, out = ns.RouteSources.Get(key), {}
     for _, field in ipairs(FIELDS) do out[#out + 1] = tostring(source[field]) end

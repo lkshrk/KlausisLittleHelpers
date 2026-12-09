@@ -332,6 +332,28 @@ local continent, continentName = ns.RouteTravel.ContinentOf(1429)
 eq(continent, 1415); eq(continentName, "Eastern Kingdoms")
 eq(ns.RouteTravel.ContinentOf(1415), 1415)
 eq(ns.RouteTravel.ContinentOf(5), nil); eq(ns.RouteTravel.ContinentOf(nil), nil); eq(ns.RouteTravel.ContinentOf(77), nil)
+do
+    local best, inside, secret = 1429, false, {}
+    local savedBest, savedInside, savedSecret = _G.C_Map.GetBestMapForUnit, _G.IsInInstance, _G.issecretvalue
+    _G.C_Map.GetBestMapForUnit = function() return best end
+    _G.IsInInstance = function() return inside end
+    _G.issecretvalue = function(v) return v == secret end
+    local id, there = ns.RouteTravel.PlayerContinent()
+    eq(id, 1415, "the player's continent"); eq(there, false)
+    eq(select("#", ns.RouteTravel.PlayerContinent()), 2, "the continent id and the instance flag, no name")
+    inside = true
+    id, there = ns.RouteTravel.PlayerContinent()
+    eq(id, nil, "no continent inside an instance"); eq(there, true)
+    inside = secret
+    id, there = ns.RouteTravel.PlayerContinent()
+    eq(id, nil, "a secret instance state gives no continent"); eq(there, true)
+    inside, best = false, secret
+    id, there = ns.RouteTravel.PlayerContinent()
+    eq(id, nil, "a secret map gives no continent"); eq(there, false)
+    best = 5
+    eq(ns.RouteTravel.PlayerContinent(), nil, "a zone on no continent")
+    _G.C_Map.GetBestMapForUnit, _G.IsInInstance, _G.issecretvalue = savedBest, savedInside, savedSecret
+end
 _G.C_Map.GetMapInfo = mapInfo
 
 RP.RegisterSource("x", {
@@ -524,6 +546,26 @@ profile = { useShortestPath = false }
 eq(routeOptions.useHearth.disabled(), false, "enabled state follows profile switch")
 profile = { useShortestPath = true }
 eq(routeSpec.defaults.useShortestPath, true, "Shortest Path enabled by default")
+do
+    local fly = assert(routeOptions.autoFly, "auto-fly option")
+    eq(fly.type, "toggle", "auto-fly is a toggle")
+    eq(fly.name, "Fly to the next stop", "auto-fly name")
+    ok(fly.desc:find("Hold Shift to choose yourself.", 1, true), "auto-fly desc names Shift")
+    eq(routeSpec.defaults.autoFly, true, "auto-fly on by default")
+    local saved = profile
+    profile = { autoFly = true }
+    eq(fly.get(), true, "auto-fly reads the profile")
+    fly.set(nil, false)
+    eq(profile.autoFly, false, "auto-fly writes the profile")
+    eq(fly.get(), false, "auto-fly reads the off state back")
+    profile = setmetatable({}, { __index = routeSpec.defaults })
+    local restorePosition, settingsChanged = RP.RestorePosition, RP.SettingsChanged
+    RP.RestorePosition, RP.SettingsChanged = function() end, function() end
+    routeSpec.onReset()
+    RP.RestorePosition, RP.SettingsChanged = restorePosition, settingsChanged
+    eq(fly.get(), true, "a profile reset turns auto-fly back on")
+    profile = saved
+end
 eq(shortestOption.get(), true, "Shortest Path option reads current profile")
 shortestOption.set(nil, false)
 eq(profile.useShortestPath, false, "Shortest Path option writes current profile")

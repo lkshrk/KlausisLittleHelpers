@@ -7,7 +7,7 @@ The Rep Tracker follows a reputation farm on WoW Forever. It is a second mode of
 ## Files
 
 - **`Features/RepTracker/RepTracker.lua`**: `ns.RepTracker`, registration, `/klh repfarm`, the model, the faction menu and the options.
-- **`Features/RepTracker/RepTrackerEvents.lua`**: the event frame, the one-second ticker and the faction snapshot.
+- **`Features/RepTracker/RepTrackerEvents.lua`**: the event frame, `E.Tick` (the rep mode's per-second logic, run by the watcher's ticker), the coalesced `E.Redraw` (one watcher refresh per frame) and the faction snapshot.
 - **`Features/RepTracker/RepTrackerState.lua`**: pure session state (start, stop, history, pause, idle, gain attribution, hand-in window, observed values, loot, bank).
 - **`Features/RepTracker/RepTrackerLogic.lua`**: pure rates, ETAs, message parsing and bank state.
 - **`Features/RepTracker/RepTrackerTurnIns.lua`**: pure turn-in entries and the hand-in value simulation.
@@ -37,7 +37,7 @@ A click on the title opens a menu: the factions gained this session first, then 
 
 ## Gains
 
-Amounts come from standing diffs against a snapshot taken at session start. Three signals only say which faction moved: `FACTION_STANDING_CHANGED`, `CHAT_MSG_COMBAT_FACTION_CHANGE` (matched with the client's own strings through `ns.GlobalPatterns`) and `UPDATE_FACTION`. The first one that finds a change counts it, so a change is never counted twice. A loss records as a negative gain.
+Amounts come from standing diffs against a snapshot taken at session start. Three signals only say which faction moved: `FACTION_STANDING_CHANGED`, `CHAT_MSG_COMBAT_FACTION_CHANGE` (matched with the client's own strings through `ns.GlobalPatterns`) and `UPDATE_FACTION`. The first one that finds a change counts it, so a change is never counted twice. A loss records as a negative gain. A faction missing from the snapshot that first shows up through `FACTION_STANDING_CHANGED` (no amount) waits for its chat gain, which seeds it with that amount; when no chat gain comes within the two-second hand-in window, the next tick or standing event seeds it from the standing at that first sighting, so later gains count.
 
 A hand-in has a two-second window around the quest dialog. Rep inside it goes to `turnInGain` instead of looking like a kill. The sum is recorded as the observed value of that quest when it is plausible. A hand-in that gives 0 rep records the standing as an observed cap.
 
@@ -62,7 +62,7 @@ The bar shows the standing in its colour with the part the held items add drawn 
 
 ## Turn-ins and values
 
-Turn-ins come from the Rep Finder's Questie index (`ns.RepQuests.Repeatables`, with the Rep Finder's `QuestFixes` applied), so the tracker waits for that index. It asks quietly: no notice, polling every 30 seconds and retrying after 5, 10 and 15 seconds. Item counts per hand-in come from `QUEST_PROGRESS` once you open the dialog (kept account-wide), then from `Data/TurnInCounts.lua`. A quest with no count from either shows "?" in the Rep column and adds no value. The chat shows a note when the dialog and the table disagree.
+Turn-ins come from the Rep Finder's Questie index (`ns.RepQuests.Repeatables`, with the Rep Finder's `QuestFixes` applied), so the tracker waits for that index. It asks quietly: no notice, polling every 30 seconds and retrying after 5, 10 and 15 seconds. Item counts per hand-in come from `QUEST_PROGRESS` once you open the dialog, then from `Data/TurnInCounts.lua`. The shared `ns.QuestItemCounts` (`Core/QuestItemCounts.lua`) reads every quest's dialog and keeps the counts account-wide in `global.RepTracker.counts` (`QIC.Learn`, `QIC.Store`); the Rep Tracker listens through `QIC.OnProgress` and rebuilds its turn-ins only for its own quests, and `RepTrackerTurnIns` picks learned before the table through `QIC.Pick`. These counts are now learned from any quest's progress dialog, not only the tracker's turn-ins, and shared with the Rep Finder, which shows them under Required items. A quest with no count from either shows "?" in the Rep column and adds no value. The chat shows a note when the dialog and the table disagree.
 
 The value is a greedy simulation: best rep per item first, each set raises the standing and may cross a `minRep`, `maxRep` or observed cap. Turn-ins with no known cap count up to Exalted. The data table, its sources and the kill caps are in `docs/rep-tracker-turnins.md`.
 

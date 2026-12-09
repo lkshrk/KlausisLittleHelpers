@@ -80,7 +80,7 @@ FrameMethods.RegisterUnitEvent = function(self, event, unit) self.events[event] 
 local questieReady, ensureQuiet, buildCalls, emptyIndex = true, {}, 0, false
 local REPEATABLES = { [576] = { { id = 8466, rep = 50, items = { 21377 } }, { id = 8467, rep = 50, items = { 21377 } } } }
 local FILES = {
-    "Core/Core.lua", "Core/Reputation.lua", "Core/GlobalPatterns.lua", "Core/UI.lua", "Core/Skin.lua",
+    "Core/Core.lua", "Core/Reputation.lua", "Core/GlobalPatterns.lua", "Core/QuestItemCounts.lua", "Core/UI.lua", "Core/Skin.lua",
     "Core/UI/Palette.lua", "Core/UI/Textures.lua", "Core/UI/Style.lua", "Core/UI/Menu.lua", "Core/UI/ProgressBar.lua",
     "Core/UI/WatcherParts.lua", "Core/UI/Watcher.lua",
     "Features/RepFinder/Data/Factions.lua",
@@ -92,6 +92,7 @@ local FILES = {
 }
 
 local function Boot()
+    env.RunTimers(0)
     for _, f in ipairs(env.frames) do f.events = {} end
     tickers = {}
     ns = { Data = {} }
@@ -230,13 +231,18 @@ Fire("QUEST_PROGRESS")
 eq(fakeDB.global.RepTracker.counts[8466][21377], 5, "QUEST_PROGRESS stores the learned count")
 eq(#printed, 0, "a count matching the table is not reported")
 quest.id, quest.items = 8467, { { count = 6, itemID = 21377 } }
+local learnedBuilds = buildCalls
 Fire("QUEST_PROGRESS")
 eq(fakeDB.global.RepTracker.counts[8467][21377], 6)
+eq(buildCalls, learnedBuilds, "a learned count rebuilds the turn-ins from the cached repeatables")
 ok(printed[1] and printed[1]:find("8467", 1, true), "a count differing from the table is reported")
 Fire("QUEST_PROGRESS"); eq(#printed, 1, "once")
-quest.id = 1234
+quest.id, quest.items = 1234, { { count = 6, itemID = 21377 } }
+local unknownBuilds, unknownPrinted = buildCalls, #printed
 Fire("QUEST_PROGRESS")
-eq(fakeDB.global.RepTracker.counts[1234], nil, "an unknown quest is not stored")
+eq(fakeDB.global.RepTracker.counts[1234][21377], 6, "any quest's dialog is learned for the Rep Finder")
+eq(#printed, unknownPrinted, "a quest outside the turn-ins is not reported"); eq(buildCalls, unknownBuilds)
+fakeDB.global.RepTracker.counts[1234] = nil
 fakeDB.global.RepTracker.counts[8467] = nil
 quest.id, quest.items = 8466, { { count = 5, itemID = 21377 } }
 
@@ -493,5 +499,100 @@ RT.Toggle()
 factions[2748].standing = 105
 Fire("CHAT_MSG_COMBAT_FACTION_CHANGE", "Reputation with Latecomer increased by 5.")
 ok(RT.Current().factions[2748] ~= nil and RT.Current().factions[2748].gain == 5, "a name unknown in the last session resolves in the next, and its chat gain counts")
+factions[2749] = { name = "Standing First", standing = 200 }
+listed[#listed + 1] = 2749
+factions[2749].standing = 230
+Fire("FACTION_STANDING_CHANGED", 2749, 230)
+Fire("CHAT_MSG_COMBAT_FACTION_CHANGE", "Reputation with Standing First increased by 30.")
+ok(RT.Current().factions[2749] ~= nil and RT.Current().factions[2749].gain == 30,
+    "a first standing event without an amount does not swallow the chat gain")
+ns.RepTrackerEvents.Tick()
+factions[2749].standing = 240
+Fire("FACTION_STANDING_CHANGED", 2749)
+eq(RT.Current().factions[2749].gain, 40, "a chat-seeded faction is not seeded again on the next tick")
+factions[2750] = { name = "Silent Rise", standing = 300 }
+listed[#listed + 1] = 2750
+factions[2750].standing = 320
+Fire("FACTION_STANDING_CHANGED", 2750)
+now = now + 3
+ns.RepTrackerEvents.Tick()
+factions[2750].standing = 345
+Fire("FACTION_STANDING_CHANGED", 2750)
+ok(RT.Current().factions[2750] ~= nil and RT.Current().factions[2750].gain == 25,
+    "a first sighting no chat gain seeds is seeded on the next tick after the window, so later gains count")
+factions[2751] = { name = "Quiet Rise", standing = 400 }
+listed[#listed + 1] = 2751
+factions[2751].standing = 410
+Fire("FACTION_STANDING_CHANGED", 2751)
+now = now + 3
+factions[2751].standing = 430
+Fire("FACTION_STANDING_CHANGED", 2751)
+ok(RT.Current().factions[2751] ~= nil and RT.Current().factions[2751].gain == 20,
+    "a later standing event after the window seeds from the first sighting without a tick")
 RT.Stop()
+
+local wardens
+for _, f in ipairs(ns.Data.RepFactions) do
+    if not factions[f.id] and f.name then wardens = f; break end
+end
+printed = {}
+RT.Toggle()
+ns.RunCommand("repfarm " .. wardens.name:lower())
+eq(RT.Current().faction, wardens.id, "an undiscovered data faction is found by its data name")
+local burrow
+for _, f in ipairs(ns.Data.RepFactions) do
+    if not factions[f.id] and (f.start or 0) ~= 0 then burrow = f; break end
+end
+RT.SetFaction(burrow.id)
+eq(RT.Model().start, burrow.start, "a faction without data carries its start standing into the model")
+RT.Stop()
+
+do
+    local Wn = ns.UI.Watcher
+    local refreshes = 0
+    local realRefresh = Wn.Refresh
+    Wn.Refresh = function() refreshes = refreshes + 1; return realRefresh() end
+    local itemCounts = 0
+    local realCount = _G.C_Item.GetItemCount
+    _G.C_Item.GetItemCount = function(...) itemCounts = itemCounts + 1; return realCount(...) end
+    Fire("BAG_UPDATE_DELAYED"); Settle()
+    eq(refreshes, 0, "without a session a bag update redraws nothing"); eq(itemCounts, 0, "and counts no bags")
+    _G.C_Item.GetItemCount = realCount
+
+    RT.Toggle()
+    Settle()
+    refreshes = 0
+    ns.RepTrackerEvents.Redraw(); ns.RepTrackerEvents.Redraw(); ns.RepTrackerEvents.Redraw()
+    eq(refreshes, 0, "a redraw waits for the next frame")
+    Settle()
+    eq(refreshes, 1, "several redraws in a frame draw once")
+
+    local farm = ns.FarmTracker
+    farm.ToggleFarming()
+    local live = 0
+    for _, t in ipairs(tickers) do if not t.cancelled then live = live + 1 end end
+    eq(live, 1, "farm and rep share the watcher's one ticker")
+    local modeRep, repTicks = RT.MODE, 0
+    local repTick = modeRep.tick
+    modeRep.tick = function() repTicks = repTicks + 1; return repTick() end
+    refreshes = 0
+    now = now + 1
+    Ticker().fn()
+    eq(repTicks, 1, "the rep logic ticks"); eq(refreshes, 1, "one watcher refresh per second for both modes")
+    farm.Stop()
+    Settle()
+
+    RT.TogglePause()
+    Settle()
+    refreshes = 0
+    now = now + 1
+    Ticker().fn()
+    eq(refreshes, 0, "a paused session's tick redraws nothing")
+    modeRep.tick = function() return true end
+    Ticker().fn()
+    eq(refreshes, 1, "unless its tick changed something")
+    modeRep.tick = repTick
+    Wn.Refresh = realRefresh
+    RT.Stop()
+end
 env.Restore()

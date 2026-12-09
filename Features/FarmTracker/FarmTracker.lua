@@ -7,7 +7,7 @@ local L = ns.FarmLogic
 local FT = {}
 ns.FarmTracker = FT
 
-local current, loot, ticker, events, bookFishingID
+local current, loot, events, bookFishingID
 
 local function Settings()
     return ns.GetSettings(KEY)
@@ -118,16 +118,8 @@ local function Redraw()
     ns.UI.Watcher.Refresh()
 end
 
-local Tick
-
 local function Refresh(show)
     if ns.NotifyOptionsChanged then ns.NotifyOptionsChanged() end
-    if current then
-        if not ticker then ticker = _G.C_Timer.NewTicker(1, function() Tick() end) end
-    elseif ticker then
-        ticker:Cancel()
-        ticker = nil
-    end
     if show then ns.UI.Watcher.Started("farm") else Redraw() end
 end
 
@@ -204,18 +196,16 @@ local function FishingHere()
     if current and current.kind == "fish" and current.areaKey == AreaKey("fish") then return current end
 end
 
-Tick = function()
+local function Tick()
     if current and not current.paused and current.kind == "fish"
         and L.FishingEnds(current, Now(), AreaKey("fish"), Settings().fishIdleMinutes or 10) then
         FT.Stop()
-    else
-        Redraw()
     end
 end
 
 local function OnChannel(unit, spellID)
     if unit ~= "player" or not spellID then return end
-    if _G.issecretvalue and _G.issecretvalue(spellID) then return end
+    if ns.Plain.IsSecret(spellID) then return end
     if (current and (current.kind == "farm" or current.paused)) or not IsFishingSpell(spellID) then return end
     local fish = FishingHere()
     if fish then fish.lastCast = Now() else fish = Start("fish") end
@@ -230,7 +220,7 @@ end
 
 local function OnMoney(text)
     if not (current and not current.paused and current.kind == "farm") or (loot and (loot.fromItem or loot.fishing)) then return end
-    if _G.issecretvalue and _G.issecretvalue(text) then return end
+    if ns.Plain.IsSecret(text) then return end
     local copper = L.LootMoney(text, _G)
     if not copper or copper <= 0 then return end
     L.AddGold(current, Area(current.areaKey), copper)
@@ -327,6 +317,7 @@ local FARM_MODE = {
     title = Title,
     view = WatcherView,
     running = function() return current ~= nil end,
+    tick = function() Tick() end,
     paused = function() return current ~= nil and current.paused == true end,
     pause = function() FT.TogglePause() end,
     stop = function() FT.Stop() end,

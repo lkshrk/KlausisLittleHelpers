@@ -188,7 +188,11 @@ function FontString:GetStringHeight()
     if (self.text or "") == "" then return 0 end
     local w = self.width
     if self.wordWrap == false or not w or w <= 0 then return 12 end
-    return 12 * math.max(1, math.ceil(self:GetStringWidth() / w))
+    local lines = math.max(1, math.ceil(self:GetStringWidth() / w))
+    if self.maxLines and self.maxLines > 0 then lines = math.min(lines, self.maxLines) end
+    local h = self.height
+    if h and h > 0 then lines = math.min(lines, math.max(1, math.floor(h / 12))) end
+    return 12 * lines
 end
 
 local Frame = Inherit(Region)
@@ -421,7 +425,7 @@ function F.Install()
         _G[name] = value
     end
     env = {
-        frames = {}, timers = {}, clock = 0, seq = 0, combat = false, atlases = {},
+        frames = {}, timers = {}, tickers = {}, clock = 0, seq = 0, combat = false, atlases = {},
         tooltip = { shown = false, lines = {}, points = {}, scale = 1 },
     }
     function env.Fire(frame, script, ...)
@@ -495,6 +499,12 @@ function F.Install()
             function handle.Cancel() handle.cancelled = true end
             function handle.IsCancelled() return handle.cancelled end
             AddTimer(delay, function() if not handle.cancelled then fn(handle) end end)
+            return handle
+        end,
+        NewTicker = function(delay, fn)
+            local handle = { delay = delay, fn = fn, cancelled = false }
+            function handle.Cancel() handle.cancelled = true end
+            env.tickers[#env.tickers + 1] = handle
             return handle
         end,
     })

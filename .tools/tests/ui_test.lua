@@ -166,6 +166,7 @@ do
                 fs.SetWordWrap = function(self, on) self.wrap = on end
                 fs.SetText = function(self, t) self.text = t end
                 fs.SetTextColor = function(self, red, green, blue) self.color = { red, green, blue } end
+                fs.GetUnboundedStringWidth = function() return 0 end
                 return setmetatable(fs, { __index = function() return function() end end })
             end end
             if key == "CreateTexture" then return function()

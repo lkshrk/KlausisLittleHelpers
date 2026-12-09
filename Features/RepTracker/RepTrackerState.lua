@@ -4,6 +4,7 @@ local S = {}
 ns.RepTrackerState = S
 
 local WINDOW = 2
+S.WINDOW = WINDOW
 S.MAX_RECENT_MINUTES = 60
 
 local function isNumber(v)

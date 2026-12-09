@@ -137,6 +137,7 @@ local good, problem = pcall(function()
         FormatMoney = function(c) return tostring(c) .. "c" end,
         ShowTooltip = function() end,
         HideTooltip = function() end,
+        TextWidth = function(fs) return fs:GetStringWidth() end,
     }
     addon("Core/UI/WatcherParts.lua")
     addon("Core/UI/Watcher.lua")

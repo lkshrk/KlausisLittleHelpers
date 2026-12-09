@@ -175,7 +175,7 @@ local coverage = {
     -- Related tests are partial; individual setting behavior and profile changes remain unverified unless tested there.
     FarmTracker = { fishIdleMinutes = "farmtracker_test.lua: setter and fishing idle behavior" },
     RepTracker = { recentMinutes = "reptracker_test.lua: rate window setter and ETA window", idleMinutes = "reptracker_test.lua: idle pause after the set minutes" },
-    TurnInRoute = { useHearth = "routewiring_test.lua: route wiring and Shortest Path disabled state", useTeleports = "routewiring_test.lua: route wiring and Shortest Path disabled state", useShortestPath = "routewiring_test.lua: option, profile and planner wiring", waypoints = "routewiring_test.lua: route wiring and Shortest Path disabled state" },
+    TurnInRoute = { useHearth = "routewiring_test.lua: route wiring and Shortest Path disabled state", useTeleports = "routewiring_test.lua: route wiring and Shortest Path disabled state", useShortestPath = "routewiring_test.lua: option, profile and planner wiring", waypoints = "routewiring_test.lua: route wiring and Shortest Path disabled state", autoFly = "routewiring_test.lua: option, default and profile reset; routeautofly_test.lua and routeevents_test.lua: guards and flight" },
     TustUIXPBar = { showSessionXP = "xpbar_test.lua: display behavior", rateSource = "xpbar_test.lua: rate behavior" },
     SoulstoneReminder = { instances = "soulstonewiring_test.lua: reminder wiring", banner = "soulstonewiring_test.lua: reminder wiring", announce = "soulstonewiring_test.lua: reminder wiring", whisper = "soulstonewiring_test.lua: reminder wiring", sound = "soulstonewiring_test.lua: reminder wiring" },
     WritCratePlanner = {

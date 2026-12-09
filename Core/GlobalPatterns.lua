@@ -62,10 +62,37 @@ function GP.Patterns(template, captures)
     return out
 end
 
+local function ArgRanks(template, captures)
+    local args, n, positional = {}, 0, false
+    for index, dollar, letter in template:gsub("%%%%", ""):gmatch("%%(%d*)(%$?)%.?%d*([sdf])") do
+        n = n + 1
+        if capture(captures, letter):find("(", 1, true) then
+            args[#args + 1] = dollar == "$" and tonumber(index) or n
+            positional = positional or dollar == "$"
+        end
+    end
+    if not positional then return nil end
+    local sorted, ranks = {}, {}
+    for i = 1, #args do sorted[i] = i end
+    table.sort(sorted, function(a, b)
+        if args[a] ~= args[b] then return args[a] < args[b] end
+        return a < b
+    end)
+    for rank, i in ipairs(sorted) do ranks[i] = rank end
+    return ranks
+end
+
 function GP.Match(text, template, captures)
     if type(text) ~= "string" or type(template) ~= "string" or template == "" then return end
+    captures = captures or "(.-)"
     for _, p in ipairs(GP.Patterns(template, captures)) do
         local found = { text:match("^" .. p .. "$") }
-        if found[1] ~= nil then return unpack(found) end
+        if found[1] ~= nil then
+            local ranks = ArgRanks(template, captures)
+            if not ranks or #ranks ~= #found then return unpack(found) end
+            local ordered = {}
+            for i, value in ipairs(found) do ordered[ranks[i]] = value end
+            return unpack(ordered, 1, #found)
+        end
     end
 end

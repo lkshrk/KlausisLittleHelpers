@@ -7,7 +7,7 @@ local LOOT_SLOT_ITEM = 1
 local ANON, ITEM, OLD = {}, {}, {}
 
 local function SourceKey(guid, seen)
-    if guid == nil or (_G.issecretvalue and _G.issecretvalue(guid)) or type(guid) ~= "string" then return ANON end
+    if not ns.Plain.Text(guid) then return ANON end
     if guid:sub(1, 5) == "Item-" then return ITEM end
     if seen and seen[guid] then return OLD end
     return guid

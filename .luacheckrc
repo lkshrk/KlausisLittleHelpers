@@ -1,14 +1,14 @@
 std = "lua51"
 max_line_length = false
 unused_args = false
-exclude_files = { "Libs/**", ".release/**", ".ctxtmp/**", ".worktrees/**", ".superpowers/**" }
+exclude_files = { "Libs/**", ".release/**", ".ctxtmp/**", ".worktrees/**", ".claude/**", ".superpowers/**" }
 read_globals = {
     "STANDARD_TEXT_FONT", "GameTooltip", "MenuUtil",
     "CreateFrame", "C_Timer", "InCombatLockdown", "IsInInstance", "GetInstanceInfo", "ReloadUI", "geterrorhandler", "hooksecurefunc",
     "CreateMacro", "DeleteMacro", "EditMacro", "GetMacroIndexByName", "GetNumMacros",
     "print", "wipe", "CopyTable",
     "GameRulesUtil", "GetMaxLevelForPlayerExpansion", "GetTime", "UnitLevel", "UnitXP", "UnitXPMax",
-    "C_QuestLog", "C_Map", "C_TaxiMap", "Enum", "UnitFactionGroup", "UIParent", "IsControlKeyDown", "GetUnitSpeed", "IsMounted", "UnitOnTaxi", "GetTaxiMapID", "GetNumRoutes", "TaxiGetNodeSlot", "C_Item", "C_Container", "C_SpellBook", "GetBindLocation", "GetQuestID", "C_CurrencyInfo", "C_Reputation", "Auctionator", "time", "OpenWorldMap", "UiMapPoint", "C_SuperTrack",
+    "C_QuestLog", "C_Map", "C_TaxiMap", "Enum", "UnitFactionGroup", "UIParent", "IsControlKeyDown", "IsShiftKeyDown", "TakeTaxiNode", "GetUnitSpeed", "IsMounted", "UnitOnTaxi", "GetTaxiMapID", "GetNumRoutes", "TaxiGetNodeSlot", "C_Item", "C_Container", "C_SpellBook", "GetBindLocation", "GetQuestID", "C_CurrencyInfo", "C_Reputation", "Auctionator", "time", "OpenWorldMap", "UiMapPoint", "C_SuperTrack",
 }
 globals = { "KLH", "KLH_Store", "KLH_DB", "KLH_CharDB", "SlashCmdList", "SLASH_KLH1", "SLASH_KLH2", "SLASH_KLH3",
     "KLH_OnAddonCompartmentClick", "KLH_OnAddonCompartmentEnter", "KLH_OnAddonCompartmentLeave" }

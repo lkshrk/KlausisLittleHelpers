@@ -12,7 +12,9 @@ local h = fx.Install(db, states)
 h.done[102] = true
 addon("Core/Reputation.lua"); addon("Core/Core.lua"); addon("Core/UI.lua"); addon("Features/RepFinder/Data/Factions.lua"); addon("Features/RepFinder/Data/QuestFixes.lua")
 for _, f in ipairs({ "Standing", "Requirements", "Chains", "Grouping", "PostRace" }) do addon("Features/RepFinder/Logic/" .. f .. ".lua") end
-addon("Features/RepFinder/Givers.lua"); addon("Features/RepFinder/Questie.lua")
+addon("Features/RepFinder/Givers.lua"); addon("Core/QuestItemCounts.lua"); addon("Features/RepFinder/Questie.lua")
+local countsDB = { global = { RepTracker = { counts = { [100] = { [900] = 10 } } } } }
+ns.GetDB = function() return countsDB end
 local R = ns.RepFinder
 
 local raw = { "Q", nil, nil, {}, 4, nil, nil }
@@ -180,6 +182,19 @@ eq(total, 3, "completed counts; wrong race and exclusive do not"); eq(done, 1)
 local p = recs[100]
 eq(p.level, 55); eq(p.questLevel, 58); eq(p.objective, "Bring 10 pouches to Ekkal."); eq(p.nextInChain, 101)
 eq(p.giver.npcId, 8001); eq(p.items[1].id, 900); eq(p.items[1].icon, 134344); eq(p.state, "open")
+eq(p.items[1].need, 10, "the record carries the learned count needed"); eq(R.Record(101, 576).items[1], nil)
+countsDB.global.RepTracker.counts[100] = nil
+eq(R.FactionQuests(ns.Data.RepFactions[6])[100].items[1].need, nil, "no known count leaves need unset")
+countsDB.global.RepTracker.counts[100] = { [900] = 10 }
+local questLog, objectiveCalls = _G.C_QuestLog, 0
+_G.C_QuestLog = setmetatable({
+    GetLogIndexForQuestID = function(qid) return qid == 100 and 3 or nil end,
+    GetQuestObjectives = function() objectiveCalls = objectiveCalls + 1; return { { type = "item", text = "Pouch: 0/12", numRequired = 12 } } end,
+}, { __index = questLog })
+local inLogRecs = R.FactionQuests(ns.Data.RepFactions[6])
+eq(inLogRecs[100].items[1].need, 12, "a quest in the log takes its objective count")
+eq(objectiveCalls, 1, "objectives are read once, only for the quest in the log")
+_G.C_QuestLog = questLog
 eq(p.items[1].name, "Pouch"); eq(p.items[1].have, 2); eq(p.rep, 150); eq(p.repeatable, false); eq(p.minRep, nil); eq(p.blockedText, nil)
 eq(recs[101].prereqs[1], 100); eq(recs[104], nil, "exclusive has no record")
 eq(recs[101].repeatable, true); eq(recs[101].nextInChain, nil); eq(recs[101].objective, nil)

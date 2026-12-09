@@ -74,99 +74,39 @@ function G.DockRides(transports, side, boatSpeed)
     return docks
 end
 
-function G.GroundEdges(vertices, speed, detour)
+local function Free(v, gated)
+    if not gated or not v.zones or #v.zones == 0 then return true end
+    for _, z in ipairs(v.zones) do
+        if not gated[z] then return true end
+    end
+    return false
+end
+
+local function Shares(va, vb)
+    for _, z in ipairs(va.zones) do
+        for _, y in ipairs(vb.zones) do
+            if z == y then return true end
+        end
+    end
+    return false
+end
+
+function G.GroundEdges(vertices, speed, detour, gated)
     local edges = {}
-    for a = 1, #vertices do edges[a] = {} end
+    local free = {}
+    for a = 1, #vertices do edges[a], free[a] = {}, Free(vertices[a], gated) end
     for a = 1, #vertices do
         local va = vertices[a]
         for b = a + 1, #vertices do
             local vb = vertices[b]
-            if va.instance == vb.instance then
+            if va.instance == vb.instance and (free[a] or free[b] or Shares(va, vb)) then
                 local t = Distance(va, vb) * detour / speed
-                edges[a][#edges[a] + 1] = { to = b, time = t, step = "ground" }
-                edges[b][#edges[b] + 1] = { to = a, time = t, step = "ground" }
+                edges[a][#edges[a] + 1] = { to = b, time = t, step = "ground", hold = gated and free[b] or nil }
+                edges[b][#edges[b] + 1] = { to = a, time = t, step = "ground", hold = gated and free[a] or nil }
             end
         end
     end
     return edges
-end
-
-local function HeapLess(hd, hv, a, b)
-    return hd[a] < hd[b] or (hd[a] == hd[b] and hv[a] < hv[b])
-end
-
-local function HeapPush(hd, hv, size, d, v)
-    size = size + 1
-    local c = size
-    hd[c], hv[c] = d, v
-    while c > 1 do
-        local p = math.floor(c / 2)
-        if not HeapLess(hd, hv, c, p) then break end
-        hd[c], hd[p], hv[c], hv[p] = hd[p], hd[c], hv[p], hv[c]
-        c = p
-    end
-    return size
-end
-
-local function HeapPop(hd, hv, size)
-    local d, v = hd[1], hv[1]
-    hd[1], hv[1] = hd[size], hv[size]
-    hd[size], hv[size] = nil, nil
-    size = size - 1
-    local p = 1
-    while true do
-        local l, small = p * 2, p
-        if l <= size and HeapLess(hd, hv, l, small) then small = l end
-        if l + 1 <= size and HeapLess(hd, hv, l + 1, small) then small = l + 1 end
-        if small == p then break end
-        hd[p], hd[small], hv[p], hv[small] = hd[small], hd[p], hv[small], hv[p]
-        p = small
-    end
-    return d, v, size
-end
-
-function G.Dijkstra(vertices, edges, source)
-    local n = #vertices
-    local dist, prev, via, done = {}, {}, {}, {}
-    for v = 1, n do dist[v] = math.huge end
-    dist[source] = 0
-    local hd, hv, size = {}, {}, 0
-    if dist[source] < math.huge then size = HeapPush(hd, hv, size, 0, source) end
-    while size > 0 do
-        local best, u
-        best, u, size = HeapPop(hd, hv, size)
-        if not done[u] and best == dist[u] then
-            done[u] = true
-            for _, edge in ipairs(edges[u]) do
-                local t = best + edge.time
-                if t < dist[edge.to] then
-                    dist[edge.to], prev[edge.to], via[edge.to] = t, u, edge.step
-                    size = HeapPush(hd, hv, size, t, edge.to)
-                end
-            end
-        end
-    end
-    return dist, prev, via
-end
-
-function G.Steps(vertices, prev, via, source, target)
-    local chain = {}
-    local v = target
-    while v ~= source do
-        table.insert(chain, 1, { from = vertices[prev[v]], to = vertices[v], step = via[v] })
-        v = prev[v]
-    end
-    local steps = {}
-    for _, link in ipairs(chain) do
-        local kind = type(link.step) == "table" and link.step.kind or link.step
-        local last = steps[#steps]
-        if kind == "ground" and last and last.kind == "ground" then
-            last.to = link.to
-        else
-            steps[#steps + 1] = { kind = kind, from = link.from, to = link.to, hops = type(link.step) == "table" and link.step.hops or nil, spellID = kind == "teleport" and link.to.spellID or nil }
-        end
-    end
-    return steps
 end
 
 function G.PathCost(cost, path)

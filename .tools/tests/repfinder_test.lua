@@ -36,7 +36,7 @@ for _, f in ipairs({ "Palette", "Textures", "Style", "Menu", "Button", "IconButt
     "Section", "RequirementLine", "Window" }) do
     addon("Core/UI/" .. f .. ".lua")
 end
-addon("Core/Waypoints.lua")
+addon("Core/Waypoints.lua"); addon("Core/QuestItemCounts.lua")
 for _, f in ipairs({ "Data/Factions", "Data/QuestFixes", "Data/Hints", "Logic/Standing", "Logic/Requirements", "Logic/Chains",
     "Logic/Grouping", "Givers", "Questie", "ChainNames", "RewardItems", "Model", "State", "Map", "MapMarks", "UI/Style", "UI/Crest", "UI/TopFrame", "UI/FactionRow", "UI/SearchBox", "UI/FilterButton", "UI/Overview", "UI/QuestRow", "UI/StepRow", "UI/QuestList",
     "UI/ItemEntry", "UI/DetailBody", "UI/DetailMapButton", "UI/DetailPage", "UI/RewardsPage", "UI/FactionPage", "UI/Window", "Events", "RepFinder" }) do
@@ -50,6 +50,8 @@ end
 local settings, charData = {}, {}
 ns.CharData = function(key) charData[key] = charData[key] or {}; return charData[key] end
 ns.GetSettings = function(key) settings[key] = settings[key] or {}; return settings[key] end
+local countsDB = { global = {} }
+ns.GetDB = function() return countsDB end
 local printed = {}
 ns.Print = function(msg) printed[#printed + 1] = msg end
 ns.CreateListWindow = function() error("the rep finder must not build a list window") end
@@ -481,6 +483,18 @@ for _, event in ipairs({ "QUEST_TURNED_IN", "QUEST_REMOVED", "ZONE_CHANGED_NEW_A
     builds = 0; env.FireEvent(event); h.Flush(); eq(builds, 1, event .. " refreshes")
 end
 builds = 0; env.FireEvent("GET_ITEM_INFO_RECEIVED", 123, true); h.Flush(); eq(builds, 0, "unrelated item information does not rebuild quests")
+local progress = { id = 100, items = { { 10, 900 } } }
+_G.GetQuestID = function() return progress.id end
+_G.GetNumQuestItems = function() return #progress.items end
+_G.GetQuestItemInfo = function(list, i)
+    local item = progress.items[i]
+    if list == "required" and item then return "Pouch", 1, item[1], 1, true, item[2] end
+end
+builds = 0; env.FireEvent("QUEST_PROGRESS"); h.Flush()
+eq(countsDB.global.RepTracker.counts[100][900], 10, "the Rep Finder learns a quest dialog's counts")
+eq(builds, 1, "a learned count refreshes the shown window")
+eq(win.model.byId[576].recs[100].items[1].need, 10, "and the record shows the amount needed")
+builds = 0; env.FireEvent("QUEST_PROGRESS"); h.Flush(); eq(builds, 0, "a dialog with known counts does not rebuild")
 local testRec = win.model.byId[576].recs[100]
 local oldStart = testRec.startItem
 testRec.startItem = { id = 987654, name = "Loading item..." }

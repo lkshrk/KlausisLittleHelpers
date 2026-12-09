@@ -2,13 +2,13 @@ addon("Features/RepFinder/Data/Factions.lua"); addon("Core/Reputation.lua"); add
 local L = ns.RepFinderLogic
 eq(L.StandingLabel(-3001), "Hostile"); eq(L.StandingLabel(2999), "Neutral"); eq(L.StandingLabel(42000), "Exalted")
 local s = L.Standing(nil, 0)
-eq(s.label, "Neutral"); eq(s.cur, 0); eq(s.max, 3000); eq(s.start, true); eq(s.value, 0)
+eq(s.label, "Neutral"); eq(s.cur, 0); eq(s.max, 3000); eq(s.value, 0)
 s = L.Standing(nil, -3400)
-eq(s.label, "Hostile"); eq(s.cur, 2600); eq(s.max, 3000); eq(s.start, true)
+eq(s.label, "Hostile"); eq(s.cur, 2600); eq(s.max, 3000)
 s = L.Standing(nil, -42000)
-eq(s.label, "Hated"); eq(s.cur, 0); eq(s.max, 36000); eq(s.start, true)
+eq(s.label, "Hated"); eq(s.cur, 0); eq(s.max, 36000)
 s = L.Standing({ reaction = 6, currentStanding = 14838, currentReactionThreshold = 9000, nextReactionThreshold = 21000 })
-eq(s.label, "Honored"); eq(s.cur, 5838); eq(s.max, 12000); eq(s.start, false)
+eq(s.label, "Honored"); eq(s.cur, 5838); eq(s.max, 12000)
 s = L.Standing({ reaction = 8, currentStanding = 42999, currentReactionThreshold = 42000, nextReactionThreshold = 42000 })
 eq(s.capped, true); eq(s.cur, 1); eq(s.max, 1)
 local timbermaw = ns.Data.RepFactions[6]
@@ -18,8 +18,8 @@ eq(s.label, "Hated"); eq(s.cur, 0); eq(s.max, 36000); eq(s.value, -42000, "a sta
 s = L.Standing(nil, nil)
 eq(s.label, "Neutral"); eq(s.cur, 0)
 eq(L.StandingLabel(nil), "Neutral")
-eq(L.Reaction({ reaction = 6 }), 6); eq(L.Reaction({ label = "Revered" }), 7, "reaction from the label")
-eq(L.Reaction({ label = "?" }), 4, "unknown label counts as Neutral"); eq(L.Reaction(nil), 4)
+eq(L.Reaction({ reaction = 6 }), 6)
+eq(L.Reaction({}), 4, "an empty standing counts as Neutral"); eq(L.Reaction(nil), 4)
 local hyjal = { upcoming = { text = "A future event.", date = { year = 2026, month = 12, day = 9 } } }
 eq(L.Upcoming(hyjal, { year = 2026, month = 11, day = 30 }), "A future event.")
 eq(L.Upcoming(hyjal, { year = 2026, month = 12, day = 9 }), hyjal.upcoming.text, "still shown on the day")

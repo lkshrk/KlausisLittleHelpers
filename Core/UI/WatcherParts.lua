@@ -117,7 +117,7 @@ function P.DrawTitle(mode, header)
     titleButton.mode = mode
     titleButton:ClearAllPoints()
     titleButton:SetPoint("LEFT", header, "LEFT", 0, 0)
-    titleButton:SetSize(header:GetStringWidth() or 0, LINE_HEIGHT)
+    titleButton:SetSize(UI.TextWidth(header), LINE_HEIGHT)
     titleButton:Show()
 end
 
@@ -135,7 +135,7 @@ function P.DrawHint(view, y)
     hint:Show()
     hintFrame.lines = view.tooltip
     P.Cover(hintFrame, y)
-    return y + LINE_HEIGHT, PAD * 2 + (hint:GetStringWidth() or 0)
+    return y + LINE_HEIGHT, PAD * 2 + UI.TextWidth(hint)
 end
 
 function P.HeaderWidths(texts)
@@ -146,7 +146,7 @@ function P.HeaderWidths(texts)
         headerStrings[j] = fs
         fs:SetJustifyH("RIGHT")
         fs:SetText(text)
-        widths[j] = fs:GetStringWidth() or 0
+        widths[j] = UI.TextWidth(fs)
     end
     for j = #texts + 1, #headerStrings do headerStrings[j]:Hide() end
     parent.columnHeaders = headerStrings

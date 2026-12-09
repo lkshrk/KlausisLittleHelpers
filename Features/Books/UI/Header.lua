@@ -13,10 +13,6 @@ function B.UI.HeaderHeight()
     return TOP + CONTROL_H + RULE_GAP + 1
 end
 
-local function Missing(model)
-    return model and model.progress and (model.progress.remaining or 0) or 0
-end
-
 local function BookCount(targets)
     local books, n = {}, 0
     for _, t in ipairs(targets) do
@@ -27,10 +23,10 @@ local function BookCount(targets)
     return n
 end
 
-local function MarkState(model)
-    if not model then return false, "", 0 end
+local function MarkState(h)
+    if not h.model then return false, "", 0 end
     local Wp = ns.Waypoints
-    local targets, unlocated = ns.BooksLogic.MarkTargets(model.books, model.states, B.MapKnown)
+    local targets, unlocated = h.targets, h.unlocated
     if not Wp.HasTomTom() then return false, "Install TomTom for waypoints.", BookCount(targets) end
     if #targets == 0 and unlocated == 0 then return false, ALL_FOUND, 0 end
     if #targets == 0 then return false, "No map location known.", 0 end
@@ -42,30 +38,34 @@ end
 function B.UI.RouteCounts(model)
     local data = ns.Data.Books
     local L = ns.BooksLogic
-    local here = L.RouteStops(model.books, model.states, "here", model.continent, data.zones, B.MapKnown)
-    local all = L.RouteStops(model.books, model.states, "all", model.continent, data.zones, B.MapKnown)
+    local here = L.RouteStops(model.books, model.states, "here", model.facts.continent, data.zones, B.MapKnown)
+    local all = L.RouteStops(model.books, model.states, "all", model.facts.continent, data.zones, B.MapKnown)
     return #here, #all
 end
 
-local function RouteState(model)
+local function RouteState(h)
+    local model = h.model
     if not model then return false, "" end
     local good, reason = B.CanRoute()
     if not good then return false, reason end
-    if Missing(model) == 0 then return false, ALL_FOUND end
-    local here, all = B.UI.RouteCounts(model)
-    if here == 0 and all == 0 then return false, "No map location known." end
+    if model.progress.remaining == 0 then return false, ALL_FOUND end
+    if h.here == 0 and h.all == 0 then return false, "No map location known." end
     return true
 end
 
-local function RouteTip(model)
-    local active, reason = RouteState(model)
+local function RouteTip(h)
+    local model = h.model
+    local active, reason = RouteState(h)
     local lines = { { left = "Plan a route", gold = true } }
     if not active then
         if reason and reason ~= "" then lines[#lines + 1] = { left = reason, grey = true } end
         return lines
     end
     lines[#lines + 1] = { left = "To every book left on this continent or on all.", grey = true }
-    if model.continent == nil then lines[#lines + 1] = { left = "This continent: not inside an instance.", grey = true } end
+    if model.facts.continent == nil then
+        local why = model.facts.inInstance and "not available inside an instance" or "your zone is on no known continent"
+        lines[#lines + 1] = { left = "This continent: " .. why .. ".", grey = true }
+    end
     local RP = ns.RoutePlanner
     if RP and RP.Active() then lines[#lines + 1] = { left = "Replaces the current route.", grey = true } end
     if not ns.Waypoints.HasTomTom() then lines[#lines + 1] = { left = "Without TomTom the route shows on the map only.", grey = true } end
@@ -117,15 +117,15 @@ end
 local function RouteButton(h, handlers)
     local b
     b = UI.Style.Button(h, { text = "Route", width = ROUTE_W, template = "UIMenuButtonStretchTemplate",
-        tooltip = function() return RouteTip(h.model) end,
+        tooltip = function() return RouteTip(h) end,
         onClick = function(self)
-            if RouteState(h.model) then b:Open(self) end
+            if RouteState(h) then b:Open(self) end
         end })
     function b:Items()
         local model = h.model
-        local here, all = B.UI.RouteCounts(model)
+        local here, all = h.here, h.all
         return {
-            { text = "This continent", right = tostring(here), disabled = here == 0 or model.continent == nil,
+            { text = "This continent", right = tostring(here), disabled = here == 0 or model.facts.continent == nil,
                 onClick = function() handlers.onRoute("here") end },
             { text = "All continents", right = tostring(all), disabled = all == 0,
                 onClick = function() handlers.onRoute("all") end },
@@ -148,9 +148,9 @@ function B.UI.Header(parent, handlers)
     h.route = RouteButton(h, handlers)
     h.route:SetPoint("RIGHT", h.hide, "LEFT", -CONTROL_GAP, 0)
     h.markAll = UI.MarkButton(h, {
-        state = function() return MarkState(h.model) end,
+        state = function() return MarkState(h) end,
         onClick = function()
-            local _, _, _, targets = MarkState(h.model)
+            local _, _, _, targets = MarkState(h)
             if targets then handlers.onMarkAll(targets) end
         end })
     h.markAll:SetPoint("RIGHT", h.route, "LEFT", -CONTROL_GAP, 0)
@@ -166,10 +166,12 @@ function B.UI.Header(parent, handlers)
 
     function h:Update(model, view)
         self.model = model
+        self.targets, self.unlocated = ns.BooksLogic.MarkTargets(model.books, model.states, B.MapKnown)
+        self.here, self.all = B.UI.RouteCounts(model)
         local p = model.progress or {}
         self.count:SetText((p.handedIn or 0) .. "/" .. (p.total or 0))
         self.markAll:Refresh()
-        self.route:SetActive(RouteState(model) and true or false)
+        self.route:SetActive(RouteState(self) and true or false)
         self.hide:SetState(view.hideDone)
     end
 
