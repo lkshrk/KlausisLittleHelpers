@@ -11,7 +11,7 @@ local function Join(...)
     return out
 end
 
-local ROWS = { factionRow = true, questRow = true, stepRow = true, rewardRow = true, zoneHeader = true, bookRow = true, routeRow = true }
+local ROWS = { factionRow = true, questRow = true, stepRow = true, rewardRow = true, zoneHeader = true, bookRow = true, routeRow = true, optionRow = true }
 local PLAIN = W.Allow(Join({
     { "upcomingHit", "overflow: the faction page's cut upcoming text" },
     { "nameHit", "overflow: a cut reputation line faction name" },
@@ -192,4 +192,6 @@ ok(#BOOK_PLAIN.Unused() == 0 and #BOOK_ITEM.Unused() == 0 and #BOOK_TITLE_ONLY.U
 
 setfenv(assert(loadfile(".tools/tests/repfinder_track_guards.lua")), getfenv(1))().Tooltips({ Build = Build, Hover = Hover, plain = PLAIN, item = ITEM, titleOnly = TITLE_ONLY })
 setfenv(assert(loadfile(".tools/tests/repfinder_givers_guards.lua")), getfenv(1))().Tooltips({ Build = Build, Hover = Hover, plain = PLAIN, item = ITEM, titleOnly = TITLE_ONLY })
+setfenv(assert(loadfile(".tools/tests/repfinder_writlink_guards.lua")), getfenv(1))().Tooltips({ Build = Build, Hover = Hover, plain = PLAIN, item = ITEM, titleOnly = TITLE_ONLY })
+setfenv(assert(loadfile(".tools/tests/repfinder_currency_guards.lua")), getfenv(1))().Tooltips({ Build = Build, Hover = Hover, plain = PLAIN, item = ITEM, titleOnly = TITLE_ONLY })
 setfenv(assert(loadfile(".tools/tests/hub_pages_guards.lua")), getfenv(1))().Tooltips({ W = W, Hover = Hover })

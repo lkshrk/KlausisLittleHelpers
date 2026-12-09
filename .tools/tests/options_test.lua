@@ -112,7 +112,7 @@ local specs = {}
 local stub = setmetatable({
     RegisterFeature = function(spec) specs[#specs + 1] = spec end,
     GetSettings = function() return {} end,
-    UI = { Layout = ns.UI.Layout }, Data = {}, WritState = {}, WritSearch = {},
+    UI = { Layout = ns.UI.Layout }, Data = {}, WritState = {}, WritSearch = {}, WritPage = { HubSection = { id = "writs" } },
 }, { __index = ns })
 for _, path in ipairs({ "Features/TustUIXPBar/TustUIXPBar.lua", "Features/QuestSync/QuestieRXPSync.lua", "Features/TurnInRoute/RouteStopRow.lua", "Features/TurnInRoute/RoutePage.lua", "Features/TurnInRoute/TurnInRoute.lua", "Features/WritCrate/WritCratePlanner.lua" }) do
     local chunk = assert(loadfile(path))

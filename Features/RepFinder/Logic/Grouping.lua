@@ -93,6 +93,7 @@ L.OVERVIEW_KINDS = {
     { key = "cities", name = "Cities" },
     { key = "writs", name = "Writs" },
     { key = "battlegrounds", name = "Battlegrounds" },
+    { key = "currencies", name = "Currencies" },
 }
 
 L.OVERVIEW_FILTERS = {

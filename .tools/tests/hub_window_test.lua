@@ -146,6 +146,8 @@ local printedBefore = #fx.calls.printed
 eq(fx.Open("b"), false, "a section whose owner is off does not open")
 eq(#fx.calls.printed, printedBefore + 1, "and says so once")
 eq(fx.calls.printed[#fx.calls.printed], b.section.title .. " is not available.")
+eq(Hub.HasSection("b"), false, "HasSection is false for a section whose owner is off")
+eq(Hub.HasSection("a"), true, "and true for a listed one"); eq(Hub.HasSection("nope"), false, "and false for an unknown id")
 eq(fx.Open("nope"), false); eq(#fx.calls.printed, printedBefore + 1, "an unknown section stays silent")
 eq(Hub.Current(), "a"); eq(a.page:IsShown(), true)
 fx.SetRunning("OwnerB", true)

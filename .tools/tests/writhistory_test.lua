@@ -135,7 +135,7 @@ local good, problem = pcall(function()
     eq(H.DaysCovered(invalid, { 1 }, 13, 4), 0, "invalid prices do not count as coverage")
     eq(select(2, H.TypicalPrices(invalid, 13, 4, { [1] = 50 })), 0, "invalid prices do not count in typical coverage")
     eq(#H.DayPrices(invalid, 13, 4, { [1] = 50 }), 0, "invalid prices do not create daily snapshots")
-    eq(H.TIER_ICON.ok, nil); ok(H.TIER_ICON.dontbuy:find("chevron%-double%-up%.png$"))
+    eq(H.TIER_ICON.ok, nil); eq(H.TIER_ICON.dontbuy, "writDontBuy")
     local function SameColor(c, r, g, b) return c[1] == r and c[2] == g and c[3] == b and #c == 3 end
     ok(SameColor(H.TIER_COLOR.cheap, 0.25, 0.85, 0.3)); ok(SameColor(H.TIER_COLOR.ok, 0.8, 0.8, 0.8))
     ok(SameColor(H.TIER_COLOR.high, 1, 0.53, 0)); ok(SameColor(H.TIER_COLOR.dontbuy, 1, 0.2, 0.2))

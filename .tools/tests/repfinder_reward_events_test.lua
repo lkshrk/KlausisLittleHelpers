@@ -45,4 +45,7 @@ eq(#timers, 4, "objective item load refreshes")
 eventFrame.onEvent(nil, "GET_ITEM_INFO_RECEIVED", 42, true)
 eq(#timers, 4, "start item load coalesces")
 timers[4](); eq(renders, 4, "item refresh runs")
+local real = { faction = { id = -3469 }, recs = {}, currency = { groups = { { reaction = 1, standing = "Trinkets", items = { 272437 } } }, costs = {} } }
+R.window.model.factions[#R.window.model.factions + 1] = real
+changed(272437); eq(#timers, 5, "a currency reward's item load refreshes")
 _G.CreateFrame, _G.C_Timer = oldFrame, oldTimer

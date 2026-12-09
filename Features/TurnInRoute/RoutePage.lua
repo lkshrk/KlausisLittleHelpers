@@ -122,7 +122,9 @@ local function Sources(owner, view)
         local count = ns.RouteMix.Count(source.key)
         line.key, line.name, line.enabled, line.amount = source.key, source.title, enabled, count
         local spec = ns.RouteSources.Get(source.key)
-        line.hint = spec and spec.hint and spec.hint() or nil
+        local shown, hint = false, nil
+        if spec and spec.hint then shown, hint = ns.RouteMix.Guard(spec.hint) end
+        line.hint = shown and hint or nil
         line.inRoute = InRoute(view, source.key)
         line.title:SetText(source.title)
         line.title:SetAlpha(enabled and 1 or UI.IDLE_ALPHA)

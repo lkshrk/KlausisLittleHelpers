@@ -14,7 +14,7 @@ ns.IS_FOREVER = true
 for _, f in ipairs({ "Palette", "Textures", "Style", "IconButton" }) do addon("Core/UI/" .. f .. ".lua") end
 addon("Core/Waypoints.lua"); addon("Core/Guidance/TomTom.lua")
 for _, f in ipairs({ "Data/Factions", "Data/QuestFixes", "Data/Hints", "Logic/Standing", "Logic/Requirements", "Logic/Chains",
-    "Logic/Grouping", "Givers", "Questie", "ChainNames", "Model", "State", "Map", "UI/Style", "UI/QuestRow" }) do
+    "Logic/Grouping", "Givers", "Questie", "ChainNames", "Currencies", "Model", "State", "Map", "UI/Style", "UI/QuestRow" }) do
     addon("Features/RepFinder/" .. f .. ".lua")
 end
 local R = ns.RepFinder

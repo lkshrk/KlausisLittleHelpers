@@ -12,6 +12,7 @@ Small helpers for questing, routes and professions. Runs on **retail** and **WoW
 - **Helpers** lists every helper with its state, Start and Stop for the ones that run, Open and a gear for its settings. A helper that needs an addon says which; one that is off says "Off".
 - **Route** shows the route you are following: every stop in order, what you can add to it, and Refresh and Stop (see Turn-in Route below). The rail shows how many stops are left.
 - **Reputation** is the Rep Finder, below.
+- **Writs** is the Writ & Crate Planner, below. Its rail line shows the writ market's change against the usual price once you have opened the auction house.
 
 ## Rep Finder (WoW Forever)
 
@@ -25,6 +26,7 @@ Every reputation quest you can still do, on the Reputation page of the Klausi's 
 - **Warnings** for quests that lower another faction's reputation.
 - **Map marking**: mark one quest giver, or every giver you can visit now with Mark all (Mark all needs TomTom).
 - **Rewards** of each faction by standing, with prices and whether you can afford them, and the vendors that sell them with a pin to mark each on the map.
+- **Tarnished Undermine Real** sits in its own Currencies group: its page lists what Pix Xizzix in Booty Bay sells for it, with prices, and how many Reals you hold.
 - Quests that are not in WoW Forever, or not for your side or race, are hidden.
 - Open it with `/klh rep`, a key binding or the Reputation page of the window. The rail lists the pages; Reputation shows how many quests you can pick up now.
 - **Track this faction** on a faction's page starts a rep session for it, or switches the running one (see the Rep Tracker).
@@ -43,6 +45,18 @@ All 40 library books on one page of the KLH window, so you can see what is left 
 - **Mark all** adds every missing book as a waypoint (needs TomTom).
 - **Route** adds the books you still need, on this continent or on all, to your route. It needs Questie and the Turn-in Route. Found books drop off the route by themselves, and in combat it plans once the fight is over.
 - The eye hides the books you have handed in.
+
+## Writ & Crate Planner (WoW Forever)
+
+Plans the cheapest Craftsman's Writs, Waylaid Crates and Forged Delivery Receipts that reach a trade camp reputation or Merchant's Favor target, from your Auctionator prices. It needs Auctionator.
+
+- Open it with `/klh writs`, the Writs page in the window's list, Open on the Helpers page, or the "Writ Planner" button beside the auction house. The button shows while the auction house is open and the Writs page is not, and carries a chevron and the change against the usual price for writs and for crates. "Plan writs" on a Merchant's Favor faction page of the Reputation page opens it too.
+- The top of the page shows your standing and Favor (click it to open that faction in Reputation), the Rep and Favor buttons, the amount to gain with an arrow that fills in the rep to reach a standing, Search and the settings gear.
+- Search plans at the auction house: type an amount and press Search or Enter. It adds up live listings for the items you buy in bulk, and Cancel stops it. Away from the auction house you can browse the last result of the session.
+- The left column lists every option, cheapest first, with its cost and zones and a chevron when it is cheap, high or not worth buying against the usual price. Hover an option to see its cost breakdown. Click one to pick it: its groups (fold them by their header) and what to buy follow.
+- The right column shows the summary and the plan of the picked option. **Reset** clears the amount and the plan; **Create Auctionator list** makes a shopping list of what you still need to buy and opens it at the auction house.
+- `/klh writs macros`, or Create macros in the planner's settings, makes the macros "KLH Receipt" and "KLH Fill Crate": one press per item puts a receipt on an empty crate or fills a crate.
+- The planner learns real reputation values from your turn-ins.
 
 ## Rep Tracker (WoW Forever)
 
@@ -66,7 +80,7 @@ Follows a reputation farm while you play. Open it with `/klh repfarm` (optionall
   - **Limit.** A route holds 25 stops. The rest is reported as "N stops left out" in the message, on the strip and on the Route page, and an add looks at them again.
   - **Finished stops leave by themselves**: a turned-in quest, a handed-in or found book, a picked-up quest or a hand-in whose items are gone. A source whose data is not loaded yet keeps its stops and says so ("their stops stay") instead of failing.
 - **Waypoints** (Forever): chooses what shows KLH's waypoints and arrow for the Turn-in Route, the Rep Finder and Library Books: Automatic (the first available), TomTom, Shortest Path Forever, the game waypoint or EllesmereUI's arrow. TomTom shows many waypoints at once; the others show one at a time. Unavailable choices say why and are greyed.
-- **Writ & Crate Planner** (Forever): the cheapest writs, crates and receipts for a reputation or Merchant's Favor target from your Auctionator prices, with a buy-or-wait price check.
+- **Writ & Crate Planner** (Forever): the Writs page of the KLH window. It plans the cheapest writs, crates and receipts for a reputation or Merchant's Favor target from your Auctionator prices, with a buy-or-wait price check (see Writ & Crate Planner above).
 - **RestedXP Quest Sync** (Forever): keeps your quest tracker on the current RestedXP guide.
 - **Soulstone Reminder** (Forever): warns when a soulstone is ready and no healer has one.
 - **Layer Change Prompt** (Forever): moves the layer change prompt where you want it (Shift-drag).
@@ -95,7 +109,7 @@ GPL-3.0, see [LICENSE](LICENSE). Bundled data and libraries keep their own licen
 
 Bundled data:
 
-- [Data from ForeverDB.net](https://foreverdb.net) (GPL-3.0 with an attribution term): `Features/RepFinder/Data/Rewards.lua` ships the vendor prices ForeverDB players saw at the Powderfuse, Earthen Ring, Kirin Tor and Nightclaw Druids vendors, the Cenarion Circle vendor prices (Mishta and Vargus, seen in Forever, and Kania, from ForeverDB's Classic record) and the Merchant's Favor costs of the Azeroth Commerce Authority and Durotar Supply and Logistics rewards. Rep Finder quest sides, givers and which quests are live in WoW Forever were also checked against ForeverDB; those records are not shipped, only the corrections drawn from them.
+- [Data from ForeverDB.net](https://foreverdb.net) (GPL-3.0 with an attribution term): `Features/RepFinder/Data/Rewards.lua` ships the vendor prices ForeverDB players saw at the Powderfuse, Earthen Ring, Kirin Tor and Nightclaw Druids vendors, the Cenarion Circle vendor prices (Mishta and Vargus, seen in Forever, and Kania, from ForeverDB's Classic record) and the Merchant's Favor costs of the Azeroth Commerce Authority and Durotar Supply and Logistics rewards; `Features/RepFinder/Data/Currencies.lua` ships Pix Xizzix's Tarnished Undermine Real prices and location. Rep Finder quest sides, givers and which quests are live in WoW Forever were also checked against ForeverDB; those records are not shipped, only the corrections drawn from them.
 - [QuestieDB](https://github.com/Questie/QuestieDB): the writ turn-in data in `Data/Writs.lua` is derived from QuestieDB Forever, used under GPL-3.0 as its [LICENSE.md](https://github.com/Questie/QuestieDB/blob/master/LICENSE.md) allows. The Rep Finder reads the installed Questie addon at runtime. The Library Books ids (quests, items, containers) and the coordinates of the book containers in `Features/Books/Data/Books.lua` come from QuestieDB Forever, under the same GPL-3.0 terms.
 - [CMaNGOS classic-db](https://github.com/cmangos/classic-db) (GPL-3.0): the landing points of the six mage city teleports in `Data/Teleports.lua`.
 - [Carbonite-Forever](https://github.com/Alexsir-Wolf/Carbonite-Forever) (GPL-3.0): the walkable zone crossings in `Data/ZoneGates.lua` come from its WoW Forever zone connections; [docs/zone-gates.md](docs/zone-gates.md) lists each one.

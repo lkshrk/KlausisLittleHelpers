@@ -16,3 +16,20 @@ local n = Rep.Standing(nil, true)
 eq(n.label, "Neutral"); eq(n.cur, 0); eq(n.max, 3000)
 local m = Rep.Standing({ reaction = 6, currentStanding = 10000, currentReactionThreshold = 9000, nextReactionThreshold = 21000 })
 eq(m.label, "Honored"); eq(m.reaction, 6); eq(m.cur, 1000); eq(m.max, 12000); ok(not m.capped, "mid-tier not capped");
+
+addon("Core/Plain.lua")
+ns.Data = ns.Data or {}
+ns.Data.RepFactions = { { id = 77, name = "Data Name" } }
+_G.issecretvalue = nil
+_G.C_Reputation = { GetFactionDataByID = function(id) return id == 5 and { name = "Client Name" } or nil end }
+eq(Rep.FactionName(5), "Client Name", "the client name wins")
+eq(Rep.FactionName(77), "Data Name", "else the data name")
+eq(Rep.FactionName(9), nil, "else nil")
+local hidden = {}
+_G.issecretvalue = function(v) return v == hidden end
+_G.C_Reputation = { GetFactionDataByID = function() return { name = hidden } end }
+eq(Rep.FactionName(77), "Data Name", "a secret name falls back to the data name")
+eq(Rep.FactionName(9), nil, "a secret name with no data name is nil")
+_G.issecretvalue = nil
+_G.C_Reputation = nil
+eq(Rep.FactionName(77), "Data Name", "no API: the data name")

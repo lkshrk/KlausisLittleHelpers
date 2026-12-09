@@ -276,6 +276,8 @@ function Button:GetFontString() return self.Text end
 function Button:GetTextWidth() return #(self.text or "") * 5 end
 function Button:SetMotionScriptsWhileDisabled(on) self.motionWhileDisabled = on and true or false end
 function Button:RegisterForClicks(...) self.clicks = { ... } end
+function Button:SetAttribute(name, value) self.attributes = self.attributes or {}; self.attributes[name] = value end
+function Button:GetAttribute(name) return self.attributes and self.attributes[name] end
 function Button:SetNormalFontObject(obj) self.fontObject = obj end
 function Button:SetHighlightFontObject(obj) self.highlightFontObject = obj end
 function Button:SetDisabledFontObject(obj) self.disabledFontObject = obj end
@@ -369,7 +371,7 @@ local function Tooltip()
     local t = env.tooltip
     local hooks = {}
     local tip = {}
-    function tip.SetOwner(_, owner, anchor) t.owner, t.anchor, t.text, t.lines, t.itemID = owner, anchor, nil, {}, nil end
+    function tip.SetOwner(_, owner, anchor) t.owner, t.anchor, t.text, t.lines, t.itemID, t.currencyID = owner, anchor, nil, {}, nil, nil end
     function tip.GetOwner() return t.owner end
     function tip.IsOwned(_, owner) return t.owner == owner end
     function tip.SetText(_, text) t.text, t.lines = text, { { left = text } } end
@@ -378,6 +380,7 @@ local function Tooltip()
         t.lines[#t.lines + 1] = { left = left, right = right, r = lr, g = lg, b = lb, rightColor = { rr, rg, rb } }
     end
     function tip.SetItemByID(_, id) t.itemID = id end
+    function tip.SetCurrencyByID(_, id) t.currencyID = id end
     function tip.Show() t.shown = true end
     function tip.Hide()
         local was = t.shown

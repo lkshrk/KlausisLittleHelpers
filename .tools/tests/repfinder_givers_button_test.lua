@@ -86,6 +86,14 @@ eq(b.text, "Add givers to route", "the label flips back")
 R.AddFactionToRoute(576)
 page:Update(timbermaw, {})
 eq(b.text, "Remove givers from route", "chosen with nothing new to add still reads remove")
+do
+    ns.RouteMix = { Enabled = function() return false end }
+    page:Update(timbermaw, {})
+    ok(b:IsEnabled(), "chosen while the source is off: Remove stays active")
+    lines = Tip()
+    eq(#lines, 3, "and the tooltip gains a line"); eq(lines[3].left, "Rep givers are switched off on the Route page."); ok(Is(lines[3], "grey"))
+    ns.RouteMix = nil
+end
 R.RemoveFactionFromRoute(576)
 page:Update(timbermaw, {})
 

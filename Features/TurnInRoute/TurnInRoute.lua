@@ -134,7 +134,7 @@ function T.Plan(keys)
     RP.AddSources(keys or AllKeys(), Announce)
 end
 
--- Refresh of a route whose sources are not all refreshable, or saved without keys
+-- saved routes without keys cannot refresh through their sources
 function T.Replan()
     RP.PlanSources(AllKeys(), ns.GetSettings(KEY), Announce, function() return ns.GetSettings(KEY) end)
 end

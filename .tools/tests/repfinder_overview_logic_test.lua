@@ -17,9 +17,9 @@ local function groupKeys(layout)
     return table.concat(out, ",")
 end
 
-eq(#L.OVERVIEW_KINDS, 5)
-for i, key in ipairs({ "forever", "classic", "cities", "writs", "battlegrounds" }) do eq(L.OVERVIEW_KINDS[i].key, key) end
-eq(L.OVERVIEW_KINDS[1].name, "Forever"); eq(L.OVERVIEW_KINDS[5].name, "Battlegrounds")
+eq(#L.OVERVIEW_KINDS, 6)
+for i, key in ipairs({ "forever", "classic", "cities", "writs", "battlegrounds", "currencies" }) do eq(L.OVERVIEW_KINDS[i].key, key) end
+eq(L.OVERVIEW_KINDS[1].name, "Forever"); eq(L.OVERVIEW_KINDS[5].name, "Battlegrounds"); eq(L.OVERVIEW_KINDS[6].name, "Currencies")
 
 local list = {
     F(1, "Bg", "battlegrounds"), F(2, "Writ", "writs"), F(3, "Old", nil), F(4, "Fore", "forever"), F(5, "Odd", "mystery"), F(6, "City", "cities"),

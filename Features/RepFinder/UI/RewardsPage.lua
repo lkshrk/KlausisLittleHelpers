@@ -147,7 +147,7 @@ local function Row(parent)
                 if component.kind == "item" then
                     local _; _, icon = R.RewardItems.Get(component.id)
                 elseif component.kind == "currency" then
-                    local info = C_CurrencyInfo.GetCurrencyInfo(component.id)
+                    local info = C_CurrencyInfo and C_CurrencyInfo.GetCurrencyInfo and C_CurrencyInfo.GetCurrencyInfo(component.id)
                     if not (_G.issecretvalue and _G.issecretvalue(info)) and type(info) == "table" then
                         icon = info.iconFileID
                     end
@@ -209,9 +209,10 @@ function R.UI.RewardsPage(parent)
         local offset = self.area:GetScroll()
         self.area:ReleaseAll()
         self.rows, self.headers, self.vendors = {}, {}, {}
-        local groups = ns.RepFinderLogic.RewardGroups(fm.rewards)
+        local L = ns.RepFinderLogic
+        local groups = L.RewardGroupsOf(fm)
         local listed = #groups > 0
-        self.notice:SetText("Catalog may be incomplete; costs are vendor prices.")
+        self.notice:SetText(fm.currency and "Costs are vendor prices." or "Catalog may be incomplete; costs are vendor prices.")
         self.notice:SetShown(listed)
         self.empty:SetShown(not listed)
         if not listed then
@@ -229,7 +230,8 @@ function R.UI.RewardsPage(parent)
                 end)
             end)
         end
-        local vendors = listed and R.RewardVendors(self.faction) or {}
+        local vendors = listed and R.RewardVendors(self.faction, fm.currency and fm.faction.vendors) or {}
+        local costs = L.RewardCostsOf(fm)
         if #vendors > 0 then
             local header, key = Header(), self.faction .. ":vendors"
             header:SetWidth(width)
@@ -256,7 +258,9 @@ function R.UI.RewardsPage(parent)
             header:SetWidth(width)
             header:SetPoint("TOPLEFT", self.area.content, "TOPLEFT", 0, -y)
             header:Set(key, group.standing, #group.items, self.closed[key])
-            header:SetStatus(reaction >= group.reaction and "done" or "lockQuest")
+            local status
+            if not fm.currency then status = reaction >= group.reaction and "done" or "lockQuest" end
+            header:SetStatus(status)
             self.headers[#self.headers + 1] = header
             y = y + header:GetHeight()
             if not self.closed[key] then
@@ -266,7 +270,6 @@ function R.UI.RewardsPage(parent)
                 for i, id in ipairs(group.items) do
                     local row = self.area:Acquire("row", Row)
                     row.itemID = id
-                    local costs = ns.Data.RepRewardCosts and ns.Data.RepRewardCosts[self.faction]
                     row.components = costs and costs[id]
                     local sources = ns.Data.RepRewardSources and ns.Data.RepRewardSources[self.faction]
                     row.source = sources and sources[id]

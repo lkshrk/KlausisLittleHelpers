@@ -22,6 +22,16 @@ local function unpack3(c)
     return c[1], c[2], c[3]
 end
 
+function Rep.FactionName(id)
+    local api = _G.C_Reputation
+    local data = api and api.GetFactionDataByID and api.GetFactionDataByID(id)
+    local name = type(data) == "table" and ns.Plain.Text(data.name)
+    if name and name ~= "" then return name end
+    for _, faction in ipairs(ns.Data and ns.Data.RepFactions or {}) do
+        if faction.id == id then return faction.name end
+    end
+end
+
 function Rep.TierIndex(value)
     value = tonumber(value) or 0
     local index = 1

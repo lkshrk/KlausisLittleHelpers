@@ -46,13 +46,6 @@ function R.UpdateTravel(givers)
     travel, retime = fresh, false
 end
 
-local function FactionName(id)
-    local data = C_Reputation.GetFactionDataByID(id)
-    if data and data.name then return data.name end
-    local faction = ns.RepFinderLogic.FactionById(id)
-    return faction and faction.name
-end
-
 local function Outside(id, set)
     if set[id] then return nil end
     local kind = R.State(id)
@@ -141,6 +134,7 @@ local function FallbackModel(message)
         model.factions[#model.factions + 1] = fm
         model.byId[faction.id] = fm
     end
+    R.AddCurrencies(model, model.factions)
     return model
 end
 
@@ -156,7 +150,7 @@ function R.BuildModel()
     if R.notice then return FallbackModel(R.notice) end
     if R.building or not R.index then return FallbackModel("Loading quests from Questie...") end
     local L = ns.RepFinderLogic
-    local ctx = { level = UnitLevel("player"), standing = R.Standing, factionName = FactionName, questName = R.QuestName }
+    local ctx = { level = UnitLevel("player"), standing = R.Standing, factionName = ns.Reputation.FactionName, questName = R.QuestName }
     local list, givers = {}, {}
     for _, faction in ipairs(L.FactionsFor(UnitFactionGroup("player"))) do
         local recs, total, done = R.FactionQuests(faction)
@@ -220,6 +214,7 @@ function R.BuildModel()
         model.available = model.available + fm.available
         model.repeatableNow = model.repeatableNow + fm.repeatableNow
     end
+    R.AddCurrencies(model, fms)
     model.factions = L.OrderFactions(fms)
     return model
 end

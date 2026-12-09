@@ -365,4 +365,6 @@ books.Done()
 
 setfenv(assert(loadfile(".tools/tests/repfinder_track_guards.lua")), getfenv(1))().Layout({ Build = Build, Edges = Edges })
 setfenv(assert(loadfile(".tools/tests/repfinder_givers_guards.lua")), getfenv(1))().Layout({ Build = Build, Edges = Edges })
+setfenv(assert(loadfile(".tools/tests/repfinder_writlink_guards.lua")), getfenv(1))().Layout({ Build = Build, Edges = Edges })
+setfenv(assert(loadfile(".tools/tests/repfinder_currency_guards.lua")), getfenv(1))().Layout({ Build = Build, Edges = Edges })
 setfenv(assert(loadfile(".tools/tests/hub_pages_guards.lua")), getfenv(1))().Layout({ W = W, Rhythm = Rhythm, Point = Point })

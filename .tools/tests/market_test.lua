@@ -1,7 +1,7 @@
 addon("Core/UI.lua")
 ns.RegisterFeature = function() end
 addon("Features/WritCrate/WritCrateSearch.lua"); addon("Features/WritCrate/WritCrateState.lua")
-addon("Features/WritCrate/WritCrateHistory.lua"); addon("Features/WritCrate/WritCratePlanner.lua")
+addon("Features/WritCrate/WritCrateHistory.lua"); addon("Features/WritCrate/WritPlanCore.lua"); addon("Features/WritCrate/WritPlanOptions.lua"); addon("Features/WritCrate/WritPlanPrice.lua"); addon("Features/WritCrate/WritPlanRows.lua"); addon("Features/WritCrate/WritPlanText.lua"); addon("Features/WritCrate/WritPlanRun.lua"); addon("Features/WritCrate/WritPlanDepth.lua"); addon("Features/WritCrate/WritPlanList.lua"); addon("Features/WritCrate/WritPlanEvents.lua"); addon("Features/WritCrate/UI/AHButton.lua"); addon("Features/WritCrate/UI/Layout.lua"); addon("Features/WritCrate/UI/Page.lua"); addon("Features/WritCrate/WritCratePlanner.lua")
 local P = ns.WritPlanner
 
 local writs = {}

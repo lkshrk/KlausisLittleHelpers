@@ -85,7 +85,7 @@ function Src.List()
     return list
 end
 
-function Src.Collect(keys, carry)
+function Src.Collect(keys, carry, routedKeys)
     local lists, unknown, failed, off, failedKeys, reasons = {}, 0, {}, {}, {}, {}
     for _, key in ipairs(keys) do
         local source = sources[key]
@@ -94,7 +94,7 @@ function Src.Collect(keys, carry)
         elseif source then
             local good, stops, missing, kept = pcall(source.collect)
             if good and stops == nil and type(missing) == "string" then
-                reasons[#reasons + 1] = carry and type(kept) == "string" and kept or missing
+                reasons[#reasons + 1] = (carry or routedKeys and routedKeys[key]) and type(kept) == "string" and kept or missing
                 failedKeys[#failedKeys + 1] = key
             elseif good and type(stops) == "table" then
                 local tagged = {}

@@ -48,3 +48,44 @@ local fillSkip = U.FillPlan({
     { bag = 1, slot = 3, itemID = 2592, count = 20 },
 }, { [248682] = true })
 eq(fillSkip.crate and fillSkip.crate.itemID, 248688, "a crate kind that refused filling is skipped")
+
+local Build = setfenv(assert(loadfile(".tools/tests/writs_page_fixture.lua")), getfenv(1))()
+
+local function NamedFrames(fx, name)
+    local out = {}
+    for _, f in ipairs(fx.env.frames) do
+        if f.name == name then out[#out + 1] = f end
+    end
+    return out
+end
+
+do
+    local fx = Build({ atlases = "all", feature = true, ahOpen = false, noOpen = true })
+    eq(fx.win, nil, "the hub was never opened: no page exists")
+    local made = 0
+    fx.ns.WritUse.MakeMacros = function() made = made + 1 end
+    local opened = 0
+    local toggle = fx.ns.Hub.Toggle
+    fx.ns.Hub.Toggle = function(...) opened = opened + 1; return toggle(...) end
+    fx.Enable()
+    eq(#NamedFrames(fx, "KLHApplyReceiptButton"), 1, "the receipt button exists without the hub")
+    eq(#NamedFrames(fx, "KLHFillCrateButton"), 1, "and so does the fill button")
+    fx.slash("macros")
+    eq(made, 1, "/klh writs macros makes the macros")
+    eq(opened, 0, "without opening the hub")
+    eq(fx.ns.Hub.IsShown(), false)
+    fx.Done()
+end
+
+do
+    local fx = Build({ atlases = "all", feature = true, ahOpen = false, noOpen = true })
+    fx.env.combat = true
+    fx.Enable()
+    eq(#NamedFrames(fx, "KLHApplyReceiptButton"), 0, "in combat no secure button exists yet")
+    eq(#NamedFrames(fx, "KLHFillCrateButton"), 0)
+    fx.env.combat = false
+    fx.env.FireEvent("PLAYER_REGEN_ENABLED")
+    eq(#NamedFrames(fx, "KLHApplyReceiptButton"), 1, "the KLH_WritUseInit deferral builds them after combat")
+    eq(#NamedFrames(fx, "KLHFillCrateButton"), 1)
+    fx.Done()
+end

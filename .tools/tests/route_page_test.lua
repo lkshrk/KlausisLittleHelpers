@@ -127,6 +127,13 @@ do
     fx.counts.repgivers, fx.counts.repgiversHint = 0, nil
     ns.RoutePage.Update()
     eq(Tip(page.lines[3].add)[2][1], "Nothing to add.", "a source with no hint says nothing to add")
+    local spec = ns.RouteSources.Get("repgivers")
+    local realHint = spec.hint
+    spec.hint = function() error("hint broke") end
+    ok(pcall(ns.RoutePage.Update), "a throwing hint does not abort the page")
+    ok(page.lines[1].title:GetText() ~= nil and page.lines[3].title:GetText() ~= nil, "the other lines are still drawn")
+    eq(#fx.errors, 1, "and the throw reaches the error handler"); fx.errors[1] = nil
+    spec.hint = realHint
     fx.counts.repgivers, fx.counts.repgiversHint = nil, nil
     local tip = page.lines[1].check.scripts.OnEnter and true
     fx.legs[1].stop.sourceKeys = { "quests", "quests" }

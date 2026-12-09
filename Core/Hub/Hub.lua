@@ -36,10 +36,19 @@ function Hub.Entries()
     return copy
 end
 
+local function Listed(row)
+    return not row.owner or (ns.IsRunning(row.owner) and not ns.EnableFailed(row.owner))
+end
+
+function Hub.HasSection(id)
+    local row = byId[id]
+    return row ~= nil and Listed(row)
+end
+
 function Hub.Sections()
     local list = {}
     for _, row in ipairs(sections) do
-        if not row.owner or (ns.IsRunning(row.owner) and not ns.EnableFailed(row.owner)) then list[#list + 1] = row.section end
+        if Listed(row) then list[#list + 1] = row.section end
     end
     table.sort(list, function(a, b)
         if a.group ~= b.group then return groupRank[a.group] < groupRank[b.group] end

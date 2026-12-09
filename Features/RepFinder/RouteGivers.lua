@@ -85,7 +85,7 @@ local function Count()
             for _, stop in ipairs((R.GiverPlan(fm))) do all[#all + 1] = stop end
         end
     end
-    return ns.RouteMix.NewStops(KEY, all)
+    return ns.RouteMix.NewStops(KEY, ns.RouteSources.Merge({ all }))
 end
 
 local function Ended()

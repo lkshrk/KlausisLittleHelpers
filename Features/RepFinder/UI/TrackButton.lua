@@ -36,7 +36,7 @@ function R.UI.TrackButton(parent, handlers)
 
     function b:Refresh(fm)
         self.fm = fm
-        self.state = fm and R.TrackState(fm.faction.id) or "none"
+        self.state = fm and not fm.currency and R.TrackState(fm.faction.id) or "none"
         self:SetShown(self.state ~= "none")
         self:SetActive(self.state ~= "tracking")
     end

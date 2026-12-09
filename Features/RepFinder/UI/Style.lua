@@ -20,6 +20,14 @@ function R.UI.Plural(n, one, many)
     return UI.Plural(n, one, many)
 end
 
+function R.UI.CurrencyText(currency)
+    local held = currency and currency.held
+    if not held then return nil end
+    local text = UI.FormatNumber(held)
+    if currency.max then text = text .. " / " .. UI.FormatNumber(currency.max) end
+    return text
+end
+
 function R.UI.MarkDone(mark, size)
     return UI.Textures.ApplyDone(mark, size)
 end
@@ -37,14 +45,7 @@ function S.NpcText(npc)
     return npc.name .. (npc.zone and (" (" .. npc.zone .. ")") or "")
 end
 
-function S.FactionName(id)
-    local api = _G.C_Reputation
-    local data = api and api.GetFactionDataByID and api.GetFactionDataByID(id)
-    if data and data.name then return data.name end
-    local L = ns.RepFinderLogic
-    local faction = L and L.FactionById and L.FactionById(id)
-    return faction and faction.name
-end
+S.FactionName = ns.Reputation.FactionName
 
 function S.LossText(loss)
     return (loss.name or S.FactionName(loss.id) or ("Faction " .. loss.id)) .. " -" .. UI.FormatNumber(loss.amount or 0)

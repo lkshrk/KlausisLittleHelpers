@@ -138,7 +138,7 @@ local ran, err = pcall(function()
     addon("Core/Widgets.lua")
     addon("Core/OptionsModel.lua")
     addon("Core/Options.lua")
-    addon("Core/ListWindow.lua")
+    addon("Core/UI/WindowButton.lua")
     addon("Core/OptionsWindow.lua")
 
     local G = ns.OptionsGrid

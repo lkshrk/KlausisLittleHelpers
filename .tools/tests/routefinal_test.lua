@@ -251,3 +251,29 @@ legs[1] = { stop = { questIds = { 55 }, sourceKeys = { "quests" } } }
 eq(ns.RouteMix.Count("quests"), 0, "a ready quest already on the route does not")
 legs[1] = nil
 rawset(C_QuestLog, "GetInfo", realInfo); rawset(C_QuestLog, "IsComplete", realComplete); logEntries = 0
+
+-- a restore that keeps no stop ends the route
+ended = 0
+store.route = Saved(); flagged[55] = true
+RP.Restore()
+eq(#legs, 0, "every saved quest done: no legs"); eq(ended, 1, "and the sources are told the route ended"); flagged[55] = nil
+store.route = nil
+
+-- an add naming a key already on the route says the stops stay when it is not loaded
+sourceStops.laterDown = nil
+RP.PlanSources({ "later" }, settings)
+sourceStops.laterDown = true
+local addMessage
+RP.AddSources({ "later" }, function(message) addMessage = message end)
+ok(addMessage and addMessage:find(kept, 1, true), "an add of a routed, unloaded source says its stops stay: " .. tostring(addMessage))
+RP.Abort(); sourceStops.laterDown = nil
+
+-- a switched-off source keeps its routed stops while an add recollects after a cut
+Source("offkeep"); Source("newer")
+sourceStops.offkeep, sourceStops.newer = { Stop(430) }, { Stop(431) }
+RP.PlanSources({ "offkeep" }, settings)
+ns.RouteMix.SetEnabled("offkeep", false)
+ns.RouteMix.SetLeftOut(1)
+RP.AddSources({ "newer" })
+ok(Ids():find("430offkeep", 1, true), "the off source keeps its stop: " .. Ids()); ok(Ids():find("431newer", 1, true), "and the new one is added")
+ns.RouteMix.SetEnabled("offkeep", true); RP.Abort()

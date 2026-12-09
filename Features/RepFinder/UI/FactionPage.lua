@@ -123,10 +123,17 @@ local function UpdateHeader(page, fm)
     page.homeLine:SetText(fm.faction.home or "")
     page.upcoming:SetText(fm.upcoming or "")
     for _, f in ipairs({ page.upcomingIcon, page.upcoming, page.upcomingHit }) do f:SetShown(fm.upcoming ~= nil) end
-    page.standing:SetText(st.label or "")
-    page.standing:SetTextColor(r, g, b, 1)
+    page.barHolder:SetShown(not fm.currency)
+    if fm.currency then
+        local held = R.UI.CurrencyText(fm.currency)
+        page.standing:SetText(held and (held .. " held") or "")
+        page.standing:SetTextColor(S.Color("white"))
+    else
+        page.standing:SetText(st.label or "")
+        page.standing:SetTextColor(r, g, b, 1)
+    end
     page.standingCount:SetText(UI.FormatNumber(st.cur or 0) .. " / " .. UI.FormatNumber(st.max or 0))
-    page.standingCount:SetShown(not st.capped)
+    page.standingCount:SetShown(not st.capped and not fm.currency)
     page.bar:SetValue(frac)
     page.barColor = { r, g, b }
     page.bar:SetStatusBarColor(r, g, b, 1)
@@ -176,12 +183,14 @@ function R.UI.FactionPage(body, handlers)
     page.actions:Add("track", page.trackButton, 1)
     page.giversButton = R.UI.GiversButton(page.nav, { onGivers = Relay(handlers, "onGivers") })
     page.actions:Add("givers", page.giversButton, 2)
+    page.writLink = R.UI.WritLink(page.nav)
+    page.actions:Add("writs", page.writLink, 3)
     page.rewards = R.UI.RewardsPage(page)
     page.rewards:SetPoint("TOPLEFT", page, "TOPLEFT", R.UI.Layout.PAD, -R.UI.Layout.CONTENT_TOP)
     page.rewards:SetPoint("BOTTOMRIGHT", page, "BOTTOMRIGHT", -R.UI.Layout.PAD, DETAIL_BOTTOM)
     page.rewards:Hide()
     function page:SetView(view)
-        self.activeView = view
+        if not (self.fm and self.fm.currency) then self.activeView = view end
         local rewards = view == "rewards"
         self.left:SetShown(not rewards and not self.nothing)
         self.detail:SetShown(not rewards and self.detail.rec ~= nil)
@@ -214,7 +223,9 @@ function R.UI.FactionPage(body, handlers)
         self.detail:Update(R.Rec(fm, sel), fm, view)
         self.nothing = Nothing(fm.groups)
         if self.nothing then self.emptyState:Set(EmptySpec(fm)) end
-        self:SetView(self.activeView or "quests")
+        self.questsButton:SetShown(not fm.currency)
+        self.rewardsButton:SetShown(not fm.currency)
+        self:SetView(fm.currency and "rewards" or self.activeView or "quests")
     end
 
     function page:ListOrder()

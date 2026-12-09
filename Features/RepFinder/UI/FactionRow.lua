@@ -160,9 +160,19 @@ local function SetStar(row, starred)
     row.plainStar.fill:SetShown(row.starred)
 end
 
+local function CurrencyTooltip(row, fm)
+    local lines = { { left = fm.faction.name or "", gold = true } }
+    local held = R.UI.CurrencyText(fm.currency)
+    lines[#lines + 1] = { left = held and (held .. " held") or "Amount unknown" }
+    local note = fm.faction.note
+    if note and note ~= "" then lines[#lines + 1] = { left = note, grey = true } end
+    UI.ShowLinesTooltip(row, lines)
+end
+
 local function Tooltip(row)
     local fm = row.fm
     if not fm then return end
+    if fm.currency then return CurrencyTooltip(row, fm) end
     local lines = { { left = fm.faction.name or "", gold = true } }
     local note = fm.faction.note
     if note and note ~= "" then lines[#lines + 1] = { left = note } end
@@ -200,8 +210,17 @@ function R.UI.FactionRow(parent, handlers)
         self.name:SetText(fm.faction.name or "")
         local st = fm.standing or {}
         local r, g, b = S.StandingColor(L.Reaction(st))
-        self.standing:SetText(st.label or "")
-        self.standing:SetTextColor(r, g, b, 1)
+        self.bar:SetShown(not fm.currency)
+        self.standing:ClearAllPoints()
+        if fm.currency then
+            self.standing:SetPoint("LEFT", self.content, "LEFT", STAND_X, 0)
+            self.standing:SetText(R.UI.CurrencyText(fm.currency) or "")
+            self.standing:SetTextColor(S.Color("white"))
+        else
+            self.standing:SetPoint("TOPLEFT", self.content, "TOPLEFT", STAND_X, -3)
+            self.standing:SetText(st.label or "")
+            self.standing:SetTextColor(r, g, b, 1)
+        end
         self.bar:SetValue(st.capped and 1 or ((st.max or 0) > 0 and (st.cur or 0) / st.max or 0))
         self.barColor = { r, g, b }
         self.bar:SetStatusBarColor(r, g, b, 1)

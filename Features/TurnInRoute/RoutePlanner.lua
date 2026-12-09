@@ -324,7 +324,7 @@ function RP.Restore()
             legs[#legs + 1] = leg
         end
     end
-    if #legs > 0 then St.SetStart(saved.start) end
+    if #legs > 0 then St.SetStart(saved.start) elseif #saved.legs > 0 then Mix.Ended() end
     St.SetWaypoints(wanted)
     if not Pause.InInstance() then Pause.RearmEntrances() end
     Refresh()

@@ -49,10 +49,10 @@ function R.WatchEvents()
     R.RewardItems.SetChanged(function(id)
         local model = R.window and R.window.model
         for _, fm in ipairs(model and model.factions or {}) do
-            for _, group in ipairs(ns.RepFinderLogic.RewardGroups(fm.rewards)) do
+            local costs = ns.RepFinderLogic.RewardCostsOf(fm)
+            for _, group in ipairs(ns.RepFinderLogic.RewardGroupsOf(fm)) do
                 for _, item in ipairs(group.items) do
                     if item == id then QueueRefresh(); return end
-                    local costs = ns.Data and ns.Data.RepRewardCosts and ns.Data.RepRewardCosts[fm.faction.id]
                     for _, cost in ipairs(costs and costs[item] or {}) do
                         if cost.kind == "item" and cost.id == id then QueueRefresh(); return end
                     end

@@ -50,6 +50,10 @@ local CONTROL_OK = {
     clearButton = function(o) return o.parent and o.parent.template == "SearchBoxTemplate" end,
     bookRow = function(o) return o.height == 36 end, routeRow = function(o) return o.height == 36 end,
     ["rows[]"] = function(o, L) return o.height == L.HEADER_H end,
+    optionRow = function(o, L) return o.height == L.HEADER_H end,
+    targetHost = function(o) return o.height == 22 end,
+    standingArrow = function(o) return o.width == 22 and o.height == 22 end,
+    statusHit = function(o) return o.parent ~= nil and o.parent.statusHit == o end,
 }
 
 local function Controls(root, allow, L)
@@ -71,7 +75,11 @@ local function Controls(root, allow, L)
         if o.Text then bad[#bad + 1] = path .. " labelled button on " .. tostring(o.template); return end
         if o.template == nil and o.height == 22 then
             local arrow = (label == "prev" or label == "next") and W.Label(o.parent) == "nav"
-            if not arrow and kind ~= "searchHost" then bad[#bad + 1] = path .. " raw 22 px button" end
+            if kind == "targetHost" or kind == "standingArrow" then
+                if not (allow.Match(kind) and CONTROL_OK[kind](o, L)) then bad[#bad + 1] = path .. " " .. kind .. " at " .. size end
+            elseif not arrow and kind ~= "searchHost" then
+                bad[#bad + 1] = path .. " raw 22 px button"
+            end
             return
         end
         if kind == "iconButton" then
@@ -368,6 +376,8 @@ setfenv(assert(loadfile(".tools/tests/repfinder_books_walk.lua")), getfenv(1))()
 
 setfenv(assert(loadfile(".tools/tests/repfinder_track_guards.lua")), getfenv(1))().Design({ Build = Build, W = W, Walk = Walk, Report = Report, Controls = Controls, lists = RF_LISTS })
 setfenv(assert(loadfile(".tools/tests/repfinder_givers_guards.lua")), getfenv(1))().Design({ Build = Build, W = W, Walk = Walk, Report = Report, Controls = Controls, lists = RF_LISTS })
+setfenv(assert(loadfile(".tools/tests/repfinder_writlink_guards.lua")), getfenv(1))().Design({ Build = Build, W = W, Walk = Walk, Report = Report, Controls = Controls, lists = RF_LISTS })
+setfenv(assert(loadfile(".tools/tests/repfinder_currency_guards.lua")), getfenv(1))().Design({ Build = Build, W = W, Walk = Walk, Report = Report, Controls = Controls, lists = RF_LISTS })
 setfenv(assert(loadfile(".tools/tests/hub_pages_guards.lua")), getfenv(1))().Design({ W = W, Walk = Walk, Report = Report, Controls = Controls })
 
 Report(CONTROLS.Unused(), "stale control allowlist entries")

@@ -63,42 +63,66 @@ local good, problem = pcall(function()
     local scans = 0
     W.ScanBank = function() scans = scans + 1 end
 
-    local spec, slash, window
+    local spec, slash
     addon("Core/UI.lua")
     ns.UI.Defer = function(_, fn) fn() end
     setmetatable(ns.UI, { __index = function() return Mock end })
     local btns = {}
-    ns.CreateWindowButton = function(_, _, text, fn)
-        local b = setmetatable({ fn = fn }, { __index = Mock })
-        btns[text] = b
+    ns.UI.Style = setmetatable({ Button = function(_, opts)
+        local b = setmetatable({ fn = opts.onClick }, { __index = Mock })
+        b.SetShown = function(self, on) self.shown = on end
+        b.Hide = function(self) self.shown = false end
+        btns[opts.text] = b
         return b
+    end }, { __index = Mock })
+    local hubCalls = {}
+    local P
+    local view
+    local function OpenView()
+        view.shown = true
+        P.Open()
+        P.SyncAHButton()
     end
-    ns.CreateListWindow = function(opts)
-        local frame = setmetatable({}, { __index = Mock })
-        frame.SetPoint = function(self, ...) self.point = { ... } end
-        window = setmetatable({ opts = opts, frame = frame }, { __index = Mock })
-        window.Build = function() opts.top(Mock, 300, 0) end
-        window.IsShown = function(self) return self.visible == true end
-        window.Show = function(self) self.visible = true end
-        window.Hide = function(self) self.visible = false end
-        window.SetEntries = function(self, entries, summary)
-            self.entries, self.summary, self.visible = entries, summary, true
-        end
-        return window
+    local function HideView()
+        view.shown = false
+        P.StopAll()
+        P.SyncAHButton()
     end
+    ns.Hub = {
+        Toggle = function(id)
+            hubCalls[#hubCalls + 1] = "toggle:" .. id
+            if view.shown then HideView() else OpenView() end
+        end,
+        Open = function(id) hubCalls[#hubCalls + 1] = "open:" .. id; OpenView() end,
+        Refresh = function() end,
+    }
+    ns.WritPage = { HubSection = { id = "writs" } }
     local settings = { countBank = false }
     ns.GetSettings = function() return settings end
     ns.RegisterFeature = function(s) spec = s end
     ns.RegisterSlashCommand = function(_, fn) slash = fn end
     addon("Features/WritCrate/WritCrateHistory.lua")
     _G.UISpecialFrames = {}
-    addon("Features/WritCrate/WritCratePlanner.lua")
+    addon("Features/WritCrate/WritPlanCore.lua"); addon("Features/WritCrate/WritPlanOptions.lua"); addon("Features/WritCrate/WritPlanPrice.lua"); addon("Features/WritCrate/WritPlanRows.lua"); addon("Features/WritCrate/WritPlanText.lua"); addon("Features/WritCrate/WritPlanRun.lua"); addon("Features/WritCrate/WritPlanDepth.lua"); addon("Features/WritCrate/WritPlanList.lua"); addon("Features/WritCrate/WritPlanEvents.lua"); addon("Features/WritCrate/UI/AHButton.lua"); addon("Features/WritCrate/WritCratePlanner.lua")
 
+    P = ns.WritPlanner
+    local targetText, drawn, draws = "125", nil, 0
+    view = { shown = false }
+    function view.Ready() return true end
+    function view.IsShown() return view.shown end
+    function view.TargetText() return targetText end
+    function view.SetTargetText(text) targetText = text end
+    function view.Draw(_, ds) drawn = ds; draws = draws + 1 end
+    P.SetView(view)
+
+    _G.AuctionHouseFrame = setmetatable({ IsShown = function() return false end }, { __index = Mock })
     ok(spec.launcher and spec.launcher.onClick, "planner has a helpers menu launcher")
+    eq(spec.hub and spec.hub.section, ns.WritPage.HubSection, "the feature's hub entry is the Writs page")
     _G.Auctionator = { API = { v1 = {} } }
     spec.enable()
     slash("")
     ok(printed[#printed]:find("Auctionator API changed", 1, true), "API change named: " .. tostring(printed[#printed]))
+    eq(#hubCalls, 0, "an unusable API opens nothing")
     frames = {}
 
     local row = ns.Data.Writs[1]
@@ -137,20 +161,74 @@ local good, problem = pcall(function()
     TurnIn(row.rep)
     eq(wr[row.tier].rep, row.rep, "plausible gain learned")
 
+    eq(type(P.SetView), "function", "the controller draws through a view seam")
     slash("")
-    ok(window ~= nil, "slash opens the planner away from the auction house")
-    eq(_G.UISpecialFrames[1], "KLHWritCratePlannerWindow", "planner participates in Escape handling")
-    eq(window.frame.point[1], "CENTER", "first standalone opening uses a central position")
-    eq(window.frame.point[2], UIParent, "standalone position is relative to UIParent")
-    settings.windowPoint = { "BOTTOM", "BOTTOM", 45, 80 }
-    window:Hide()
+    eq(hubCalls[#hubCalls], "toggle:writs", "slash opens the hub on Writs")
+    eq(#hubCalls, 1, "once")
+    eq(#_G.UISpecialFrames, 0, "the planner adds no Escape frame of its own")
+    ok(drawn and drawn.summary.text:find("Search at the auction house to see a plan.", 1, true), "the idle draw state says to search at the auction house")
+    eq(drawn.searchActive, false, "search is inactive away from the auction house")
+    eq(drawn.searchTip, "Search at the auction house.", "the search tip names the auction house")
+    slash("")
+    eq(view.shown, false, "slash again closes it")
+    eq(hubCalls[#hubCalls], "toggle:writs")
+    do
+        local bare = { Ready = function() return true end, IsShown = function() return true end,
+            TargetText = function() return "125" end, SetTargetText = function() end, Draw = function() draws = draws + 1 end }
+        P.SetView(bare)
+        local scanningStub = ns.WritDepth.AuctionatorScanning
+        P.ShowIdle()
+        local idle = P.DrawState({ idle = true, offline = false, mode = "rep", standing = W.Standing(), cands = { unpriced = {} }, input = {} })
+        eq(idle.searchText, "Search", "idle draw state offers Search")
+        eq(idle.searchActive, false, "AH closed: search inactive")
+        P.depth.ahOpen = true
+        ns.WritDepth.AuctionatorScanning = function() return true end
+        local before = draws
+        eq(P.SyncScanState(), true, "a view whose Draw returns nothing still gets scan syncing")
+        ok(draws > before, "the scan change was drawn")
+        local scanIdle = P.DrawState({ idle = true, offline = false, mode = "rep", standing = W.Standing(), cands = { unpriced = {} }, input = {} })
+        eq(scanIdle.searchActive, false, "scanning: search inactive")
+        ok(scanIdle.searchTip:find("scanning", 1, true), "scanning: tip says why")
+        eq(scanIdle.createOn, false, "nothing picked: create inactive")
+        P.Search()
+        local waiting = P.LastResult()
+        ok(waiting and waiting.waiting, "search during a scan waits")
+        local busy = P.DrawState(waiting)
+        eq(busy.searchText, "Cancel", "waiting: button cancels")
+        eq(busy.searchActive, true, "waiting: cancel is active")
+        eq(busy.searchTip, nil, "waiting: no tip")
+        local calls = {}
+        local cancel, search = P.Cancel, P.Search
+        P.Cancel = function() calls[#calls + 1] = "cancel" end
+        P.Search = function() calls[#calls + 1] = "search" end
+        P.SearchClick()
+        P.Cancel, P.Search = cancel, search
+        P.Cancel()
+        ns.WritDepth.AuctionatorScanning = function() return false end
+        eq(P.LastResult(), nil, "cancel clears the waiting result")
+        P.Cancel, P.Search = function() calls[#calls + 1] = "cancel" end, function() calls[#calls + 1] = "search" end
+        P.SearchClick()
+        P.Cancel, P.Search = cancel, search
+        eq(table.concat(calls, ","), "cancel,search", "SearchClick cancels a running search and searches otherwise")
+        local boom = function() error("view read") end
+        P.SetView({ Ready = boom, IsShown = boom, TargetText = boom, SetTargetText = boom, Draw = boom })
+        ok(pcall(P.DrawState, waiting), "DrawState reads no view")
+        P.depth.ahOpen = false
+        ns.WritDepth.AuctionatorScanning = scanningStub
+        P.SetView(view)
+        view.shown = false
+    end
+    slash("")
+    eq(view.shown, true, "slash opens the planner away from the auction house")
+    slash("")
+    eq(view.shown, false)
+    view.shown = false
     spec.launcher.onClick()
-    eq(window.frame.point[1], "BOTTOM", "launcher restores saved standalone anchor")
-    eq(window.frame.point[4], 45, "launcher restores saved horizontal offset")
-    settings.windowPoint = nil
+    eq(hubCalls[#hubCalls], "toggle:writs", "the launcher opens the same page")
+    eq(view.shown, true)
     local scanning = ns.WritDepth.AuctionatorScanning
     ns.WritDepth.AuctionatorScanning = function() return true end
-    btns.Search.fn()
+    P.SearchClick()
     eq(ns.WritPlanner.LastResult(), nil, "search away from the auction house cannot create a result")
     ns.WritDepth.AuctionatorScanning = scanning
     local originalIndex = ns.WritPlanner.MarketIndex
@@ -159,43 +237,46 @@ local good, problem = pcall(function()
     for _, fn in ipairs(timers) do fn() end
     ok(reported[#reported] and reported[#reported]:find("market failure", 1, true), "market errors reach error handler")
     ns.WritPlanner.MarketIndex = originalIndex
-    slash("")
-    ok(window ~= nil, "slash opens window")
-    btns.Search.fn()
+    eq(view.shown, true)
+    P.SearchClick()
     local completed = ns.WritPlanner.LastResult()
     ok(completed ~= nil, "search at AH completes")
-    ok(window:IsShown(), "standalone planner is visible before AH closes")
+    ok(view.shown, "the planner is visible before AH closes")
     Fire("AUCTION_HOUSE_CLOSED")
-    ok(not window:IsShown(), "closing AH hides standalone planner")
+    ok(view.shown, "closing the AH never hides the planner")
+    eq(btns["Writ Planner"].shown, false, "the AH button hides with the AH")
     eq(ns.WritPlanner.LastResult(), completed, "closing AH retains completed result")
-    local renderedSummary = window.summary
+    ok(drawn.summary.text:find("Calculated:", 1, true), "offline result displays calculation time")
+    ok(drawn.summary.text:find("|cffffd100Prices may have changed - search again to refresh.|r", 1, true), "offline stale warning is yellow")
+    HideView()
     Fire("AUCTION_HOUSE_SHOW")
-    ok(not window:IsShown(), "opening the AH keeps a closed planner closed, so the docked button shows instead")
+    ok(not view.shown, "opening the AH keeps a closed planner closed")
+    eq(btns["Writ Planner"].shown, true, "so the docked button shows instead")
+    btns["Writ Planner"].fn()
+    eq(hubCalls[#hubCalls], "open:writs", "the AH button opens the Writs page")
+    eq(btns["Writ Planner"].shown, false, "and hides while the page shows")
+    HideView()
     Fire("AUCTION_HOUSE_CLOSED")
-    ok(not window:IsShown(), "closing the AH does not pop a closed planner open")
-    eq(window.summary, renderedSummary, "a closed planner is not re-rendered")
-    ok(window.summary.text:find("Calculated:", 1, true), "offline result displays calculation time")
-    ok(window.summary.text:find("|cffffd100Prices may have changed - search again to refresh.|r", 1, true), "offline stale warning is yellow")
-    btns.Search.fn()
+    ok(not view.shown, "closing the AH does not pop a closed planner open")
+    local before = draws
+    Fire("AUCTION_HOUSE_SHOW")
+    Fire("AUCTION_HOUSE_CLOSED")
+    eq(draws, before, "a closed planner is not drawn")
+    OpenView()
+    P.SearchClick()
     eq(ns.WritPlanner.LastResult(), completed, "offline search retains completed result")
-    btns.Favor.fn()
+    P.SetMode("favor")
     eq(ns.WritPlanner.LastResult(), completed, "offline mode retains completed result")
-    window.opts.actions[1].onClick()
+    P.Reset()
     eq(ns.WritPlanner.LastResult(), completed, "offline reset retains completed result")
     spec.onReset()
     eq(ns.WritPlanner.LastResult(), completed, "profile reset retains completed result")
     Fire("AUCTION_HOUSE_SHOW")
     eq(ns.WritPlanner.LastResult(), completed, "returning to AH retains result")
-    ok(window.summary.text:find("Calculated:", 1, true), "result displays calculation time")
-    ok(window.summary.text:find("Prices may have changed - search again to refresh.", 1, true), "return warns prices may be stale")
-    local openedKey
-    ns.OpenFeatureOptions = function(key) openedKey = key end
-    ok(type(window.opts.onSettings) == "function", "the planner window asks for a settings gear")
-    window.opts.onSettings()
-    eq(openedKey, "WritCratePlanner", "the gear opens the planner's settings page")
-    window.opts.onClick(1)
-    local create
-    for _, a in ipairs(window.opts.actions) do if a.text == "Create Auctionator list" then create = a.onClick end end
+    ok(drawn.summary.text:find("Calculated:", 1, true), "result displays calculation time")
+    ok(drawn.summary.text:find("Prices may have changed - search again to refresh.", 1, true), "return warns prices may be stale")
+    P.Pick(1)
+    local function create() P.CreateList(false) end
     itemNames[row.itemID] = "Couteau"
     create()
     eq(#lists, 0, "list waits for missing names"); eq(#requested, 1); eq(requested[1], row.writID)
@@ -237,7 +318,7 @@ local good, problem = pcall(function()
     local beforeOldRequest = #lists
     create()
     local oldTimeout = timers[#timers]
-    btns.Search.fn()
+    P.SearchClick()
     Fire("GET_ITEM_INFO_RECEIVED", row.itemID, true)
     Fire("GET_ITEM_INFO_RECEIVED", row.writID, true)
     oldTimeout()
@@ -249,15 +330,13 @@ local good, problem = pcall(function()
 
     local savedGoal = charStore.WritCratePlanner.plan.goal
     local savedTarget = charStore.WritCratePlanner.plan.target
-    local target
-    for _, frame in ipairs(frames) do if frame.isTarget then target = frame end end
-    target.GetText = function() return "200" end
+    targetText = "200"
     ns.WritDepth.ScanOutdated = function() return true end
     local pendingScan = false
     ns.WritDepth.StartScan = function() pendingScan = true; return true end
     ns.WritDepth.AuctionatorScanning = function() return pendingScan end
-    btns.Search.fn()
-    target.GetText = function() return "125" end
+    P.SearchClick()
+    targetText = "125"
     ns.WritPlanner.Cancel()
     eq(charStore.WritCratePlanner.plan.goal, savedGoal, "cancel preserves completed goal")
     eq(charStore.WritCratePlanner.plan.target, savedTarget, "cancel preserves completed target")
@@ -265,16 +344,16 @@ local good, problem = pcall(function()
 
     local countBeforeStale = #lists
     repTotal = repTotal + 1
-    window:Hide()
+    HideView()
     spec.launcher.onClick()
-    ok(window.summary.text:find("Progress or daily reset changed", 1, true), "stale progress is visible")
+    ok(drawn.summary.text:find("Progress or daily reset changed", 1, true), "stale progress is visible")
     create()
     eq(#lists, countBeforeStale, "stale progress cannot create a shopping list")
     repTotal = repTotal - 1
     ns.WritPlanner.LastResult().stamp.resetAt = 1700000000
-    window:Hide()
+    HideView()
     spec.launcher.onClick()
-    ok(window.summary.text:find("Progress or daily reset changed", 1, true), "daily reset is visible")
+    ok(drawn.summary.text:find("Progress or daily reset changed", 1, true), "daily reset is visible")
     create()
     eq(#lists, countBeforeStale, "daily reset prevents a shopping list")
 

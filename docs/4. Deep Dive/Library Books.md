@@ -16,7 +16,7 @@ The feature is `alwaysOn`: it has no Enable toggle and no options. The old windo
 - **`Features/Books/UI/BookRow.lua`**: the 36 px book row (`B.UI.BookRow`, `B.UI.Points`, `B.UI.StateIcon`).
 - **`Features/Books/UI/HintBlock.lua`**: the hint block of the selected book (`B.UI.HintItems`, `B.UI.HintBlock`).
 - **`Features/Books/UI/Page.lua`**: `B.CreatePage(host, width, height)` (the unnamed 800x470 page), the list, the hint pane and `B.HubSection` (`id` "books", group `track`, order 20, title "Books", `build`, `show`, `count`).
-- **Shared pieces** it uses: `Core/Waypoints.lua`, `UI.Layout`, `UI.PaintRule`, `UI.Plural`, `UI.Style.SEP`, and from `Core/UI/`: `ZoneHeader`, `HideToggle`, `EmptyState`, `MarkButton`, `RequirementLine` with an `icon`, and `Menu` entries with `disabled`. See [UI and ListWindow](<UI and ListWindow.md>).
+- **Shared pieces** it uses: `Core/Waypoints.lua`, `UI.Layout`, `UI.PaintRule`, `UI.Plural`, `UI.Style.SEP`, and from `Core/UI/`: `ZoneHeader`, `HideToggle`, `EmptyState`, `MarkButton`, `RequirementLine` with an `icon`, and `Menu` entries with `disabled`. See [UI](<UI.md>).
 - **`scripts/books-check.py`**: compares the data with the installed QuestieDB (read only).
 - **Tests**: `books_data_test.lua`, `books_logic_test.lua`, `books_route_test.lua`, `books_events_test.lua`, `books_window_test.lua`, `books_deeplink_test.lua`, with `books_window_fixture.lua`, `books_layout_edges.lua` and `design_walk_lists.lua`; also `waypoints_test.lua`, `ui_layout_test.lua` and `ui_markbutton_test.lua`.
 

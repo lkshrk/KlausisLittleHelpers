@@ -5,7 +5,6 @@ _G.EllesmereUI = { RegisterSkin = function(_, fn) register = fn end }
 addon("Core/UI.lua"); addon("Core/Skin.lua")
 for _, f in ipairs({ "Palette", "Textures", "Style", "Menu", "Button", "IconButton", "ProgressBar", "GroupHeader",
     "RequirementLine", "ScrollArea" }) do addon("Core/UI/" .. f .. ".lua") end
-addon("Core/ListWindow.lua")
 ns.GetSettings = function() return {} end
 local UI = ns.UI
 
@@ -98,8 +97,6 @@ FireLooks()
 sameAccent(later.fill.colorTexture, "a bar created after the skin follows later changes")
 eq(calls, 3)
 
-local list = ns.CreateListWindow({ key = "Looks", title = "Looks" })
-local entries = { { text = "Group", header = true }, { text = "Picked", selected = true }, { text = "Plain" } }
 local reads = 0
 local liveAccent = UI.Accent
 UI.Accent = function() reads = reads + 1; return liveAccent() end
@@ -108,28 +105,18 @@ local function ReadsPerChange()
     FireLooks()
     return reads
 end
-list:SetEntries(entries)
 local before = ReadsPerChange()
 ok(before > 0, "a looks change reads the accent")
 for _ = 1, 3 do
-    list:SetEntries(entries)
     bar:SetValue(1, 3); icon:SetPressed(true); header:SetCount(4)
     primary:SetText("Go"); pressed:SetPressed(true)
     UI.Style.SetText(accentText, "body", "accent")
 end
-eq(ReadsPerChange(), before, "redraws and reused rows add no listeners")
+eq(ReadsPerChange(), before, "redraws add no listeners")
 local runs = {}
-for i = 1, 2 do
-    local row = list.rows[i]
-    local paint = row.OnLooksChanged
-    row.OnLooksChanged = function(self) runs[i] = (runs[i] or 0) + 1; paint(self) end
-end
 local barPaint = bar.OnLooksChanged
 bar.OnLooksChanged = function(self) runs.bar = (runs.bar or 0) + 1; barPaint(self) end
-list:SetEntries(entries); list:SetEntries(entries)
 FireLooks()
-eq(runs[1], 1, "a reused header row repaints once per looks change")
-eq(runs[2], 1, "a reused selected row repaints once per looks change")
 eq(runs.bar, 1, "a redrawn bar repaints once per looks change")
 UI.Accent = liveAccent
 

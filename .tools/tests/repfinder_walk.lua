@@ -42,13 +42,17 @@ local KINDS = {
     { "alsoLabel", function(o) return o.label and o.SetRowWidth and not o.Update end },
     { "zoneHeader", function(o) return o.SetLocked and o.fold end },
     { "rewardRow", function(o) return o.prices and o.UpdateCosts end },
-    { "priceToken", function(o) return o.component and o.amount end },
+    { "priceToken", function(o) return o.amount and o.parent and o.parent.prices end },
     { "itemEntry", function(o) return o.nameFrame and o.slot end },
     { "lossButton", function(o) return o.SetLosses end },
     { "searchHost", function(o) return o.box and o.box.template == "SearchBoxTemplate" end },
     { "bookRow", function(o) return o.pin and o.sub and o.SetRowWidth end },
     { "routeRow", function(o) return o.number and o.sub and o.SetRowWidth and not o.pin end },
     { "hintBlock", function(o) return o.texts and o.lines and o.Update end },
+    { "optionRow", function(o) return o.SetColumns and o.kind == "Button" end },
+    { "lineRow", function(o) return o.SetColumns and o.kind == "Frame" end },
+    { "targetHost", function(o) return o.box and o.arrow and o.box.kind == "EditBox" end },
+    { "standingArrow", function(o) return o.tex and o.parent and o.parent.arrow == o end },
     { "iconButton", function(o) return o.SetIconSize end },
 }
 

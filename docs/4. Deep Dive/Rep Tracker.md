@@ -16,7 +16,7 @@ The Rep Tracker follows a reputation farm on WoW Forever. It is a second mode of
 - **`Features/RepTracker/RepTrackerRoute.lua`**: `ns.RepTrackerRoute`, the Turn-in Route source `repitems` (see below).
 - **`Features/RepTracker/Data/TurnInCounts.lua`**: what Questie lacks, with every value sourced in `docs/rep-tracker-turnins.md`.
 - **`Features/RepFinder/RepQuests.lua`**: `ns.RepQuests`, the Rep Finder's Questie index offered to other features.
-- **`Core/Reputation.lua`**: `ns.Reputation`, standings, thresholds and standing colours, shared with the Rep Finder.
+- **`Core/Reputation.lua`**: `ns.Reputation`, standings, thresholds, standing colours and `FactionName(id)`, shared with the Rep Finder.
 - **`Core/GlobalPatterns.lua`**: `ns.GlobalPatterns`, client global strings as Lua patterns.
 - **`Core/UI/Watcher.lua`**, **`Core/UI/WatcherParts.lua`**: the shared watcher and its parts.
 - **Tests**: `reptracker_test.lua`, `reptrackerstate_test.lua`, `reptrackerlogic_test.lua`, `reptrackerlines_test.lua`, `reptracker_turnins_test.lua`, `reptracker_data_test.lua`, `reptracker_route_test.lua`, `reputation_test.lua`, `globalpatterns_test.lua`, `repquests_test.lua`, `ui_watcher_test.lua`.

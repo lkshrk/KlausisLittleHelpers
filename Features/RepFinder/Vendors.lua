@@ -29,14 +29,18 @@ local function Locate(v)
     return found or nil
 end
 
-function R.RewardVendors(factionId)
-    local all = ns.Data.RepRewardVendors and ns.Data.RepRewardVendors[factionId]
+local function DataPoint(v)
+    if v.mapID then return { name = v.name, npcId = v.npc, mapID = v.mapID, x = v.x, y = v.y, zone = v.zone } end
+end
+
+function R.RewardVendors(factionId, list)
+    local all = list or ns.Data.RepRewardVendors and ns.Data.RepRewardVendors[factionId]
     if not all then return {} end
     local side = ns.Plain.Text(UnitFactionGroup("player"))
     local out = {}
     for _, v in ipairs(all) do
         if v.side == nil or v.side == side then
-            out[#out + 1] = { name = v.name, npcId = v.npc, side = v.side, npc = Locate(v) }
+            out[#out + 1] = { name = v.name, npcId = v.npc, side = v.side, npc = Locate(v) or DataPoint(v) }
         end
     end
     return out

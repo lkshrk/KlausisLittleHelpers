@@ -13,7 +13,7 @@ local function Read(path)
 end
 
 local function InScope(path)
-    return path:find("^Features/RepFinder/") or path:find("^Features/Books/") or path:find("^Core/UI/[^/]+%.lua$") or path:find("^Core/Hub/") or path == "Features/TurnInRoute/RoutePage.lua" or path == "Features/TurnInRoute/RouteStopRow.lua"
+    return path:find("^Features/RepFinder/") or path:find("^Features/Books/") or path:find("^Features/WritCrate/UI/%a+%.lua$") or path:find("^Core/UI/[^/]+%.lua$") or path:find("^Core/Hub/") or path == "Features/TurnInRoute/RoutePage.lua" or path == "Features/TurnInRoute/RouteStopRow.lua"
 end
 local scanned, all = {}, {}
 local toc = io.open("KlausisLittleHelpers.toc", "r")
@@ -113,6 +113,7 @@ for _, case in ipairs(NEGATIVE) do
 end
 
 ok(InScope("Core/Hub/Seed.lua"), "seeded: a Core/Hub file is in scope")
+ok(InScope("Features/WritCrate/UI/PlanPane.lua") and InScope("Features/WritCrate/UI/AHButton.lua"), "the Writ page files and the AH button are in scope")
 ok(#Scan('S.Text(row, "muted")') > 0, "seeded: a Hub file with an unknown role is flagged")
 
 local offenders = {}
@@ -227,4 +228,15 @@ local stopRow = route.page.view.rows[1]
 eq(Size(stopRow.title), 12, "stop title is body"); eq(Size(stopRow.sub), 10, "stop line 2 is small"); eq(Size(stopRow.number), 12, "the stop number is body")
 eq(Size(route.page.title), 16, "the page title is a heading"); eq(Size(route.page.summary), 10, "the summary is small")
 route.Done()
+
+local writs = setfenv(assert(loadfile(".tools/tests/writs_page_fixture.lua")), getfenv(1))()({ atlases = "all" })
+writs.Search("600"); writs.Complete(); writs.Pick(1)
+strays, seen = {}, 0
+Walk(writs.hub, "KLHHubWindow")
+ok(seen > 40, "the walk reached the Writs page's strings: " .. seen)
+ok(#strays == 0, "Writs page strings off the type scale: " .. table.concat(strays, "; "))
+eq(Size(writs.win.controls.status), 12, "the standing line is body"); eq(Size(writs.win.controls.box), 12, "the amount is body")
+eq(Size(writs.win.options[1].label), 12, "an option label is body")
+eq(Size(writs.win.lines[1].text), 12, "a plan line is body")
+writs.Done()
 for name, v in pairs(saved) do _G[name] = v[1] end

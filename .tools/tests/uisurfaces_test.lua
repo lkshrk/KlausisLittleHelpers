@@ -3,10 +3,10 @@ local env = F.Install()
 local register
 _G.EllesmereUI = { RegisterSkin = function(_, fn) register = fn end }
 addon("Core/UI.lua"); addon("Core/Skin.lua")
-for _, f in ipairs({ "Palette", "Textures", "Style", "Button", "IconButton", "ScrollArea", "ListRow", "Window" }) do
+for _, f in ipairs({ "Palette", "Textures", "Style", "Button", "IconButton", "ScrollArea", "ListRow", "Window", "WindowButton" }) do
     addon("Core/UI/" .. f .. ".lua")
 end
-addon("Core/Widgets.lua"); addon("Core/ListWindow.lua")
+addon("Core/Widgets.lua")
 ns.GetSettings = function() return {} end
 local UI, P, W = ns.UI, ns.UI.Palette, ns.Widgets
 local createButton = UI.Style.Button
@@ -44,10 +44,6 @@ near(select(1, UI.PanelColor()), P.panel[1], "without the skin the panel colour 
 eq(select(4, UI.PanelColor()), 1, "with alpha 1")
 
 local window = UI.Window({ title = "Demo" })
-local list = ns.CreateListWindow({ key = "Surfaces", title = "Surfaces" })
-list:SetEntries({ { text = "Act", button = true }, { text = "Plain" } })
-
-local listFrame = list.frame
 local input = W.Input(UIParent, { name = "Name", get = function() return "" end })
 local dropdown = W.Dropdown(UIParent, { name = "Pick", values = { a = "A" }, get = function() return "a" end })
 local row = UI.ListRow(UIParent, { width = 200 })
@@ -67,15 +63,11 @@ UI.SkinReplaces(twice, UI.Border(twice, 1, 1, 1, 1))
 UI.SkinPanel(twice)
 
 bordered(window, true, "an unskinned window keeps its border")
-bordered(listFrame, true, "an unskinned list window keeps its border")
 bordered(input.editBox, true, "an unskinned input keeps its border")
 bordered(dropdown.button, true, "an unskinned dropdown keeps its border")
 color(fill(window.titleBar), P.panel[1], P.panel[2], P.panel[3], 1, "unskinned title bar")
-color(fill(list.header), P.panel[1], P.panel[2], P.panel[3], 1, "unskinned list header")
 color(fill(row), P.raise[1], P.raise[2], P.raise[3], 1, "unskinned list row")
 color(overlay, P.bg[1], P.bg[2], P.bg[3], 0.7, "an unskinned overlay fill keeps its colour and alpha")
-local box = list.rows[1].box
-color(box, 0, 0, 0, 0.5, "unskinned button row box")
 
 local panel = { 0.2, 0.3, 0.4, 0.9 }
 local looksFns = {}
@@ -92,7 +84,6 @@ register({
 eq(skinned[window], "Shell")
 bordered(window, false, "a shell window hides its own border")
 eq(fill(window).shown, false, "and its own backdrop")
-bordered(listFrame, false, "a shell list window hides its own border")
 bordered(input.editBox, false, "a skinned input hides its own border")
 bordered(dropdown.button, false, "a skinned dropdown hides its own border")
 bordered(orphan, true, "KLH does not hide the border of a panel skinned with noBorder (EUI's FadeRegions still fades it in game)")
@@ -114,18 +105,14 @@ bordered(row, true, "EUI draws no list row border, so the row keeps its own")
 
 near(select(1, UI.PanelColor()), 0.2, "the skinned panel colour is EUI's"); near(select(4, UI.PanelColor()), 0.9)
 color(fill(window.titleBar), 0.2, 0.3, 0.4, 0.9, "skinned title bar")
-color(fill(list.header), 0.2, 0.3, 0.4, 0.9, "skinned list header")
 color(fill(row), 0.2, 0.3, 0.4, 0.9, "skinned list row")
 color(overlay, 0.2, 0.3, 0.4, 0.7, "a skinned overlay fill takes the panel colour at its own alpha")
-color(box, 0.2, 0.3, 0.4, 0.9, "skinned button row box")
 
 panel = { 0.5, 0.4, 0.3, 0.8 }
 for _, fn in ipairs(looksFns) do fn() end
 color(fill(window.titleBar), 0.5, 0.4, 0.3, 0.8, "title bar follows a panel colour change")
-color(fill(list.header), 0.5, 0.4, 0.3, 0.8, "list header follows a panel colour change")
 color(fill(row), 0.5, 0.4, 0.3, 0.8, "list row follows a panel colour change")
 color(overlay, 0.5, 0.4, 0.3, 0.7, "an overlay fill keeps its alpha through a panel colour change")
-color(box, 0.5, 0.4, 0.3, 0.8, "button row box follows a panel colour change")
 local late = UI.ListRow(UIParent, { width = 200 })
 color(fill(late), 0.5, 0.4, 0.3, 0.8, "a row created after the skin starts in the panel colour")
 local lateWindow = UI.Window({ title = "Late" })

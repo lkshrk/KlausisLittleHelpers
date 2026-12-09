@@ -1,7 +1,7 @@
 local TT = dofile(".tools/tests/tomtom_stub.lua")
 local CORE = { "Palette", "Textures", "Style", "Button", "IconButton", "ScrollArea", "ProgressBar", "ZoneHeader", "HideToggle", "EmptyState", "MarkButton", "Section", "RequirementLine", "Window" }
-local FEATURE = { "Logic/Standing", "Logic/Grouping", "State", "Givers", "Map", "Vendors", "MapMarks", "RouteGivers", "UI/Style", "UI/Crest", "UI/TopFrame", "UI/FactionRow",
-    "UI/SearchBox", "UI/FilterButton", "UI/PageActions", "UI/TrackButton", "UI/GiversButton", "UI/Overview", "UI/QuestRow", "UI/StepRow", "UI/QuestList", "UI/ItemEntry",
+local FEATURE = { "Data/Currencies", "Logic/Standing", "Logic/Grouping", "Currencies", "State", "Givers", "Map", "Vendors", "MapMarks", "RouteGivers", "UI/Style", "UI/Crest", "UI/TopFrame", "UI/FactionRow",
+    "UI/SearchBox", "UI/FilterButton", "UI/PageActions", "UI/TrackButton", "UI/GiversButton", "UI/WritLink", "UI/Overview", "UI/QuestRow", "UI/StepRow", "UI/QuestList", "UI/ItemEntry",
     "UI/DetailBody", "UI/DetailMapButton", "UI/DetailPage", "UI/VendorLine", "UI/RewardsPage", "UI/FactionPage", "UI/Page" }
 
 local function Facade(accent, looks)
@@ -121,11 +121,23 @@ return function(opts)
     ns.Data.RepRewardCosts = { [576] = { [10] = { { kind = "money", amount = 12345 } }, [11] = { { kind = "item", id = 5, amount = 2 } } } }
 
     local model, fm, a = Model()
+    local currencyInfo, real
+    if opts.currency then
+        currencyInfo = { quantity = 80, maxQuantity = 0, discovered = true, name = "Tarnished Undermine Real", iconFileID = 99 }
+        SetG("C_CurrencyInfo", { GetCurrencyInfo = function() return currencyInfo end })
+        real = R.CurrencyModel(ns.Data.RepCurrencies[1])
+        model.factions[#model.factions + 1] = real
+        model.byId[real.faction.id] = real
+    end
     local build = R.HubSection.build
     R.HubSection.build = function(...)
         local page = build(...)
         page.model = model
         return page
+    end
+    if opts.writs then
+        ns.Hub.RegisterSection({ id = "writs", group = "tools", order = 60, title = "Writs",
+            build = function(host) return CreateFrame("Frame", nil, host) end, show = function() end }, nil)
     end
     hubFx.Register(R.HubSection, "RepFinder")
     hubFx.Probe()
@@ -144,7 +156,8 @@ return function(opts)
     win.page.detail:Update(a, fm, { selected = { [576] = 100 } })
     for _, fn in ipairs(looks) do fn() end
 
-    local fixture = { errors = errors, win = win, hub = hubFx.Frame(), model = model, fm = fm, rec = a, R = R, tracker = tracker, planner = planner, env = env, ns = ns, skinned = opts.skinned == true }
+    local fixture = { errors = errors, win = win, hub = hubFx.Frame(), model = model, fm = fm, rec = a, R = R, tracker = tracker, planner = planner, env = env, ns = ns, skinned = opts.skinned == true,
+        currency = real, currencyInfo = currencyInfo }
     function fixture.ClearErrors()
         for i = #errors, 1, -1 do errors[i] = nil end
     end

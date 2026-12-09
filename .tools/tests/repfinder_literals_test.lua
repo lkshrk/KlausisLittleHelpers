@@ -77,11 +77,19 @@ local seeded = table.concat(Scan(table.concat({
 eq(seeded, "SetAlpha 0.4; SetColorTexture alpha 0.12; UI.PanelFill alpha 0.5; UI.PanelFill fallback alpha 0.8; local FILL_ALPHA = 0.6; local SEL_WASH = 0.15; SetTextColor 1",
     "seeded: literal alphas, alpha and wash constants and literal text colours are flagged; named values and arithmetic pass")
 
+local function WritPage(line)
+    return line:match("^(Features\\WritCrate\\UI\\%a+%.lua)")
+end
+eq(WritPage("Features\\WritCrate\\UI\\AHButton.lua"), "Features\\WritCrate\\UI\\AHButton.lua", "the AH button is in the scan")
+eq(WritPage("Features\\WritCrate\\UI\\Page.lua"), "Features\\WritCrate\\UI\\Page.lua", "a new Writ UI file is scanned without a list entry")
 local function TocPath(line)
     return line:match("^(Core\\UI\\[^\\]+%.lua)") or line:match("^(Features\\RepFinder\\UI\\[^\\]+%.lua)")
-        or line:match("^(Features\\Books\\UI\\[^\\]+%.lua)") or line:match("^(Core\\Hub\\[^\\]+%.lua)") or line:match("^(Features\\RepTracker\\[^\\]+%.lua)")
+        or line:match("^(Features\\Books\\UI\\[^\\]+%.lua)") or WritPage(line) or line:match("^(Core\\Hub\\[^\\]+%.lua)") or line:match("^(Features\\RepTracker\\[^\\]+%.lua)")
         or line:match("^(Features\\TurnInRoute\\RoutePage%.lua)") or line:match("^(Features\\TurnInRoute\\RouteStopRow%.lua)")
 end
+local seededPage = table.concat(Scan("row.icon:SetAlpha(0.7)"), "; ")
+eq(seededPage, "SetAlpha 0.7", "seeded: a Writ page file with a literal alpha is flagged")
+eq(TocPath("Features\\WritCrate\\UI\\Controls.lua"), "Features\\WritCrate\\UI\\Controls.lua", "a Writ page file is in scope")
 eq(TocPath("Core\\Hub\\Seed.lua"), "Core\\Hub\\Seed.lua", "seeded: a Core/Hub file is in scope")
 eq(table.concat(Scan("rail:SetAlpha(0.4)"), "; "), "SetAlpha 0.4", "seeded: a Hub file with a literal alpha is flagged")
 eq(ALLOW.Match("Core/Hub/Seed.lua: SetAlpha 0.4"), false, "and no allowlist entry covers it")

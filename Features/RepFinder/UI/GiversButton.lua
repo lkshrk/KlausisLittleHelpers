@@ -33,6 +33,9 @@ function R.UI.GiversButton(parent, handlers)
         tooltip = function(self)
             if not self.fm then return nil end
             local lines = { { left = self.title, gold = true }, { left = self.detail, grey = true } }
+            if self.state == "remove" and ns.RouteMix and not ns.RouteMix.Enabled("repgivers") then
+                lines[#lines + 1] = { left = SWITCHED_OFF, grey = true }
+            end
             if self.state == "add" and InCombatLockdown() then lines[#lines + 1] = { left = "Runs after combat.", grey = true } end
             return lines
         end,

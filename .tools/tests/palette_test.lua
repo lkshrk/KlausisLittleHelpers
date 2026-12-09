@@ -1,6 +1,6 @@
 local F = assert(loadfile(".tools/tests/frames.lua"))()
 local env = F.Install()
-addon("Core/UI.lua"); addon("Core/Skin.lua"); addon("Core/UI/Palette.lua"); addon("Core/UI/Textures.lua"); addon("Core/UI/Style.lua"); addon("Core/UI/Menu.lua"); addon("Core/UI/ScrollArea.lua"); addon("Core/ListWindow.lua")
+addon("Core/UI.lua"); addon("Core/Skin.lua"); addon("Core/UI/Palette.lua"); addon("Core/UI/Textures.lua"); addon("Core/UI/Style.lua"); addon("Core/UI/Menu.lua"); addon("Core/UI/ScrollArea.lua")
 local UI, P = ns.UI, ns.UI.Palette
 local function near(a, b, msg) ok(math.abs(a - b) < 1e-6, (msg or "near") .. ": " .. tostring(a) .. " ~= " .. tostring(b)) end
 
@@ -28,9 +28,6 @@ local function isBg(color, msg)
 end
 
 ns.GetSettings = function() return {} end
-local list = ns.CreateListWindow({ key = "Demo", title = "Demo", width = 180 })
-list:Build()
-isBg(background(list.frame), "list windows use the palette background")
 
 local anchor = CreateFrame("Frame", nil, UIParent)
 UI.DropdownMenu(anchor, { { text = "One", onClick = function() end } })

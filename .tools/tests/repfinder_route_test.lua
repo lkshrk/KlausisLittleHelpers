@@ -344,3 +344,8 @@ Mix.SetEnabled("repgivers", false)
 Reset({})
 eq(R.AddFactionToRoute(529), false, "off: the click is refused"); eq(store.routeFactions[529], nil, "and no faction is chosen")
 Mix.SetEnabled("repgivers", true)
+
+-- a giver stop shared by two chosen factions counts once
+Reset({ 529, 530 }); R.index = {}
+R.window = { model = Real(Fm(529, { Q(10, 0.1) }), Fm(530, { Q(10, 0.1) })) }
+eq(source.count(), 1, "a shared giver stop counts once")

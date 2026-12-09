@@ -306,15 +306,22 @@ function Mix.Gather(keys, opts)
     local meta = St.Meta().keys
     local g = { adding = adding, planKeys = adding and Mix.Union(meta, keys) or keys, fresh = 0 }
     g.recollect = adding and Mix.LeftOut() > 0
+    local routedKeys = {}
+    for _, key in ipairs(adding and meta or {}) do routedKeys[key] = true end
     local stops, failedKeys
-    stops, g.unknown, _, g.failed, g.off, failedKeys, g.reasons = Src.Collect(g.recollect and g.planKeys or keys, opts.carry)
+    stops, g.unknown, _, g.failed, g.off, failedKeys, g.reasons = Src.Collect(g.recollect and g.planKeys or keys, opts.carry, routedKeys)
     if adding then
         local wanted = {}
         for _, key in ipairs(keys) do wanted[key] = true end
         local joined
         joined, g.fresh = Mix.Join(stops, St.legs, meta, wanted)
         if g.recollect then
-            local flat = Mix.Carry(g.planKeys, St.legs, failedKeys)
+            local held = {}
+            for _, key in ipairs(failedKeys) do held[#held + 1] = key end
+            for _, key in ipairs(g.planKeys) do
+                if not Mix.Enabled(key) then held[#held + 1] = key end
+            end
+            local flat = Mix.Carry(g.planKeys, St.legs, held)
             for _, stop in ipairs(stops) do flat[#flat + 1] = stop end
             stops = Src.Merge({ Mix.Unique(flat) })
         else

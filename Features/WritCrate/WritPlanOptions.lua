@@ -1,0 +1,164 @@
+local _, ns = ...
+
+ns.WritPlanner = ns.WritPlanner or {}
+local P = ns.WritPlanner
+
+local KEY = "WritCratePlanner"
+local FRIENDLY = 5
+
+local DailyReset = P.DailyReset
+
+local function Settings()
+    return ns.GetSettings(KEY)
+end
+
+local LEVELS = { 0, 0.05, 0.1, 0.2, 0.4 }
+
+local BUY_PENALTY = 1e7
+
+function P.FewestBuys(S, writs, target, receipts, cap)
+    local heavy = {}
+    for i, w in ipairs(writs) do
+        heavy[i] = { ref = w.ref, cost = w.cost + BUY_PENALTY, rep = w.rep, zone = w.zone }
+    end
+    local plan = S.RepPlan(heavy, target, receipts, cap)
+    for _, line in ipairs(plan.lines) do
+        if line.kind == "writ" then
+            local penalty = BUY_PENALTY * (line.count or 1)
+            line.cost = line.cost - penalty
+            plan.cost = plan.cost - penalty
+        end
+    end
+    return plan
+end
+
+local function Buys(r, plan)
+    return #P.ShoppingTerms(plan, r.input.owned, r.bundleOf, r.input.onQuest)
+end
+
+local function WithBuysOption(r, options, buysOption)
+    local fewest
+    for _, o in ipairs(options) do
+        o.buys = Buys(o.from or r, o.plan)
+        if not fewest or o.buys < fewest then fewest = o.buys end
+    end
+    if buysOption and #buysOption.plan.lines > 0 then
+        buysOption.buys = Buys(buysOption.from or r, buysOption.plan)
+        if not fewest or buysOption.buys < fewest then options[#options + 1] = buysOption end
+    end
+    return options
+end
+
+local function OptionView(r, o)
+    return setmetatable({ plan = o.plan, option = o }, { __index = o.from or r })
+end
+
+local function SelectOption(r, pick)
+    local options = r.options
+    if not options or #options == 0 then return end
+    local at
+    for i, o in ipairs(options) do
+        if pick ~= nil and o.level == pick then at = i end
+    end
+    local o = options[at or 1]
+    r.selected, r.plan = at, o.plan
+    r.view = at and OptionView(r, o) or nil
+end
+P.SelectOption = SelectOption
+
+--- The marks of the option a view stands for, else of the result's picked or first option.
+local function MarksOf(r)
+    local o = rawget(r, "option") or (r.options and r.options[r.selected or 1])
+    return o and o.marks
+end
+P.MarksOf = MarksOf
+
+local function SetOptions(r, options, buys, pick)
+    r.options = WithBuysOption(r, P.Frontier(options), buys)
+    SelectOption(r, pick)
+end
+P.SetOptions = SetOptions
+
+local function ReceiptInput(input, standing, settings, cands)
+    if (standing.standingID or 0) < FRIENDLY then return nil end
+    local ownedEmpty, crateCost, crateRef = P.EmptyCrates(input)
+    if ownedEmpty == 0 and not crateCost then return nil end
+    return {
+        favorBalance = standing.favor or 0, useBalance = settings.useFavorForReceipts == true,
+        crateCost = crateCost, crateRef = crateRef, crates = cands.crates, ownedEmpty = ownedEmpty,
+    }
+end
+
+local function BundlesOf(cands)
+    local bundleOf = {}
+    for _, c in ipairs(cands.crates) do bundleOf[c.ref] = c.fillBundle end
+    return bundleOf
+end
+P.BundlesOf = BundlesOf
+
+local function CheapestRep(r, input, cands, settings)
+    local receipts = ReceiptInput(input, r.standing, settings, cands)
+    local toFriendly = P.GainTo(r.standing, FRIENDLY)
+    local cap = ns.WritState.PastFriendly(input.observed) == 0 and toFriendly or nil
+    return ns.WritSearch.RepPlan(cands.writs, r.target, receipts, cap), receipts, cap
+end
+
+local function CheapestPlan(r, input, cands, settings)
+    if r.mode == "favor" then return ns.WritSearch.FavorPlan(cands.crates, r.target) end
+    return CheapestRep(r, input, cands, settings)
+end
+
+function P.CheapestAt(r, prices, settings)
+    local input = {}
+    for k, v in pairs(r.input) do input[k] = v end
+    input.prices = prices
+    local cands = ns.WritState.BuildCandidates(input)
+    local plan = CheapestPlan(r, input, cands, settings or Settings())
+    if not plan or #plan.lines == 0 then return nil end
+    return P.RepriceLines(plan, prices, input, BundlesOf(cands))
+end
+
+function P.Unit(plan)
+    return plan.gain > 0 and plan.cost / plan.gain or nil
+end
+
+local function RepOptions(r, settings, pick)
+    local S, input, cands = ns.WritSearch, r.input, r.cands
+    local plan, receipts, cap = CheapestRep(r, input, cands, settings)
+    local options = {}
+    for _, level in ipairs(LEVELS) do
+        local copy = {}
+        for k, v in pairs(plan) do copy[k] = v end
+        local tied = S.Tiebreak(copy, cands.writs, level)
+        options[#options + 1] = { level = level, plan = P.RepriceLines(tied, input.prices, input, r.bundleOf) }
+    end
+    local fewest = P.FewestBuys(S, cands.writs, r.target, receipts, cap)
+    local buys = { level = -1, kind = "buys", plan = P.RepriceLines(fewest, input.prices, input, r.bundleOf) }
+    SetOptions(r, options, buys, pick)
+end
+
+function P.Calculate(prices, base, mode, targetText, pick)
+    local settings = Settings()
+    local input = ns.WritState.Snapshot(settings)
+    if prices then input.prices = prices end
+    local cands = ns.WritState.BuildCandidates(input)
+    local standing = ns.WritState.Standing()
+    mode = base and base.mode or mode
+    local r = { mode = mode, input = input, cands = cands, standing = standing, bundleOf = BundlesOf(cands),
+        reset = P.ResetText(DailyReset()) }
+    r.allDone = #cands.writs == 0 and #cands.unpriced == 0 and next(input.doneToday) ~= nil
+    if base then
+        r.target = base.target
+    else
+        r.target = P.ParseAmount(targetText)
+    end
+    if not r.target or r.target <= 0 then return r end
+
+    if mode == "favor" then
+        local plan = P.RepriceLines(CheapestPlan(r, input, cands, settings), input.prices, input, r.bundleOf)
+        SetOptions(r, { { level = 0, plan = plan } }, nil, pick)
+    else
+        RepOptions(r, settings, pick)
+    end
+    return r
+end

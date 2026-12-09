@@ -20,6 +20,15 @@ function L.RewardGroups(catalog)
     return groups
 end
 
+function L.RewardGroupsOf(fm)
+    return fm.currency and fm.currency.groups or L.RewardGroups(fm.rewards)
+end
+
+function L.RewardCostsOf(fm)
+    if fm.currency then return fm.currency.costs end
+    return ns.Data.RepRewardCosts and ns.Data.RepRewardCosts[fm.faction.id]
+end
+
 function L.NextCatalogReward(catalog, reaction)
     for _, group in ipairs(L.RewardGroups(catalog)) do
         if group.reaction > (reaction or 0) then return group end

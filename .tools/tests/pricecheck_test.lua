@@ -1,7 +1,7 @@
 addon("Core/UI.lua")
 ns.RegisterFeature = function() end
 addon("Features/WritCrate/WritCrateSearch.lua"); addon("Features/WritCrate/WritCrateState.lua")
-addon("Features/WritCrate/WritCrateHistory.lua"); addon("Features/WritCrate/WritCratePlanner.lua")
+addon("Features/WritCrate/WritCrateHistory.lua"); addon("Features/WritCrate/WritPlanCore.lua"); addon("Features/WritCrate/WritPlanOptions.lua"); addon("Features/WritCrate/WritPlanPrice.lua"); addon("Features/WritCrate/WritPlanRows.lua"); addon("Features/WritCrate/WritPlanText.lua"); addon("Features/WritCrate/WritPlanRun.lua"); addon("Features/WritCrate/WritPlanDepth.lua"); addon("Features/WritCrate/WritPlanList.lua"); addon("Features/WritCrate/WritPlanEvents.lua"); addon("Features/WritCrate/UI/AHButton.lua"); addon("Features/WritCrate/UI/Layout.lua"); addon("Features/WritCrate/UI/Page.lua"); addon("Features/WritCrate/WritCratePlanner.lua")
 local P, H = ns.WritPlanner, ns.WritHistory
 H.Today = function() return 12 end
 
@@ -113,17 +113,15 @@ settings.priceMethod = "typical"
 settings.minDays = 2
 r.priceCheck = P.PriceCheck(r, settings, hist)
 local rows = P.OptionRows(r)
-ok(rows[1].icon and rows[1].icon.file:match("chevron%-double%-up%.png$"), "dontbuy shows the double chevron")
-eq(rows[1].icon.r, 1); eq(rows[1].icon.g, 0.2); eq(rows[1].icon.b, 0.2)
-local winRows = P.WindowRows(r, nil)
-eq(winRows[1].icon.file, rows[1].icon.file)
+eq(rows[1].tier, "dontbuy", "dontbuy rows carry their tier")
+eq(rows[1].icon, nil, "and no file path")
 
 r.priceCheck.byLevel[level].tier = "ok"
-eq(P.OptionRows(r)[1].icon, nil, "ok has no icon")
+eq(P.OptionRows(r)[1].tier, nil, "ok has no tier icon")
 r.priceCheck.byLevel[level].tier = "high"
-ok(P.OptionRows(r)[1].icon.file:match("chevron%-up%.png$"))
+eq(P.OptionRows(r)[1].tier, "high")
 r.priceCheck.byLevel[level].tier = "cheap"
-ok(P.OptionRows(r)[1].icon.file:match("chevron%-down%.png$"))
+eq(P.OptionRows(r)[1].tier, "cheap")
 r.priceCheck.byLevel[level].tier = "dontbuy"
 r.priceCheck.byLevel[level].unit = 2
 r.priceCheck.byLevel[level].pct = 1

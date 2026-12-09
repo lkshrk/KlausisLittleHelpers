@@ -3,19 +3,13 @@ local _, ns = ...
 local H = {}
 ns.WritHistory = H
 
-local ICON = "Interface\\AddOns\\KlausisLittleHelpers\\Media\\"
-
 H.TIER_COLOR = {
     cheap = { 0.25, 0.85, 0.3 },
     ok = { 0.8, 0.8, 0.8 },
     high = { 1, 0.53, 0 },
     dontbuy = { 1, 0.2, 0.2 },
 }
-H.TIER_ICON = {
-    cheap = ICON .. "chevron-down.png",
-    high = ICON .. "chevron-up.png",
-    dontbuy = ICON .. "chevron-double-up.png",
-}
+H.TIER_ICON = { cheap = "writCheap", high = "writHigh", dontbuy = "writDontBuy" }
 H.TIER_LABEL = { cheap = "Cheap", ok = "OK", high = "High", dontbuy = "Don't buy" }
 
 local SECONDS_PER_DAY = 86400

@@ -2,7 +2,6 @@ local SHARED = "^Core/UI/"
 local RAW_BUTTONS = {
     ["Core/Options.lua"] = { 1, "Blizzard AddOns panel entry, native settings look" },
     ["Core/Widgets.lua"] = { 3, "checkbox cell, check box and dropdown field" },
-    ["Core/ListWindow.lua"] = { 4, "drag header, native and icon close, list rows" },
     ["Core/OptionsWindow.lua"] = { 3, "sidebar entries, drag header, native close" },
     ["Features/RepFinder/UI/Style.lua"] = { 1, "page arrows, skinned as buttons" },
     ["Features/RepFinder/UI/QuestRow.lua"] = { 3, "quest rows, rep hover box, loss icon hover" },
@@ -17,7 +16,8 @@ local RAW_BUTTONS = {
     ["Core/Hub/Rail.lua"] = { 1, "rail section and running lines" },
     ["Core/Hub/Today.lua"] = { 1, "Today rows: a wash row with an optional click" },
     ["Features/WritCrate/WritCrateUse.lua"] = { 1, "secure action button" },
-    ["Features/WritCrate/WritCratePlanner.lua"] = { 1, "standing dropdown arrow inside the edit box" },
+    ["Features/WritCrate/UI/OptionRow.lua"] = { 1, "plan option rows" },
+    ["Features/WritCrate/UI/Controls.lua"] = { 3, "target host skinned as a button, standing arrow inside it, the standing line click area" },
 }
 local TEMPLATED_RAW = { ["Core/Options.lua"] = true, ["Features/WritCrate/WritCrateUse.lua"] = true }
 local SKIN_API = "Core/Skin.lua"
@@ -141,9 +141,10 @@ eq(seed, "template UIPanelButtonTemplate; height 24; tab = true; icon button siz
     "seeded: a panel template, a tall button, a tab, an odd icon button size and an oversized icon are flagged")
 
 local function InContractScope(path)
-    return path:find("^Features/RepFinder/") or path:find("^Features/Books/") or path:find("^Core/Hub/") or path == "Features/TurnInRoute/RoutePage.lua" or path == "Features/TurnInRoute/RouteStopRow.lua" or path == "Core/UI/HideToggle.lua" or path == "Core/UI/MarkButton.lua"
+    return path:find("^Features/RepFinder/") or path:find("^Features/Books/") or path:find("^Features/WritCrate/UI/%a+%.lua$") or path:find("^Core/Hub/") or path == "Features/TurnInRoute/RoutePage.lua" or path == "Features/TurnInRoute/RouteStopRow.lua" or path == "Core/UI/HideToggle.lua" or path == "Core/UI/MarkButton.lua"
 end
 ok(InContractScope("Core/Hub/Seed.lua"), "seeded: a Core/Hub file is in the contract scan")
+ok(InContractScope("Features/WritCrate/UI/Controls.lua") and InContractScope("Features/WritCrate/UI/AHButton.lua"), "the Writ page files and the AH button are in the contract scan")
 ok(#Contract('local b = UI.IconButton(p, { icon = "gear", size = 24 })') > 0, "seeded: a Hub icon button of 24 px is flagged")
 local scanned, books, hubFiles = 0, 0, {}
 for _, path in ipairs(Sources()) do
