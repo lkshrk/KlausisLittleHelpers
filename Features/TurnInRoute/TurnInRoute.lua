@@ -159,14 +159,14 @@ ns.RegisterFeature({
         if ready then RouteTurnIns() elseif unavailableMessage then ns.Print(unavailableMessage) end
     end },
     tab = "helpers",
-    description = "Adds a world map button that draws the fastest route to every quest and writ ready to turn in, with flights, ships and zeppelins, optionally your hearthstone and mage teleports, numbered map markers and TomTom waypoints.",
-    help = "Plans the fastest route to every quest and writ ready to turn in. Click the checkmark on the world map (right-click to pick Quests or Writs); in the Quest Route window, click a stop to point TomTom there, Ctrl+click to skip it.",
-    defaults = { useHearth = false, useTeleports = false, useShortestPath = true, waypoints = "add", autoFly = true },
+    description = "Adds a world map button that draws the fastest route to every quest and writ ready to turn in, with flights, ships and zeppelins, optionally your hearthstone and mage teleports, numbered map markers and waypoints.",
+    help = "Plans the fastest route to every quest and writ ready to turn in. Click the checkmark on the world map (right-click to pick Quests or Writs); in the Quest Route window, click a stop to be guided there, Ctrl+click to skip it.",
+    defaults = { useHearth = false, useTeleports = false, waypoints = "add", autoFly = true },
     requires = { "Questie" },
     optional = { "TomTom" },
     optionalReason = "waypoints",
     alwaysOn = true,
-    onReset = function() RP.SettingsChanged(); RP.RestorePosition() end,
+    onReset = function() RP.RestorePosition() end,
     enable = function()
         local loader = _G.QuestieLoader
         if not (loader and loader.ImportModule and _G.WorldMapFrame) then
@@ -191,43 +191,32 @@ ns.RegisterFeature({
         ready = true
     end,
     options = function()
-        local shortestHint = "\n|cffffd100Disabled with Shortest Path.|r"
-        local function ShortestPathEnabled()
-            return ns.GetSettings(KEY).useShortestPath ~= false and ns.ShortestPath and ns.ShortestPath.Available()
-        end
-        local function Setting(key, order, name, desc, disabled)
+        local function Setting(key, order, name, desc)
             return {
                 type = "toggle", order = order, name = name, desc = desc, width = "normal",
-                disabled = disabled,
                 get = function() return ns.GetSettings(KEY)[key] == true end,
-                set = function(_, v)
-                    ns.GetSettings(KEY)[key] = v == true
-                    if key == "useShortestPath" then RP.SettingsChanged() end
-                end,
+                set = function(_, v) ns.GetSettings(KEY)[key] = v == true end,
             }
         end
         return {
             hint = { type = "description", order = 1, fontSize = "medium",
                      name = "Click the checkmark button on the world map to plan every ready turn-in. Right-click it to plan one source or stop the route." },
             useHearth = Setting("useHearth", 2, "Use Hearthstone",
-                "Let the route start with your hearthstone when it is bound, ready and faster." .. shortestHint, ShortestPathEnabled),
+                "Let the route start with your hearthstone when it is bound, ready and faster."),
             useTeleports = Setting("useTeleports", 3, "Use Mage Teleports",
-                "Let the route start with a known mage city teleport when you carry the Rune of Teleportation." .. shortestHint, ShortestPathEnabled),
-            useShortestPath = Setting("useShortestPath", 4, "Use Shortest Path",
-                "Let Shortest Path plan and guide the route when it is available; otherwise KLH does."),
+                "Let the route start with a known mage city teleport when you carry the Rune of Teleportation."),
             waypoints = {
-                type = "select", order = 5, name = "TomTom Waypoints",
+                type = "select", order = 4, name = "Route Waypoints",
                 desc = function()
-                    local desc = ns.AddonLoaded("TomTom") and "Add keeps your other waypoints. Replace clears them all first."
-                        or ns.RequiresText({ "TomTom" }, ns.AddonTitle)
-                    return desc .. shortestHint
+                    if not ns.Waypoints.Can("marks") then return ns.Waypoints.ManyMarksReason() end
+                    return "Add keeps the waypoints KLH already set. Replace clears KLH's own waypoints first; waypoints from other addons stay."
                 end,
-                disabled = function() return ShortestPathEnabled() or not ns.AddonLoaded("TomTom") end,
-                values = { add = "Add to my waypoints", replace = "Replace my waypoints" }, sorting = { "add", "replace" },
+                disabled = function() return not ns.Waypoints.Can("marks") end,
+                values = { add = "Add to KLH's waypoints", replace = "Replace KLH's waypoints" }, sorting = { "add", "replace" },
                 get = function() return ns.GetSettings(KEY).waypoints or "add" end,
                 set = function(_, v) ns.GetSettings(KEY).waypoints = v end,
             },
-            autoFly = Setting("autoFly", 6, "Fly to the next stop",
+            autoFly = Setting("autoFly", 5, "Fly to the next stop",
                 "With a route active, a flight master flies you to the route's next flight destination. Hold Shift to choose yourself."),
         }
     end,

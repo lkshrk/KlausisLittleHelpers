@@ -145,3 +145,33 @@ eq(T.LootValue(mixed, looted), 4 * 50 + 1 * 50 + 2 * 100 + 1 * 50)
 eq(T.LootValue(mixed, { [5134] = 25 }), 500, "no standing cap applies to looted items")
 eq(T.LootValue(mixed, { [5134] = 25 }, { [7899] = { rep = 120 } }), 600, "an observed value replaces the base rep")
 eq(T.LootValue(mixed, nil), 0)
+
+eq(T.DropValue(mixed, { [21377] = 3 }, 9000, {}), 30, "a part bundle counts its share: 3 of 5 feathers")
+eq(T.DropValue(mixed, { [12622] = 5, [12623] = 2 }, 9000, {}), 20, "a two-item bundle counts by its scarcest item")
+eq(T.DropValue(mixed, { [5134] = 5 }, 9000, {}), 0, "an item of a turn-in capped below the standing gives nothing")
+eq(T.DropValue(mixed, { [273050] = 5 }, 9000, { [96246] = { rep = 110 } }), 110, "an observed rep counts")
+eq(T.DropValue(unknown, { [235256] = 50, [12622] = 5 }, 0, {}), 0, "an unknown count gives nothing")
+eq(T.DropValue(mixed, nil, 9000, {}), 0); eq(T.DropValue(mixed, { [21377] = 5 }, nil, {}), 0)
+
+local H = 3600
+local capA = T.Build({ { id = 1, rep = 50, items = { 8 }, maxRep = 21000 }, { id = 2, rep = 50, items = { 9 } } },
+    { [1] = { [8] = 5 }, [2] = { [9] = 5 } }, {})
+eq(T.DropTime(capA, { [8] = 20 }, H, 12000, 21000, {}), 9000 / 200 * H, "200 rep per hour up to the cap")
+local t, stop = T.DropTime(capA, { [8] = 20 }, H, 12000, 42000, {})
+eq(t, nil, "the looted items' turn-in stops at Revered"); eq(stop, 21000, "a turn-in never looted does not carry on")
+eq(T.DropTime(capA, { [8] = 20, [9] = 10 }, H, 12000, 42000, {}), 9000 / 300 * H + 21000 / 100 * H,
+    "rep up to the cap at both rates, the rest at the uncapped one")
+local shared = T.Build({ { id = 1, rep = 100, items = { 8 }, maxRep = 15000 }, { id = 2, rep = 50, items = { 8 } } },
+    { [1] = { [8] = 5 }, [2] = { [8] = 5 } }, {})
+eq(T.DropTime(shared, { [8] = 10 }, H, 12000, 21000, {}), (3000 / 200 + 6000 / 100) * H,
+    "one item in two turn-ins: the better one to its cap, then the other")
+local chained = T.Build({ { id = 1, rep = 50, items = { 9 }, maxRep = 3000 }, { id = 2, rep = 60, items = { 9 }, minRep = 3000, maxRep = 9000 } },
+    { [1] = { [9] = 5 }, [2] = { [9] = 5 } }, {})
+eq(T.DropTime(chained, { [9] = 10 }, H, 0, 9000, {}), (3000 / 100 + 6000 / 120) * H, "a later turn-in carries on past an earlier cap")
+t, stop = T.DropTime(chained, { [9] = 10 }, H, 0, 12000, {})
+eq(t, nil); eq(stop, 9000)
+t, stop = T.DropTime(feathers, { [21377] = 10 }, H, 41000, 42000, { [8466] = { rep = 0, standing = 41500 } })
+eq(t, nil); eq(stop, 41500, "an observed cap stops it")
+eq(T.DropTime(feathers, { [21377] = 10 }, H, 21000, 21000, {}), 0, "already there")
+eq(T.DropTime(feathers, { [21377] = 10 }, 0, 12000, 21000, {}), nil, "no time, no rate")
+eq(T.DropTime(feathers, {}, H, 12000, 21000, {}), nil, "nothing looted")

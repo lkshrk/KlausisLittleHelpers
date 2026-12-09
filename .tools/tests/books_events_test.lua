@@ -82,7 +82,7 @@ ns.RoutePlanner = {
     StopDone = function(quest) stopped[#stopped + 1] = quest end,
 }
 local onChanged
-addon("Core/Waypoints.lua")
+addon("Core/Waypoints.lua"); addon("Core/Guidance/TomTom.lua")
 ns.Waypoints.OnChanged = function(owner, fn) onChanged = { owner = owner, fn = fn } end
 
 addon("Features/Books/Route.lua")
@@ -261,7 +261,7 @@ eq(window.renders, rendersNow + 3, "and renders once")
 
 local function FreshBooks()
     local fresh = { Data = { Books = ns.Data.Books }, RouteTravel = ns.RouteTravel, RouteState = ns.RouteState,
-        RoutePlanner = ns.RoutePlanner, Print = ns.Print, Waypoints = { OnChanged = function() end, MapKnown = ns.Waypoints.MapKnown }, Plain = ns.Plain, QuestieReady = ns.QuestieReady, OnQuestieReady = ns.OnQuestieReady }
+        RoutePlanner = ns.RoutePlanner, Print = ns.Print, Waypoints = { OnChanged = function() end, OnProviderChanged = function() end, MapKnown = ns.Waypoints.MapKnown }, Plain = ns.Plain, QuestieReady = ns.QuestieReady, OnQuestieReady = ns.OnQuestieReady }
     local freshSpec
     fresh.RegisterFeature = function(s) freshSpec = s end
     fresh.RegisterSlashCommand = function() end

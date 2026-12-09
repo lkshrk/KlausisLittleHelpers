@@ -1,15 +1,16 @@
+local TT = dofile(".tools/tests/tomtom_stub.lua")
 local F = assert(loadfile(".tools/tests/frames.lua"))()
 local env = F.Install()
 addon("Core/UI.lua"); addon("Core/Skin.lua")
 for _, f in ipairs({ "Palette", "Textures", "Style", "ZoneHeader", "HideToggle", "EmptyState", "MarkButton", "IconButton", "ScrollArea", "Section", "RequirementLine" }) do addon("Core/UI/" .. f .. ".lua") end
 addon("Core/Reputation.lua"); addon("Features/RepFinder/Logic/Standing.lua"); addon("Features/RepFinder/Logic/Grouping.lua"); addon("Features/RepFinder/State.lua")
-addon("Core/Waypoints.lua"); addon("Features/RepFinder/Map.lua"); addon("Features/RepFinder/MapMarks.lua")
-for _, f in ipairs({ "Style", "Crest", "TopFrame", "QuestRow", "StepRow", "QuestList", "ItemEntry", "DetailBody", "DetailMapButton", "DetailPage", "RewardsPage", "FactionPage" }) do
+addon("Core/Waypoints.lua"); addon("Core/Guidance/TomTom.lua"); addon("Core/Guidance/Game.lua"); addon("Features/RepFinder/Map.lua"); addon("Features/RepFinder/Vendors.lua"); addon("Features/RepFinder/MapMarks.lua")
+for _, f in ipairs({ "Style", "Crest", "TopFrame", "QuestRow", "StepRow", "QuestList", "ItemEntry", "DetailBody", "DetailMapButton", "DetailPage", "VendorLine", "RewardsPage", "FactionPage" }) do
     addon("Features/RepFinder/UI/" .. f .. ".lua")
 end
 local saved = { FACTION_BAR_COLORS = rawget(_G, "FACTION_BAR_COLORS"), TomTom = rawget(_G, "TomTom"), C_Map = rawget(_G, "C_Map") }
 _G.C_Map = { GetMapInfo = function(m) return m and {} or nil end }
-_G.TomTom = { AddWaypoint = function() end }
+_G.TomTom = TT({ AddWaypoint = function() end })
 _G.FACTION_BAR_COLORS = { [4] = { r = 0.9, g = 0.7, b = 0 }, [8] = { r = 0, g = 0.6, b = 0.1 } }
 local function anchor(frame, point)
     for _, pt in ipairs(frame.points) do
@@ -168,7 +169,7 @@ eq(Tip(page.markAll), "Mark all on the map|2 NPCs to mark")
 eq(anchor(page.list, "TOPLEFT")[5], -26, "the list starts 4 below the 22 px button")
 local tomtom = _G.TomTom
 local waypoints = {}
-_G.TomTom = { AddWaypoint = function() end, WaypointExists = function(_, m) return waypoints[m] == true end }
+_G.TomTom = TT({ AddWaypoint = function() end, WaypointExists = function(_, m) return waypoints[m] == true end })
 waypoints[1448] = true
 page:Update(fm, view)
 eq(page.markAll.count.text, "1", "the count is the NPCs still to mark"); eq(page.markAll:IsEnabled(), true)
@@ -193,13 +194,29 @@ page:Update(fm, view)
 eq(page.markAll:IsEnabled(), false, "no TomTom, no marks")
 eq(page.markAll.faceFrame.alpha, 0.35, "an inactive control dims its face like a disabled icon button")
 eq(page.markAll.count.text, "2", "the count still says how many there are")
-eq(Tip(page.markAll), "Mark all on the map|Install TomTom for waypoints.")
+eq(Tip(page.markAll), "Mark all on the map|Install TomTom to mark many places.")
 h.onMarkAll = nil; env.Fire(page.markAll, "OnClick"); eq(h.onMarkAll, nil, "a click without TomTom does nothing")
+do
+    local savedC, savedPt, savedTr, savedGet = _G.C_Map, rawget(_G, "UiMapPoint"), rawget(_G, "C_SuperTrack"), ns.GetSettings
+    _G.C_Map = { GetMapInfo = function(m) return m and {} or nil end, SetUserWaypoint = function() end, ClearUserWaypoint = function() end,
+        CanSetUserWaypointOnMap = function() return true end }
+    _G.UiMapPoint = { CreateFromCoordinates = function() return {} end }
+    _G.C_SuperTrack = { SetSuperTrackedUserWaypoint = function() end }
+    local choice = { provider = "game" }
+    ns.GetSettings = function() return choice end
+    _G.TomTom = TT({ AddWaypoint = function() end })
+    page:Update(fm, view)
+    eq(page.markAll:IsEnabled(), false, "TomTom available but the game provider chosen: no marks")
+    eq(Tip(page.markAll), "Mark all on the map|Game waypoint shows one waypoint at a time. Choose TomTom in the Waypoints options.")
+    h.onMarkAll = nil; env.Fire(page.markAll, "OnClick"); eq(h.onMarkAll, nil, "and a click does nothing")
+    ns.GetSettings, _G.C_Map, _G.UiMapPoint, _G.C_SuperTrack = savedGet, savedC, savedPt, savedTr
+    _G.TomTom = nil
+end
 _G.TomTom = {}
 page:Update(fm, view)
 eq(page.markAll:IsEnabled(), false, "a TomTom without AddWaypoint cannot mark")
-eq(Tip(page.markAll), "Mark all on the map|Install TomTom for waypoints.")
-_G.TomTom = { AddWaypoint = function() end }
+eq(Tip(page.markAll), "Mark all on the map|Update TomTom to 4.4.0 or newer.", "an unusable TomTom is not a missing one")
+_G.TomTom = TT({ AddWaypoint = function() end })
 local lost = { id = 901, name = "Lost", rep = 10, canStart = true, giver = { name = "Hermit" }, requirements = {}, items = {}, chain = {} }
 local unlocated = { faction = fm.faction, standing = fm.standing, recs = { [901] = lost }, total = 1, done = 0, available = 1, open = 0,
     groups = { zones = { { name = "Nowhere", quests = { lost } } }, repeatable = {}, later = {} } }
@@ -208,7 +225,7 @@ eq(page.markAll:IsEnabled(), false, "quests to pick up, but no giver has a map p
 eq(Tip(page.markAll), "Mark all on the map|No map location known.", "the pin's wording, not 'nothing to pick up'")
 _G.TomTom = nil
 page:Update(fm, view)
-_G.TomTom = { AddWaypoint = function() end }
+_G.TomTom = TT({ AddWaypoint = function() end })
 env.Fire(page.markAll, "OnClick"); eq(h.onMarkAll[1], fm, "TomTom loaded after drawing: the click follows it")
 eq(Tip(page.markAll), "Mark all on the map|2 NPCs to mark", "the tooltip follows TomTom too")
 env.combat = true

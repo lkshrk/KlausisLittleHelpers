@@ -33,9 +33,9 @@ eq(RP.Active(), false)
 local log, valid, nextUid = {}, {}, 0
 local registry = { [1] = {} }
 local TomTom = {
-    AddWaypoint = function(_, mapID)
+    AddWaypoint = function(_, mapID, _, _, opts)
         nextUid = nextUid + 1
-        local uid = { mapID, id = nextUid }
+        local uid = { mapID, id = nextUid, from = opts and opts.from }
         valid[uid] = true
         registry[1][uid.id] = uid
         log[#log + 1] = "add"
@@ -43,7 +43,6 @@ local TomTom = {
     end,
     RemoveWaypoint = function(_, uid) valid[uid] = nil; registry[1][uid.id] = nil; log[#log + 1] = "remove:" .. uid.id end,
     IsValidWaypoint = function(_, uid) log[#log + 1] = "valid"; return valid[uid] == true end,
-    waypoints = registry,
     ClearAllWaypoints = function() log[#log + 1] = "hide-only" end,
     DefaultCallbacks = function() log[#log + 1] = "callbacks"; return { distance = {} } end,
     SetCrazyArrow = function() log[#log + 1] = "arrow" end,
@@ -94,15 +93,17 @@ local function Same(x, y)
     return table.concat(x, ",") == table.concat(y, ",")
 end
 eq(RP.Start(OnePlan(), { waypoints = "add" }), 1); eq(RP.Active(), true)
-local userUid = { 1, id = 99 }
+local userUid = { 1, id = 99, from = "KlausisLittleHelpers" }
 registry[1][99] = userUid; valid[userUid] = true
 local previous = { nextUid }
+local ownUid = ns.Waypoints.Provider().mark({ mapID = 1, x = 0.2, y = 0.2 }, "Own", {})
 wipe(log)
 RP.Start(OnePlan(), { waypoints = "replace" })
-eq(Kinds(), "remove,remove,add", "replace removes the route, then every remaining waypoint, then adds")
+eq(Kinds(), "remove,remove,add", "replace removes the route, then every other KLH waypoint, then adds")
 local removed = Removed()
-ok(Same(removed, { previous[1], 99 }), "replace removes the previous start's uid and the user's")
-eq(registry[1][99], nil, "user waypoint removed from TomTom.waypoints")
+ok(Same(removed, { previous[1], ownUid.id }), "replace removes the previous start's uid and KLH's other mark")
+eq(registry[1][99], userUid, "a waypoint KLH did not add stays, even with its from name")
+registry[1][99], valid[userUid] = nil, nil
 for _, entry in ipairs(log) do ok(entry ~= "hide-only", "never ClearAllWaypoints") end
 previous = { nextUid }
 wipe(log)
@@ -163,20 +164,58 @@ renders = 0
 RP.StopDone(99)
 eq(renders, 0, "an unknown quest changes nothing")
 RP.Abort()
-local SPG = ns.RouteShortestPath
-local using, update = SPG.Using, SPG.Update
-local updates = 0
-SPG.Using, SPG.Update = function() return true end, function() updates = updates + 1 end
-RP.Start(TwoStops(), { shortestPath = true })
-RP.StopDone(2)
-eq(updates, 1, "a partial stop updates Shortest Path")
-RP.StopDone(1)
-eq(updates, 2, "a dropped leg updates Shortest Path")
-eq(legs[1].done, true)
-SPG.Using, SPG.Update = using, update
-RP.Abort()
+eq(ns.RouteShortestPath, nil, "no Shortest Path hand-off module")
+eq(RP.UsingShortestPath, nil); eq(RP.SettingsChanged, nil)
+do
+    local stale, available = 0, true
+    local savedProvider = ns.ShortestPathProvider
+    ns.ShortestPathProvider = {
+        available = function() return available end,
+        CancelStale = function() stale = stale + 1 end,
+    }
+    RP.RegisterSource("legacy", { title = "Legacy", collect = function() return {} end, done = function() return false end })
+    local function Legacy()
+        local plan = TwoStops()
+        local route = { start = plan.start, legs = {}, waypoints = true, shortestPath = true, keys = { "legacy" } }
+        for i, entry in ipairs(plan.route) do route.legs[i] = { number = i, stop = entry.stop, steps = entry.steps } end
+        return route
+    end
+    _G.TomTom = TomTom
+    wipe(log)
+    charStore.turnInRoute = { route = Legacy() }
+    RP.Restore()
+    eq(#legs, 2, "legacy shortestPath restore keeps both legs")
+    eq(legs[1].stop.name, "A"); eq(legs[2].stop.name, "B")
+    eq(Kinds(), "add,add", "legacy shortestPath restore marks each stop under TomTom")
+    eq(stale, 1, "restore cancels a stale Shortest Path journey once")
+    local resaved = charStore.turnInRoute.route
+    eq(resaved.shortestPath, nil, "the next save writes no shortestPath field")
+    eq(resaved.waypoints, true)
+    ns.RouteState.Save()
+    eq(charStore.turnInRoute.route.shortestPath, nil, "nor does a later save")
+    RP.Abort()
+    local off = Legacy()
+    off.waypoints = false
+    charStore.turnInRoute = { route = off }
+    wipe(log)
+    RP.Restore()
+    eq(#legs, 2); eq(Kinds(), "", "waypoints = false adds no marks")
+    RP.Abort()
+    charStore.turnInRoute = {}
+    stale = 0
+    RP.Restore()
+    eq(stale, 1, "a stale journey is cancelled without a saved route too")
+    eq(RP.Active(), false)
+    available = false
+    RP.Restore()
+    eq(stale, 1, "an unavailable provider is not asked")
+    ns.ShortestPathProvider = nil
+    ok(pcall(RP.Restore), "restore runs without the provider")
+    ns.ShortestPathProvider = savedProvider
+    _G.TomTom = nil
+end
 
-local profile = { useShortestPath = false }
+local profile = { useHearth = true }
 local originalPlan, originalSettings = RP.PlanSources, ns.GetSettings
 ns.GetSettings = function(key) eq(key, "TurnInRoute"); return profile end
 local planned = {}

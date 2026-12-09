@@ -47,13 +47,13 @@ function St.SavedPoint(point)
     return copy
 end
 
-function St.Save(shortestPath)
+function St.Save()
     if not routeStart then
         CharData().route = nil
         return
     end
     local SavedPoint = St.SavedPoint
-    local saved = { start = SavedPoint(routeStart), legs = {}, waypoints = useWaypoints, shortestPath = shortestPath, keys = meta.keys and CopyTable(meta.keys) }
+    local saved = { start = SavedPoint(routeStart), legs = {}, waypoints = useWaypoints, keys = meta.keys and CopyTable(meta.keys) }
     for _, leg in ipairs(legs) do
         if not leg.done then
             local stop = SavedPoint(leg.stop)

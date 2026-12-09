@@ -9,6 +9,8 @@ Stub({ KLH = false })
 
 addon("Core/Core.lua"); addon("Core/UI.lua")
 ns.IS_FOREVER = true
+local coreSettings = ns.GetSettings
+ns.GetSettings = function(key) if key == "Guidance" then return { provider = "auto" } end return coreSettings(key) end
 for _, f in ipairs(assert(loadfile(".tools/tests/routefiles.lua"))()) do addon(f) end
 addon("Features/TurnInRoute/TurnInRoute.lua")
 local RP, T = ns.RoutePlanner, ns.TurnInRoute

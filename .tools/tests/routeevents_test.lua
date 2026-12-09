@@ -2,6 +2,7 @@ local charStore = {}
 local savedGetSettings = ns.GetSettings
 ns.IS_FOREVER = true
 ns.CharData = function(key) charStore[key] = charStore[key] or {}; return charStore[key] end
+ns.UI = { Defer = function(_, fn) fn() end }
 for _, f in ipairs(assert(loadfile(".tools/tests/routefiles.lua"))()) do addon(f) end
 local RP = ns.RoutePlanner
 
@@ -163,72 +164,6 @@ end
 TargetChanged(nil)
 local function Fire(event, ...) scripts.OnEvent(frame, event, ...) end
 
-local pendingCallback, pendingCancelled
-ns.ShortestPath = {
-    Available = function() return true end,
-    Order = function(_, _, done)
-        pendingCallback = done
-        return function() pendingCancelled = true end
-    end,
-}
-RP.RegisterSource("pending", { title = "Pending", kind = "pickup", refresh = function() end, collect = function()
-    return { { name = "Pending", mapID = 1, x = 0.5, y = 0.5, quests = { "Q" }, questIds = { 99 } } }
-end })
-local pendingDone = false
-RP.PlanSources({ "pending" }, {}, function() pendingDone = true end)
-RP.Abort()
-ok(pendingCancelled, "abort cancels pending route planning without active legs")
-pendingCallback(nil)
-eq(pendingDone, false, "late planning callback cannot start a route after abort")
-
-ns.ShortestPath.Order = function(_, _, done) pendingCallback = done end
-local handlelessStarted
-RP.PlanSources({ "pending" }, {}, function(_, routeStarted) handlelessStarted = routeStarted end)
-local printCount = #printed
-Fire("QUEST_REMOVED", 99)
-pendingCallback(nil)
-eq(handlelessStarted, true, "quest removal leaves handle-less planning alive")
-eq(#printed, printCount, "quest removal does not announce cancellation without a handle")
-RP.Abort()
-ns.ShortestPath.Order = function() return function() end end
-RP.PlanSources({ "pending" }, {}, function() end)
-Fire("QUEST_REMOVED", 99)
-eq(printed[#printed], "Your quests changed while routing. Route again.", "a source without a noun keeps the quest text")
-RP.RegisterSource("pendingBooks", { title = "Books", noun = { "book", "books" }, collect = function()
-    return { { name = "Shelf", mapID = 1, x = 0.5, y = 0.5, quests = { "B" }, questIds = { 98 } } }
-end })
-RP.PlanSources({ "pendingBooks" }, {}, function() end)
-Fire("QUEST_REMOVED", 98)
-eq(printed[#printed], "Your books changed while routing. Route again.", "a single source with a noun names it")
-do
-    local callerKeys = { "pendingBooks" }
-    RP.PlanSources(callerKeys, {}, function() end)
-    callerKeys[2] = "pending"
-    Fire("QUEST_REMOVED", 98)
-    eq(printed[#printed], "Your books changed while routing. Route again.", "changing the caller's keys later keeps the noun")
-end
-RP.PlanSources({ "pending", "pendingBooks" }, {}, function() end)
-Fire("QUEST_REMOVED", 98)
-eq(printed[#printed], "Your quests changed while routing. Route again.", "several sources keep the quest text")
-RP.Abort()
-do
-    RP.RegisterSource("pendingShelf", { title = "Shelf", noun = { "book", "books" }, questLog = false, collect = function()
-        return { { name = "Shelf", mapID = 1, x = 0.5, y = 0.5, quests = { "B" }, questIds = { 97 } } }
-    end })
-    local cancelled = false
-    ns.ShortestPath.Order = function() return function() cancelled = true end end
-    local count = #printed
-    RP.PlanSources({ "pendingShelf" }, {}, function() end)
-    Fire("QUEST_TURNED_IN", 4242)
-    Fire("QUEST_REMOVED", 4243)
-    eq(cancelled, false, "a book plan survives an unrelated quest turn-in"); eq(#printed, count, "and says nothing")
-    RP.PlanSources({ "pendingShelf", "pending" }, {}, function() end)
-    Fire("QUEST_TURNED_IN", 4242)
-    eq(cancelled, true, "a plan with a quest log source still cancels")
-    RP.Abort()
-end
-ns.ShortestPath = nil
-
 local function Kinds(plan)
     local kinds = {}
     for _, step in ipairs(plan.route[1].steps) do kinds[#kinds + 1] = step.kind end
@@ -271,207 +206,8 @@ local function TwoLegs()
     return { start = Point("start", "Start", 0, 0), route = { Leg("Nia", 9.5, { 1 }), Leg("Bo", 9.7, { 2, 3 }) } }
 end
 
-local spStatus, watched, submissions, cancels = "empty", nil, {}, 0
-local activeSettings = { useShortestPath = true, waypoints = "replace" }
+local activeSettings = { waypoints = "replace" }
 ns.GetSettings = function() return activeSettings end
-ns.ShortestPath = {
-    Available = function() return true end,
-    Status = function() return spStatus end,
-    Watch = function(fn) watched = fn; return function() watched = nil end end,
-    CancelOwned = function() if spStatus == "owned" then cancels = cancels + 1; spStatus = "empty"; return true end return false end,
-    Order = function(_, _, done)
-        local p = TwoLegs(); p.routed, p.total, p.unknown, p.unreachable = 3, 60, 2, 1
-        done(p); return function() end
-    end,
-    Start = function(planToStart, _, done)
-        submissions[#submissions + 1] = planToStart
-        spStatus = "owned"
-        done(true)
-        return function() end
-    end,
-}
-RP.Start(TwoLegs(), { waypoints = "add" })
-local resultMessage
-RP.PlanSources({ "pending" }, activeSettings, function(message) resultMessage = message end)
-ok(resultMessage:find("1 turn-in can't be reached.", 1, true), "SPF success reports unreachable turn-ins")
-ok(resultMessage:find("2 turn-ins have no known location.", 1, true), "SPF success reports unknown turn-ins")
-ok(resultMessage:find(", guided by Shortest Path.", 1, true), resultMessage)
-ok(watched ~= nil, "accepted journey is watched")
-eq(RP.UsingShortestPath(), true, "accepted SPF journey owns guidance")
-eq(ns.RouteState.Meta().kind, nil, "a source registered with kind pickup plans as a plain source")
-eq(ns.RouteState.Meta().keys[1], "pending")
-eq(ns.RouteSources.Get("pending").refresh, nil, "a source keeps no refresh of its own")
-eq(ns.RouteSources.Get("pending").kind, nil, "nor a kind")
-eq(next(valid), nil, "handoff removes KLH TomTom waypoints")
-activeSettings.useShortestPath = false
-if RP.SettingsChanged then RP.SettingsChanged() end
-eq(RP.UsingShortestPath(), false, "disabling SPF leaves active guidance")
-eq(cancels, 1, "disabling SPF cancels owned journey")
-ok(next(valid) ~= nil, "disabling SPF restores configured KLH waypoints")
-activeSettings.useShortestPath = true
-RP.PlanSources({ "pending" }, activeSettings, function() end)
-cancels = 0
-local before = #submissions
-spStatus = "pending"
-assert(watched)("pending")
-eq(RP.UsingShortestPath(), true, "owned loading retains SPF guidance")
-Fire("QUEST_REMOVED", 2)
-eq(#submissions, before, "held-stop update waits while SPF loads")
-spStatus = "owned"
-assert(watched)("owned")
-eq(#submissions, before + 1, "held-stop update resumes once ownership is visible")
-before = #submissions
-Fire("QUEST_REMOVED", 1)
-eq(#submissions, before + 1, "stop removal resubmits held stops")
-eq(#submissions[#submissions].route, 1, "quest removal resubmits remaining stops")
-RP.Abort()
-eq(cancels, 1, "abort cancels owned SPF journey")
-RP.PlanSources({ "pending" }, activeSettings, function() end)
-local foreignWaypoint = TomTom:AddWaypoint(1, 0.7, 0.7, { title = "Other" })
-shown = false
-spStatus = "foreign"
-assert(watched)("foreign")
-eq(shown, false, "Shortest Path fallback keeps the hidden window hidden")
-eq(valid[foreignWaypoint], nil, "fallback honors replace waypoint preference")
-eq(RP.UsingShortestPath(), false, "foreign replacement switches to fallback")
-eq(charStore.turnInRoute.route.kind, nil, "fallback saves no route kind")
-eq(charStore.turnInRoute.route.keys[1], "pending", "fallback saves the original source")
-do
-local fallbackUIDs, fallbackCount = {}, 0
-for _, leg in ipairs(ns.RouteState.legs) do
-    if leg.uid then fallbackUIDs[leg.uid] = true; eq(valid[leg.uid], true, "fallback leg waypoint is registered") end
-end
-for uid in pairs(valid) do
-    fallbackCount = fallbackCount + 1
-    ok(fallbackUIDs[uid], "fallback leaves only its own leg waypoints")
-end
-ok(fallbackCount > 0, "foreign replacement rebuilds KLH waypoints")
-end
-eq(cancels, 1, "foreign replacement is not cancelled")
-RP.Abort()
-RP.PlanSources({ "pending" }, activeSettings, function() end)
-local obsoleteWatch = watched
-spStatus = "pending"
-RP.Abort()
-eq(cancels, 1, "abort defers cancellation while owned journey loads")
-assert(watched)("pending")
-eq(cancels, 1, "pending notification does not cancel")
-spStatus = "owned"
-assert(watched)("owned")
-eq(cancels, 2, "deferred abort cancels owned journey when visible")
-RP.PlanSources({ "pending" }, activeSettings, function() end)
-assert(obsoleteWatch)("empty")
-eq(RP.UsingShortestPath(), true, "obsolete watch cannot disturb a newer journey")
-local asyncDone, asyncCancelled
-ns.ShortestPath.Start = function(_, _, done)
-    asyncDone = done
-    return function() asyncCancelled = true end
-end
-Fire("QUEST_REMOVED", 1)
-RP.Abort()
-ok(asyncCancelled, "abort cancels pending held-stop resubmission")
-asyncDone(false)
-eq(RP.Active(), false, "late resubmission cannot recreate aborted route")
-local liveSettings = { useShortestPath = true }
-local liveCallback, starts = nil, 0
-ns.GetSettings = function() return liveSettings end
-ns.ShortestPath.Order = function(_, _, done) liveCallback = done; return function() end end
-ns.ShortestPath.Start = function() starts = starts + 1 end
-RP.PlanSources({ "pending" }, liveSettings, function() end, function() return liveSettings end)
-liveSettings = { useShortestPath = false }
-local latePlan = TwoLegs(); latePlan.routed, latePlan.total = 3, 60
-assert(liveCallback)(latePlan)
-eq(starts, 0, "profile switch prevents late SPF submission")
-RP.Abort()
-local popupData, popupHidden
-Stub({
-    StaticPopupDialogs = {},
-    StaticPopup_Show = function(_, _, _, data) popupData = data; return {} end,
-    StaticPopup_Hide = function() popupHidden = true end,
-})
-ns.ShortestPath.Order = function(_, _, done) done(latePlan); return function() end end
-local answered
-ns.ShortestPath.Start = function(_, confirm, done)
-    confirm({ owner = "Other", destination = "There" }, function(answer) answered = answer; done(false, "declined") end)
-    return function() end
-end
-RP.PlanSources({ "pending" }, {}, function() end)
-ok(popupData ~= nil, "foreign SPF journey prompts before replacement")
-eq(_G.StaticPopupDialogs.KLH_ROUTE_REPLACE_SHORTEST_PATH.text, "Shortest Path already has a route. Replace it with this one?")
-if popupData then
-    _G.StaticPopupDialogs.KLH_ROUTE_REPLACE_SHORTEST_PATH.OnCancel(nil, popupData)
-    eq(answered, false, "decline is passed to adapter")
-end
-RP.Abort()
-popupData = nil
-RP.PlanSources({ "pending" }, {}, function() end)
-if popupData then
-    _G.StaticPopupDialogs.KLH_ROUTE_REPLACE_SHORTEST_PATH.OnAccept(nil, popupData)
-    eq(answered, true, "acceptance is passed to adapter")
-end
-RP.Abort()
-local popupSettings = { useShortestPath = true }
-answered = nil
-popupData = nil
-RP.PlanSources({ "pending" }, popupSettings, function() end, function() return popupSettings end)
-popupSettings.useShortestPath = false
-_G.StaticPopupDialogs.KLH_ROUTE_REPLACE_SHORTEST_PATH.OnAccept(nil, popupData)
-eq(answered, false, "disabling SPF before confirmation never accepts replacement")
-RP.Abort()
-popupSettings = { useShortestPath = true }
-local originalSettings = popupSettings
-answered, popupData = nil, nil
-RP.PlanSources({ "pending" }, originalSettings, function() end, function() return popupSettings end)
-popupSettings = { useShortestPath = true }
-_G.StaticPopupDialogs.KLH_ROUTE_REPLACE_SHORTEST_PATH.OnAccept(nil, popupData)
-eq(answered, false, "profile switch before confirmation never accepts replacement")
-RP.Abort()
-popupData = nil
-RP.PlanSources({ "pending" }, {}, function() end)
-local oldPopup = popupData
-Fire("QUEST_REMOVED", 99)
-ok(popupHidden, "quest removal hides pending replacement confirmation")
-RP.Abort()
-ok(popupHidden, "abort hides pending replacement confirmation")
-if oldPopup then
-    answered = nil
-    _G.StaticPopupDialogs.KLH_ROUTE_REPLACE_SHORTEST_PATH.OnAccept(nil, oldPopup)
-    eq(answered, nil, "aborted confirmation cannot submit")
-end
-ns.ShortestPath = nil
-
-local updates, journey, submittedRoutes, actualCancels = {}, nil, {}, 0
-local actualAPI = { version = 2 }
-actualAPI.Estimate = function(_, x, _, _, toX) return math.abs(x - toX) * 100 + 1 end
-actualAPI.NavigateRoute = function(owner, stops)
-    journey = { owner = owner, stops = stops }
-    submittedRoutes[#submittedRoutes + 1] = stops
-    return true
-end
-actualAPI.CurrentStop = function(owner)
-    if journey and journey.owner == owner then return 1 end
-    return nil, "none"
-end
-local loading = false
-local watchers = {}
-local function watcher() for _, fn in pairs(CopyTable(watchers)) do fn() end end
-actualAPI.Journey = function() if loading then return nil, "loading" end if journey then return journey end return nil, "none" end
-actualAPI.JourneyState = function() return { busy = journey ~= nil, owner = journey and journey.owner, pending = loading } end
-actualAPI.Cancel = function(owner)
-    if journey and journey.owner == owner then journey = nil; actualCancels = actualCancels + 1; return true end
-    return false
-end
-actualAPI.Active = function() return journey ~= nil end
-actualAPI.Ended = function() return nil end
-actualAPI.Subscribe = function(callback) local key = {}; watchers[key] = callback; return function() watchers[key] = nil end end
-Stub({
-    ShortestPathForever = { API = actualAPI },
-    InCombatLockdown = function() return false end,
-    CreateFrame = function()
-        return { SetScript = function(_, script, fn) if script == "OnUpdate" then updates[1] = fn end end }
-    end,
-})
-addon("Features/TurnInRoute/ShortestPath.lua")
 local function Said(text)
     for _, line in ipairs(printed) do if line:find(text, 1, true) then return true end end
     return false
@@ -479,141 +215,13 @@ end
 local function PauseShown()
     return view.banner == "Paused until you leave the instance"
 end
-local function RunUpdates()
-    local count = 0
-    while updates[#updates] and count < 100 do updates[#updates](); count = count + 1 end
-    ok(count < 100, "real SPF ordering completes")
-end
-RP.RegisterSource("integration", { collect = function()
-    return {
-        { name = "One", zone = "Zone", mapID = 1, x = 0.2, y = 0.2, quests = { "One" }, questIds = { 101 } },
-        { name = "Two", zone = "Zone", mapID = 1, x = 0.3, y = 0.3, quests = { "Two" }, questIds = { 102 } },
-    }
-end })
-local integrated = false
-RP.PlanSources({ "integration" }, {}, function(_, started) integrated = started end)
-eq(#submittedRoutes, 0, "real adapter orders across frames before submission")
-RunUpdates()
-ok(integrated, "real adapter and planner start route")
-eq(#submittedRoutes[1], 2, "real adapter submits every stop")
-ok(submittedRoutes[1][1].hold and submittedRoutes[1][2].hold, "submitted stops are held")
-eq(RP.UsingShortestPath(), true, "real SPF journey owns route")
-eq(next(valid), nil, "real SPF journey suppresses KLH TomTom waypoints")
-local savedSPRoute, savedJourney = charStore.turnInRoute.route, journey
-RP.Abort()
-charStore.turnInRoute.route, journey = savedSPRoute, savedJourney
-actualCancels = 0
-ns.GetSettings = function() return { useShortestPath = true, waypoints = "add" } end
-RP.Restore()
-eq(shown, true, "restoring a route shows the window")
-eq(view.state, "active", "restoring renders the route")
-eq(RP.UsingShortestPath(), true, "restore retains enabled owned SPF journey")
-eq(actualCancels, 0, "restore does not cancel owned SPF journey")
-eq(next(valid), nil, "restore does not add fallback waypoints for SPF")
-RP.Abort()
-charStore.turnInRoute.route, journey = savedSPRoute, savedJourney
-loading = true
-RP.Restore()
-eq(RP.UsingShortestPath(), true, "restore retains pending SPF journey")
-Fire("QUEST_REMOVED", 101)
-eq(#submittedRoutes, 1, "pending restore defers journey update")
-loading = false
-watcher()
-eq(#submittedRoutes, 2, "pending restore updates once journey loads")
-eq(#submittedRoutes[2], 1, "restored journey update excludes removed quest")
-RP.Abort()
-savedSPRoute.shortestPath = nil
-charStore.turnInRoute.route, journey = savedSPRoute, savedJourney
-actualCancels = 0
-local restoreSettings = { useShortestPath = false, waypoints = "add" }
-ns.GetSettings = function() return restoreSettings end
-RP.Restore()
-eq(actualCancels, 1, "restore cancels surviving owned SPF journey when disabled")
-ok(next(valid) ~= nil, "restored SPF route gains KLH waypoints")
-ok(entries[1] and #entries[1].leg.steps > 0, "restored SPF route is replanned for KLH")
-RP.Abort()
-charStore.turnInRoute.route = savedSPRoute
-savedSPRoute.shortestPath = true
-journey = { owner = "Other", goal = { map = 1, x = 0.4, y = 0.4 } }
-RP.Restore()
-eq(journey.owner, "Other", "restoring SPF route never cancels foreign journey")
-eq(actualCancels, 1, "foreign restore does not call owned cancellation")
-RP.Abort()
-journey = nil
-actualCancels = 0
-RP.PlanSources({ "integration" }, {}, function() end)
-RunUpdates()
-wipe(submittedRoutes)
-Fire("QUEST_REMOVED", 101)
-eq(#submittedRoutes, 1, "quest removal resubmits through real adapter")
-eq(#submittedRoutes[1], 1, "resubmission retains remaining stop")
-RP.Abort()
-
-RP.RegisterSource("entranced", { collect = function()
-    return {
-        { name = "Lorekeeper Lydros", zone = "Zone", mapID = 236, x = 0.5, y = 0.5, quests = { "Libram" }, questIds = { 201 },
-            entrance = { mapID = 1444, x = 0.6, y = 0.6, name = "Dire Maul entrance" } },
-        { name = "Two", zone = "Zone", mapID = 1, x = 0.3, y = 0.3, quests = { "Two" }, questIds = { 202 } },
-    }
-end })
-local cancelsBefore = actualCancels
 local savedWorld = hbd.GetWorldCoordinatesFromZone
 hbd.GetWorldCoordinatesFromZone = function(_, x, y, mapID) if mapID ~= 236 then return x * 1000, y * 1000, 0 end end
-wipe(submittedRoutes)
-RP.PlanSources({ "entranced" }, { useShortestPath = true }, function() end)
-RunUpdates()
-local function Targets(route)
-    local found = {}
-    for i, stop in ipairs(route) do found[i] = stop.map end
-    return found
-end
-ok(RP.UsingShortestPath(), "instance giver route goes to Shortest Path")
-local lydros = entries[1] and entries[1].leg.stop.name == "Lorekeeper Lydros" and entries[1].leg or entries[2].leg
-eq(lydros.stop.wx, 600, "Shortest Path branch keeps the entrance-derived world position")
-local submitted = Targets(submittedRoutes[1])
-eq(#submitted, 2, "Shortest Path submits both nonnil targets")
-ok((submitted[1] == 1444 and submitted[2] == 1) or (submitted[1] == 1 and submitted[2] == 1444), "Shortest Path targets the entrance and the other stop")
-ok(submitted[1] ~= 236 and submitted[2] ~= 236, "Shortest Path never targets the instance map")
-wipe(submittedRoutes)
-Fire("QUEST_REMOVED", 202)
-local resubmitted = submittedRoutes[1] and Targets(submittedRoutes[1])
-eq(resubmitted and resubmitted[1], 1444, "journey update keeps targeting the entrance")
-local function lydrosPassed()
-    for _, e in ipairs(entries) do
-        for _, step in ipairs(e.leg.steps) do if step.kind == "entrance" and step.passed then return true end end
-    end
-    return false
-end
-local playerMap, realMap, fakeMap = 999, C_Map, {}
+local playerMap, realMap, fakeMap = 237, C_Map, {}
 for k, v in pairs(C_Map) do fakeMap[k] = v end
 fakeMap.GetBestMapForUnit = function() return playerMap end
 fakeMap.GetMapGroupID = function(mapID) return ({ [236] = 5, [237] = 5, [999] = 7 })[mapID] end
 Stub({ C_Map = fakeMap })
-Stub({ IsInInstance = function() return true, "party" end })
-wipe(submittedRoutes)
-Fire("PLAYER_ENTERING_WORLD")
-eq(#submittedRoutes, 0, "another instance leaves the entrance unpassed")
-ok(not lydrosPassed(), "and the entrance stays unpassed")
-playerMap = 237
-Fire("PLAYER_ENTERING_WORLD")
-eq(#submittedRoutes, 0, "inside the instance Shortest Path stays paused")
-local passedEntrance = false
-for _, step in ipairs(lydros.steps) do if step.kind == "entrance" and step.passed then passedEntrance = true end end
-ok(passedEntrance, "entering the instance marks the entrance passed")
-Stub({ IsInInstance = function() return false, "none" end })
-Fire("PLAYER_ENTERING_WORLD")
-local entered = submittedRoutes[1] and Targets(submittedRoutes[1])
-eq(entered and entered[1], 1444, "leaving the instance before the pickup sends Shortest Path to the entrance again")
-ok(not lydrosPassed(), "and re-arms the entrance")
-RP.Abort()
-Stub({ IsInInstance = function() return false, "none" end })
-RP.PlanSources({ "entranced" }, { useShortestPath = true }, function() end)
-RunUpdates()
-Stub({ IsInInstance = function() return true, "party" end })
-Fire("PLAYER_ENTERING_WORLD")
-local sawRoute, sawJourney = charStore.turnInRoute.route, journey
-eq(sawJourney, nil, "the pause cancels the owned journey")
-RP.Abort()
 Stub({ IsInInstance = function() return false, "none" end })
 RP.Start({ start = Point("start", "Start", 0, 0), route = { Leg("Erroring", 5, { 95 }) } }, { waypoints = "add" })
 wipe(printed)
@@ -627,87 +235,6 @@ ok(PauseShown(), "the route is paused")
 ok(view.banner == "Paused until you leave the instance", "the pause note still shows")
 RP.Abort()
 Stub({ IsInInstance = function() return true, "party" end })
-local function Deep(t)
-    if type(t) ~= "table" then return t end
-    local copy = {}
-    for k, v in pairs(t) do copy[k] = Deep(v) end
-    return copy
-end
-local sawCopy = Deep(sawRoute)
-RP.Abort()
-charStore.turnInRoute.route, journey = sawRoute, sawJourney
-local settingsBefore = ns.GetSettings
-ns.GetSettings = function() return { useShortestPath = true, waypoints = "add" } end
-wipe(submittedRoutes)
-RP.Restore()
-eq(RP.UsingShortestPath(), true, "a reload inside the instance keeps Shortest Path")
-ok(PauseShown(), "and the restored route is paused")
-eq(#submittedRoutes, 0, "nothing is submitted inside the instance")
-Stub({ IsInInstance = function() return false, "none" end })
-Fire("PLAYER_ENTERING_WORLD")
-eq(#submittedRoutes, 1, "leaving submits the restored route once")
-local restoredTargets = submittedRoutes[1] and Targets(submittedRoutes[1])
-local seen = {}
-for _, map in ipairs(restoredTargets or {}) do seen[map] = true end
-ok(seen[1444] and not seen[236], "leaving re-arms the restored route's passed entrance")
-wipe(submittedRoutes)
-Fire("QUEST_REMOVED", 202)
-restoredTargets = submittedRoutes[1] and Targets(submittedRoutes[1])
-eq(restoredTargets and restoredTargets[1], 1444, "the re-armed entrance stays the target")
-eq(restoredTargets and #restoredTargets, 1)
-RP.Abort()
-charStore.turnInRoute.route, journey = Deep(sawCopy), nil
-local savedQuestLog = C_QuestLog
-Stub({ IsInInstance = function() return true, "party" end,
-    C_QuestLog = { IsQuestFlaggedCompleted = function(id) return id == 202 end, GetLogIndexForQuestID = function() return nil end } })
-wipe(submittedRoutes)
-RP.Restore()
-eq(#submittedRoutes, 0, "a route that changed while away is not submitted inside the instance")
-Stub({ C_QuestLog = savedQuestLog, IsInInstance = function() return false, "none" end })
-Fire("PLAYER_ENTERING_WORLD")
-restoredTargets = submittedRoutes[1] and Targets(submittedRoutes[1])
-eq(#submittedRoutes, 1, "it is submitted on leaving")
-eq(restoredTargets and restoredTargets[1], 1444, "and targets the re-armed entrance")
-eq(restoredTargets and #restoredTargets, 1)
-RP.Abort()
-journey = nil
-Stub({ IsInInstance = function() return false, "none" end })
-RP.PlanSources({ "integration" }, { useShortestPath = true }, function() end)
-RunUpdates()
-ok(RP.UsingShortestPath() and journey ~= nil, "integration route owns a journey")
-loading = true
-local cancelsAtPause, clearsAtPause = actualCancels, arrowClears
-Stub({ IsInInstance = function() return true, "party" end })
-Fire("PLAYER_ENTERING_WORLD")
-ok(PauseShown(), "a pending journey is paused too")
-eq(arrowClears, clearsAtPause, "the pause leaves an arrow KLH did not set alone")
-wipe(submittedRoutes)
-loading = false
-watcher()
-eq(journey, nil, "a journey that loads inside the instance is cancelled")
-eq(actualCancels, cancelsAtPause + 1)
-eq(#submittedRoutes, 0, "and nothing is submitted inside")
-Stub({ IsInInstance = function() return false, "none" end })
-Fire("PLAYER_ENTERING_WORLD")
-eq(#submittedRoutes, 1, "leaving submits the route once")
-eq(RP.UsingShortestPath(), true)
-RP.Abort()
-journey = nil
-RP.PlanSources({ "integration" }, { useShortestPath = true }, function() end)
-RunUpdates()
-loading = true
-Stub({ IsInInstance = function() return true, "party" end })
-Fire("PLAYER_ENTERING_WORLD")
-Stub({ IsInInstance = function() return false, "none" end })
-Fire("PLAYER_ENTERING_WORLD")
-wipe(submittedRoutes)
-loading = false
-watcher()
-ok(journey ~= nil and RP.UsingShortestPath(), "a journey that loads after leaving is kept")
-eq(#submittedRoutes, 1, "and gets the route")
-RP.Abort()
-journey = nil
-Stub({ IsInInstance = function() return true, "party" end })
 local already = Leg("Lorekeeper Lydros", 5, { 77 })
 already.steps = {}
 already.stop.mapID = 236
@@ -717,6 +244,17 @@ local insideLeg = entries[1].leg
 eq(insideLeg.steps[1].passed, true, "a route started inside the instance passes the entrance at once")
 eq(#insideLeg.transit, 0, "and adds no entrance waypoint")
 RP.Abort()
+playerMap = 999
+local elsewhere = Leg("Lorekeeper Lydros", 5, { 77 })
+elsewhere.steps = {}
+elsewhere.stop.mapID = 236
+elsewhere.stop.entrance = { mapID = 1444, x = 0.59, y = 0.45, name = "Dire Maul entrance" }
+RP.Start({ start = Point("start", "Start", 0, 0), route = { elsewhere } }, { waypoints = "add" })
+ok(not entries[1].leg.steps[1].passed, "another instance leaves the entrance unpassed")
+Fire("PLAYER_ENTERING_WORLD")
+ok(not entries[1].leg.steps[1].passed, "and entering it again still does")
+RP.Abort()
+playerMap = 237
 Stub({ IsInInstance = function() return false, "none" end })
 local knownInfo = fakeMap.GetMapInfo
 fakeMap.GetMapInfo = function(id) if id ~= 234 then return knownInfo(id) end end
@@ -886,112 +424,11 @@ RP.Start({ start = Point("start", "Start", 0, 0), route = { cave } }, { waypoint
 ok(not entries[1].leg.steps[1].passed, "without an instance id an entrance on an unknown map never passes")
 Stub({ IsInInstance = function() return false, "none" end })
 RP.Abort()
-
-RP.RegisterSource("unknownmap", { collect = function()
-    return {
-        { name = "Lorekeeper Mykos", zone = "Zone", mapID = 234, x = 0.5, y = 0.5, quests = { "Libram" }, questIds = { 301 },
-            entrance = { mapID = 1444, x = 0.6, y = 0.6, name = "Dire Maul entrance", instanceID = 429 } },
-        { name = "Two", zone = "Zone", mapID = 1, x = 0.3, y = 0.3, quests = { "Two" }, questIds = { 302 } },
-    }
-end })
-wipe(submittedRoutes)
-playerMap = 1414
-RP.PlanSources({ "unknownmap" }, { useShortestPath = true }, function() end)
-RunUpdates()
-playerMap = nil
-local function Has(route, map)
-    for _, stop in ipairs(route or {}) do if stop.map == map then return true end end
-    return false
-end
-ok(Has(submittedRoutes[1], 1444), "Shortest Path first goes to the entrance")
-ok(not Has(submittedRoutes[1], 234), "Shortest Path never gets the map the client lacks")
-wipe(submittedRoutes)
-Stub({ IsInInstance = function() return true, "party" end })
-Fire("PLAYER_ENTERING_WORLD")
-Stub({ IsInInstance = function() return false, "none" end })
-Fire("PLAYER_ENTERING_WORLD")
-ok(submittedRoutes[1] and not Has(submittedRoutes[1], 234) and Has(submittedRoutes[1], 1444), "leaving before the pickup targets the entrance again")
-eq(#submittedRoutes[1], 2)
-wipe(submittedRoutes)
-Fire("QUEST_REMOVED", 302)
-eq(#submittedRoutes, 1, "the unknown-map stop alone still has its entrance")
-ok(Has(submittedRoutes[1], 1444) and not Has(submittedRoutes[1], 234)); eq(RP.UsingShortestPath(), true)
-RP.Abort()
-wipe(submittedRoutes)
-playerMap = 1414
-RP.PlanSources({ "unknownmap" }, { useShortestPath = true }, function() end)
-RunUpdates()
-playerMap = nil
-eq(#submittedRoutes, 1, "Shortest Path route submitted")
-local cancelsPaused = actualCancels
-instanceID = 999
-Stub({ IsInInstance = function() return true, "party" end })
-Fire("PLAYER_ENTERING_WORLD")
-eq(#submittedRoutes, 1, "pause submits nothing")
-eq(actualCancels, cancelsPaused + 1, "pause stops the Shortest Path journey")
-ok(RP.UsingShortestPath(), "the route stays in Shortest Path mode")
-Stub({ IsInInstance = function() return false, "none" end })
-Fire("PLAYER_ENTERING_WORLD")
-eq(#submittedRoutes, 2, "resume submits the route once")
-ok(Has(submittedRoutes[2], 1444), "and targets the entrance again")
-instanceID = 429
-RP.Abort()
 Stub({ IsInInstance = function() return false, "none" end })
 fakeMap.GetMapInfo = knownInfo
 Stub({ C_Map = realMap })
-ns.GetSettings = settingsBefore
-RP.Abort()
-actualCancels = cancelsBefore
 hbd.GetWorldCoordinatesFromZone = savedWorld
-eq(actualCancels, 1, "abort cancels real owned journey")
-local submittedBase = #submittedRoutes
-updates = {}
-RP.PlanSources({ "integration" }, {}, function() error("cancelled integration completed") end)
 RP.Abort()
-RunUpdates()
-eq(#submittedRoutes, submittedBase, "abort pending real ordering prevents submission")
-updates = {}
-local staleDone = false
-RP.PlanSources({ "integration" }, {}, function() staleDone = true end)
-Fire("QUEST_TURNED_IN", 101)
-RunUpdates()
-eq(#submittedRoutes, submittedBase, "quest event cancels stale pending SPF ordering")
-eq(staleDone, false, "cancelled stale ordering does not install route")
-local oldGet, oldChar, oldPrint = ns.GetSettings, ns.CharData, ns.Print
-local actualProfile = { features = {} }
-Stub({
-    GetBuildInfo = function() return nil, nil, nil, 16001 end,
-    CreateFrame = function() return { RegisterEvent = function() end, SetScript = function() end } end,
-    LibStub = function(name) if name == "AceDB-3.0" then return { New = function() return { profile = actualProfile, char = charStore } end } end end,
-})
-addon("Core/Core.lua")
-ns.Print = function() end
-addon("Core/OptionsModel.lua")
-addon("Features/TurnInRoute/TurnInRoute.lua")
-local routeFeature = assert(ns.features.TurnInRoute)
-local optionRoot = { type = "group", args = { route = { type = "group", name = "Route", args = routeFeature.options() } } }
-local page = ns.OptionsModel.Page(optionRoot, "route")
-local toggle = assert(find(page.controls, "key", "useShortestPath"))
-eq(toggle.get(), true, "real profile defaults to SPF")
-toggle.set(false)
-eq(toggle.get(), false, "settings adapter records disabled SPF")
-eq(ns.GetSettings("TurnInRoute").useShortestPath, false, "real profile retains false")
-RP.Abort()
-local countBefore = #submittedRoutes
-local oldArrow = TomTom.SetCrazyArrow
-TomTom.SetCrazyArrow = function(self, uid)
-    oldArrow(self, uid)
-    actualAPI.NavigateRoute("TomTom", { { map = uid[1], x = uid[2], y = uid[3] } })
-end
-ns.TurnInRoute.Plan({ "integration" })
-TomTom.SetCrazyArrow = oldArrow
-RunUpdates()
-eq(#submittedRoutes, countBefore + 1, "SPF TomTom follower independently starts guidance")
-eq(journey and journey.owner, "TomTom", "SPF follower owns the new journey")
-eq(RP.UsingShortestPath(), false, "toggle then abort then route uses KLH")
-RP.Abort()
-ns.GetSettings, ns.CharData, ns.Print = oldGet, oldChar, oldPrint
-ns.ShortestPath = nil
 
 eq(RP.Start(TwoLegs(), { waypoints = "add" }), 4, "two transits and two stops")
 local one, two = entries[1].leg, entries[2].leg
@@ -1055,44 +492,11 @@ one, two = entries[1].leg, entries[2].leg
 do
 local W = ns.RouteWaypoints
 local oldTomTom = _G.TomTom
-do
-    local originalAddons = _G.C_AddOns
-    local function Fresh()
-        local isolated = { Print = ns.Print }
-        assert(loadfile("Features/TurnInRoute/RouteWaypoints.lua"))("KLH", isolated)
-        return isolated.RouteWaypoints
-    end
-    _G.C_AddOns = { IsAddOnLoaded = function() return false end, GetAddOnMetadata = function() return nil end }
-    local noticeCount = #printed
-    eq(Fresh().Has(), false, "Shortest Path shim is not TomTom integration")
-    eq(#printed, noticeCount, "shim without installed TomTom does not prompt an update")
-    _G.C_AddOns = nil
-    eq(Fresh().Has(), false, "missing addon API disables integration")
-    eq(#printed, noticeCount, "missing addon API does not prompt an update")
-    _G.C_AddOns = { IsAddOnLoaded = function() return true end, GetAddOnMetadata = function() return nil end }
-    eq(Fresh().Has(), false, "loaded TomTom with no version is unsupported")
-    eq(#printed, noticeCount + 1, "loaded TomTom with no version prompts an update")
-    ok(printed[#printed]:find("4.4.0", 1, true), "missing version notice gives the minimum version")
-    _G.C_AddOns = originalAddons
-end
+eq(W.Guided(), true, "TomTom guides the route")
+eq(W.Marks(), true, "and marks every point")
 local previousVersion = _G.C_AddOns.GetAddOnMetadata
 _G.C_AddOns.GetAddOnMetadata = function() return "v4.3.0" end
-local warnedBefore = #printed
-eq(W.Has(), false, "old TomTom is not integrated")
-ok(printed[#printed] and printed[#printed]:find("4.4.0", 1, true), "old TomTom prompts an update")
-W.Has()
-eq(#printed, warnedBefore + 1, "update notice is only printed once")
-_G.C_AddOns.GetAddOnMetadata = function() return "v4.4.0-beta" end
-eq(W.Has(), true, "documented first callback version is supported")
-for _, version in ipairs({ "4.4.0-alpha", "4.4.0-bogus", "4.4.0-beta-garbage", "4.4.0bad" }) do
-    _G.C_AddOns.GetAddOnMetadata = function() return version end
-    eq(W.Has(), false, "unsupported version " .. version)
-end
-_G.C_AddOns.GetAddOnMetadata = function() return "4.4.1-release" end
-local removeMethod = TomTom.RemoveWaypoint
-TomTom.RemoveWaypoint = nil
-eq(W.Has(), false, "missing required API disables integration")
-TomTom.RemoveWaypoint = removeMethod
+eq(W.Guided(), false, "an old TomTom does not guide the route")
 _G.C_AddOns.GetAddOnMetadata = previousVersion
 local legacySets = 0
 _G.TomTom = {
@@ -1100,12 +504,11 @@ _G.TomTom = {
     IsValidWaypoint = function() return true end,
     SetCrazyArrow = function() legacySets = legacySets + 1 end,
 }
-eq(W.Has(), false, "missing callback disables route integration even on a new version")
+eq(W.Guided(), false, "missing callback disables route integration even on a new version")
 W.PointAt(two)
 eq(legacySets, 0, "unsupported TomTom does not receive route guidance")
 eq(W.ArrowLeg(), nil, "unsupported guidance is not claimed")
 _G.TomTom = oldTomTom
-callbacks.ArrowTargetChanged, callbacks.WaypointRemoved, callbacks.WaypointsReloaded = {}, {}, {}
 W.Init(RP)
 W.PointAt(one)
 W.FollowArrow(one)
@@ -1459,9 +862,9 @@ RP.Restore()
 local replanned = entries[1].leg
 local entranceSteps = 0
 for _, step in ipairs(replanned.steps) do if step.kind == "entrance" then entranceSteps = entranceSteps + 1 end end
-eq(entranceSteps, 1, "fallback re-plan keeps one entrance step")
-eq(replanned.steps[#replanned.steps].passed, true, "fallback re-plan keeps the entrance passed")
-eq(#replanned.transit, 0, "fallback re-plan does not add the passed entrance waypoint again")
+eq(entranceSteps, 1, "a legacy Shortest Path save keeps one entrance step")
+eq(replanned.steps[#replanned.steps].passed, true, "and keeps the entrance passed")
+eq(#replanned.transit, 0, "and adds no waypoint for the passed entrance")
 RP.Abort()
 
 Stub({ IsInInstance = function() return true, "party" end })
@@ -1479,8 +882,11 @@ eq(charStore.turnInRoute.route.legs[1].steps[1].passed, false, "the saved route 
 RP.Abort()
 Stub({ IsInInstance = function() return true, "party" end })
 charStore.turnInRoute.route = CopyTable(enteredSave)
+shown = false
 RP.Restore()
 eq(entries[1].leg.steps[1].passed, true, "restore inside the instance keeps it passed")
+eq(shown, true, "a restore shows the window")
+ok(PauseShown(), "a route restored inside an instance is paused")
 RP.Abort()
 Stub({ IsInInstance = function() return false, "none" end })
 

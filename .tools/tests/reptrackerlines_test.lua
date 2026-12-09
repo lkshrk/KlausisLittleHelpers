@@ -65,10 +65,11 @@ eq(line(first, "Elapsed").value, "00:42:10", "no brackets while equal"); eq(line
 eq(line(first, "Gained").tooltip[3][1], "All time: 1,295", "the all-time value stays in the tooltip")
 eq(line(v, "Rep/hour").value, "1,850")
 eq(line(v, "Rep/hour").tooltip[1][1], "Reputation per hour"); eq(line(v, "Rep/hour").tooltip[1][2], "gold")
-eq(line(v, "Rep/hour").tooltip[2][1], "Last 10 minutes: 1,850")
+eq(line(v, "Rep/hour").tooltip[2][1], "Last 10 minutes, without hand-ins: 1,850")
 eq(line(v, "Rep/hour").tooltip[3][1], "Session: 1,700")
 eq(line(v, "Rep/hour").tooltip[4][1], "All time: 1,500")
 eq(line(v, "Rep/hour").tooltip[5][1], "With looted items: 2,000")
+eq(line(v, "Rep/hour").tooltip[6][1], "Session and all time count hand-ins too."); eq(line(v, "Rep/hour").tooltip[6][2], "grey")
 eq(line(v, "Held items").value, "+150 rep")
 eq(line(v, "Items value"), nil); eq(line(v, "Next"), nil); eq(line(v, "Exalted"), nil)
 eq(line(v, "To Revered").value, "4h 46m")
@@ -92,7 +93,7 @@ local sameMinute = V(model({ valueToNext = 1, value = 1 }))
 eq(line(sameMinute, "To Revered").value, "4h 46m", "with items is left out when it formats the same")
 eq(sub(sameMinute, "To Revered", "with turn-ins"), nil, "no with-items row when it formats the same")
 ok(line(v, "Rep/hour").color ~= "grey", "a rate is white")
-eq(line(V(model({ recentMinutes = 15 })), "Rep/hour").tooltip[2][1], "Last 15 minutes: 1,850")
+eq(line(V(model({ recentMinutes = 15 })), "Rep/hour").tooltip[2][1], "Last 15 minutes, without hand-ins: 1,850")
 eq(v.bar.cur, 3200); eq(v.bar.max, 12000); eq(v.bar.projected, 3200 + 150); eq(v.bar.standingText, "Honored 3,200/12,000")
 eq(#v.rows, 2)
 eq(table.concat(v.header, "|"), "Looted|Held|Need|Rep", "a column header over the rows")
@@ -131,14 +132,62 @@ eq(sooner.summary[7].label, "To Exalted:", "now with turn-ins needs no sub-rows"
 eq(sub(sooner, "To Revered", "items"), nil, "nothing to hand in once the held items reach it")
 eq(sooner.rows[1].cells[3], "-", "no need once the held items reach the next standing"); eq(sooner.rows[1].colors[3], "grey")
 
-local capped = V(model({ data = { currentStanding = 25000, nextReactionThreshold = 42000, currentReactionThreshold = 21000, reaction = 7 },
-    value = 0, valueToNext = 0, perItem = {}, sAfter = 25000 }))
-ok(line(capped, "To Exalted").value:find(" items only$"), "past the kill cap")
-eq(line(capped, "To Exalted").value, "8h 30m items only")
+local farm = { looted = { [21377] = 20 }, elapsed = 3600 }
+local function with(over)
+    local out = {}
+    for k, x in pairs(farm) do out[k] = x end
+    for k, x in pairs(over) do out[k] = x end
+    return out
+end
+local revered = { currentStanding = 25000, nextReactionThreshold = 42000, currentReactionThreshold = 21000, reaction = 7 }
+local capped = V(model(with({ data = revered, value = 0, valueToNext = 0, perItem = {}, sAfter = 25000 })))
+eq(line(capped, "To Exalted").value, "85h 00m items only", "past the kill cap: 17,000 rep at 200 an hour from 20 feathers")
 eq(#capped.summary, 7, "Revered: one To Exalted line")
-local noItemRate = V(model({ data = { currentStanding = 25000, nextReactionThreshold = 42000, currentReactionThreshold = 21000, reaction = 7 },
-    value = 0, valueToNext = 0, perItem = {}, sAfter = 25000, clear = { "itemRate" } }))
+local noItemRate = V(model({ data = revered, value = 0, valueToNext = 0, perItem = {}, sAfter = 25000, looted = {} }))
 eq(line(noItemRate, "To Exalted").value, "-", "past the kill cap the kill rate never stands in for the item rate")
+eq(line(capped, "To Exalted").tooltip[1][1], "To Exalted"); eq(line(capped, "To Exalted").tooltip[1][2], "gold")
+eq(line(capped, "To Exalted").tooltip[2][1], "85h 00m"); eq(line(capped, "To Exalted").tooltip[2][2], "white")
+eq(line(capped, "To Exalted").tooltip[3][1], "From turn-in items looted this session: 200 rep/hour."); eq(line(capped, "To Exalted").tooltip[3][2], "grey")
+eq(line(capped, "To Exalted").tooltip[4][1], "Kills stop giving reputation at Revered.")
+eq(line(v, "To Revered").tooltip[1][1], "To Revered"); eq(line(v, "To Revered").tooltip[2][1], "4h 46m")
+eq(line(v, "To Revered").tooltip[3][1], "From reputation gained in the last 10 minutes, hand-ins left out.")
+eq(line(v, "To Revered").tooltip[3][2], "grey")
+
+local noKills = V(model(with({ clear = { "recentRate", "sessionRate", "killCap" }, gain = 0, allGain = 0 })))
+eq(line(noKills, "To Revered").value, "43h 15m items only", "no rep gained: 8,650 rep after the held items at 200 an hour")
+eq(line(noKills, "To Exalted").value, "148h 15m items only")
+eq(sub(noKills, "To Revered", "with turn-ins"), nil, "the items time already counts held items")
+ok(sub(noKills, "To Revered", "items") ~= nil, "the items sub-row stays")
+eq(line(noKills, "To Revered").tooltip[3][1], "From turn-in items looted this session: 200 rep/hour.")
+eq(line(noKills, "To Revered").tooltip[4][1], "No reputation from kills in the last 10 minutes.")
+local part = V(model(with({ clear = { "recentRate", "killCap" }, looted = { [21377] = 3 }, elapsed = 360 })))
+eq(line(part, "To Revered").value, "28h 50m items only", "3 of 5 feathers count their share: 300 rep an hour")
+eq(line(V(model(with({ clear = { "recentRate", "killCap" }, elapsed = 59 }))), "To Revered").value, "-", "under a minute gives no rate")
+local stopped = V(model(with({ clear = { "recentRate", "killCap" } })))
+eq(line(stopped, "To Revered").value, "43h 15m items only", "kills stopped giving rep: the item time takes over")
+local covered = V(model(with({ clear = { "recentRate", "killCap" }, valueToNext = 8800 })))
+eq(line(covered, "To Revered").value, "now with turn-ins", "held items covering the gap win over the item time")
+eq(line(covered, "To Revered").color, "green")
+local nothing = V(model({ clear = { "recentRate", "killCap" }, looted = {} }))
+eq(line(nothing, "To Revered").value, "-", "no kill rate and no counted drops"); eq(line(nothing, "To Revered").tooltip, nil)
+local lowCap = T.Build({ { id = 8466, rep = 50, items = { 21377 }, maxRep = 15000 } }, { [8466] = { [21377] = 5 } }, {}, {})
+local capVal, capAfter, capLeft, capPer = T.Value(lowCap, { [21377] = 10 }, 12200, nil)
+local stuck = V(model(with({ clear = { "recentRate", "killCap" }, turnIns = lowCap, value = capVal, valueToNext = capVal,
+    sAfter = capAfter, left = capLeft, perItem = capPer })))
+eq(line(stuck, "To Revered").value, "-", "turn-ins that stop below the standing never get there"); eq(line(stuck, "To Revered").color, "grey")
+eq(line(stuck, "To Revered").tooltip[1][1], "To Revered"); eq(line(stuck, "To Revered").tooltip[2][1], "Turn-ins stop at Honored 6,000.")
+eq(line(stuck, "To Revered").tooltip[2][2], "white")
+eq(line(stuck, "To Exalted").value, "-")
+eq(line(V(model({ turnIns = lowCap, value = capVal, valueToNext = capVal, sAfter = capAfter, left = capLeft, perItem = capPer, killCap = nil })),
+    "To Revered").value, "4h 46m", "with a kill rate the capped turn-ins keep today's time")
+local split = T.Build({ { id = 8466, rep = 50, items = { 21377 }, maxRep = 21000 }, { id = 8469, rep = 50, items = { 21383 } } },
+    { [8466] = { [21377] = 5 }, [8469] = { [21383] = 5 } }, {}, {})
+local spVal, spAfter, spLeft, spPer = T.Value(split, { [21377] = 10 }, 12200, nil)
+local onlyCapped = V(model(with({ clear = { "recentRate", "killCap" }, turnIns = split, held = { [21377] = 10 }, value = spVal,
+    valueToNext = spVal, sAfter = spAfter, left = spLeft, perItem = spPer })))
+eq(line(onlyCapped, "To Revered").value, "43h 30m items only", "the looted feathers reach Revered")
+eq(line(onlyCapped, "To Exalted").value, "-", "beads were never looted, so they carry nothing past the feathers' cap")
+eq(line(onlyCapped, "To Exalted").tooltip[2][1], "Turn-ins stop at Revered.")
 eq(line(capped, "Standing").value, hex(7) .. "Revered|r 4,000/21,000")
 
 local exalted = V(model({ data = { currentStanding = 42000, nextReactionThreshold = 42000, currentReactionThreshold = 42000, reaction = 8 },
@@ -178,7 +227,7 @@ eq(table.concat(stale.rows[1].cells, "|"), "12|10*|865|+100")
 local kill = V(model({ hasTurnIns = false, turnIns = {}, held = {}, looted = {}, bankState = "unknown", value = 0, valueToNext = 0, perItem = {} }))
 eq(line(kill, "Held items"), nil); eq(sub(kill, "To Revered", "items"), nil)
 eq(#kill.rows, 0); eq(kill.hint, nil)
-eq(#line(kill, "Rep/hour").tooltip, 4)
+eq(#line(kill, "Rep/hour").tooltip, 5, "no looted-items line without turn-ins"); eq(line(kill, "Rep/hour").tooltip[5][1], "Session and all time count hand-ins too.")
 eq(line(kill, "To Revered").value, "4h 46m")
 
 local noname = V(model({ itemNames = {}, looted = { [21377] = 1 }, held = {} }))

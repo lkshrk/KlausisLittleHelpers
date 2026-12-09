@@ -6,7 +6,6 @@ ns.RoutePause = P
 local W = ns.RouteWaypoints
 local route
 local paused = false
-local deferredUnwatch
 
 function P.Attach(spec)
     route = spec
@@ -22,23 +21,6 @@ end
 
 function P.Clear()
     if paused then paused = false; W.SetPaused(false) end
-end
-
-function P.CancelDeferred()
-    if deferredUnwatch then deferredUnwatch(); deferredUnwatch = nil end
-end
-
-function P.CancelOwnedWhenLoaded(sp)
-    if sp.CancelOwned() or sp.Status() ~= "pending" then return end
-    P.CancelDeferred()
-    deferredUnwatch = sp.Watch(function(status)
-        if status == "owned" then
-            sp.CancelOwned()
-            P.CancelDeferred()
-        elseif status == "empty" or status == "foreign" then
-            P.CancelDeferred()
-        end
-    end)
 end
 
 local function RearmSteps(steps)
@@ -62,23 +44,15 @@ function P.Update()
     local inside = #route.legs > 0 and P.InInstance() or false
     if inside == paused then return end
     paused = inside
-    local shortestPath = route.usingShortestPath()
     if inside then
         ns.Print("Route paused until you leave the instance.")
-        if shortestPath then
-            route.cancelUpdate()
-            local sp = ns.ShortestPath
-            if sp then P.CancelOwnedWhenLoaded(sp) end
-        end
         route.refresh()
         W.SetPaused(true)
     else
         W.SetPaused(false)
         P.RearmEntrances()
         ns.Print("Route resumed.")
-        if shortestPath then P.CancelDeferred() end
         route.refresh()
-        if shortestPath then route.updateShortestPath() end
     end
 end
 
@@ -112,9 +86,7 @@ function P.PassEntrances()
             passed = true
         end
     end
-    if not passed then return end
-    route.refresh()
-    if route.usingShortestPath() then route.updateShortestPath() end
+    if passed then route.refresh() end
 end
 
 function P.OnWorldChanged()

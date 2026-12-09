@@ -2,6 +2,8 @@ local charStore = {}
 addon("Core/Core.lua"); addon("Core/Options.lua")
 ns.IS_FOREVER = true
 ns.CharData = function(key) charStore[key] = charStore[key] or {}; return charStore[key] end
+local coreSettings = ns.GetSettings
+ns.GetSettings = function(key) if key == "Guidance" then return { provider = "auto" } end return coreSettings(key) end
 for _, f in ipairs(assert(loadfile(".tools/tests/routefiles.lua"))()) do addon(f) end
 addon("Features/TurnInRoute/TurnInRoute.lua")
 local RP = ns.RoutePlanner
@@ -151,34 +153,15 @@ RP.PlanSources({ "restore-empty" }, {})
 eq(charStore.turnInRoute.route, nil, "successful empty request clears saved route")
 RP.Restore()
 eq(RP.Active(), false, "empty request cannot resurrect route on reload")
-local pendingRestore
-ns.ShortestPath = { Status = function() return "empty" end, Available = function() return true end, Order = function(_, _, done)
-    pendingRestore = done
-    return function() end
-end }
-_G.C_Map.GetBestMapForUnit = function() return 1 end
-_G.C_Map.GetPlayerMapPosition = function() return { GetXY = function() return 0.2, 0.3 end } end
-RP.RegisterSource("restore-pending", { collect = function() return {
+RP.RegisterSource("restore-new", { collect = function() return {
     { name = "New", mapID = 1, x = 0.5, y = 0.5, quests = { "New" }, questIds = { 9 } },
 } end })
 charStore = { turnInRoute = { route = OldRoute() } }
-local cancelRestore = RP.PlanSources({ "restore-pending" }, {}, function() end)
+RP.PlanSources({ "restore-new" }, {}, function() end)
 timers[1]()
-eq(RP.Active(), false, "restore waits for pending planning")
-cancelRestore()
-eq(RP.Active(), true, "cancelled planning restores saved route")
-pendingRestore(nil)
-eq(entries[1].leg.stop.questIds[1], 1, "cancelled callback cannot replace restored route")
+eq(entries[1].leg.stop.questIds[1], 9, "a route planned before the delayed restore wins over the saved one")
+eq(charStore.turnInRoute.route.legs[1].stop.questIds[1], 9, "and is saved")
 RP.Abort()
-charStore = { turnInRoute = { route = OldRoute() } }
-RP.PlanSources({ "restore-pending" }, {}, function() end)
-timers[1]()
-pendingRestore(nil)
-eq(entries[1].leg.stop.questIds[1], 9, "successful pending replacement wins over restore")
-eq(charStore.turnInRoute.route.legs[1].stop.questIds[1], 9, "replacement is saved")
-RP.Abort()
-ns.ShortestPath = nil
-_G.C_Map.GetBestMapForUnit = function() return nil end
 charStore = { turnInRoute = { route = OldRoute() } }
 RP.Restore()
 local firstLeg, secondLeg = entries[1].leg, entries[2].leg
@@ -196,7 +179,7 @@ legacyFaction.faction = 576
 Restore(legacyFaction)
 eq(ns.RouteState.Meta().faction, nil, "a saved Rep Finder faction is not read")
 eq(ns.RouteState.Meta().kind, nil)
-ns.RouteState.Save(false)
+ns.RouteState.Save()
 eq(charStore.turnInRoute.route.faction, nil, "nor saved again")
 eq(entries[1].leg.stop.levels[1], false)
 RP.Abort()
@@ -239,7 +222,7 @@ Restore(OldRoute())
 eq(RP.Active(), true, "restores without TomTom")
 eq(#entries, 2)
 eq(#log, 0, "no TomTom call when it is absent")
-eq(charStore.turnInRoute.route.waypoints, false)
+eq(charStore.turnInRoute.route.waypoints, true, "the route still wants marks for a provider that has them")
 RP.Abort()
 
 _G.TomTom = setmetatable({}, { __index = function(_, k) log[#log + 1] = "touch:" .. k end })
@@ -367,7 +350,7 @@ wipe(log)
 local message, started = RP.PlanSources({ "x" }, { waypoints = "replace" })
 eq(message, "Route to 1 turn-in, about 3 min."); eq(started, true); eq(RP.Active(), true)
 eq(#log, 0, "no TomTom call")
-eq(charStore.turnInRoute.route.waypoints, false)
+eq(charStore.turnInRoute.route.waypoints, true, "a route planned without a marks provider still wants marks")
 RP.Abort()
 
 _G.TomTom = TomTom
@@ -493,59 +476,50 @@ eq(#printed, before + 2, "enable and launcher report failure")
 modules.QuestieDB.IsComplete = isComplete
 routeSpec.enable()
 local originalPlan, originalSettings, originalPrint = RP.PlanSources, ns.GetSettings, ns.Print
-local profile = { useShortestPath = true }
+local profile = { useHearth = true }
 ns.GetSettings = function() return profile end
 ns.Print = function() end
 local plannedKeys, plannedSettings
 RP.PlanSources = function(keys, settings) plannedKeys, plannedSettings = keys, settings; return "planned", false end
 local routeOptions = routeSpec.options()
-local shortestOption = routeOptions.useShortestPath
-local originalLoaded = ns.AddonLoaded
-ns.AddonLoaded = function(name) return name == "TomTom" end
+eq(routeOptions.useShortestPath, nil, "no Use Shortest Path option")
+eq(routeSpec.defaults.useShortestPath, nil, "nor its default")
+local marksOn = true
+local realCan = ns.Waypoints.Can
+ns.Waypoints.Can = function(cap) if cap == "marks" then return marksOn end return realCan(cap) end
 profile.useHearth, profile.useTeleports, profile.waypoints = true, false, "replace"
 local descriptions = {
     useHearth = "Let the route start with your hearthstone when it is bound, ready and faster.",
     useTeleports = "Let the route start with a known mage city teleport when you carry the Rune of Teleportation.",
-    waypoints = "Add keeps your other waypoints. Replace clears them all first.",
+    waypoints = "Add keeps the waypoints KLH already set. Replace clears KLH's own waypoints first; waypoints from other addons stay.",
 }
-local shortestHint = "\n|cffffd100Disabled with Shortest Path.|r"
 ns.ShortestPath = { Available = function() return true end }
-for _, key in ipairs({ "useHearth", "useTeleports", "waypoints" }) do
-    eq(routeOptions[key].disabled(), true, key .. " disabled by Shortest Path")
-    local desc = routeOptions[key].desc
-    if type(desc) == "function" then desc = desc() end
-    eq(desc, descriptions[key] .. shortestHint, key .. " keeps description and highlights disabled hint")
+for _, key in ipairs({ "useHearth", "useTeleports" }) do
+    eq(routeOptions[key].disabled, nil, key .. " is never disabled")
+    eq(routeOptions[key].desc, descriptions[key], key .. " description has no Shortest Path hint")
 end
-ns.ShortestPath.Available = function() return false end
-for _, key in ipairs({ "useHearth", "useTeleports", "waypoints" }) do
-    eq(routeOptions[key].disabled(), false, key .. " enabled when Shortest Path unavailable")
-end
-ns.ShortestPath.Available = function() return true end
-local settingsChanges, originalChanged = 0, RP.SettingsChanged
-RP.SettingsChanged = function() settingsChanges = settingsChanges + 1 end
+eq(routeOptions.waypoints.disabled(), false, "waypoints enabled with a marks provider")
+eq(routeOptions.waypoints.desc(), descriptions.waypoints)
+eq(routeOptions.waypoints.name, "Route Waypoints", "the option names no addon")
+eq(routeOptions.waypoints.values.add, "Add to KLH's waypoints")
+eq(routeOptions.waypoints.values.replace, "Replace KLH's waypoints")
+ok(not routeSpec.description:find("TomTom", 1, true), "the description names no addon")
+ok(not routeSpec.help:find("TomTom", 1, true), "the help names no addon")
+ns.ShortestPath = nil
 local restores, originalRestore = 0, RP.RestorePosition
 RP.RestorePosition = function() restores = restores + 1 end
-shortestOption.set(nil, false)
-eq(settingsChanges, 1, "option applies journey setting immediately")
 routeSpec.onReset()
-eq(settingsChanges, 2, "profile changes apply journey setting")
 eq(restores, 1, "a profile switch or reset moves the route window to the profile's position")
-RP.SettingsChanged, RP.RestorePosition = originalChanged, originalRestore
-for _, key in ipairs({ "useHearth", "useTeleports", "waypoints" }) do
-    eq(routeOptions[key].disabled(), false, key .. " enabled without Shortest Path")
-end
+RP.RestorePosition = originalRestore
 eq(routeOptions.useHearth.get(), true, "hearth choice preserved")
 eq(routeOptions.useTeleports.get(), false, "teleport choice preserved")
 eq(routeOptions.waypoints.get(), "replace", "waypoint choice preserved")
-ns.AddonLoaded = function() return false end
-eq(routeOptions.waypoints.disabled(), true, "missing TomTom still disables waypoints")
-ns.AddonLoaded = originalLoaded
-profile = { useShortestPath = true }
-eq(routeOptions.useHearth.disabled(), true, "disabled state follows profile switch")
-profile = { useShortestPath = false }
-eq(routeOptions.useHearth.disabled(), false, "enabled state follows profile switch")
-profile = { useShortestPath = true }
-eq(routeSpec.defaults.useShortestPath, true, "Shortest Path enabled by default")
+routeOptions.useHearth.set(nil, false)
+eq(profile.useHearth, false, "hearth option writes the profile")
+marksOn = false
+eq(routeOptions.waypoints.disabled(), true, "a provider without marks disables waypoints")
+eq(routeOptions.waypoints.desc(), ns.Waypoints.ManyMarksReason(), "and gives the provider's reason")
+ok(routeOptions.waypoints.desc():find("TomTom", 1, true), routeOptions.waypoints.desc())
 do
     local fly = assert(routeOptions.autoFly, "auto-fly option")
     eq(fly.type, "toggle", "auto-fly is a toggle")
@@ -559,28 +533,23 @@ do
     eq(profile.autoFly, false, "auto-fly writes the profile")
     eq(fly.get(), false, "auto-fly reads the off state back")
     profile = setmetatable({}, { __index = routeSpec.defaults })
-    local restorePosition, settingsChanged = RP.RestorePosition, RP.SettingsChanged
-    RP.RestorePosition, RP.SettingsChanged = function() end, function() end
+    local restorePosition = RP.RestorePosition
+    RP.RestorePosition = function() end
     routeSpec.onReset()
-    RP.RestorePosition, RP.SettingsChanged = restorePosition, settingsChanged
+    RP.RestorePosition = restorePosition
     eq(fly.get(), true, "a profile reset turns auto-fly back on")
     profile = saved
 end
-eq(shortestOption.get(), true, "Shortest Path option reads current profile")
-shortestOption.set(nil, false)
-eq(profile.useShortestPath, false, "Shortest Path option writes current profile")
 routeSpec.launcher.onClick()
-eq(assert(plannedSettings).useShortestPath, false, "disabled setting reaches planner")
-profile = { useShortestPath = true }
-eq(shortestOption.get(), true, "Shortest Path option follows profile switch")
+eq(plannedSettings, profile, "the launcher plans with the current profile")
+profile = { useHearth = false }
 routeSpec.launcher.onClick()
-eq(assert(plannedSettings).useShortestPath, true, "new profile reaches planner")
-routeSpec.launcher.onClick()
+eq(assert(plannedSettings).useHearth, false, "a new profile reaches the planner")
 local expectedKeys = {}
 for _, source in ipairs(RP.Sources()) do expectedKeys[#expectedKeys + 1] = source.key end
 eq(table.concat(assert(plannedKeys), ","), table.concat(expectedKeys, ","), "launcher plans all sources")
 RP.PlanSources, ns.Print = originalPlan, originalPrint
-profile = { useShortestPath = false }
+profile = {}
 
 local group = Build()
 ok(group.name:find("808080", 1, true), "group greyed")
@@ -600,108 +569,50 @@ loaded.Questie = true
 group = Build()
 eq(group.desc, ns.features.TurnInRoute.description, "Questie alone ungates the group")
 eq(group.args.requires, nil)
-eq(group.args.useHearth.disabled(), false)
+do
+    local d = group.args.useHearth.disabled
+    if type(d) == "function" then d = d() end
+    ok(not d, "useHearth is never disabled once Questie loads")
+end
 local waypoints = group.args.waypoints
 eq(type(waypoints.desc), "function")
 text = waypoints.desc()
-eq(type(text), "string"); ok(text:find("Requires: TomTom", 1, true))
-eq(waypoints.disabled(), true, "waypoint select greyed without TomTom")
+eq(text, ns.Waypoints.ManyMarksReason(), "without a marks provider the reason shows")
+eq(waypoints.disabled(), true, "waypoint select greyed without a marks provider")
 
-loaded.TomTom = true
+marksOn = true
 group = Build()
 text = group.args.waypoints.desc()
 eq(type(text), "string"); ok(text:find("^Add keeps"), text)
 eq(group.args.waypoints.disabled(), false)
 ns.GetSettings = originalSettings
+ns.Waypoints.Can = realCan
 
-local pending, cancelled = {}, 0
-ns.ShortestPath = {
-    Available = function() return true end,
-    Order = function(start, _, done)
-        eq(start.mapID, 1); eq(start.x, 0.2); eq(start.y, 0.3)
-        pending[#pending + 1] = done
-        return function() cancelled = cancelled + 1 end
-    end,
-}
-_G.C_Map.GetBestMapForUnit = function() return 1 end
-_G.C_Map.GetPlayerMapPosition = function() return { GetXY = function() return 0.2, 0.3 end } end
-pending = {}
-local results = {}
-local available = ns.ShortestPath.Available
-ns.ShortestPath.Available = function() error("disabled SPF must not be queried") end
-RP.PlanSources({ "x" }, { useShortestPath = false }, function(msg, didStart) results[#results + 1] = { msg, didStart } end)
-eq(#results, 1, "disabled SPF completes with KLH fallback")
-eq(results[1][2], true, "disabled SPF starts KLH guidance")
-RP.Abort()
-results = {}
-ns.ShortestPath.Available = available
-RP.PlanSources({ "x" }, {}, function(msg, didStart) results[#results + 1] = { msg, didStart } end)
-eq(#results, 0, "planning waits for estimates")
-RP.PlanSources({ "x" }, {}, function(msg, didStart) results[#results + 1] = { msg, didStart } end)
-eq(cancelled, 1, "new request cancels old job")
-pending[1](nil, "error")
-eq(#results, 0, "stale completion ignored")
-pending[2](nil, "error")
-eq(#results, 1, "failed estimate completes once")
-eq(results[1][2], true, "failed estimate starts fallback")
-pending[2](nil, "error")
-eq(#results, 1, "completion is once only")
-RP.Abort()
-local handed, response = 0, nil
-ns.ShortestPath.Start = function(_, _, done)
-    handed = handed + 1
-    response = done
-    return function() cancelled = cancelled + 1 end
+do
+    local spCalls = {}
+    local function Refuse(name) return function() spCalls[#spCalls + 1] = name; error(name .. " must not be called") end end
+    ns.ShortestPath = { Available = function() return true end, Order = Refuse("Order"), Start = Refuse("Start") }
+    _G.C_Map.GetBestMapForUnit = function() return 1 end
+    _G.C_Map.GetPlayerMapPosition = function() return { GetXY = function() return 0.2, 0.3 end } end
+    Stub({ ShortestPathForever = { API = { version = 2, Estimate = Refuse("Estimate"), NavigateRoute = Refuse("NavigateRoute"),
+        Navigate = Refuse("Navigate"), CurrentStop = function() return nil, "none" end } } })
+    local results = {}
+    local syncMessage, syncStarted = RP.PlanSources({ "x" }, { useShortestPath = true }, function(msg, didStart) results[#results + 1] = { msg, didStart } end)
+    eq(#results, 1, "planning completes at once with Shortest Path present")
+    eq(results[1][2], true, "and starts the planner's own route")
+    eq(syncMessage, results[1][1], "the message is returned too"); eq(syncStarted, true)
+    eq(#spCalls, 0, "Shortest Path is never asked to estimate, order or navigate")
+    ok(not results[1][1]:find("Shortest Path", 1, true), results[1][1])
+    ok(entries[1].stop.zone == "Zone", "zone rendered")
+    ok(entries[1].quests[1].title == "Q1", "quest rendered")
+    local saved = charStore.turnInRoute.route
+    local stop = saved.legs[1].stop
+    eq(stop.kind, "stop"); eq(stop.zone, "Zone")
+    eq(stop.wx, 500); eq(stop.wy, 500); eq(stop.instance, 0)
+    eq(stop.quests[1], "Q1"); eq(stop.questIds[1], 1)
+    eq(saved.start.kind, "start"); eq(saved.start.wx, 0); eq(saved.start.wy, 0); eq(saved.start.instance, 0)
+    eq(saved.shortestPath, nil, "a saved route has no shortestPath field")
+    RP.Abort()
+    ns.ShortestPath = nil
 end
-_G.C_QuestLog.GetLogIndexForQuestID = function() return nil end
-pending = {}
-ns.ShortestPath.Start = function(_, _, done)
-    handed = handed + 1
-    response = done
-    return function() cancelled = cancelled + 1 end
-end
-results = {}
-RP.PlanSources({ "x" }, {}, function(msg, didStart) results[#results + 1] = { msg, didStart } end)
-local planned = RP.Plan(RP.Collect({ "x" }), {})
-pending[#pending](planned)
-eq(handed, 1, "ordered plan enters ownership gate")
-eq(#results, 0, "wait for ownership decision")
-assert(response)(false, "declined")
-eq(#results, 1, "decline starts fallback")
-eq(results[1][2], true)
-RP.Abort()
-local update, submitted
-Stub({
-    CreateFrame = function() return { SetScript = function(_, _, fn) update = fn end } end,
-    InCombatLockdown = function() return false end,
-    ShortestPathForever = { API = {
-        version = 1,
-        Estimate = function() return 60 end,
-        NavigateRoute = function(_, stops) submitted = stops; return true end,
-        CurrentStop = function() return nil, "none" end,
-        Journey = function() return nil, "none" end,
-        JourneyState = function() return { busy = false } end,
-        Cancel = function() return true end,
-        Active = function() end,
-        Ended = function() end,
-        Subscribe = function() return function() end end,
-    } },
-})
-addon("Features/TurnInRoute/ShortestPath.lua")
-results = {}
-RP.PlanSources({ "x" }, {}, function(msg, didStart) results[#results + 1] = { msg, didStart } end)
-while update do update() end
-eq(results[1][2], true, "real SPF adapter starts route")
-eq(submitted[1].title, "Nia")
-ok(entries[1].stop.zone == "Zone", "zone rendered")
-ok(entries[1].quests[1].title == "Q1", "quest rendered")
-local saved = charStore.turnInRoute.route
-local stop = saved.legs[1].stop
-eq(stop.kind, "stop"); eq(stop.zone, "Zone")
-eq(stop.wx, 500); eq(stop.wy, 500); eq(stop.instance, 0)
-eq(stop.quests[1], "Q1"); eq(stop.questIds[1], 1)
-eq(saved.start.kind, "start"); eq(saved.start.wx, 0); eq(saved.start.wy, 0); eq(saved.start.instance, 0)
-RP.Abort()
-RP.Abort()
-ns.ShortestPath = nil
 for k, savedGlobal in pairs(touched) do _G[k] = savedGlobal[1] end

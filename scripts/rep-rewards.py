@@ -23,6 +23,7 @@ def load_sibling(name):
 sources_module = load_sibling('rep_rewards_sources')
 foreverdb_module = load_sibling('foreverdb')
 evidence_module = load_sibling('rep_rewards_evidence')
+vendors_module = load_sibling('rep_rewards_vendors')
 SOURCES, KB, STANDINGS, NOT_IN_FOREVER = sources_module.SOURCES, sources_module.KB, sources_module.STANDINGS, sources_module.NOT_IN_FOREVER
 NO_FOREVER_VENDOR = sources_module.NO_FOREVER_VENDOR
 discover_factions, parse_rewards, parse_kb, parse_itemsparse = sources_module.discover_factions, sources_module.parse_rewards, sources_module.parse_kb, sources_module.parse_itemsparse
@@ -281,6 +282,26 @@ def add_standings(sources, attribution, faction, standings, url, era):
                 existing[item] = standing
 
 
+def write_vendors(args, vendors, catalog):
+    catalog_items = {}
+    for faction, item in catalog_evidence(catalog):
+        if (faction, item) not in sources_module.REWARD_SOURCES:
+            catalog_items.setdefault(faction, set()).add(item)
+    root = Path(__file__).resolve().parents[1] / 'Features/RepFinder'
+    sides = vendors_module.faction_sides((root / 'Data/Factions.lua').read_text(encoding='utf-8'))
+    found = vendors_module.reward_vendors(vendors, catalog_items, sides, vendors_module.MANUAL_VENDORS)
+    text = vendors_module.render(found)
+    path = args.catalog.resolve().with_name('RewardVendors.lua')
+    old = path.read_text(encoding='utf-8') if path.exists() else ''
+    sys.stdout.writelines(difflib.unified_diff(old.splitlines(True), text.splitlines(True), fromfile=str(path), tofile=str(path) + ' (updated)'))
+    if not args.dry_run and not args.output and text != old:
+        path.write_text(text, encoding='utf-8')
+    for row in vendors_module.doc_rows(found):
+        print('Vendor row: ' + row)
+    for faction in sorted(set(catalog_items) - set(found)):
+        print('No reward vendor: ' + str(faction))
+
+
 def comparable_price(fields):
     price = (fields or {}).get('price')
     if not price:
@@ -436,6 +457,8 @@ def main():
             output.write(updated)
     elif not args.dry_run and updated != original:
         write_catalog(args.catalog, original, updated)
+    if cached:
+        write_vendors(args, cached[1], updated)
     print('Added: {added}; conflicts: {conflicts}; skipped: {skipped}; not in Forever: {excluded}; vendor not in Forever: {no_vendor}'.format(conflicts=len(conflicts), **stats))
     print('Removed: ' + str(len(removed)) + ''.join(' ' + str(item) for _, item in sorted(removed)))
     print('Prices added: {added}; provenance updated: {updated}'.format(**prices))

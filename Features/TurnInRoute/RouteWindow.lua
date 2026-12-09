@@ -24,8 +24,7 @@ function RW.Create(opts)
     message.icon = message:CreateTexture(nil, 'ARTWORK'); message.icon:SetSize(20, 19); message.icon:SetPoint('TOPLEFT', message, 'TOPLEFT', 6, -8); UI.Textures.Apply(message.icon, 'checkmark')
     message.title = UI.Style.Text(message, 'body'); message.title:SetPoint('TOPLEFT', message, 'TOPLEFT', 34, -8)
     message.text = UI.Style.Text(message, 'small', 'grey'); message.text:SetWordWrap(true)
-    function w:Render(view, renderOpts)
-        renderOpts = renderOpts or {}
+    function w:Render(view)
         self.refreshTip, self.stopTip = view.refreshTip, view.stopTip
         banner:SetShown(view.banner ~= nil); banner.text:SetText(view.banner or '')
         scroll:ClearAllPoints(); local inset = view.banner and 32 or 4
@@ -38,7 +37,7 @@ function RW.Create(opts)
         for i, block in ipairs(view.blocks) do
             local b = self.blocks[i] or RW.Leg(scroll.content, opts); self.blocks[i] = b
             b:ClearAllPoints(); b:SetPoint('TOPLEFT', scroll.content, 'TOPLEFT', 0, -y); b:Show()
-            local h = b:Update(block, 262, { first = i == 1, tomtom = renderOpts.tomtom, paused = view.paused, words = view.words })
+            local h = b:Update(block, 262, { first = i == 1, guidance = view.guidance, paused = view.paused, words = view.words })
             if block.current then currentTop, currentBottom = y, y + h end
             y = y + h
         end

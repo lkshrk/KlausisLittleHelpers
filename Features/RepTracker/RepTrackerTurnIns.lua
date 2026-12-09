@@ -136,17 +136,66 @@ function T.Value(turnIns, held, s, observed)
     return value, s, left, perItem
 end
 
-function T.LootValue(turnIns, looted, observed)
-    local left, value = {}, 0
-    for itemID, count in pairs(looted or {}) do left[itemID] = number(count) end
-    for _, entry in ipairs(ranked(turnIns, observed)) do
-        local n = sets(entry.t, left)
+local function allocate(list, looted, whole)
+    local left, value, per = {}, 0, {}
+    for itemID, count in pairs(looted or {}) do left[itemID] = number(count) or 0 end
+    for i, entry in ipairs(list) do
+        local n = math.huge
+        for _, item in ipairs(entry.t.items) do n = math.min(n, (left[item[1]] or 0) / item[2]) end
+        if whole then n = math.floor(n) end
+        per[i] = 0
         if n > 0 and n < math.huge then
-            value = value + n * entry.rep
+            per[i] = n * entry.rep
+            value = value + per[i]
             for _, item in ipairs(entry.t.items) do left[item[1]] = left[item[1]] - n * item[2] end
         end
     end
-    return value
+    return value, per
+end
+
+function T.LootValue(turnIns, looted, observed)
+    return (allocate(ranked(turnIns, observed), looted, true))
+end
+
+local function openAt(list, s, observed)
+    local open = {}
+    for _, entry in ipairs(list) do
+        if T.Allowed(entry.t, s, observed) then open[#open + 1] = entry end
+    end
+    return open
+end
+
+function T.DropValue(turnIns, looted, s, observed)
+    s = number(s)
+    if not s then return 0 end
+    return (allocate(openAt(ranked(turnIns, observed), s, observed), looted, false))
+end
+
+local function capOf(t, observed)
+    local CAP = ns.Reputation.CAP
+    return math.min(t.maxRep or CAP, T.CapOf(t, observed) or CAP, CAP)
+end
+
+function T.DropTime(turnIns, looted, seconds, s, target, observed)
+    seconds, s, target = number(seconds), number(s), number(target)
+    if not seconds or seconds <= 0 or not s or not target then return end
+    local list, time = ranked(turnIns, observed), 0
+    while s < target do
+        local open = openAt(list, s, observed)
+        local value, per = allocate(open, looted, false)
+        if value <= 0 then return nil, s end
+        local stop = target
+        for i, entry in ipairs(open) do
+            if per[i] > 0 then stop = math.min(stop, capOf(entry.t, observed)) end
+        end
+        for _, entry in ipairs(list) do
+            local minRep = entry.t.minRep
+            if minRep and minRep > s then stop = math.min(stop, minRep) end
+        end
+        time = time + (stop - s) * seconds / value
+        s = stop
+    end
+    return time
 end
 
 function T.Options(turnIns, sAfter, observed)

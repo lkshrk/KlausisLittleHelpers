@@ -8,6 +8,7 @@ ns.RepFinder = R
 function R.Render()
     local win = R.window
     if not win then return end
+    R.ForgetVendorLocations()
     local good, model = pcall(R.BuildModel)
     if not good then
         R.view.faction = nil

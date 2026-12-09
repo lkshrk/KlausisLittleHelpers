@@ -1,11 +1,12 @@
+local TT = dofile(".tools/tests/tomtom_stub.lua")
 local printed = {}
 ns.UI = { Defer = function(_, fn) fn() end }
 ns.Print = function(m) printed[#printed + 1] = m end
 ns.GetSettings = function(k) return { key = k } end
 local sources = {}
 ns.RoutePlanner = { Ready = function() return true end, RegisterSource = function(k, s) sources[k] = s end, Active = function() return false end }
-local function FreshMaps() addon("Core/Waypoints.lua") end
-addon("Features/RepFinder/Givers.lua"); addon("Core/Waypoints.lua"); addon("Features/RepFinder/Map.lua")
+local function FreshMaps() addon("Core/Waypoints.lua"); addon("Core/Guidance/TomTom.lua"); addon("Core/Guidance/Game.lua") end
+addon("Features/RepFinder/Givers.lua"); addon("Core/Waypoints.lua"); addon("Core/Guidance/TomTom.lua"); addon("Core/Guidance/Game.lua"); addon("Features/RepFinder/Map.lua")
 local R = ns.RepFinder
 for _, name in ipairs({ "RouteAll", "RouteAllStops", "RouteQuest", "RoutePrereq", "RouteStops", "RefreshPickups", "RefillStops",
     "DropStops", "StopFor", "TurnInStopFor", "DropStopFor", "RouteNpc", "RegisterRouteSource" }) do
@@ -21,6 +22,7 @@ local head = { id = 271612, name = "Head of Scaldaron", have = 0 }
 local hunt = { id = 95935, name = "Hail the Dragonslayer", level = 36, startItem = head, dropFrom = scaldaron, awaitsItem = true }
 eq(R.MapNpc({ inProgress = true, giver = giver, finisher = finisher }), finisher, "the map pin marks the finisher of a quest in the log")
 eq(R.MapNpc({ inProgress = true, giver = giver }), giver, "no known finisher keeps the giver")
+eq(R.HasTomTom, nil, "the TomTom alias is gone")
 eq(R.MapNpc(hunt), scaldaron, "the map pin targets the drop NPC"); eq(R.MapNpc({ startItem = head }), nil)
 eq(R.MapNpc({ startItem = head, dropFrom = { name = "Nowhere" } }), nil, "an unlocated drop NPC has no map target")
 eq(R.MapNpc({ giver = giver, dropFrom = scaldaron }), giver, "a giver comes before a drop"); eq(R.MapNpc(nil), nil)
@@ -32,7 +34,7 @@ local good, problem = pcall(function()
     local marks, arrowEmpty, routeActive, added = {}, true, false, 0
     local function Key(m, x, y, t) return m .. ":" .. x .. ":" .. y .. ":" .. tostring(t) end
     _G.OpenWorldMap = function(id) opened = id end
-    _G.TomTom = {
+    _G.TomTom = TT({
         AddWaypoint = function(_, m, x, y, o)
             waypoint = { m, x, y, o.title, crazy = o.crazy, from = o.from, persistent = o.persistent }
             marks[Key(m, x, y, o.title)] = true; added = added + 1
@@ -40,7 +42,7 @@ local good, problem = pcall(function()
         end,
         WaypointExists = function(_, m, x, y, t) return marks[Key(m, x, y, t)] == true end,
         IsCrazyArrowEmpty = function() return arrowEmpty end,
-        RemoveWaypoint = function(_, uid) removed[#removed + 1] = uid end }
+        RemoveWaypoint = function(_, uid) removed[#removed + 1] = uid end })
     local active = ns.RoutePlanner.Active
     ns.RoutePlanner.Active = function() return routeActive end
     _G.C_Map = { GetMapInfo = function(m) return known[m] and {} or nil end }; FreshMaps()
@@ -74,12 +76,17 @@ local good, problem = pcall(function()
     _G.TomTom = nil
     local canSet = true
     _G.C_Map = { GetMapInfo = function(m) return known[m] and {} or nil end, CanSetUserWaypointOnMap = function() return canSet end,
-        SetUserWaypoint = function(p) user = p end }; FreshMaps()
+        SetUserWaypoint = function(p) user = p end, GetUserWaypoint = function() return user end }; FreshMaps()
     _G.UiMapPoint = { CreateFromCoordinates = function(m, x, y) return { m, x, y } end }
     _G.C_SuperTrack = { SetSuperTrackedUserWaypoint = function(on) tracked = on end }
     R.ShowOnMap(open); eq(user[1], 236); eq(tracked, true, "the user waypoint is supertracked")
     user, tracked, opened, canSet = nil, nil, nil, false
     R.ShowOnMap(open); eq(user, nil, "no user waypoint where the map forbids one"); eq(tracked, nil); eq(opened, 236)
+    _G.C_Map.SetUserWaypoint = nil; FreshMaps()
+    eq(ns.Waypoints.Provider(), nil, "no TomTom and no game waypoint: no provider")
+    user, opened = nil, nil
+    R.ShowOnMap(open); eq(opened, 236, "with no provider the pin still opens the map and errors on nothing"); eq(user, nil)
+    _G.C_Map.SetUserWaypoint = function(p) user = p end; FreshMaps()
     opened = nil; R.ShowOnMap({ id = 1 }); eq(opened, nil, "no giver, no map"); eq(R.CanShowOnMap({ id = 1 }), false); eq(R.CanShowOnMap(nil), false)
     eq(R.CanShowOnMap({ id = 1, giver = { name = "Unplaced" } }), false, "a giver without a map id cannot be shown")
     local pointless = { name = "Pointless", mapID = 236 }
@@ -115,8 +122,8 @@ if not good then error(problem, 0) end
 local saved2 = { rawget(_G, "OpenWorldMap"), rawget(_G, "TomTom"), rawget(_G, "C_Map") }
 local opened2, points = nil, {}
 _G.OpenWorldMap = function(id) opened2 = id end
-_G.TomTom = { AddWaypoint = function(_, m, x, y, o) points[#points + 1] = { m, x, y, o.title }; return {} end,
-    WaypointExists = function() return false end, IsCrazyArrowEmpty = function() return true end }
+_G.TomTom = TT({ AddWaypoint = function(_, m, x, y, o) points[#points + 1] = { m, x, y, o.title }; return {} end,
+    WaypointExists = function() return false end, IsCrazyArrowEmpty = function() return true end })
 _G.C_Map = { GetMapInfo = function(m) return (m == 236 or m == 1444) and {} or nil end }; FreshMaps()
 R.HintFor = function(g) return g == giver and hint or nil end
 eq(R.CanShowPrereqOnMap({ questId = 151, need = "Of Friend and Fur", giver = giver, mappable = true }), true)

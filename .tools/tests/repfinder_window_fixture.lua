@@ -1,7 +1,8 @@
+local TT = dofile(".tools/tests/tomtom_stub.lua")
 local CORE = { "Palette", "Textures", "Style", "Button", "IconButton", "ScrollArea", "ProgressBar", "ZoneHeader", "HideToggle", "EmptyState", "MarkButton", "Section", "RequirementLine", "Window" }
-local FEATURE = { "Logic/Standing", "Logic/Grouping", "State", "Map", "MapMarks", "UI/Style", "UI/Crest", "UI/TopFrame", "UI/FactionRow",
+local FEATURE = { "Logic/Standing", "Logic/Grouping", "State", "Givers", "Map", "Vendors", "MapMarks", "UI/Style", "UI/Crest", "UI/TopFrame", "UI/FactionRow",
     "UI/SearchBox", "UI/FilterButton", "UI/Overview", "UI/QuestRow", "UI/StepRow", "UI/QuestList", "UI/ItemEntry",
-    "UI/DetailBody", "UI/DetailMapButton", "UI/DetailPage", "UI/RewardsPage", "UI/FactionPage", "UI/Window" }
+    "UI/DetailBody", "UI/DetailMapButton", "UI/DetailPage", "UI/VendorLine", "UI/RewardsPage", "UI/FactionPage", "UI/Window" }
 
 local function Facade(accent, looks)
     local function Noop() end
@@ -57,7 +58,7 @@ return function(opts)
     if opts.skinned then SetG("EllesmereUI", { RegisterSkin = function(_, fn) register = fn end }) end
     addon("Core/Reputation.lua"); addon("Core/UI.lua"); addon("Core/Skin.lua")
     for _, f in ipairs(CORE) do addon("Core/UI/" .. f .. ".lua") end
-    addon("Core/Waypoints.lua"); addon("Core/QuestItemCounts.lua")
+    addon("Core/Waypoints.lua"); addon("Core/Guidance/TomTom.lua"); addon("Core/QuestItemCounts.lua")
     for _, f in ipairs(FEATURE) do addon("Features/RepFinder/" .. f .. ".lua") end
     if opts.atlases == "all" then
         for _, spec in pairs(ns.UI.Textures.NAMES) do
@@ -71,9 +72,15 @@ return function(opts)
     local settings, charData = {}, {}
     ns.GetSettings = function(key) settings[key] = settings[key] or { collapsed = {} }; return settings[key] end
     ns.CharData = function(key) charData[key] = charData[key] or {}; return charData[key] end
-    SetG("TomTom", { AddWaypoint = function() end })
+    SetG("TomTom", TT({ AddWaypoint = function() end }))
     SetG("C_Map", { GetMapInfo = function(id) return { mapID = id, name = "Map " .. id } end })
     R.RewardItems = { Get = function(id) return "Reward " .. id, 123, 3 end, Retry = function() end, Failed = function() return false end }
+    ns.Data.RepRewardVendors = { [576] = { { npc = 11557, name = "Meilosh" }, { npc = 2, name = "Nowhere" } } }
+    SetG("UnitFactionGroup", function() return "Alliance" end)
+    R.LocateNpc = function(id, name)
+        if id == 11557 then return { name = name, npcId = id, mapID = 1448, x = 0.656, y = 0.028, zone = "Felwood" } end
+        return { name = name, npcId = id }
+    end
     ns.Data.RepRewardCosts = { [576] = { [10] = { { kind = "money", amount = 12345 } }, [11] = { { kind = "item", id = 5, amount = 2 } } } }
 
     local win = R.UI.CreateWindow()

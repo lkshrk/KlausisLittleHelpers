@@ -1,3 +1,4 @@
+local TT = dofile(".tools/tests/tomtom_stub.lua")
 local CORE = { "Palette", "Textures", "Style", "Button", "IconButton", "ScrollArea", "Menu", "ZoneHeader", "HideToggle", "EmptyState",
     "MarkButton", "RequirementLine", "Window" }
 local FEATURE = { "Data/Books", "Logic", "Route", "UI/Header", "UI/BookRow", "UI/HintBlock", "UI/Window", "Books" }
@@ -41,7 +42,10 @@ return function(opts)
     SetG("C_Map", {
         GetBestMapForUnit = function() return game.mapID end,
         GetMapInfo = function(id) if not game.unknownMaps[id] then return { mapID = id, name = "Map " .. id } end end,
+        SetUserWaypoint = function() end, ClearUserWaypoint = function() end, CanSetUserWaypointOnMap = function() return true end,
     })
+    SetG("UiMapPoint", not opts.noGame and { CreateFromCoordinates = function() return {} end } or nil)
+    SetG("C_SuperTrack", { SetSuperTrackedUserWaypoint = function() end })
     SetG("IsInInstance", function() return game.inInstance end)
     SetG("UnitLevel", function() return game.level end)
     local tomtom = { added = {}, marked = {} }
@@ -50,14 +54,15 @@ return function(opts)
             tomtom.added[#tomtom.added + 1] = { mapID = mapID, x = x, y = y, opts = o }
         end
         function tomtom.WaypointExists(_, mapID, x, y) return tomtom.marked[mapID .. ":" .. x .. ":" .. y] == true end
-        SetG("TomTom", tomtom)
+        SetG("TomTom", TT(tomtom))
+        if opts.oldTomTom then _G.C_AddOns.GetAddOnMetadata = function() return "v4.3.12" end end
     else
         SetG("TomTom", nil)
     end
 
     addon("Core/UI.lua"); addon("Core/Skin.lua")
     for _, f in ipairs(CORE) do addon("Core/UI/" .. f .. ".lua") end
-    addon("Core/Waypoints.lua")
+    addon("Core/Waypoints.lua"); addon("Core/Guidance/TomTom.lua"); addon("Core/Guidance/Game.lua")
     if opts.atlases == "all" then
         for _, spec in pairs(ns.UI.Textures.NAMES) do
             if spec.atlas then env.atlases[spec.atlas] = { file = "atlasfile", leftTexCoord = 0, rightTexCoord = 1, topTexCoord = 0, bottomTexCoord = 1 } end
@@ -65,6 +70,7 @@ return function(opts)
     end
     local settings, charData, printed, specs = {}, {}, {}, {}
     ns.GetSettings = function(key) settings[key] = settings[key] or {}; return settings[key] end
+    if opts.provider then ns.GetSettings("Guidance").provider = opts.provider end
     ns.CharData = function(key) charData[key] = charData[key] or {}; return charData[key] end
     ns.Print = function(msg) printed[#printed + 1] = msg end
     ns.RegisterFeature = function(spec) specs[#specs + 1] = spec end
@@ -104,7 +110,7 @@ return function(opts)
     local win = _G.KLHBookWindow
 
     local fixture = { win = win, B = B, ns = ns, env = env, game = game, tomtom = tomtom, route = route, shows = shows, adds = adds,
-        printed = printed, charData = charData, skinned = opts.skinned == true }
+        settings = settings, printed = printed, charData = charData, skinned = opts.skinned == true }
     function fixture.Refresh()
         local fresh = { Plain = ns.Plain, UI = ns.UI }
         assert(loadfile("Core/Waypoints.lua"))("KlausisLittleHelpers", fresh)

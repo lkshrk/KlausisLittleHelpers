@@ -5,10 +5,12 @@ end }
 local routeActive = false
 ns.RoutePlanner = { Active = function() return routeActive end }
 addon("Core/Waypoints.lua")
+addon("Core/Guidance/TomTom.lua")
+addon("Core/Guidance/Game.lua")
 local Wp = ns.Waypoints
 
 local saved = {}
-for _, k in ipairs({ "TomTom", "C_Timer", "C_Map", "C_SuperTrack", "UiMapPoint", "OpenWorldMap" }) do saved[k] = { rawget(_G, k) } end
+for _, k in ipairs({ "TomTom", "C_AddOns", "C_Timer", "C_Map", "C_SuperTrack", "UiMapPoint", "OpenWorldMap" }) do saved[k] = { rawget(_G, k) } end
 
 local timers = {}
 _G.C_Timer = { After = function(delay, fn) timers[#timers + 1] = { delay = delay, fn = fn } end }
@@ -17,17 +19,30 @@ local function RunTimers()
     timers = {}
     for _, t in ipairs(due) do t.fn() end
 end
+_G.C_AddOns = { IsAddOnLoaded = function() return true end, GetAddOnMetadata = function() return "v4.5.0-release" end }
 local opened, userPoint, superTracked = {}, nil, nil
 _G.OpenWorldMap = function(m) opened[#opened + 1] = m end
 _G.C_Map = { CanSetUserWaypointOnMap = function(m) return m ~= 999 end,
-    SetUserWaypoint = function(p) userPoint = p end }
+    SetUserWaypoint = function(p) userPoint = p end,
+    GetUserWaypoint = function() return userPoint end, ClearUserWaypoint = function() userPoint = nil end }
 _G.C_SuperTrack = { SetSuperTrackedUserWaypoint = function(on) superTracked = on end }
 _G.UiMapPoint = { CreateFromCoordinates = function(m, x, y) return { m = m, x = x, y = y } end }
 
 local added, existing, arrowEmpty = {}, {}, true
 local function Key(m, x, y, t) return m .. ":" .. x .. ":" .. y .. ":" .. tostring(t) end
 local tomtom = { callbacks = {}, registrations = 0 }
-tomtom.AddWaypoint = function(_, m, x, y, o) added[#added + 1] = { m = m, x = x, y = y, opts = o } end
+local validUids = {}
+tomtom.AddWaypoint = function(_, m, x, y, o)
+    local uid = { from = o.from, title = o.title }
+    validUids[uid] = true
+    added[#added + 1] = { m = m, x = x, y = y, opts = o, uid = uid }
+    return uid
+end
+tomtom.RemoveWaypoint = function() end
+tomtom.IsValidWaypoint = function(_, uid) return validUids[uid] == true end
+tomtom.DefaultCallbacks = function() return { distance = {} } end
+tomtom.SetCrazyArrow = function() end
+tomtom.ClearCrazyArrowPoint = function() end
 tomtom.WaypointExists = function(_, m, x, y, t) return existing[Key(m, x, y, t)] == true end
 tomtom.IsCrazyArrowEmpty = function() return arrowEmpty end
 tomtom.RegisterCallback = function(owner, event, fn)
@@ -41,7 +56,6 @@ local b = { mapID = 2, x = 0.3, y = 0.4, title = "B" }
 local targets = { a, b }
 
 _G.TomTom = nil
-eq(Wp.HasTomTom(), false, "no TomTom")
 eq(#Wp.Unmarked(targets), 2, "without TomTom every target is unmarked")
 Wp.AddAll(targets, "k"); eq(#added, 0, "without TomTom nothing is added")
 Wp.Show(a, "A", { deferKey = "show" })
@@ -54,7 +68,6 @@ eq(userPoint, nil, "no user waypoint where the map does not allow one")
 eq(opened[#opened], 999, "the map still opens")
 
 _G.TomTom = tomtom
-eq(Wp.HasTomTom(), true)
 existing[Key(1, 0.1, 0.2, "A")] = true
 local open = Wp.Unmarked(targets)
 eq(#open, 1, "a target already a waypoint is skipped"); eq(open[1], b)
@@ -104,7 +117,7 @@ local calls = { one = 0, two = 0 }
 Wp.OnChanged("one", function() calls.one = calls.one + 1 end)
 Wp.Unmarked(targets)
 local pairCount = tomtom.registrations
-eq(pairCount, 2, "one TomTom callback pair")
+eq(pairCount, 4, "one set of TomTom callbacks")
 Wp.OnChanged("two", function() calls.two = calls.two + 1 end)
 Wp.Unmarked(targets); Wp.AddAll(targets, "k")
 eq(tomtom.registrations, pairCount, "a second owner adds no TomTom callbacks")
@@ -119,13 +132,13 @@ tomtom.callbacks.WaypointRemoved("WaypointRemoved", {}); RunTimers()
 eq(calls.one, 2, "the next frame calls again")
 
 local late
-late = { AddWaypoint = tomtom.AddWaypoint, callbacks = {}, registrations = 0, RegisterCallback = function(_, event, fn)
+late = { AddWaypoint = tomtom.AddWaypoint, RemoveWaypoint = tomtom.RemoveWaypoint, IsValidWaypoint = tomtom.IsValidWaypoint, DefaultCallbacks = tomtom.DefaultCallbacks, SetCrazyArrow = tomtom.SetCrazyArrow, ClearCrazyArrowPoint = tomtom.ClearCrazyArrowPoint, IsCrazyArrowEmpty = tomtom.IsCrazyArrowEmpty, callbacks = {}, registrations = 0, RegisterCallback = function(_, event, fn)
     late.registrations = late.registrations + 1
     late.callbacks[event] = fn
 end }
 _G.TomTom = late
 Wp.Unmarked(targets)
-eq(late.registrations, 2, "a TomTom table loaded later is watched too")
+eq(late.registrations, 4, "a TomTom table loaded later is watched too")
 
 local infoCalls, secretMap = 0, {}
 _G.issecretvalue = function(v) return v == secretMap end

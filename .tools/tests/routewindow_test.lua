@@ -109,11 +109,13 @@ win:Render(ns.RouteRows.View({ travel }, {}), {})
 eq(block.steps[1].done.width, 9); eq(block.steps[1].done.atlas, 'achievementcompare-GreenCheckmark')
 travel.steps = { { kind = 'teleport', spellID = 77, to = destination } }
 travel.stop.hint = 'Need a key'; travel.stop.quests = { 'First', 'Second' }; travel.stop.questIds = { 4, 5 }
-win:Render(ns.RouteRows.View({ travel, a }, {}), { tomtom = true })
+win:Render(ns.RouteRows.View({ travel, a }, { guidance = { label = 'TomTom', arrow = true, arrowName = 'TomTom' } }))
 eq(block.steps[1].icon.file, 456); eq(block.steps[1].done.shown, false)
 eq(block.quests[2].shown, true); eq(block.hint.shown, true)
 env.Fire(win.blocks[2], 'OnEnter'); eq(win.blocks[2].hl.alpha, 0.4); eq(env.tooltip.shown, true)
-eq(env.tooltip.lines[1].left, '1. NPC'); env.Fire(win.blocks[2], 'OnLeave')
+eq(env.tooltip.lines[1].left, '1. NPC')
+eq(env.tooltip.lines[#env.tooltip.lines - 1].left, 'Click: point the TomTom arrow here.', 'the leg tooltip names the guidance')
+env.Fire(win.blocks[2], 'OnLeave')
 eq(win.blocks[2].hl.shown, false); eq(env.tooltip.shown, false)
 travel.stop.hint = nil; travel.stop.quests = { 'First' }; travel.stop.questIds = { 4 }; travel.steps = {}
 win:Render(ns.RouteRows.View({ travel }, {}), {})
@@ -127,13 +129,14 @@ _G.wipe = function(t) for k in pairs(t) do t[k] = nil end return t end
 local meta = { keys = { 'quests' } }
 ns.RouteState = { legs = {}, Meta = function() return meta end, SetMeta = function(keys) meta = { keys = keys } end,
     Start = noop, SetStart = noop, Waypoints = noop, SetWaypoints = noop, Save = noop }
-ns.RouteSources = { Get = function() end, Words = ns.RouteSources.Words, Intent = function() return 0 end, WaypointSteps = function() return {} end }
-ns.RouteShortestPath = { Attach = noop, Using = function() return false end }
+ns.RouteSources = { Get = function() end, Words = ns.RouteSources.Words, WaypointSteps = function() return {} end }
 ns.RouteView = { Attach = noop, Init = noop, Draw = noop }
-ns.RouteWaypoints = { Attach = noop, Init = noop, Has = function() return false end, ArrowLeg = noop,
+ns.RouteWaypoints = { Attach = noop, Init = noop, Guided = function() return false end, Marks = function() return false end,
+    Guidance = noop, NewRoute = noop, RemoveRoute = noop, ArrowLeg = noop,
     FollowArrow = noop, Navigable = function() return false end }
 ns.RoutePause = { Attach = noop, IsPaused = function() return false end, Clear = noop, Update = noop, PassEntrances = noop }
 ns.RouteTravel = { Init = noop }
+ns.Waypoints = { OnProviderChanged = noop }
 local actualCreate, plannerWin = ns.RouteWindow.Create, nil
 ns.RouteWindow.Create = function(opts) plannerWin = actualCreate(opts); return plannerWin end
 addon('Features/TurnInRoute/RoutePlanner.lua')

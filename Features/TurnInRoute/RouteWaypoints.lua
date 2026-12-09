@@ -3,77 +3,76 @@ local _, ns = ...
 local W = {}
 ns.RouteWaypoints = W
 
+local Wp, G = ns.Waypoints, ns.RouteGuide
 local legs = {}
 local Refresh = function() end
 local Wanted = function() return false end
 local followedLeg, targetLeg, arrowUid
 local pendingLeg, pendingUid, pendingAmbiguous
-local observedTomTom, callbackOwner, removedArrowUid
+local observed, callbackOwner, removedArrowUid
 local externalTarget = false
-local warnedUnsupported = false
 local paused = false
 local ownRemoval = false
+local listening = false
 local goneQueue, goneQueued = {}, false
-local OWNER = "KlausisLittleHelpers"
+
+W.Navigable = G.Navigable
 
 function W.Attach(routeLegs, refresh, wanted, render)
     legs, Refresh, Wanted = routeLegs, refresh, wanted
     W.Render = render
+    G.Attach(refresh, render)
 end
 
-function W.Has()
-    local tomtom, addons = _G.TomTom, _G.C_AddOns
-    if not tomtom or not addons or type(addons.GetAddOnMetadata) ~= "function" then return false end
-    if type(addons.IsAddOnLoaded) == "function" and not addons.IsAddOnLoaded("TomTom") then return false end
-    local version = addons.GetAddOnMetadata("TomTom", "Version")
-    if not version and type(addons.IsAddOnLoaded) ~= "function" then return false end
-    local major, minor, patch, suffix = tostring(version or ""):match("^v?(%d+)%.(%d+)%.(%d+)(.*)$")
-    major, minor, patch = tonumber(major), tonumber(minor), tonumber(patch)
-    local channel = suffix and (suffix == "" or suffix == "-release" or suffix == "-beta" or suffix:match("^%-beta%.%d+$"))
-    local supported = channel and major and (major > 4 or (major == 4 and (minor > 4 or (minor == 4 and patch >= 0))))
-    if supported then
-        local methods = { "AddWaypoint", "RemoveWaypoint", "IsValidWaypoint", "DefaultCallbacks", "SetCrazyArrow", "ClearCrazyArrowPoint", "IsCrazyArrowEmpty", "RegisterCallback" }
-        for _, method in ipairs(methods) do
-            if type(tomtom[method]) ~= "function" then supported = false; break end
-        end
-    end
-    if supported then return true end
-    if not warnedUnsupported then
-        warnedUnsupported = true
-        ns.Print("TomTom route integration requires TomTom 4.4.0-beta or newer. Update TomTom and reload; routing still works without TomTom.")
-    end
-    return false
+function W.Guided()
+    return Wp.Provider() ~= nil
+end
+
+function W.Marks()
+    return Wp.Can("marks")
+end
+
+function W.Guidance()
+    local spec = Wp.Provider()
+    if spec then return { label = spec.label, arrow = spec.caps.arrow == true, arrowName = spec.arrowName or spec.label } end
+end
+
+local function Marker()
+    local spec = Wp.Provider()
+    if spec and spec.caps.marks then return spec end
+end
+
+local function Single()
+    local spec = Wp.Provider()
+    return spec ~= nil and not spec.caps.marks
 end
 
 local function ValidWaypoint(uid)
-    return uid ~= nil and W.Has() and _G.TomTom:IsValidWaypoint(uid)
-end
-
-local function Suppressed()
-    return ns.RoutePlanner and ns.RoutePlanner.UsingShortestPath and ns.RoutePlanner.UsingShortestPath()
+    local spec = Marker()
+    return uid ~= nil and spec ~= nil and spec.valid(uid)
 end
 
 local function ClearArrow()
-    local TomTom = _G.TomTom
     local arrowSet = arrowUid
     followedLeg, targetLeg, arrowUid = nil, nil, nil
-    if arrowSet and observedTomTom == TomTom and W.Has() and TomTom.ClearCrazyArrowPoint then
-        local suppress = TomTom.SuppressFeature and pcall(TomTom.SuppressFeature, TomTom, OWNER, "arrow.setclosest")
-        local cleared, err = pcall(TomTom.ClearCrazyArrowPoint, TomTom, false)
-        if suppress then pcall(TomTom.ReleaseFeature, TomTom, OWNER, "arrow.setclosest") end
-        if not cleared then error(err, 0) end
-    end
+    local spec = Marker()
+    if arrowSet and spec and observed == spec then spec.clearArrow() end
 end
 
 function W.SetPaused(value)
     paused = value
-    if value then ClearArrow() end
+    if value then
+        ClearArrow()
+        G.Clear()
+    end
 end
 
 function W.ArrowTo(leg)
-    if Suppressed() or paused or leg.done then return end
+    if paused or leg.done then return end
+    if Single() then return G.Show(leg) end
     W.Init(callbackOwner)
-    if not observedTomTom or observedTomTom ~= _G.TomTom then return end
+    local spec = Marker()
+    if not spec or observed ~= spec or leg.provider ~= spec then return end
     local uid = leg.uid
     for _, transit in ipairs(leg.transit) do
         if ValidWaypoint(transit.uid) then
@@ -83,7 +82,7 @@ function W.ArrowTo(leg)
     end
     if ValidWaypoint(uid) then
         pendingLeg, pendingUid, pendingAmbiguous = leg, uid, false
-        _G.TomTom:SetCrazyArrow(uid, uid.arrivaldistance, uid.title)
+        spec.setArrow(uid)
         if pendingAmbiguous then targetLeg, arrowUid, externalTarget = nil, nil, true end
         pendingLeg, pendingUid, pendingAmbiguous = nil, nil, nil
         return targetLeg == leg and arrowUid == uid
@@ -91,6 +90,10 @@ function W.ArrowTo(leg)
 end
 
 function W.PointAt(leg)
+    if Single() then
+        if not paused and not leg.done then G.PointAt(leg) end
+        return
+    end
     W.ArrowTo(leg)
 end
 
@@ -99,11 +102,14 @@ local function LiveArrow()
 end
 
 function W.ArrowLeg()
-    if not paused and not Suppressed() and LiveArrow() then return targetLeg end
+    if paused then return end
+    if Single() then return G.ArrowLeg() end
+    if LiveArrow() then return targetLeg end
 end
 
 function W.FollowArrow(first)
-    if paused or Suppressed() then return end
+    if paused then return end
+    if Single() then return G.Follow(first) end
     if first and (first.uid or #first.transit > 0) then W.Init(callbackOwner) end
     if not first then
         ClearArrow()
@@ -113,40 +119,50 @@ function W.FollowArrow(first)
     end
 end
 
-local function RemoveOwn(uid)
-    if not ValidWaypoint(uid) then return end
+local function RemoveOwn(spec, uid)
+    if not (spec and uid ~= nil and spec.valid(uid)) then return end
     ownRemoval = true
-    pcall(_G.TomTom.RemoveWaypoint, _G.TomTom, uid)
+    spec.remove(uid)
     ownRemoval = false
+end
+
+local function RemoveMarks(leg)
+    for _, transit in ipairs(leg.transit) do RemoveOwn(leg.provider, transit.uid) end
+    RemoveOwn(leg.provider, leg.uid)
 end
 
 function W.RemoveLeg(leg)
     if targetLeg == leg then ClearArrow() end
-    for _, transit in ipairs(leg.transit) do RemoveOwn(transit.uid) end
-    RemoveOwn(leg.uid)
+    G.RemoveLeg(leg)
+    RemoveMarks(leg)
+end
+
+function W.NewRoute()
+    G.End()
 end
 
 function W.RemoveRoute()
     ClearArrow()
+    G.End()
     for _, leg in ipairs(legs) do
         if not leg.done then W.RemoveLeg(leg) end
     end
 end
 
 function W.ClearAll()
-    local uids, all = {}, _G.TomTom.waypoints
-    for _, entries in pairs(type(all) == "table" and all or {}) do
-        if type(entries) == "table" then
-            for _, uid in pairs(entries) do uids[#uids + 1] = uid end
-        end
-    end
-    for _, uid in ipairs(uids) do RemoveOwn(uid) end
+    local spec = Marker()
+    if not spec then return end
+    ownRemoval = true
+    local cleared, err = pcall(spec.clearAll)
+    ownRemoval = false
+    if not cleared then error(err, 0) end
 end
 
 function W.DropTransit(leg, step)
+    G.DropTransit(step)
     for i, transit in ipairs(leg.transit) do
         if transit.step == step then
-            RemoveOwn(transit.uid)
+            RemoveOwn(leg.provider, transit.uid)
             table.remove(leg.transit, i)
             return
         end
@@ -155,9 +171,10 @@ end
 
 local function TakeFlight(leg, step)
     for _, transit in ipairs(leg.transit) do
-        if transit.step == step and transit.uid then RemoveOwn(transit.uid); transit.uid = nil end
+        if transit.step == step and transit.uid then RemoveOwn(leg.provider, transit.uid); transit.uid = nil end
     end
     step.passed, step.taken = true, true
+    G.Passed(step)
     Refresh()
 end
 
@@ -224,9 +241,11 @@ local function OnWaypointsReloaded()
     local changed = false
     for _, leg in ipairs(legs) do
         if not leg.done then
-            local stale = (leg.uid and not ValidWaypoint(leg.uid)) or false
+            local spec = leg.provider
+            local function Stale(uid) return uid ~= nil and not (spec and spec.valid(uid)) end
+            local stale = Stale(leg.uid)
             for _, transit in ipairs(leg.transit) do
-                if transit.uid and not ValidWaypoint(transit.uid) then stale = true end
+                if Stale(transit.uid) then stale = true end
             end
             if stale then
                 W.RebuildLeg(leg)
@@ -237,75 +256,112 @@ local function OnWaypointsReloaded()
     if changed then Refresh() end
 end
 
-local function AddWaypoint(point, title, keepOnArrival)
-    if not point.mapID then return nil end
-    local TomTom = _G.TomTom
-    local opts = { title = title, from = "KlausisLittleHelpers", persistent = false, crazy = false, silent = true, world = false }
-    if keepOnArrival then opts.cleardistance = 0 end
-    opts.callbacks = TomTom:DefaultCallbacks(opts)
-    for distance, callback in pairs(opts.callbacks.distance) do
-        opts.callbacks.distance[distance] = function(event, uid, ...)
-            callback(event, uid, ...)
-            if not TomTom:IsValidWaypoint(uid) then OnWaypointGone(uid) end
-        end
+local function OnArrowChanged(uid)
+    if Single() then
+        if W.Render then W.Render() end
+        return
     end
-    return TomTom:AddWaypoint(point.mapID, point.x, point.y, opts)
+    if pendingUid and uid ~= pendingUid then pendingAmbiguous = true end
+    if pendingUid and uid == pendingUid and not pendingAmbiguous then
+        targetLeg, arrowUid, externalTarget = pendingLeg, uid, false
+    else
+        if not uid and arrowUid then removedArrowUid = arrowUid end
+        targetLeg, arrowUid, externalTarget = nil, nil, uid ~= nil
+    end
+    if not pendingUid and W.Render then W.Render() end
 end
 
-local TRANSIT_TITLE = {
-    flight = function(step, number) return number .. ". Fly to " .. step.to.name end,
-    boat = function(step, number) return number .. ". Sail to " .. step.to.name end,
-    entrance = function(step, number) return number .. ". Enter via " .. step.from.name end,
-}
-
-function W.Navigable(stop)
-    return not (stop.entrance and stop.mapID and not C_Map.GetMapInfo(stop.mapID))
+local function AddMark(spec, point, title, keepOnArrival)
+    if not point.mapID then return nil end
+    return spec.mark(point, title, { keepOnArrival = keepOnArrival, silent = true, world = false })
 end
 
 function W.AddLeg(leg)
-    if Suppressed() then return 0 end
+    local spec = Marker()
+    if not spec then return 0 end
+    leg.provider = spec
     local stop, count = leg.stop, 0
     for _, step in ipairs(leg.steps) do
-        local title = TRANSIT_TITLE[step.kind]
+        local title = G.TRANSIT_TITLE[step.kind]
         if title and not step.passed then
-            local uid = AddWaypoint(step.from, title(step, leg.number))
+            local uid = AddMark(spec, step.from, title(step, leg.number))
             if uid then
                 leg.transit[#leg.transit + 1] = { kind = step.kind, uid = uid, step = step }
                 count = count + 1
             end
         end
     end
-    leg.uid = W.Navigable(stop) and AddWaypoint(stop, leg.number .. ". " .. stop.name .. ": " .. table.concat(stop.quests, ", "), true) or nil
+    leg.uid = W.Navigable(stop) and AddMark(spec, stop, G.StopTitle(leg), true) or nil
     return count + (leg.uid and 1 or 0)
 end
 
 function W.RebuildLeg(leg)
-    W.RemoveLeg(leg)
+    if targetLeg == leg then ClearArrow() end
+    RemoveMarks(leg)
     leg.uid = nil
     wipe(leg.transit)
-    if Wanted() and W.Has() then W.AddLeg(leg) end
+    if Wanted() and W.Marks() then W.AddLeg(leg) end
 end
+
+local function Quietly(fn, ...)
+    ownRemoval = true
+    local ok, err = pcall(fn, ...)
+    ownRemoval = false
+    if not ok then geterrorhandler()(err) end
+end
+
+function W.Reguide(old, new)
+    local arrowSet = arrowUid
+    followedLeg, targetLeg, arrowUid, removedArrowUid = nil, nil, nil, nil
+    if arrowSet and old and observed == old then Quietly(old.clearArrow) end
+    observed = nil
+    wipe(goneQueue)
+    for _, leg in ipairs(legs) do
+        if not leg.done then
+            local spec = leg.provider
+            if spec and spec.caps.marks then
+                for _, transit in ipairs(leg.transit) do Quietly(RemoveOwn, spec, transit.uid) end
+                Quietly(RemoveOwn, spec, leg.uid)
+            end
+            leg.provider, leg.uid = nil, nil
+            wipe(leg.transit)
+        end
+    end
+    Quietly(G.Reguide, new)
+    if Wanted() and new and new.caps.marks then
+        for _, leg in ipairs(legs) do
+            if not leg.done then W.AddLeg(leg) end
+        end
+    end
+    W.Init(callbackOwner)
+end
+
+local handlers = {
+    removed = function(uid)
+        QueueGone(uid)
+        G.Removed(uid)
+    end,
+    arrived = function(uid)
+        OnWaypointGone(uid)
+        G.Arrived(uid)
+    end,
+    arrow = OnArrowChanged,
+    reloaded = OnWaypointsReloaded,
+}
 
 function W.Init(owner)
     callbackOwner = owner or callbackOwner
-    local TomTom = _G.TomTom
     if not callbackOwner then return end
-    if observedTomTom == TomTom then return end
-    observedTomTom = nil
+    if not listening then
+        listening = true
+        Wp.Listen(W, handlers)
+    end
+    local spec = Marker()
+    if observed == spec then return end
+    observed = nil
     targetLeg, arrowUid, removedArrowUid = nil, nil, nil
-    if not W.Has() then return end
-    observedTomTom = TomTom
-    externalTarget = not TomTom:IsCrazyArrowEmpty()
-    TomTom.RegisterCallback(callbackOwner, "ArrowTargetChanged", function(_, uid)
-        if pendingUid and uid ~= pendingUid then pendingAmbiguous = true end
-        if pendingUid and uid == pendingUid and not pendingAmbiguous then
-            targetLeg, arrowUid, externalTarget = pendingLeg, uid, false
-        else
-            if not uid and arrowUid then removedArrowUid = arrowUid end
-            targetLeg, arrowUid, externalTarget = nil, nil, uid ~= nil
-        end
-        if not pendingUid and W.Render then W.Render() end
-    end)
-    TomTom.RegisterCallback(callbackOwner, "WaypointRemoved", function(_, uid) QueueGone(uid) end)
-    TomTom.RegisterCallback(callbackOwner, "WaypointsReloaded", OnWaypointsReloaded)
+    if not spec then return end
+    Wp.Watch()
+    observed = spec
+    externalTarget = not spec.arrowEmpty()
 end

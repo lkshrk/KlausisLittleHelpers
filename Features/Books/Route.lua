@@ -29,7 +29,7 @@ function B.RegisterRoutes()
         local scope = s.scope
         RP.RegisterSource(s.key, {
             title = s.title, hidden = true, refresh = true, verb = "Pick up", windowTitle = "Book Route", stopIcon = "loreBook",
-            noun = { "book", "books" }, empty = s.empty, questLog = false,
+            noun = { "book", "books" }, empty = s.empty,
             refreshTip = "Route the books you still need again.", finishedText = "Refresh routes the books you still need.",
             collect = function() return Collect(scope) end,
             done = Found,

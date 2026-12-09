@@ -3,12 +3,115 @@ local _, ns = ...
 local Wp = {}
 ns.Waypoints = Wp
 
-local FROM = "KlausisLittleHelpers"
-local listener, watched = {}, nil
 local owners, order, pending, mapKnown = {}, {}, {}, {}
 
-function Wp.HasTomTom()
-    return _G.TomTom and _G.TomTom.AddWaypoint and true or false
+local providers, providerOwners, providerOrder = {}, {}, {}
+local lastProvider, seeded = nil, false
+
+function Wp.Register(spec)
+    assert(spec and spec.key and spec.caps, "Waypoints.Register needs key and caps")
+    assert(type(spec.available) == "function" and type(spec.show) == "function",
+        "Waypoints.Register needs available and show functions")
+    if spec.caps.marks then
+        assert(spec.mark and spec.exists and spec.setArrow and spec.clearAll,
+            "a marks provider needs mark, exists, setArrow and clearAll")
+    end
+    if spec.caps.arrow then
+        assert(type(spec.arrowEmpty) == "function" and type(spec.clearArrow) == "function",
+            "an arrow provider needs arrowEmpty and clearArrow")
+    end
+    providers[spec.key] = spec
+end
+
+local function Sorted()
+    local list = {}
+    for _, spec in pairs(providers) do list[#list + 1] = spec end
+    table.sort(list, function(a, b)
+        local oa, ob = a.order or 99, b.order or 99
+        if oa ~= ob then return oa < ob end
+        return a.key < b.key
+    end)
+    return list
+end
+
+function Wp.Providers()
+    local rows = {}
+    for _, spec in ipairs(Sorted()) do
+        local ok, reason, missing = spec.available()
+        rows[#rows + 1] = { key = spec.key, label = spec.label, available = ok and true or false, reason = reason,
+            missing = not ok and missing == true }
+    end
+    return rows
+end
+
+local function Setting()
+    local settings = ns.GetSettings and ns.GetSettings("Guidance")
+    return settings and settings.provider or "auto"
+end
+
+function Wp.Provider()
+    local chosen = providers[Setting()]
+    if chosen and chosen.available() then return chosen end
+    for _, spec in ipairs(Sorted()) do
+        if spec.available() then return spec end
+    end
+    return nil
+end
+
+function Wp.Chosen()
+    local key = Setting()
+    if key == "auto" then return key, false end
+    local spec = Wp.Provider()
+    return key, not (spec and spec.key == key)
+end
+
+function Wp.Can(cap)
+    local spec = Wp.Provider()
+    return spec and spec.caps[cap] and true or false
+end
+
+function Wp.ManyMarksReason()
+    local spec = Wp.Provider()
+    if spec and spec.caps.marks then return nil end
+    local update
+    for _, other in ipairs(Sorted()) do
+        if other.caps.marks then
+            local ok, reason, missing = other.available()
+            if ok then
+                return (spec and spec.label or "No waypoint addon") .. " shows one waypoint at a time. Choose TomTom in the Waypoints options."
+            end
+            if not missing then update = update or reason end
+        end
+    end
+    return update or "Install TomTom to mark many places."
+end
+
+function Wp.OnProviderChanged(owner, fn)
+    if not providerOwners[owner] then providerOrder[#providerOrder + 1] = owner end
+    providerOwners[owner] = fn
+end
+
+function Wp.ProviderChanged()
+    local new = Wp.Provider()
+    local old = lastProvider
+    lastProvider = new
+    if not seeded then
+        seeded = true
+        return
+    end
+    if (old and old.key) == (new and new.key) then return end
+    for _, owner in ipairs(providerOrder) do
+        local ok, err = pcall(providerOwners[owner], old, new)
+        if not ok then geterrorhandler()(err) end
+    end
+end
+
+function Wp.Reason(key)
+    local spec = providers[key]
+    if not spec then return nil end
+    local ok, reason = spec.available()
+    if ok then return nil end
+    return reason
 end
 
 local function Notify(owner)
@@ -24,21 +127,45 @@ local function Changed()
     for _, owner in ipairs(order) do Notify(owner) end
 end
 
--- TomTom may load after us, so the callbacks are registered on first use.
-local function Watch(TomTom)
-    if watched == TomTom or not TomTom.RegisterCallback then return end
-    watched = TomTom
-    TomTom.RegisterCallback(listener, "WaypointRemoved", Changed)
-    TomTom.RegisterCallback(listener, "WaypointAdded", Changed)
+local listeners, listenerOrder = {}, {}
+
+local function Dispatch(event, ...)
+    for _, owner in ipairs(listenerOrder) do
+        local fn = listeners[owner][event]
+        if fn then
+            local ok, err = pcall(fn, ...)
+            if not ok then geterrorhandler()(err) end
+        end
+    end
+end
+
+local sink = {
+    added = function(h) Changed(); Dispatch("added", h) end,
+    removed = function(h) Changed(); Dispatch("removed", h) end,
+    arrived = function(h) Dispatch("arrived", h) end,
+    arrow = function(h) Dispatch("arrow", h) end,
+    reloaded = function() Dispatch("reloaded") end,
+}
+
+-- A provider's addon may load after us, so watching is retried on every use.
+local function WatchAll()
+    for _, spec in ipairs(Sorted()) do
+        if spec.watch and spec.available() then spec.watch(sink) end
+    end
+end
+
+Wp.Watch = WatchAll
+
+function Wp.Listen(owner, handlers)
+    if not listeners[owner] then listenerOrder[#listenerOrder + 1] = owner end
+    listeners[owner] = handlers
+    WatchAll()
 end
 
 function Wp.OnChanged(owner, fn)
     if not owners[owner] then order[#order + 1] = owner end
     owners[owner] = fn
-end
-
-local function ExistsIn(TomTom, t)
-    return TomTom.WaypointExists and TomTom:WaypointExists(t.mapID, t.x, t.y, t.title) and true or false
+    WatchAll()
 end
 
 function Wp.MapKnown(mapID)
@@ -55,12 +182,12 @@ function Wp.MapKnown(mapID)
 end
 
 function Wp.Unmarked(targets)
-    local TomTom = _G.TomTom
-    if not TomTom then return targets end
-    Watch(TomTom)
+    WatchAll()
+    local spec = Wp.Provider()
+    if not (spec and spec.caps.marks) then return targets end
     local out = {}
     for _, t in ipairs(targets) do
-        if not ExistsIn(TomTom, t) then out[#out + 1] = t end
+        if not spec.exists(t, t.title) then out[#out + 1] = t end
     end
     return out
 end
@@ -69,13 +196,11 @@ function Wp.AddAll(targets, deferKey, onDone)
     assert(deferKey, "Waypoints.AddAll needs a deferKey")
     local inline = true
     ns.UI.Defer(deferKey, function()
-        if Wp.HasTomTom() then
-            local TomTom = _G.TomTom
-            Watch(TomTom)
+        WatchAll()
+        local spec = Wp.Provider()
+        if spec and spec.caps.marks then
             for _, t in ipairs(targets) do
-                if not ExistsIn(TomTom, t) then
-                    TomTom:AddWaypoint(t.mapID, t.x, t.y, { title = t.title, from = FROM, persistent = false, crazy = false })
-                end
+                if not spec.exists(t, t.title) then spec.mark(t, t.title, {}) end
             end
         end
         if onDone and not inline then onDone() end
@@ -83,25 +208,18 @@ function Wp.AddAll(targets, deferKey, onDone)
     inline = false
 end
 
-local function ArrowBusy(TomTom)
+local function ArrowBusy(spec)
     local RP = ns.RoutePlanner
     if RP and RP.Active and RP.Active() then return true end
-    return TomTom.IsCrazyArrowEmpty ~= nil and not TomTom:IsCrazyArrowEmpty()
+    return spec.caps.arrow and spec.arrowEmpty and not spec.arrowEmpty() or false
 end
 
 function Wp.Show(point, title, opts)
     assert(opts and opts.deferKey, "Waypoints.Show needs opts.deferKey")
     ns.UI.Defer(opts.deferKey, function()
-        if Wp.HasTomTom() then
-            local TomTom = _G.TomTom
-            if not ExistsIn(TomTom, { mapID = point.mapID, x = point.x, y = point.y, title = title }) then
-                TomTom:AddWaypoint(point.mapID, point.x, point.y,
-                    { title = title, from = FROM, persistent = false, crazy = not ArrowBusy(TomTom) })
-            end
-        elseif C_Map.CanSetUserWaypointOnMap(point.mapID) then
-            C_Map.SetUserWaypoint(UiMapPoint.CreateFromCoordinates(point.mapID, point.x, point.y))
-            C_SuperTrack.SetSuperTrackedUserWaypoint(true)
-        end
+        WatchAll()
+        local spec = Wp.Provider()
+        if spec then spec.show(point, title, { arrow = not ArrowBusy(spec) }) end
         OpenWorldMap(point.mapID)
     end)
 end

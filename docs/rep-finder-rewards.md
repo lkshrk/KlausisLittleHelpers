@@ -44,6 +44,49 @@ Client base prices: a reward with no price from any other source gets its Foreve
 - Timbermaw Hold 21326 Defender of the Timbermaw: reward of [The Root of All Evil 8481](https://forever.warcraftdb.com/api/data/node/quest/8481); the [AllTheThings](https://github.com/ATTWoWAddon/AllTheThings) Forever database (`.contrib/.db/forever/`, commit 088b4d1) has it in that quest (`zones/kalimdor/timbermaw hold.lua` lines 172-186).
 - Argent Dawn 12698 Plans: Dawnbringer Shoulders: a world drop in the [AllTheThings](https://github.com/ATTWoWAddon/AllTheThings) Forever database (`.contrib/.db/forever/`, commit 088b4d1) (`world drops/world drops.lua` line 3632); its Revered gate is to learn it.
 
+## Reward vendors
+
+`ns.Data.RepRewardVendors` (`Features/RepFinder/Data/RewardVendors.lua`) lists, per faction, the NPCs that sell its catalog rewards: `{ npc, name, side? }`, `side` only for a vendor of one side. The Rewards page shows the vendors the player's side can use, each with a map pin; the location comes from QuestieDB's NPC spawns at run time and is not stored. `python3 -I scripts/rep-rewards.py` regenerates the file from the ForeverDB cache (`scripts/rep_rewards_vendors.py`): every vendor ForeverDB players saw in Forever selling a catalog reward that is not a quest reward or drop, sorted by how many of the faction's rewards it sells; a faction with a `side` keeps only vendors of that side or of both. A faction no seen vendor covers falls back to `MANUAL_VENDORS`, each sourced below. The updater prints the rows of this table (`Vendor row:`) and every catalog faction left without a vendor (`No reward vendor:`).
+
+ForeverDB rows are from the cache of build 1.60.1.71309 (`scripts/foreverdb.py vendor <id>`); the link is the NPC's ForeverDB page. Meilosh is in ForeverDB only as Classic data (not seen in Forever); the AllTheThings Forever database (commit 088b4d1) lists him with the Timbermaw rewards at 65.6, 2.8 Felwood (`zones/kalimdor/timbermaw hold.lua`, `n(11557)`). Rhylin Stonethorn is the ATT vendor named under Guardians of Hyjal above.
+
+| Faction | NPC | Name | Side | Source |
+| --- | --- | --- | --- | --- |
+| 529 | 10857 | Argent Quartermaster Lightspark | both | https://foreverdb.net/npc/10857 |
+| 529 | 11536 | Quartermaster Miranda Breechlock | both | https://foreverdb.net/npc/11536 |
+| 576 | 11557 | Meilosh | both | https://github.com/ATTWoWAddon/AllTheThings/blob/088b4d1/.contrib/.db/forever/zones/kalimdor/timbermaw%20hold.lua |
+| 609 | 15176 | Vargus | both | https://foreverdb.net/npc/15176 |
+| 609 | 15179 | Mishta | both | https://foreverdb.net/npc/15179 |
+| 2586 | 256734 | Daniel Stitchsong | Alliance | https://foreverdb.net/npc/256734 |
+| 2586 | 256730 | Stondry Darkhammer | Alliance | https://foreverdb.net/npc/256730 |
+| 2586 | 256732 | Alynsia | Alliance | https://foreverdb.net/npc/256732 |
+| 2586 | 256729 | Nina Surefire | Alliance | https://foreverdb.net/npc/256729 |
+| 2586 | 256733 | Fritz Fizzle | Alliance | https://foreverdb.net/npc/256733 |
+| 2586 | 256735 | Mivin Shadowweave | Alliance | https://foreverdb.net/npc/256735 |
+| 2586 | 256389 | Tamelyn Aldridge | Alliance | https://foreverdb.net/npc/256389 |
+| 2586 | 256742 | Dianne Softstep | Alliance | https://foreverdb.net/npc/256742 |
+| 2586 | 256731 | Kalsey Sanden | Alliance | https://foreverdb.net/npc/256731 |
+| 2586 | 256736 | Huey Sunnydale | Alliance | https://foreverdb.net/npc/256736 |
+| 2587 | 248201 | Pawani | Horde | https://foreverdb.net/npc/248201 |
+| 2587 | 248197 | Gor'mak | Horde | https://foreverdb.net/npc/248197 |
+| 2587 | 248199 | Beneris | Horde | https://foreverdb.net/npc/248199 |
+| 2587 | 248196 | Apothecary Durelle | Horde | https://foreverdb.net/npc/248196 |
+| 2587 | 248200 | Fizzlefuse | Horde | https://foreverdb.net/npc/248200 |
+| 2587 | 248202 | Jim'bek | Horde | https://foreverdb.net/npc/248202 |
+| 2587 | 256384 | Gishah | Horde | https://foreverdb.net/npc/256384 |
+| 2587 | 256672 | Kurvelk Shadowhoof | Horde | https://foreverdb.net/npc/256672 |
+| 2587 | 248198 | Aza'bek | Horde | https://foreverdb.net/npc/248198 |
+| 2587 | 256400 | Okamache | Horde | https://foreverdb.net/npc/256400 |
+| 2740 | 32287 | Archmage Alvareaux | Alliance | https://foreverdb.net/npc/32287 |
+| 2747 | 256629 | Dala Fairmaw | both | https://foreverdb.net/npc/256629 |
+| 2758 | 254151 | Vayn Moongaze | both | https://foreverdb.net/npc/254151 |
+| 2765 | 255151 | Rhylin Stonethorn | both | https://github.com/ATTWoWAddon/AllTheThings/blob/088b4d1/.contrib/.db/forever/zones/kalimdor/mount%20hyjal.lua |
+| 2787 | 264078 | Sutara Plainstalker | both | https://foreverdb.net/npc/264078 |
+| 2798 | 263570 | Creeg Bothunk | Horde | https://foreverdb.net/npc/263570 |
+| 2799 | 263569 | Bryanna Embreeze | Alliance | https://foreverdb.net/npc/263569 |
+| 2827 | 255897 | Friz Frazzlespark | both | https://foreverdb.net/npc/255897 |
+| 2819 The Watchers | none | - | - | Its catalog rewards are quest rewards (A Ring of Gems, First One's Free) or have no seller: ForeverDB has no vendor for the other signets and the Forever faction database says no quartermaster is confirmed (see "Unverified and unknown"). The Rewards page shows no vendor line. |
+
 ## Updating the catalog
 
 Run `python3 -I scripts/rep-rewards.py` to update the catalog from every source: the Knowledge Base, the two ForG Darkspear Islands standing tables, the ForeverDB cache and the client item data. Select sources with `--source forg`, `kb`, `foreverdb` or `client` (repeatable; the default `all` uses every one). The script prints a diff, counts and source URLs; `--dry-run` previews without writing. Select factions with `--faction <id>`. `--output /path/to/new-file.lua` instead writes an exclusive candidate file. The merge only adds standings and items, and adds or confirms prices, preserving corrections, other factions and hand-written costs; the only removals are the items listed as not in Forever (see "Items not in Forever"), and the acquisition table is rewritten from `REWARD_SOURCES` on every run. A standing or price that differs from the catalog is a conflict: the script prints it and aborts without writing. A price whose basis is `unknown` on one side and known on the other is not a conflict; the known basis replaces `unknown` when the record has the same era and is at least as verified. Missing entries mean unknown, not no reward; ranked variants and incorrect or test items require independent research. The source checks cannot detect a structurally complete but incomplete item list. A temporary file and atomic replacement protect against partial writes, with a stale-content check before replacement; a concurrent edit in the narrow interval after that check can still be lost. Review changes and source provenance. Cost components are `money`, `item` or `currency` (with the currency ID). The provenance block can record a source for a hand-written price without redefining it. The two writ factions write out the same Honored list each, because the updater only reads literal item lists per faction and would miss duplicates and conflicts in a shared one.

@@ -217,6 +217,9 @@ ns.RegisterFeature({
         eventFrame = _G.CreateFrame("Frame")
         for _, event in ipairs(EVENTS) do eventFrame:RegisterEvent(event) end
         eventFrame:SetScript("OnEvent", OnEvent)
-        if ns.Waypoints then ns.Waypoints.OnChanged(B, Redraw) end
+        if ns.Waypoints then
+            ns.Waypoints.OnChanged(B, Redraw)
+            ns.Waypoints.OnProviderChanged(B, Redraw)
+        end
     end,
 })

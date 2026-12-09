@@ -16,6 +16,7 @@ tn, te = L.Remaining({ currentStanding = 42999, nextReactionThreshold = 42000 })
 eq(L.Rate(1200, 1800), 2400); eq(L.Rate(100, 59), nil); eq(L.Rate(0, 600), nil)
 local samples = { { 100, 100 }, { 700, 200 }, { 1100, 300 } }
 eq(L.RecentGain(samples, 1200, 600), 500); eq(L.RecentRate(samples, 1200, 600), 3000)
+eq(L.RecentGain({ { 700, 200 }, { 1100, 300, true } }, 1200, 600), 200, "a flagged hand-in is left out")
 eq(L.RecentRate(samples, 30, 600), nil); eq(L.RecentRate({}, 1200, 600), nil)
 eq(L.ItemRate(500, 100, 100, 1800), 1000); eq(L.ItemRate(100, 100, 0, 1800), nil)
 eq(L.Eta(3000, 0, 2000), 5400); eq(L.Eta(3000, 1000, 2000), 3600); eq(L.Eta(3000, 3000, 2000), 0); eq(L.Eta(3000, 0, 0), nil)

@@ -99,12 +99,13 @@ function B.CreateWindow()
         end,
         onPin = function(book, point, others)
             Wp.Show(point, point.title or book.name, { deferKey = MAP_KEY })
-            if Wp.HasTomTom() and others and #others > 0 then Wp.AddAll(others, PIN_KEY) end
+            if Wp.Can("marks") and others and #others > 0 then Wp.AddAll(others, PIN_KEY) end
         end,
         onPlace = function(point, title)
             Wp.Show(point, title, { deferKey = MAP_KEY })
         end,
         onMarkAll = function(targets)
+            if not Wp.Can("marks") then return end
             Wp.AddAll(Wp.Unmarked(targets), MARKS_KEY, Redraw)
             Redraw()
         end,

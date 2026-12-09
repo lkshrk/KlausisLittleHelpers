@@ -44,7 +44,7 @@ end
 function L.RecentGain(samples, now, window)
     local gain = 0
     for _, sample in ipairs(samples or {}) do
-        if sample[1] > now - window then gain = gain + sample[2] end
+        if sample[1] > now - window and not sample[3] then gain = gain + sample[2] end
     end
     return gain
 end

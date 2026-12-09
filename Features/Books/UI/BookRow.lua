@@ -68,6 +68,9 @@ local function PinTip(row)
         return lines
     end
     lines[#lines + 1] = { left = B.UI.Titled(book, row.point), grey = true }
+    if not ns.Waypoints.Provider() then
+        lines[#lines + 1] = { left = "No waypoint addon: the map opens without a marker.", grey = true }
+    end
     if InCombatLockdown() then lines[#lines + 1] = { left = "Runs after combat.", grey = true } end
     return lines
 end

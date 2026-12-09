@@ -34,7 +34,7 @@ B.RegisterRoutes()
 for _, key in ipairs({ "books-here", "books-all" }) do
     local spec = registered[key]
     ok(spec, key .. " registered")
-    eq(spec.hidden, true); eq(spec.refresh, true); eq(spec.questLog, false); eq(spec.verb, "Pick up"); eq(spec.windowTitle, "Book Route"); eq(spec.stopIcon, "loreBook", "book stops show the book icon")
+    eq(spec.hidden, true); eq(spec.refresh, true); eq(spec.questLog, nil); eq(spec.verb, "Pick up"); eq(spec.windowTitle, "Book Route"); eq(spec.stopIcon, "loreBook", "book stops show the book icon")
     eq(spec.noun[1], "book"); eq(spec.noun[2], "books")
     eq(spec.refreshTip, "Route the books you still need again.")
     eq(spec.finishedText, "Refresh routes the books you still need.")
@@ -101,7 +101,7 @@ ns.RoutePlanner = planner
 
 local profile = {}
 local printed = {}
-ns.GetSettings = function(key) eq(key, "TurnInRoute"); return profile end
+ns.GetSettings = function(key) if key == "Guidance" then return {} end eq(key, "TurnInRoute"); return profile end
 ns.Print = function(message) printed[#printed + 1] = message end
 local deferred = {}
 ns.UI = { Defer = function(key, fn) deferred[#deferred + 1] = { key = key, fn = fn } end }
@@ -172,7 +172,7 @@ ns.RouteWindow.Create = function()
 end
 RP.Init({ hbd = { GetPlayerWorldPosition = function() return nil end } })
 B.RegisterRoutes()
-local FIELDS = { "key", "title", "order", "hidden", "refresh", "questLog", "verb", "windowTitle", "empty", "refreshTip", "finishedText", "stopIcon" }
+local FIELDS = { "key", "title", "order", "hidden", "refresh", "verb", "windowTitle", "empty", "refreshTip", "finishedText", "stopIcon" }
 local function Snap(key)
     local source, out = ns.RouteSources.Get(key), {}
     for _, field in ipairs(FIELDS) do out[#out + 1] = tostring(source[field]) end

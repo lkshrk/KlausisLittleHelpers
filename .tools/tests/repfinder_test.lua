@@ -1,3 +1,4 @@
+local TT = dofile(".tools/tests/tomtom_stub.lua")
 local F = assert(loadfile(".tools/tests/frames.lua"))()
 local env = F.Install()
 local fx = assert(loadfile(".tools/tests/fixtures/repfinder_questie.lua"))()
@@ -36,10 +37,10 @@ for _, f in ipairs({ "Palette", "Textures", "Style", "Menu", "Button", "IconButt
     "Section", "RequirementLine", "Window" }) do
     addon("Core/UI/" .. f .. ".lua")
 end
-addon("Core/Waypoints.lua"); addon("Core/QuestItemCounts.lua")
+addon("Core/Waypoints.lua"); addon("Core/Guidance/TomTom.lua"); addon("Core/QuestItemCounts.lua")
 for _, f in ipairs({ "Data/Factions", "Data/QuestFixes", "Data/Hints", "Logic/Standing", "Logic/Requirements", "Logic/Chains",
-    "Logic/Grouping", "Givers", "Questie", "ChainNames", "RewardItems", "Model", "State", "Map", "MapMarks", "UI/Style", "UI/Crest", "UI/TopFrame", "UI/FactionRow", "UI/SearchBox", "UI/FilterButton", "UI/Overview", "UI/QuestRow", "UI/StepRow", "UI/QuestList",
-    "UI/ItemEntry", "UI/DetailBody", "UI/DetailMapButton", "UI/DetailPage", "UI/RewardsPage", "UI/FactionPage", "UI/Window", "Events", "RepFinder" }) do
+    "Logic/Grouping", "Givers", "Questie", "ChainNames", "RewardItems", "Model", "State", "Map", "Vendors", "MapMarks", "UI/Style", "UI/Crest", "UI/TopFrame", "UI/FactionRow", "UI/SearchBox", "UI/FilterButton", "UI/Overview", "UI/QuestRow", "UI/StepRow", "UI/QuestList",
+    "UI/ItemEntry", "UI/DetailBody", "UI/DetailMapButton", "UI/DetailPage", "UI/VendorLine", "UI/RewardsPage", "UI/FactionPage", "UI/Window", "Events", "RepFinder" }) do
     addon("Features/RepFinder/" .. f .. ".lua")
 end
 local R = ns.RepFinder
@@ -57,11 +58,9 @@ ns.Print = function(msg) printed[#printed + 1] = msg end
 ns.CreateListWindow = function() error("the rep finder must not build a list window") end
 local travelCalls, travelOpts = 0, nil
 local sources = {}
-ns.RouteSources = { CancelPlanning = function() end }
 ns.RoutePlanner = {
     RegisterSource = function(k, s) sources[k] = s end,
     Ready = function() return true end,
-    Intent = function() return 1 end,
     Active = function() return false end,
     TravelTimes = function(points, opts)
         travelCalls, travelOpts = travelCalls + 1, opts
@@ -220,6 +219,11 @@ R.Render = function() renders = renders + 1; return realRender() end
 h.Flush()
 R.Render = realRender
 eq(renders, 1, "three opens during one build render once when it ends")
+local forgot, realForget = 0, R.ForgetVendorLocations
+R.ForgetVendorLocations = function() forgot = forgot + 1 end
+R.Render()
+R.ForgetVendorLocations = realForget
+eq(forgot, 1, "a model rebuild forgets the vendor locations")
 eq(#printed, printedBefore + 1, "the Rep Finder joining a quiet build still gets the empty-index notice, once")
 eq(printed[#printed], "Rep Finder: Questie has no reputation quests for these factions. Update Questie or KLH.")
 eq(win.overview.headline.text, printed[#printed], "and shows it instead of the loading text")
@@ -457,7 +461,7 @@ R.ShowPrereqOnMap = showPrereq
 local showOnMap, markAll = R.ShowOnMap, R.MarkAll
 marked = nil
 local savedTomTom = rawget(_G, "TomTom")
-_G.TomTom = { AddWaypoint = function() end }
+_G.TomTom = TT({ AddWaypoint = function() end })
 local mapped
 R.ShowOnMap = function(rec) mapped = rec end
 local onDone

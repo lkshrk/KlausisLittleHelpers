@@ -225,6 +225,24 @@ eq(ns.RepTrackerLines.View(m).hint, nil, "and no hint")
 eq(fakeDB.char.repTracker.bank.counts[21377], 12)
 Fire("BANKFRAME_CLOSED")
 eq(fakeDB.char.repTracker.bank.counts[21377], 12, "closing the bank keeps the snapshot")
+local function toLine(model, label)
+    for _, l in ipairs(ns.RepTrackerLines.View(model).summary) do if l.label == label .. ":" then return l end end
+end
+m = RT.Model()
+ok(m.elapsed < 60, "the session is under a minute old")
+eq(toLine(m, "To Revered").value, "-", "under a minute of looting gives no item rate")
+now = now + 600
+m = RT.Model()
+eq(m.recentRate, nil, "no rep in the last 10 minutes")
+local to = toLine(m, "To Revered")
+ok(to.value:find(" items only$"), "the To line runs on the looted items")
+eq(to.tooltip[3][1], "From turn-in items looted this session: 480 rep/hour.", "8 feathers, 3 of them a part hand-in, at 50 per 5")
+eq(to.tooltip[4][1], "No reputation from kills in the last 10 minutes.")
+eq(to.value, "24h 16m items only", "11,645 rep after the held feathers at 480 an hour")
+RT.TogglePause()
+now = now + 1000
+eq(toLine(RT.Model(), "To Revered").value, "24h 16m items only", "paused time does not dilute the item rate")
+RT.TogglePause()
 
 quest.id = 8466
 Fire("QUEST_PROGRESS")
@@ -276,6 +294,18 @@ Fire("UPDATE_FACTION"); Settle()
 eq(RT.Current().factions[576].turnInGain, 150, "also when the gain follows QUEST_FINISHED")
 now = now + 3
 Ticker().fn()
+now = now + 600
+Fire("QUEST_COMPLETE")
+factions[576].standing = 9405
+Fire("FACTION_STANDING_CHANGED", 576)
+Fire("QUEST_TURNED_IN", 8466, 0, 0)
+Fire("QUEST_FINISHED")
+now = now + 3
+Ticker().fn()
+m = RT.Model()
+eq(m.recentRate, nil, "a hand-in in the window is no kill rate")
+eq(toLine(m, "Rep/hour").value, "-")
+ok(toLine(m, "To Revered").value:find(" items only$"), "kills give nothing and items are handed in: still items only")
 
 local s = RT.Current()
 local before = s.factions[576].gain

@@ -208,7 +208,7 @@ function R.UI.RewardsPage(parent)
         if not same then self.area:ScrollToTop() end
         local offset = self.area:GetScroll()
         self.area:ReleaseAll()
-        self.rows, self.headers = {}, {}
+        self.rows, self.headers, self.vendors = {}, {}, {}
         local groups = ns.RepFinderLogic.RewardGroups(fm.rewards)
         local listed = #groups > 0
         self.notice:SetText("Catalog may be incomplete; costs are vendor prices.")
@@ -221,14 +221,37 @@ function R.UI.RewardsPage(parent)
         local Lay = R.UI.Layout
         local y, width = NOTICE_ROOM, self.area:ContentWidth()
         if width <= 0 then width = FALLBACK_WIDTH end
-        for g, group in ipairs(groups) do
-            if g > 1 then y = y + Lay.GROUP_GAP end
-            local header = self.area:Acquire("header", function(p)
+        local function Header()
+            return self.area:Acquire("header", function(p)
                 return UI.ZoneHeader(p, function(key, closed)
                     self.closed[key] = closed or nil
                     self:Update(self.fm)
                 end)
             end)
+        end
+        local vendors = listed and R.RewardVendors(self.faction) or {}
+        if #vendors > 0 then
+            local header, key = Header(), self.faction .. ":vendors"
+            header:SetWidth(width)
+            header:SetPoint("TOPLEFT", self.area.content, "TOPLEFT", 0, -y)
+            header:Set(key, "Vendors", #vendors, self.closed[key])
+            header:SetStatus(nil)
+            self.headers[#self.headers + 1] = header
+            y = y + header:GetHeight()
+            if not self.closed[key] then
+                for _, vendor in ipairs(vendors) do
+                    y = y + Lay.ROW_GAP
+                    local line = self.area:Acquire("vendor", R.UI.VendorLine)
+                    line:Set(vendor, width)
+                    line:SetPoint("TOPLEFT", self.area.content, "TOPLEFT", 0, -y)
+                    self.vendors[#self.vendors + 1] = line
+                    y = y + line:GetHeight()
+                end
+            end
+        end
+        for _, group in ipairs(groups) do
+            if #self.headers > 0 then y = y + Lay.GROUP_GAP end
+            local header = Header()
             local key = self.faction .. ":" .. group.reaction
             header:SetWidth(width)
             header:SetPoint("TOPLEFT", self.area.content, "TOPLEFT", 0, -y)

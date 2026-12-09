@@ -122,17 +122,32 @@ local function itemRows(m, exalted, standing, standingLabel, short, options)
     return rows
 end
 
-local function etaText(m, remaining, value, rate, itemsOnly)
+local function etaText(m, remaining, value, rate)
     local L = ns.RepTrackerLogic
     if m.hasTurnIns and remaining > 0 and value >= remaining then return "now with turn-ins", "green" end
     if not rate then return "-", "grey" end
-    if itemsOnly then return L.FormatEta(L.Eta(remaining, value, rate)) .. " items only" end
     local text = L.FormatEta(L.Eta(remaining, 0, rate))
     if m.hasTurnIns and value > 0 then
         local withItems = L.FormatEta(L.Eta(remaining, value, rate))
         if withItems ~= text then return text, nil, withItems end
     end
     return text
+end
+
+local function dropEta(m, target, remaining, dropRate, pastCap)
+    local L = ns.RepTrackerLogic
+    local seconds, stop = ns.RepTrackerTurnIns.DropTime(m.turnIns, m.looted, m.elapsed, m.sAfter,
+        m.data.currentStanding + remaining, m.observed)
+    if not seconds then
+        return "-", "grey", { { "To " .. target, "gold" }, { "Turn-ins stop at " .. capLabel(stop) .. ".", "white" } }
+    end
+    local text = L.FormatEta(seconds)
+    return text .. " items only", nil, {
+        { "To " .. target, "gold" }, { text, "white" },
+        { "From turn-in items looted this session: " .. fmt(dropRate) .. " rep/hour.", "grey" },
+        { pastCap and ("Kills stop giving reputation at " .. capLabel(m.killCap) .. ".")
+            or ("No reputation from kills in the last " .. (m.recentMinutes or 10) .. " minutes."), "grey" },
+    }
 end
 
 local function withItemsLine(text)
@@ -255,23 +270,33 @@ function Lines.View(m)
 
     local rateTooltip = {
         { "Reputation per hour", "gold" },
-        { "Last " .. (m.recentMinutes or 10) .. " minutes: " .. rateText(m.recentRate), "white" },
+        { "Last " .. (m.recentMinutes or 10) .. " minutes, without hand-ins: " .. rateText(m.recentRate), "white" },
         { "Session: " .. rateText(m.sessionRate), "white" },
         { "All time: " .. rateText(m.allRate), "white" },
     }
     if m.hasTurnIns then rateTooltip[#rateTooltip + 1] = { "With looted items: " .. rateText(m.itemRate), "white" } end
+    rateTooltip[#rateTooltip + 1] = { "Session and all time count hand-ins too.", "grey" }
     add("Rep/hour", rateText(m.recentRate), (not m.recentRate) and "grey" or nil, rateTooltip)
 
     if m.hasTurnIns then add("Held items", "+" .. fmt(value) .. " rep") end
 
     if not exalted and standing ~= nil then
-        local itemsOnly = m.killCap ~= nil and standing ~= nil and standing >= m.killCap
-        local rate
-        if itemsOnly then rate = m.itemRate else rate = m.recentRate end
+        local pastCap = m.killCap ~= nil and standing >= m.killCap
+        local rate = not pastCap and m.recentRate or nil
+        local dropRate = not rate and m.hasTurnIns and L.Rate(T.DropValue(m.turnIns, m.looted, m.sAfter, m.observed), m.elapsed)
         local nextLabel = Rep.TierLabel(math.min(st.reaction + 1, #Rep.STANDINGS))
         local function section(target, remaining, held)
-            local text, color, withItems = etaText(m, remaining, held, rate, itemsOnly and rate ~= nil)
-            add("To " .. target, text, color)
+            local text, color, withItems, tooltip
+            if not dropRate or (remaining > 0 and held >= remaining) then
+                text, color, withItems = etaText(m, remaining, held, rate)
+                if rate and color == nil then
+                    tooltip = { { "To " .. target, "gold" }, { text, "white" },
+                        { "From reputation gained in the last " .. (m.recentMinutes or 10) .. " minutes, hand-ins left out.", "grey" } }
+                end
+            else
+                text, color, tooltip = dropEta(m, target, remaining, dropRate, pastCap)
+            end
+            add("To " .. target, text, color, tooltip)
             if withItems then summary[#summary + 1] = withItemsLine(withItems) end
             local turnIns = m.hasTurnIns and itemsLine(m, target, remaining, math.max(0, remaining - held), options)
             if turnIns then summary[#summary + 1] = turnIns end

@@ -225,15 +225,19 @@ do
 end
 
 do
+    local GAME_ROUTE = "Game waypoint shows one stop at a time."
     local fx = Build({ atlases = "none", tomtom = false })
     local win, env = fx.win, fx.env
+    eq(fx.ns.Waypoints.Provider().key, "game", "without TomTom the game provider resolves")
     eq(win.header.markAll:IsEnabled(), false)
-    eq(Lines(win.header.markAll, env)[2], "Install TomTom for waypoints.")
-    ok(Has(Lines(win.header.route, env), "Without TomTom the route shows on the map only."))
+    eq(Lines(win.header.markAll, env)[2], "Install TomTom to mark many places.")
+    ok(Has(Lines(win.header.route, env), GAME_ROUTE))
+    env.Fire(win.header.markAll, "OnClick")
+    eq(#fx.adds, 0, "a click on the inactive Mark all adds nothing")
     local rumi = fx.Row("Rumi of Gnomeregan: The Collected Works")
     eq(rumi.pin:IsEnabled(), true, "the pin works without TomTom")
     env.Fire(rumi.pin, "OnClick")
-    eq(#fx.shows, 1); eq(#fx.tomtom.added, 0)
+    eq(#fx.shows, 1); eq(#fx.tomtom.added, 0); eq(#fx.adds, 0, "the pin marks no extra points without marks")
     local dreamers = fx.Book("Secrets of the Dreamers")
     dreamers.spots[2] = { mapID = 1413, x = 0.5, y = 0.5 }
     for _, b in ipairs(fx.ns.Data.Books.list) do
@@ -241,6 +245,43 @@ do
     end
     fx.Refresh()
     eq(win.header.markAll.count.text, "1", "without TomTom a path and two spots still count one book")
+    fx.Done()
+end
+
+do
+    local fx = Build({ atlases = "none", provider = "game" })
+    local win, env = fx.win, fx.env
+    eq(Lines(win.header.markAll, env)[2], "Game waypoint shows one waypoint at a time. Choose TomTom in the Waypoints options.")
+    ok(Has(Lines(win.header.route, env), "Game waypoint shows one stop at a time."))
+    local rumi = fx.Row("Rumi of Gnomeregan: The Collected Works")
+    env.Fire(rumi.pin, "OnClick")
+    eq(#fx.shows, 1); eq(#fx.adds, 0, "the pin adds no extra points while the game provider is chosen")
+    fx.ns.Waypoints.ProviderChanged()
+    fx.settings.Guidance.provider = "tomtom"
+    fx.ns.Waypoints.ProviderChanged()
+    ok(Lines(win.header.markAll, env)[2]:find("books to mark$"), "a provider change redraws the shown window")
+    ok(not Has(Lines(win.header.route, env), "Game waypoint shows one stop at a time."))
+    fx.Done()
+end
+
+do
+    local fx = Build({ atlases = "none", oldTomTom = true })
+    local win, env = fx.win, fx.env
+    eq(fx.ns.Waypoints.Provider().key, "game", "an old TomTom falls back to the game provider")
+    eq(Lines(win.header.markAll, env)[2], "Update TomTom to 4.4.0 or newer.", "an old TomTom is not reported missing")
+    fx.Done()
+end
+
+do
+    local fx = Build({ atlases = "none", tomtom = false, noGame = true })
+    local win, env = fx.win, fx.env
+    eq(fx.ns.Waypoints.Provider(), nil, "no provider at all")
+    eq(Lines(win.header.markAll, env)[2], "Install TomTom to mark many places.")
+    ok(Has(Lines(win.header.route, env), "No waypoint addon: the route shows on the map only."))
+    local rumi = fx.Row("Rumi of Gnomeregan: The Collected Works")
+    ok(Has(Lines(rumi.pin, env), "No waypoint addon: the map opens without a marker."), "the pin says what it does without a provider")
+    env.Fire(rumi.pin, "OnClick")
+    eq(#fx.shows, 1, "the pin still calls Wp.Show"); eq(#fx.adds, 0)
     fx.Done()
 end
 

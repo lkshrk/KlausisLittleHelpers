@@ -27,7 +27,8 @@ local function MarkState(h)
     if not h.model then return false, "", 0 end
     local Wp = ns.Waypoints
     local targets, unlocated = h.targets, h.unlocated
-    if not Wp.HasTomTom() then return false, "Install TomTom for waypoints.", BookCount(targets) end
+    local reason = Wp.ManyMarksReason()
+    if reason then return false, reason, BookCount(targets) end
     if #targets == 0 and unlocated == 0 then return false, ALL_FOUND, 0 end
     if #targets == 0 then return false, "No map location known.", 0 end
     local open = BookCount(Wp.Unmarked(targets))
@@ -68,7 +69,13 @@ local function RouteTip(h)
     end
     local RP = ns.RoutePlanner
     if RP and RP.Active() then lines[#lines + 1] = { left = "Replaces the current route.", grey = true } end
-    if not ns.Waypoints.HasTomTom() then lines[#lines + 1] = { left = "Without TomTom the route shows on the map only.", grey = true } end
+    local Wp = ns.Waypoints
+    local provider = Wp.Provider()
+    if not provider then
+        lines[#lines + 1] = { left = "No waypoint addon: the route shows on the map only.", grey = true }
+    elseif not provider.caps.marks then
+        lines[#lines + 1] = { left = provider.label .. " shows one stop at a time.", grey = true }
+    end
     if InCombatLockdown() then lines[#lines + 1] = { left = "Runs after combat.", grey = true } end
     return lines
 end

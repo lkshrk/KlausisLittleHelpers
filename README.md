@@ -14,8 +14,8 @@ Every reputation quest you can still do, in one window.
 - **Quest chains** show as one entry with every step (chain names from BtWQuests when installed).
 - **What blocks a quest**: level, standing, earlier quests or a start item, and where that item drops.
 - **Warnings** for quests that lower another faction's reputation.
-- **Map marking**: mark one quest giver, or every giver you can visit now with Mark all (TomTom).
-- **Rewards** of each faction by standing, with prices and whether you can afford them.
+- **Map marking**: mark one quest giver, or every giver you can visit now with Mark all (Mark all needs TomTom).
+- **Rewards** of each faction by standing, with prices and whether you can afford them, and the vendors that sell them with a pin to mark each on the map.
 - Quests that are not in WoW Forever, or not for your side or race, are hidden.
 - Open it with `/klh rep`, a key binding or the minimap menu.
 
@@ -29,7 +29,7 @@ All 40 library books in one window, so you can see what is left to find.
 - Click a row for its hint, the path to it, other reported spots, and "Use it from your bags." or "Hand it in at <NPC>.".
 - The pin on a row marks the book on the map.
 - The header counts your books. Hover it for found, handed in and the next reward.
-- **Mark all** adds every missing book to TomTom.
+- **Mark all** adds every missing book as a waypoint (needs TomTom).
 - **Route** plans a trip to the books you still need, on this continent or on all. It needs Questie and the Turn-in Route. Found books drop off the route by themselves, and in combat it plans once the fight is over.
 - The eye hides the books you have handed in.
 
@@ -46,7 +46,8 @@ Follows a reputation farm while you play. Open it with `/klh repfarm`, optionall
 
 ## Other helpers
 
-- **Turn-in Route** (Forever): plans the fastest route to every quest and writ ready to turn in, with flights, ships and zeppelins, guided by Shortest Path Forever when installed. At a flight master it flies you to the route's next flight destination (hold Shift to choose yourself).
+- **Turn-in Route** (Forever): plans the fastest route to every quest and writ ready to turn in, with flights, ships and zeppelins, guided by the waypoint provider you choose (see Waypoints below). At a flight master it flies you to the route's next flight destination (hold Shift to choose yourself).
+- **Waypoints** (Forever): chooses what shows KLH's waypoints and arrow for the Turn-in Route, the Rep Finder and Library Books: Automatic (the first available), TomTom, Shortest Path Forever, the game waypoint or EllesmereUI's arrow. TomTom shows many waypoints at once; the others show one at a time. Unavailable choices say why and are greyed.
 - **Writ & Crate Planner** (Forever): the cheapest writs, crates and receipts for a reputation or Merchant's Favor target from your Auctionator prices, with a buy-or-wait price check.
 - **RestedXP Quest Sync** (Forever): keeps your quest tracker on the current RestedXP guide.
 - **Soulstone Reminder** (Forever): warns when a soulstone is ready and no healer has one.
@@ -58,7 +59,7 @@ Follows a reputation farm while you play. Open it with `/klh repfarm`, optionall
 
 ## Optional addons
 
-Questie (Rep Finder quest lists, Library Books hand-ins and routes), TomTom (waypoints), BtWQuests (chain names), Auctionator (writ prices), Shortest Path Forever (route guidance), RestedXP (quest sync), TustUI (XP bar). EllesmereUI is supported: KLH windows take on its look and colours.
+Questie (Rep Finder quest lists, Library Books hand-ins and routes), TomTom (waypoints and Mark all, 4.4.0 or newer), BtWQuests (chain names), Auctionator (writ prices), Shortest Path Forever (guidance), RestedXP (quest sync), TustUI (XP bar). EllesmereUI is supported: KLH windows take on its look and colours, and its Waypoint Arrow shows the game waypoint.
 
 <!-- curseforge:skip -->
 Documentation is in [docs/](docs/). To build, test or release, see [CONTRIBUTING.md](CONTRIBUTING.md).
@@ -81,6 +82,7 @@ Bundled data:
 - [CMaNGOS classic-db](https://github.com/cmangos/classic-db) (GPL-3.0): the landing points of the six mage city teleports in `Data/Teleports.lua`.
 - [Carbonite-Forever](https://github.com/Alexsir-Wolf/Carbonite-Forever) (GPL-3.0): the walkable zone crossings in `Data/ZoneGates.lua` come from its WoW Forever zone connections; [docs/zone-gates.md](docs/zone-gates.md) lists each one.
 - [wago.tools](https://wago.tools): WoW Forever client tables: taxi paths and spell names behind `Data/TaxiPaths.lua` and `Data/Teleports.lua`, `Faction` (faction identity) behind the Rep Finder factions and `ItemSparse` (reward standings) behind its reward catalog. That game data belongs to Blizzard Entertainment.
+- WoW Forever client terrain: `Data/Terrain.lua` (walkable regions and walking distances, not used by the route planner yet) is derived from the installed client's terrain tiles, read with [CascLib](https://github.com/ladislav-zezula/CascLib) (MIT, not bundled) by `scripts/terrain/`, with zones from the wago.tools `AreaTable`, `UiMap` and `UiMapAssignment` tables; [docs/terrain-routing.md](docs/terrain-routing.md) describes it. That game data belongs to Blizzard Entertainment.
 - [Forever Knowledge Base](https://github.com/gBlaku/wow-forever-kb): its item and item source exports, read by the Rep Finder rewards updater, corroborate the reward standings in `Features/RepFinder/Data/Rewards.lua`.
 - [Wowhead Forever](https://www.wowhead.com/forever): item tooltips behind `Data/WaylaidCrates.lua`.
 - Library Books placement: the Wowhead Forever, [method.gg](https://www.method.gg/wow-forever/wow-forever-all-library-books-locations-and-rewards) and [mmonster.co](https://mmonster.co/wow-forever/guides/library-books) library book guides, compared for each book in [docs/books.md](docs/books.md). The hint texts are our own wording.

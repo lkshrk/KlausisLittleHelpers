@@ -15,7 +15,8 @@ local ICON, ICON_Y, ICON_GAP = Lay.STATUS_ICON, -4, 3
 local function MarkState(fm)
     local targets, unlocated = R.MarkTargets(fm)
     local n = #targets
-    if not R.HasTomTom() then return false, "Install TomTom for waypoints.", n end
+    local reason = ns.Waypoints.ManyMarksReason()
+    if reason then return false, reason, n end
     if n == 0 and unlocated > 0 then return false, "No map location known.", 0 end
     if n == 0 then return false, "No quests to pick up now.", 0 end
     local open = #R.Unmarked(targets)

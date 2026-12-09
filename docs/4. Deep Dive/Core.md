@@ -65,7 +65,8 @@ classDiagram
 - **`Core/Questie.lua`**: `ns.QuestieLoaded()`, `ns.QuestieReady()` (`Questie.started`) and `ns.OnQuestieReady(key, fn, keepWaiting)`, one shared one-second wait for Questie to start; a key is dropped when `keepWaiting()` returns false.
 - **`Core/Plain.lua`**: `ns.Plain`, the one secret-value guard: `IsSecret`, `Value`, `Number`, `Text` and `Flag`. Each returns nil (or false) for a secret value and always exactly one value.
 - **`Core/Bindings.lua`**, **`Bindings.xml`**: key binding names and bindings.
-- **`Core/Waypoints.lua`**: `ns.Waypoints`, the shared map and TomTom marking (see below).
+- **`Core/Waypoints.lua`**: `ns.Waypoints`, the waypoint provider registry and the facade every feature marks through (see below).
+- **`Core/Guidance/`**: the four waypoint providers, `TomTom.lua`, `Game.lua`, `EllesmereUI.lua` and `ShortestPath.lua` (see below).
 - **`.tools/tests/core_test.lua`**, **`slash_test.lua`**: tests for the gate, `ShouldEnable`, `RequiresText` and the slash handler.
 - **`.tools/tests/bindings_test.lua`**: `Bindings.xml` is ASCII and well formed, and each binding has its name string.
 
@@ -151,16 +152,33 @@ These are not part of the registry, but several features use them. `ns.UI` and t
 
 ### `ns.Waypoints` (`Core/Waypoints.lua`)
 
-Loaded after `Core/UI/` and before `Features/`. The Rep Finder, the Library Books window and the route code share it. Every waypoint it adds is `from = "KlausisLittleHelpers"`, `persistent = false`; it never removes one.
+Loaded after `Core/UI/` and before `Features/`; the providers in `Core/Guidance/` load right after it, in the TOC order TomTom, Game, EllesmereUI, Shortest Path (EllesmereUI reuses the game provider, so Game loads first). The Rep Finder, the Library Books window and the Turn-in Route mark through it and never touch a waypoint addon themselves. Every mark KLH adds is `from = "KlausisLittleHelpers"`, `persistent = false`; KLH never removes a waypoint it did not add.
+
+A provider registers with `Wp.Register(spec)`: `key`, `label`, `order`, `caps = { marks, arrow, arrival }`, `available()` (returns `ok, reason, missing`; `missing` = the addon is not installed), `show(point, title, opts)`, `valid(handle)`, `remove(handle)`, `watch(sink)`, an optional `arrowName`, and as the caps require `mark`, `exists`, `setArrow`, `clearAll` (`marks`) and `arrowEmpty`, `clearArrow` (`arrow`). The sink reports `added`, `removed`, `arrived`, `arrow` and `reloaded`.
+
+| Provider | Key, order | Caps | Notes |
+|---|---|---|---|
+| TomTom | `tomtom`, 1 | marks, arrow, arrival | TomTom 4.4.0 or newer (beta or release), through its documented methods and callbacks only. KLH keeps the uids it added in a weak table of its own; `remove` and `clearAll` act only on those, so another addon's or the player's waypoint is never removed. `show` on a point that already exists moves the arrow to it and adds no duplicate. |
+| Shortest Path | `shortestpath`, 2 | arrow, arrival | Shortest Path Forever's `API` version 2, Forever only. One journey at a time; a refused `Navigate` sets `h.refused`. `CancelStale()` cancels, at restore, a journey owned by KLH that this session did not start (also once a loading one is known). |
+| EllesmereUI arrow | `ellesmereui`, 3 | arrow, arrival | The game waypoint, drawn by EllesmereUI's Waypoint Arrow; available while the `EllesmereUIQoL` folder is loaded. Shares the game provider's functions. |
+| Game waypoint | `game`, 4 | arrival | The game's user waypoint, super-tracked; no arrow of its own. |
 
 | Function | Behavior |
 |---|---|
-| `Wp.HasTomTom()` | TomTom is loaded and has `AddWaypoint`. |
+| `Wp.Providers()` | Rows `{ key, label, available, reason, missing }` in order. |
+| `Wp.Provider()` | The chosen provider (Waypoints option `provider`) when available, else the first available in order (Automatic), else nil. |
+| `Wp.Chosen()` | The setting and whether `Provider()` had to fall back. |
+| `Wp.Can(cap)`, `Wp.Reason(key)` | A capability of the resolved provider; why a provider is unavailable. |
+| `Wp.ManyMarksReason()` | Nil while the resolved provider has `marks`; else "<label> shows one waypoint at a time. Choose TomTom in the Waypoints options.", the TomTom update reason, or "Install TomTom to mark many places.". |
+| `Wp.OnProviderChanged(owner, fn)`, `Wp.ProviderChanged()` | `fn(old, new)` runs once per change of the resolved provider (the first resolution is silent). The Waypoints feature calls `ProviderChanged` on its option, a profile change and every `ADDON_LOADED`. |
 | `Wp.MapKnown(mapID)` | Whether `C_Map.GetMapInfo` has the map; memoised per map for the session. False for a secret or missing id or a missing info; a secret info counts as known for that call and is not memoised. |
-| `Wp.Unmarked(targets)` | The targets (`{ mapID, x, y, title }`) that are not waypoints yet (TomTom's `WaypointExists`); all of them without TomTom. Registers the TomTom callbacks on first use. |
-| `Wp.AddAll(targets, deferKey, onDone)` | Adds the missing ones in one `ns.UI.Defer` batch under the required `deferKey`, re-checking TomTom and `WaypointExists`, with `crazy = false`. `onDone` runs only when the batch ran deferred (in combat). |
-| `Wp.Show(point, title, opts)` | With TomTom, adds a waypoint unless it exists and gives it the arrow unless a route is active or the TomTom arrow is busy. Without TomTom, sets the game's user waypoint (super-tracked) where `C_Map.CanSetUserWaypointOnMap` allows. Then opens the world map. Deferred under the required `opts.deferKey`. |
-| `Wp.OnChanged(owner, fn)` | Registers `fn` to run when TomTom adds or removes a waypoint. TomTom may load later, so the `WaypointAdded` and `WaypointRemoved` callbacks are registered once per TomTom table, on the first `Unmarked` or `AddAll`. Each owner's `fn` runs at most once per frame (`C_Timer.After(0)`). |
+| `Wp.Unmarked(targets)` | The targets (`{ mapID, x, y, title }`) the provider's `exists` does not know; all of them without a `marks` provider. |
+| `Wp.AddAll(targets, deferKey, onDone)` | Marks the unmarked targets in one `ns.UI.Defer` batch under the required `deferKey` through a `marks` provider; nothing without one. `onDone` runs only when the batch ran deferred (in combat). |
+| `Wp.Show(point, title, opts)` | The provider's `show`, with the arrow unless a route is active or the provider's arrow is busy; then opens the world map, also with no provider. Deferred under the required `opts.deferKey`. On a single-target provider this replaces the route's target (see the Route Planner). |
+| `Wp.OnChanged(owner, fn)` | `fn` runs after a provider `added` or `removed` event, at most once per frame per owner (`C_Timer.After(0)`). |
+| `Wp.Listen(owner, handlers)`, `Wp.Watch()` | Sink events fanned out to each owner under `pcall`. A provider keeps one sink, so owners listen here and never call `watch`; watching is retried on every use because a provider's addon may load later. |
+
+The game provider waits one frame on a `USER_WAYPOINT_UPDATED` that leaves no user waypoint, so an arrival (`NAVIGATION_DESTINATION_REACHED`) in the same frame is still reported whether it fires before or after the clear; then it reports `removed` once. A waypoint set by someone else is reported `removed` at once. Each handle reports `arrived` and `removed` at most once.
 
 ### Shared UI values
 

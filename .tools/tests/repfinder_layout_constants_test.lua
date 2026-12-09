@@ -181,6 +181,9 @@ eq(empty and Point(empty, "TOPLEFT")[4], L.LABEL_X, "the quest list's empty line
 fx.win.page:Update(fm, view)
 
 fx.win.page:SetView("rewards")
+local vendorLine = Find(fx.win, "rewards/area/scroll/scrollChild/vendors[]")
+ok(vendorLine and vendorLine.shown ~= false, "the rewards view checks its vendor lines")
+eq(#fx.win.page.rewards.vendors, 2, "both vendor lines are laid out")
 Lists("rewards view", { OV, RW })
 local rewardsHeader = Find(fx.win, "rewards/area/scroll/scrollChild/headers[]")
 fx.env.Fire(rewardsHeader, "OnClick")

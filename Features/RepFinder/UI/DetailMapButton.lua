@@ -27,6 +27,7 @@ end
 local function TipLines(rec)
     if not R.CanShowOnMap(rec) then return { "No map location known." } end
     local lines = { TargetLine(rec) }
+    if not ns.Waypoints.Provider() then lines[#lines + 1] = "No waypoint addon: the map opens without a marker." end
     if InCombatLockdown() then lines[#lines + 1] = "Runs after combat." end
     return lines
 end

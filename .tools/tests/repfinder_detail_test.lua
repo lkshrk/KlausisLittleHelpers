@@ -2,11 +2,15 @@ local F = assert(loadfile(".tools/tests/frames.lua"))()
 local env = F.Install()
 addon("Core/Reputation.lua"); addon("Core/UI.lua"); addon("Core/Skin.lua")
 for _, f in ipairs({ "Palette", "Textures", "Style", "IconButton", "ScrollArea", "Section", "RequirementLine" }) do addon("Core/UI/" .. f .. ".lua") end
-addon("Features/RepFinder/Givers.lua"); addon("Core/Waypoints.lua"); addon("Features/RepFinder/Map.lua")
+addon("Features/RepFinder/Givers.lua"); addon("Core/Waypoints.lua"); addon("Core/Guidance/TomTom.lua"); addon("Core/Guidance/Game.lua"); addon("Features/RepFinder/Map.lua")
 for _, f in ipairs({ "Style", "QuestRow", "ItemEntry", "DetailBody", "DetailMapButton", "DetailPage" }) do addon("Features/RepFinder/UI/" .. f .. ".lua") end
 local saved = { GREEN_FONT_COLOR = rawget(_G, "GREEN_FONT_COLOR"), GetQuestDifficultyColor = rawget(_G, "GetQuestDifficultyColor"), C_Map = rawget(_G, "C_Map") }
 local NOWHERE = 999
-_G.C_Map = { GetMapInfo = function(m) return m and m ~= NOWHERE and {} or nil end }
+_G.C_Map = { GetMapInfo = function(m) return m and m ~= NOWHERE and {} or nil end, SetUserWaypoint = function() end,
+    ClearUserWaypoint = function() end }
+saved.UiMapPoint, saved.C_SuperTrack = rawget(_G, "UiMapPoint"), rawget(_G, "C_SuperTrack")
+_G.UiMapPoint = { CreateFromCoordinates = function() return {} end }
+_G.C_SuperTrack = { SetSuperTrackedUserWaypoint = function() end }
 _G.GREEN_FONT_COLOR = { r = 0.1, g = 1, b = 0.1 }
 _G.GetQuestDifficultyColor = function(level) return level >= 58 and { r = 1, g = 0.5, b = 0.25 } or { r = 0.25, g = 0.75, b = 0.25 } end
 local S = ns.RepFinder.UI.Style
@@ -182,6 +186,12 @@ page:Update({ id = 1, name = "Pouches", rep = 1500, repeatable = true, requireme
 eq(page.loss.shown, false)
 eq(#page.reqLines, 0); eq(#page.items, 0); eq(#page.repLines, 0); eq(page:SectionText("Reputation"), nil, "no losses, no Reputation section")
 eq(MapTip(page), "Mark on the map|Ekkal (Azshara), 2 min away", "the giver and its travel time in the tooltip")
+do
+    local provider = ns.Waypoints.Provider
+    ns.Waypoints.Provider = function() return nil end
+    eq(MapTip(page), "Mark on the map|Ekkal (Azshara), 2 min away|No waypoint addon: the map opens without a marker.", "no provider: the tooltip says what the pin does")
+    ns.Waypoints.Provider = provider
+end
 env.Fire(page.mapButton, "OnClick"); eq(hit.map, 1)
 page:Update({ id = 1, name = "Pouches", rep = 1500, requirements = {}, items = {}, chain = {}, canStart = true, giver = { mapID = 1447, x = 0.5, y = 0.5, name = "Ekkal" }, time = math.huge }, fm, view)
 eq(MapTip(page), "Mark on the map|Ekkal", "no time when the travel time is unknown")

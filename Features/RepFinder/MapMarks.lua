@@ -7,9 +7,12 @@ local Wp = ns.Waypoints
 
 R.Unmarked = Wp.Unmarked
 
-Wp.OnChanged(R, function()
+local function RedrawShown()
     if R.window and R.window:IsShown() and R.Redraw then R.Redraw() end
-end)
+end
+
+Wp.OnChanged(R, RedrawShown)
+Wp.OnProviderChanged(R, RedrawShown)
 
 local function TargetOf(rec)
     if rec.inProgress then return nil end
@@ -53,7 +56,7 @@ end
 
 function R.MarkAll(fm, onDone)
     local id = fm and fm.faction and fm.faction.id
-    if not R.HasTomTom() then return end
+    if not Wp.Can("marks") then return end
     local targets = R.Unmarked(R.MarkTargets(fm))
     if not id or #targets == 0 then return end
     Wp.AddAll(targets, "KLH_RepFinderMarks_" .. id, onDone)

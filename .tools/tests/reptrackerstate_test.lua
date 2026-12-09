@@ -60,6 +60,9 @@ eq(st3.session.factions[576].gain, 100, "turn-in gains are part of the gain")
 S.QuestDialog(rt3, 20); S.TurnedIn(st3, rt3, 8466, 576, 50, 41500, 21); S.Settle(st3, rt3, 24)
 eq(st3.observed[8466].rep, 0); eq(st3.observed[8466].standing, 41500, "a zero hand-in records the cap")
 S.Gain(st3, rt3, 576, 5, 30, true); eq(st3.session.faction, 576, "a kill after the window sets the faction")
+local sm3 = st3.session.samples[576]
+eq(sm3[1][3], true, "a gain before its turn-in event is flagged as hand-in rep"); eq(sm3[2][3], nil, "a kill is not")
+eq(ns.RepTrackerLogic.RecentGain(sm3, 30, 600), 5, "the recent gain leaves hand-ins out")
 
 local st4, rt4 = {}, rtNew()
 S.Start(st4, 0); S.QuestDialog(rt4, 10); S.TurnedIn(st4, rt4, 96246, 576, 100, 22000, 11)
@@ -70,6 +73,7 @@ eq(st4.session.factions[576].turnInGain, 110)
 S.QuestDialog(rt4, 20); S.TurnedIn(st4, rt4, 96246, 576, 100, 22000, 21); S.Gain(st4, rt4, 576, 40, 21.5, true)
 S.Settle(st4, rt4, 24); eq(st4.observed[96246].rep, 110, "an implausible value (40 against 100) is rejected")
 eq(st4.session.factions[576].turnInGain, 150, "a rejected value still counts as turn-in gain")
+eq(st4.session.samples[576][1][3], true, "a gain after the turn-in event is flagged"); eq(st4.session.samples[576][2][3], true)
 
 local st5, rt5 = {}, rtNew()
 S.Start(st5, 0)

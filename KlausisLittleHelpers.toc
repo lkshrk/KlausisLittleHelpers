@@ -3,7 +3,7 @@
 ## Notes: Small helpers for questing, routes and professions.
 ## Author: lkshrk
 ## Version: @project-version@
-## OptionalDeps: Questie, RXPGuides, Tust_EUI, EllesmereUI, TomTom, Auctionator, ShortestPathForever
+## OptionalDeps: Questie, RXPGuides, Tust_EUI, EllesmereUI, TomTom, Auctionator, ShortestPathForever, EllesmereUIQoL
 ## X-Curse-Project-ID: 1829176
 ## X-Wago-ID: mNwwB2No
 ## IconTexture: Interface\Icons\INV_Pet_MechanicalSquirrel
@@ -44,6 +44,10 @@ Core\UI\Window.lua
 Core\UI\WatcherParts.lua
 Core\UI\Watcher.lua
 Core\Waypoints.lua
+Core\Guidance\TomTom.lua
+Core\Guidance\Game.lua
+Core\Guidance\EllesmereUI.lua
+Core\Guidance\ShortestPath.lua
 Core\Widgets.lua
 Core\OptionsModel.lua
 Core\Options.lua
@@ -52,16 +56,18 @@ Core\ListWindow.lua
 Data\TaxiPaths.lua
 Data\Teleports.lua
 Data\ZoneGates.lua
+Data\Terrain.lua
 Data\Writs.lua
 Data\WaylaidCrates.lua
 Features\WritCrate\WritCrateSearch.lua
 Features\WritCrate\WritCrateState.lua
 Features\TustUIXPBar\TustUIXPBar.lua
 Features\QuestSync\QuestieRXPSync.lua
+Features\Guidance\Guidance.lua
 Features\TurnInRoute\TurnInRouteGraph.lua
 Features\TurnInRoute\RouteSearch.lua
-Features\TurnInRoute\ShortestPath.lua
 Features\TurnInRoute\RouteDraw.lua
+Features\TurnInRoute\RouteGuide.lua
 Features\TurnInRoute\RouteWaypoints.lua
 Features\TurnInRoute\RoutePause.lua
 Features\TurnInRoute\RouteZones.lua
@@ -69,7 +75,6 @@ Features\TurnInRoute\RouteTravel.lua
 Features\TurnInRoute\RouteState.lua
 Features\TurnInRoute\RouteSources.lua
 Features\TurnInRoute\RouteAutoFly.lua
-Features\TurnInRoute\RouteShortestPath.lua
 Features\TurnInRoute\RouteRows.lua
 Features\TurnInRoute\RouteLeg.lua
 Features\TurnInRoute\RouteWindow.lua
@@ -85,6 +90,7 @@ Features\Books\UI\Window.lua
 Features\Books\Books.lua
 Features\RepFinder\Data\Factions.lua
 Features\RepFinder\Data\Rewards.lua
+Features\RepFinder\Data\RewardVendors.lua
 Features\RepFinder\Data\QuestFixes.lua
 Features\RepFinder\Data\Hints.lua
 Features\RepFinder\Logic\Standing.lua
@@ -100,6 +106,7 @@ Features\RepFinder\RewardItems.lua
 Features\RepFinder\Model.lua
 Features\RepFinder\State.lua
 Features\RepFinder\Map.lua
+Features\RepFinder\Vendors.lua
 Features\RepFinder\MapMarks.lua
 Features\RepFinder\UI\Style.lua
 Features\RepFinder\UI\Crest.lua
@@ -115,6 +122,7 @@ Features\RepFinder\UI\ItemEntry.lua
 Features\RepFinder\UI\DetailBody.lua
 Features\RepFinder\UI\DetailMapButton.lua
 Features\RepFinder\UI\DetailPage.lua
+Features\RepFinder\UI\VendorLine.lua
 Features\RepFinder\UI\RewardsPage.lua
 Features\RepFinder\UI\FactionPage.lua
 Features\RepFinder\UI\Window.lua

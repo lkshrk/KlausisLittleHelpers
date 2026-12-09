@@ -80,6 +80,7 @@ ns.FEATURE_CLIENTS = {
     FarmTracker = "all",
     RepTracker = "forever",
     Books = "forever",
+    Guidance = "forever",
 }
 
 function ns.ClientAllows(key, isForever)

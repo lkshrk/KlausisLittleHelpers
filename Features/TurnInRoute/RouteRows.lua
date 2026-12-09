@@ -62,8 +62,10 @@ function RR.Tooltip(leg, opts)
         lines[#lines + 1] = { left = stop.hint }
     end
     lines[#lines + 1] = { left = " " }
-    if opts.tomtom and not opts.paused then
-        lines[#lines + 1] = { left = "Click: point the TomTom arrow here.", green = true }
+    local guidance = opts.guidance
+    if guidance and not opts.paused then
+        local click = guidance.arrow and ("Click: point the " .. guidance.arrowName .. " arrow here.") or "Click: set the map waypoint here."
+        lines[#lines + 1] = { left = click, green = true }
     end
     lines[#lines + 1] = { left = "Ctrl+click: skip this stop.", green = true }
     return lines
@@ -78,7 +80,7 @@ function RR.View(legs, ctx)
         end
     end
     current = current or (blocks[1] and blocks[1].leg)
-    local view = { blocks = blocks, paused = ctx.paused }
+    local view = { blocks = blocks, paused = ctx.paused, guidance = ctx.guidance }
     view.words, view.refreshTip = ctx.words, Word(ctx.words, "refreshTip")
     if #blocks == 0 then
         view.state = ctx.finished and "finished" or "empty"

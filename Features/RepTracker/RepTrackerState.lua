@@ -140,7 +140,8 @@ function S.Gain(store, rt, factionID, delta, now, readable)
     local samples = session.samples[factionID] or {}
     session.samples[factionID] = samples
     local elapsed = S.Elapsed(store, now)
-    samples[#samples + 1] = { elapsed, delta }
+    local sample = { elapsed, delta }
+    samples[#samples + 1] = sample
     while samples[1][1] <= elapsed - S.MAX_RECENT_MINUTES * 60 do table.remove(samples, 1) end
     session.lastActivity = now
     prune(rt, now)
@@ -149,8 +150,9 @@ function S.Gain(store, rt, factionID, delta, now, readable)
         if p then
             p.sum = p.sum + delta
             f.turnInGain = f.turnInGain + delta
+            sample[3] = true
         else
-            rt.recentGains[#rt.recentGains + 1] = { factionID = factionID, delta = delta, t = now }
+            rt.recentGains[#rt.recentGains + 1] = { factionID = factionID, delta = delta, t = now, sample = sample }
         end
         return false
     end
@@ -170,6 +172,7 @@ function S.TurnedIn(store, rt, questID, factionID, baseRep, standing, now)
     for _, g in ipairs(rt.recentGains or {}) do
         if g.factionID == factionID and g.t >= now - WINDOW then
             sum = sum + g.delta
+            if g.sample then g.sample[3] = true end
         else
             kept[#kept + 1] = g
         end
