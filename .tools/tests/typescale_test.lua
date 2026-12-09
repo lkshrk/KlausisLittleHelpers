@@ -20,7 +20,7 @@ for line in toc:lines() do
     if path then
         path = path:gsub("\\", "/")
         all[#all + 1] = path
-        local inScope = path:find("^Features/RepFinder/") or path:find("^Core/UI/[^/]+%.lua$")
+        local inScope = path:find("^Features/RepFinder/") or path:find("^Features/Books/") or path:find("^Core/UI/[^/]+%.lua$")
         if inScope and not SKIP[path] then scanned[#scanned + 1] = { path = path, text = Read(path) } end
     end
 end
@@ -29,6 +29,9 @@ local menuScanned = false
 for _, s in ipairs(scanned) do if s.path == "Core/UI/Menu.lua" then menuScanned = true end end
 ok(menuScanned, "the scan covers the menus")
 ok(#scanned > 20, "the scan covers the Rep Finder and Core/UI files")
+local bookScanned = 0
+for _, s in ipairs(scanned) do if s.path:find("^Features/Books/") then bookScanned = bookScanned + 1 end end
+eq(bookScanned, 8, "the scan covers the book feature")
 
 local function Args(call)
     local out, depth, start, quote = {}, 0, 2, nil
@@ -178,5 +181,24 @@ ok(detail.title.wordWrap == false, "the title still truncates beside the pin, lo
 local search = win.overview.search
 eq(Size(search.box.Instructions), 12, "placeholder at body size"); eq(Size(search.box), 12, "typed text at body size")
 
-for name, v in pairs(saved) do _G[name] = v[1] end
 fixture.Done()
+
+local books = setfenv(assert(loadfile(".tools/tests/books_window_fixture.lua")), getfenv(1))()({ atlases = "all" })
+books.Mixed()
+ok(books.win.hint and books.win.hint.shown, "a hint block is open for the book window walk")
+strays, seen = {}, 0
+Walk(books.win, "KLHBookWindow")
+ok(seen > 30, "the walk reached the book window's strings: " .. seen)
+ok(#strays == 0, "book window strings off the type scale: " .. table.concat(strays, "; "))
+local bookRow = books.win.rows[1]
+eq(Size(bookRow.title), 12, "book title is body"); eq(Size(bookRow.sub), 10, "book line 2 is small")
+eq(Size(books.win.header.count), 10, "the book count is small")
+books.AllHidden()
+ok(books.win.empty.shown, "the empty state shows")
+strays, seen = {}, 0
+Walk(books.win, "KLHBookWindow")
+ok(#strays == 0, "book window empty state off the type scale: " .. table.concat(strays, "; "))
+eq(Size(books.win.empty.heading), 16, "the empty state heading is a heading")
+books.Done()
+
+for name, v in pairs(saved) do _G[name] = v[1] end

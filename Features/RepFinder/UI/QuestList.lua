@@ -11,7 +11,6 @@ local LIST_TOP, ROW_WIDTH = 26, 322
 local STEP_INDENT, LIST_BOTTOM = 30, 4
 local EMPTY_HEIGHT = 20
 local ICON, ICON_Y, ICON_GAP = Lay.STATUS_ICON, -4, 3
-local MARK_W = 52
 
 local function MarkState(fm)
     local targets, unlocated = R.MarkTargets(fm)
@@ -22,44 +21,6 @@ local function MarkState(fm)
     local open = #R.Unmarked(targets)
     if open == 0 then return false, "Every NPC is already marked.", 0 end
     return true, R.UI.Plural(open, "1 NPC to mark", "%d NPCs to mark"), open
-end
-
-local function MarkTip(fm)
-    local active, line = MarkState(fm)
-    local lines = { { left = "Mark all on the map", gold = true }, { left = line, grey = true } }
-    if active and InCombatLockdown() then lines[#lines + 1] = { left = "Runs after combat.", grey = true } end
-    return lines
-end
-
-local function PaintPin(pin)
-    UI.Textures.ApplyOrDot(pin, "mapPin", ICON)
-end
-
-local function CentreMark(b)
-    local slot = UI.TextWidth(b.measure)
-    local group = b.pin:GetWidth() + ICON_GAP + slot
-    b.pin:ClearAllPoints()
-    b.pin:SetPoint("LEFT", b, "LEFT", (MARK_W - group) / 2, 0)
-end
-
-local function MarkControl(left, page, handlers)
-    local S = R.UI.Style
-    local b = S.Button(left, { width = MARK_W, template = "UIMenuButtonStretchTemplate",
-        tooltip = function() return page.fm and MarkTip(page.fm) end,
-        onClick = function()
-            local fm = page.fm
-            if fm and MarkState(fm) and handlers.onMarkAll then handlers.onMarkAll(fm) end
-        end })
-    local face = S.ButtonFace(b, function() PaintPin(b.pin); CentreMark(b) end)
-    b.pin = face:CreateTexture(nil, "OVERLAY")
-    PaintPin(b.pin)
-    b.count = S.Text(face, "small")
-    b.count:SetJustifyH("LEFT")
-    b.count:SetPoint("LEFT", b.pin, "RIGHT", ICON_GAP, 0)
-    b.measure = S.Text(face, "small")
-    b.measure:SetText("00")
-    b.measure:Hide()
-    return b
 end
 
 local function QuestCount(left, page)
@@ -90,7 +51,14 @@ local function Pane(page, handlers)
     left:SetPoint("TOPLEFT", page, "TOPLEFT", Lay.PAD, -Lay.CONTENT_TOP)
     left:SetPoint("BOTTOMLEFT", page, "BOTTOMLEFT", Lay.PAD, Lay.BOTTOM)
     QuestCount(left, page)
-    page.markAll = MarkControl(left, page, handlers)
+    page.markAll = UI.MarkButton(left, {
+        state = function()
+            if not page.fm then return false, "", 0 end
+            return MarkState(page.fm)
+        end,
+        onClick = function()
+            if handlers.onMarkAll then handlers.onMarkAll(page.fm) end
+        end })
     page.markAll:SetPoint("TOPRIGHT", left, "TOPRIGHT", 0, 0)
     page.list = UI.ScrollArea(left)
     page.list:SetPoint("TOPLEFT", left, "TOPLEFT", 0, -LIST_TOP)
@@ -108,7 +76,7 @@ function R.UI.QuestList(page, handlers)
     local stepHandlers = { onSelect = handlers.onSelectStep }
     local function NewRow(parent) return R.UI.QuestRow(parent, rowHandlers) end
     local function NewStep(parent) return R.UI.StepRow(parent, stepHandlers) end
-    local function NewHeader(parent) return R.UI.ZoneHeader(parent, handlers.onCollapse) end
+    local function NewHeader(parent) return UI.ZoneHeader(parent, handlers.onCollapse) end
     local function NewAlso(parent) return R.UI.AlsoLabel(parent) end
 
     local function ListWidth()
@@ -192,11 +160,7 @@ function R.UI.QuestList(page, handlers)
     function page:UpdateListHead(fm)
         self.count:SetText(fm.questsUnavailable and "" or ((fm.done or 0) .. "/" .. (fm.total or 0)))
         self.countIcon:SetShown(not fm.questsUnavailable)
-        local active, _, n = MarkState(fm)
-        local mark = self.markAll
-        mark.count:SetText(tostring(n))
-        mark:SetActive(active)
-        CentreMark(mark)
+        self.markAll:Refresh()
     end
 
     function page:Header(key)

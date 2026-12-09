@@ -87,7 +87,7 @@ local turnInRefresh = 0
 local winOpts, view, shown
 ns.RouteWindow.Create = function(o)
     winOpts = o
-    return { Render = function(_, v) view = v; entries = v.blocks end, Show = function() shown = true end,
+    return { Render = function(_, v) view = v; entries = v.blocks end, SetTitle = function() end, Show = function() shown = true end,
         Hide = function() shown = false end, IsShown = function() return shown end }
 end
 local printed = {}
@@ -277,6 +277,62 @@ ok(not has(entries, nil, nil, function(e) return e.leg.stop.name == "Bo" end), "
 eq(#charStore.turnInRoute.route.legs, 2)
 RP.Abort()
 completed = {}
+
+local foundBooks = { [1] = true }
+RP.RegisterSource("books-all", { title = "Books", collect = function() return {} end, refresh = true,
+    done = function(id) return foundBooks[id] == true end })
+RP.RegisterSource("quests", { title = "Quests", collect = function() return {} end })
+completed = { [2] = true }
+route = OldRoute()
+route.keys = { "books-all" }
+Restore(route)
+eq(#entries, 1, "a books route drops the stops its source calls done")
+eq(entries[1].leg.stop.questIds[1], 2, "and keeps the rest, whatever the quest log says")
+eq(table.concat(ns.RouteState.Meta().keys, ","), "books-all", "a restored books route stays a books route")
+eq(table.concat(charStore.turnInRoute.route.keys, ","), "books-all")
+RP.Abort()
+route = OldRoute()
+route.keys = { "quests" }
+Restore(route)
+eq(#entries, 1, "a turn-in route still asks the quest log")
+eq(entries[1].leg.stop.questIds[1], 1)
+eq(table.concat(ns.RouteState.Meta().keys, ","), "quests")
+RP.Abort()
+route = OldRoute()
+route.keys = { "books-unregistered" }
+Restore(route)
+eq(#entries, 1, "an unregistered source falls back to the quest log")
+eq(entries[1].leg.stop.questIds[1], 1)
+RP.Abort()
+route = OldRoute()
+route.keys, route.kind = { "books-all" }, "pickup"
+Restore(route)
+eq(RP.Active(), false, "an old pickup save is still dropped")
+eq(charStore.turnInRoute.route, nil)
+completed = { [2] = true }
+foundBooks = { [1] = true }
+route = OldRoute()
+route.keys = { "books-all", "quests" }
+Restore(route)
+eq(#entries, 1, "a mixed route drops the quest stop flagged completed")
+eq(entries[1].leg.stop.questIds[1], 1, "and judges the book stop by the quest log, not the books done")
+RP.Abort()
+completed = {}
+
+local mapInfo = _G.C_Map.GetMapInfo
+_G.C_Map.GetMapInfo = function(id)
+    local maps = {
+        [1429] = { mapID = 1429, name = "Elwynn Forest", mapType = 3, parentMapID = 1415 },
+        [1415] = { mapID = 1415, name = "Eastern Kingdoms", mapType = 2, parentMapID = 947 },
+        [5] = { mapID = 5, name = "Lost", mapType = 3, parentMapID = 0 },
+    }
+    return maps[id]
+end
+local continent, continentName = ns.RouteTravel.ContinentOf(1429)
+eq(continent, 1415); eq(continentName, "Eastern Kingdoms")
+eq(ns.RouteTravel.ContinentOf(1415), 1415)
+eq(ns.RouteTravel.ContinentOf(5), nil); eq(ns.RouteTravel.ContinentOf(nil), nil); eq(ns.RouteTravel.ContinentOf(77), nil)
+_G.C_Map.GetMapInfo = mapInfo
 
 RP.RegisterSource("x", {
     title = "X", order = 1,

@@ -3,23 +3,13 @@ local _, ns = ...
 local R = ns.RepFinder or {}
 ns.RepFinder = R
 
-local listener, watched, pending = {}, nil, false
+local Wp = ns.Waypoints
 
-local function RedrawSoon()
-    if pending then return end
-    pending = true
-    C_Timer.After(0, function()
-        pending = false
-        if R.window and R.window:IsShown() and R.Redraw then R.Redraw() end
-    end)
-end
+R.Unmarked = Wp.Unmarked
 
-local function Watch(TomTom)
-    if watched == TomTom or not TomTom.RegisterCallback then return end
-    watched = TomTom
-    TomTom.RegisterCallback(listener, "WaypointRemoved", RedrawSoon)
-    TomTom.RegisterCallback(listener, "WaypointAdded", RedrawSoon)
-end
+Wp.OnChanged(R, function()
+    if R.window and R.window:IsShown() and R.Redraw then R.Redraw() end
+end)
 
 local function TargetOf(rec)
     if rec.inProgress then return nil end
@@ -61,39 +51,10 @@ function R.MarkTargets(fm)
     return out, unlocated
 end
 
-local function Exists(TomTom, t)
-    return TomTom.WaypointExists and TomTom:WaypointExists(t.mapID, t.x, t.y, t.title)
-end
-
-function R.Unmarked(targets)
-    local TomTom = _G.TomTom
-    if not TomTom then return targets end
-    Watch(TomTom)
-    local out = {}
-    for _, t in ipairs(targets) do
-        if not Exists(TomTom, t) then out[#out + 1] = t end
-    end
-    return out
-end
-
 function R.MarkAll(fm, onDone)
     local id = fm and fm.faction and fm.faction.id
     if not R.HasTomTom() then return end
     local targets = R.Unmarked(R.MarkTargets(fm))
     if not id or #targets == 0 then return end
-    local inline = true
-    ns.UI.Defer("KLH_RepFinderMarks_" .. id, function()
-        if R.HasTomTom() then
-            local tt = _G.TomTom
-            Watch(tt)
-            for _, t in ipairs(targets) do
-                if not Exists(tt, t) then
-                    tt:AddWaypoint(t.mapID, t.x, t.y,
-                        { title = t.title, from = "KlausisLittleHelpers", persistent = false, crazy = false })
-                end
-            end
-        end
-        if onDone and not inline then onDone() end
-    end)
-    inline = false
+    Wp.AddAll(targets, "KLH_RepFinderMarks_" .. id, onDone)
 end

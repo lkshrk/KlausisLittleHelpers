@@ -1,0 +1,497 @@
+local F = assert(loadfile(".tools/tests/frames.lua"))()
+local env = F.Install()
+
+local now, epoch = 1000, 1700000000
+local fakeDB = { char = {}, global = {}, profile = { features = {} } }
+local factions = {
+    [576] = { name = "Timbermaw Hold", standing = 9000 },
+    [609] = { name = "Cenarion Circle", standing = 0 },
+}
+local listed = { 576, 609 }
+local listCalls = 0
+local bagCount, totalCount = {}, {}
+local loot = {}
+local quest = { id = 8466, items = { { count = 5, itemID = 21377 } } }
+local secretText
+local printed = {}
+
+local THRESHOLDS = { { -42000, 1 }, { -6000, 2 }, { -3000, 3 }, { 0, 4 }, { 3000, 5 }, { 9000, 6 }, { 21000, 7 }, { 42000, 8 }, { 43000, 8 } }
+local function Data(id)
+    local f = factions[id]
+    if not f then return end
+    local cur, nxt, reaction = -42000, -6000, 1
+    for i = 1, #THRESHOLDS - 1 do
+        if f.standing >= THRESHOLDS[i][1] then cur, nxt, reaction = THRESHOLDS[i][1], THRESHOLDS[i + 1][1], THRESHOLDS[i][2] end
+    end
+    return { factionID = id, name = f.name, currentStanding = f.standing, currentReactionThreshold = cur,
+        nextReactionThreshold = nxt, reaction = reaction, isHeader = false }
+end
+
+_G.GetBuildInfo = function() return "1.0", "1", "", 16001 end
+_G.C_AddOns = { IsAddOnLoaded = function() return false end }
+_G.geterrorhandler = function() return function(e) error(e, 0) end end
+_G.LibStub = function(name) if name == "AceDB-3.0" then return { New = function() return fakeDB end } end end
+_G.SlashCmdList = {}
+_G.print = function(msg) printed[#printed + 1] = msg end
+_G.GetTime = function() return now end
+_G.time = function() return epoch end
+_G.issecretvalue = function(v) return secretText ~= nil and v == secretText end
+_G.UnitFactionGroup = function() return "Alliance" end
+_G.FACTION_STANDING_INCREASED = "Reputation with %s increased by %d."
+_G.C_Reputation = {
+    GetNumFactions = function() listCalls = listCalls + 1; return #listed end,
+    GetFactionDataByIndex = function(i) return Data(listed[i]) end,
+    GetFactionDataByID = function(id) return Data(id) end,
+}
+_G.C_Item = {
+    GetItemCount = function(id, bank) return (bank and totalCount[id]) or bagCount[id] or 0 end,
+    GetItemInfo = function(id) if id == 21377 then return "Deadwood Headdress Feather", nil, 1 end end,
+}
+_G.GetQuestID = function() return quest.id end
+_G.GetNumQuestItems = function() return #quest.items end
+_G.GetQuestItemInfo = function(kind, i)
+    local item = quest.items[i]
+    if kind == "required" and item then return "Item", 1, item.count, 1, true, item.itemID end
+end
+_G.GetNumLootItems = function() return #loot end
+_G.GetLootSlotLink = function(i) return "|cffffffff|Hitem:" .. loot[i].id .. "::::|h[x]|h|r" end
+_G.GetLootSlotInfo = function(i) return 0, "x", loot[i].qty, nil, 1 end
+_G.GetLootSlotType = function() return 1 end
+_G.GetLootSourceInfo = function(i) return loot[i].guid, loot[i].qty end
+_G.IsFishingLoot = function() return false end
+_G.GetRealZoneText = function() return "Felwood" end
+_G.GetSubZoneText = function() return "" end
+
+local tickers = {}
+_G.C_Timer.NewTicker = function(_, fn)
+    local t = { fn = fn }
+    function t.Cancel() t.cancelled = true end
+    tickers[#tickers + 1] = t
+    return t
+end
+local function Ticker()
+    for i = #tickers, 1, -1 do if not tickers[i].cancelled then return tickers[i] end end
+end
+
+local probe = CreateFrame("Frame")
+local FrameMethods = getmetatable(probe).__index
+FrameMethods.RegisterUnitEvent = function(self, event, unit) self.events[event] = unit end
+
+local questieReady, ensureQuiet, buildCalls, emptyIndex = true, {}, 0, false
+local REPEATABLES = { [576] = { { id = 8466, rep = 50, items = { 21377 } }, { id = 8467, rep = 50, items = { 21377 } } } }
+local FILES = {
+    "Core/Core.lua", "Core/Reputation.lua", "Core/GlobalPatterns.lua", "Core/UI.lua", "Core/Skin.lua",
+    "Core/UI/Palette.lua", "Core/UI/Textures.lua", "Core/UI/Style.lua", "Core/UI/Menu.lua", "Core/UI/ProgressBar.lua",
+    "Core/UI/WatcherParts.lua", "Core/UI/Watcher.lua",
+    "Features/RepFinder/Data/Factions.lua",
+    "Features/RepTracker/Data/TurnInCounts.lua", "Features/RepTracker/RepTrackerLogic.lua",
+    "Features/RepTracker/RepTrackerTurnIns.lua", "Features/RepTracker/RepTrackerState.lua",
+    "Features/RepTracker/RepTrackerLines.lua", "Features/RepTracker/RepTrackerEvents.lua", "Features/RepTracker/RepTrackerItems.lua",
+    "Features/RepTracker/RepTracker.lua",
+    "Features/FarmTracker/FarmTrackerLogic.lua", "Features/FarmTracker/FarmTrackerLoot.lua", "Features/FarmTracker/FarmTracker.lua",
+}
+
+local function Boot()
+    for _, f in ipairs(env.frames) do f.events = {} end
+    tickers = {}
+    ns = { Data = {} }
+    for _, path in ipairs(FILES) do addon(path) end
+    ns.RepQuests = {
+        Ensure = function(fn, quiet)
+            ensureQuiet[#ensureQuiet + 1] = quiet
+            if not questieReady then return false end
+            fn()
+            return true
+        end,
+        Repeatables = function(id)
+            buildCalls = buildCalls + 1
+            return not emptyIndex and REPEATABLES[id] or {}
+        end,
+        HasIndex = function() return questieReady and not emptyIndex end,
+    }
+    env.FireEvent("PLAYER_LOGIN")
+end
+
+Boot()
+local spec = ns.features.RepTracker
+ok(spec ~= nil, "registers on Forever")
+eq(spec.tab, "helpers"); ok(spec.alwaysOn, "always on"); eq(spec.commands[1], "repfarm")
+eq(spec.defaults.idleMinutes, 5); eq(spec.defaults.recentMinutes, 10)
+eq(ns.FEATURE_CLIENTS.RepTracker, "forever")
+eq(spec.title, "Rep Tracker"); eq(spec.launcher.text, "Toggle rep tracking")
+eq(spec.optional[1], "Questie"); eq(spec.optionalReason.Questie, "turn-in values")
+local RT, W = ns.RepTracker, ns.UI.Watcher
+local function Fire(event, ...) env.FireEvent(event, ...) end
+local function Header() return W.Frame().header.text end
+local function Settle() env.RunTimers(0) end
+
+ns.RunCommand("repfarm")
+ok(RT.Current() ~= nil, "/klh repfarm starts a session")
+eq(buildCalls, #ns.Data.RepFactions, "a session start builds every data faction's turn-ins")
+eq(W.Shown(), "rep"); ok(W.Frame():IsShown())
+eq(Header(), "Reputation - waiting for a kill")
+ok(Ticker() ~= nil, "a session runs a ticker")
+ns.RunCommand("repfarm")
+eq(RT.Current(), nil, "a second /klh repfarm stops it")
+ok(not W.Frame():IsShown(), "and hides the watcher")
+ok(Ticker() == nil, "the ticker stops")
+
+secretText = "Reputation with Timbermaw Hold increased by 50."
+RT.Toggle()
+factions[576].standing = 9050
+Fire("CHAT_MSG_COMBAT_FACTION_CHANGE", secretText)
+Fire("UPDATE_FACTION"); Fire("UPDATE_FACTION"); Settle()
+eq(RT.Current().faction, nil, "a secret chat text plus an UPDATE_FACTION diff does not set the faction")
+eq(RT.Current().factions[576].gain, 50, "the diff still counts the gain, once")
+secretText = nil
+factions[576].standing = 9055
+Fire("CHAT_MSG_COMBAT_FACTION_CHANGE", "Reputation with Timbermaw Hold increased by 5.")
+eq(RT.Current().faction, 576, "a readable chat gain sets the faction")
+eq(buildCalls, #ns.Data.RepFactions, "setting a cached faction rebuilds nothing")
+eq(RT.Current().manual, false)
+eq(RT.Current().factions[576].gain, 55)
+Fire("UPDATE_FACTION"); Settle()
+eq(RT.Current().factions[576].gain, 55, "a second signal for the same change adds nothing")
+eq(Header(), "Reputation - Timbermaw Hold")
+factions[609].standing = 25
+Fire("CHAT_MSG_COMBAT_FACTION_CHANGE", "Reputation with Cenarion Circle increased by 25.")
+eq(RT.Current().faction, 576, "a later gain for another faction keeps the tracked one")
+eq(RT.Current().factions[609].gain, 25)
+
+local calls = listCalls
+Fire("CHAT_MSG_COMBAT_FACTION_CHANGE", "Reputation with Nobody increased by 5.")
+ok(listCalls > calls, "an unknown name rebuilds the name cache")
+calls = listCalls
+Fire("CHAT_MSG_COMBAT_FACTION_CHANGE", "Reputation with Nobody increased by 5.")
+eq(listCalls, calls, "only once")
+eq(RT.Current().faction, 576)
+local rebuilds = 0
+local realRebuild = ns.RepTrackerEvents.RebuildNames
+ns.RepTrackerEvents.RebuildNames = function() rebuilds = rebuilds + 1; realRebuild() end
+for _, name in ipairs({ "Ghost A", "Ghost B", "Ghost A", "Ghost B" }) do
+    Fire("CHAT_MSG_COMBAT_FACTION_CHANGE", "Reputation with " .. name .. " increased by 5.")
+end
+eq(rebuilds, 2, "two unknown names in turn rebuild once each, not on every message")
+ns.RepTrackerEvents.RebuildNames = realRebuild
+
+factions[2747] = { name = "Barkskin Burrow", standing = -3000 }
+listed[#listed + 1] = 2747
+factions[2747].standing = -2850
+Fire("CHAT_MSG_COMBAT_FACTION_CHANGE", "Reputation with Barkskin Burrow increased by 150.")
+eq(RT.Current().factions[2747].gain, 150, "a first-seen faction counts its readable chat amount once")
+Fire("UPDATE_FACTION"); Settle()
+eq(RT.Current().factions[2747].gain, 150)
+
+loot = { { id = 21377, qty = 5, guid = "Creature-1" }, { id = 2589, qty = 2, guid = "Creature-1" } }
+Fire("LOOT_READY"); Fire("LOOT_READY")
+eq(RT.Current().factions[576].looted[21377], 5, "LOOT_READY twice before LOOT_CLOSED counts once")
+eq(RT.Current().factions[576].looted[2589], nil, "other items are not counted")
+Fire("LOOT_CLOSED")
+Fire("LOOT_READY"); Fire("LOOT_CLOSED")
+eq(RT.Current().factions[576].looted[21377], 5, "the same corpse is not counted again")
+loot = { { id = 21377, qty = 3, guid = "Item-1" } }
+Fire("LOOT_READY"); Fire("LOOT_CLOSED")
+eq(RT.Current().factions[576].looted[21377], 8, "container loot counts")
+
+local frame = W.Frame()
+env.Fire(frame.pause, "OnClick")
+eq(RT.Current().paused, true, "the pause button pauses the rep session")
+eq(Header(), "Reputation - Timbermaw Hold (Paused)", "and the watcher redraws")
+loot = { { id = 21377, qty = 5, guid = "Creature-2" } }
+Fire("LOOT_READY"); Fire("LOOT_CLOSED")
+eq(RT.Current().factions[576].looted[21377], 8, "loot while paused counts nothing")
+factions[576].standing = 9155
+Fire("UPDATE_FACTION"); Settle()
+eq(RT.Current().factions[576].gain, 55, "a gain while paused counts nothing")
+env.Fire(frame.pause, "OnClick")
+eq(RT.Current().paused, false)
+eq(Header(), "Reputation - Timbermaw Hold")
+factions[576].standing = 9205
+Fire("FACTION_STANDING_CHANGED", 576, 9205)
+eq(RT.Current().factions[576].gain, 105, "resuming does not count the paused gain")
+
+bagCount[21377], totalCount[21377] = 3, 15
+Fire("BAG_UPDATE_DELAYED")
+local m = RT.Model()
+eq(m.held[21377], 3, "before a bank visit held is bags only")
+eq(m.bankState, "unknown")
+local view = ns.RepTrackerLines.View(m)
+eq(view.hint.text, "Bank not seen: open your bank once")
+Fire("BANKFRAME_OPENED")
+m = RT.Model()
+eq(m.held[21377], 15, "a bank visit gives held 15"); eq(m.bankState, "fresh")
+eq(ns.RepTrackerLines.View(m).hint, nil, "and no hint")
+eq(fakeDB.char.repTracker.bank.counts[21377], 12)
+Fire("BANKFRAME_CLOSED")
+eq(fakeDB.char.repTracker.bank.counts[21377], 12, "closing the bank keeps the snapshot")
+
+quest.id = 8466
+Fire("QUEST_PROGRESS")
+eq(fakeDB.global.RepTracker.counts[8466][21377], 5, "QUEST_PROGRESS stores the learned count")
+eq(#printed, 0, "a count matching the table is not reported")
+quest.id, quest.items = 8467, { { count = 6, itemID = 21377 } }
+Fire("QUEST_PROGRESS")
+eq(fakeDB.global.RepTracker.counts[8467][21377], 6)
+ok(printed[1] and printed[1]:find("8467", 1, true), "a count differing from the table is reported")
+Fire("QUEST_PROGRESS"); eq(#printed, 1, "once")
+quest.id = 1234
+Fire("QUEST_PROGRESS")
+eq(fakeDB.global.RepTracker.counts[1234], nil, "an unknown quest is not stored")
+fakeDB.global.RepTracker.counts[8467] = nil
+quest.id, quest.items = 8466, { { count = 5, itemID = 21377 } }
+
+Fire("QUEST_COMPLETE")
+factions[576].standing = 9255
+Fire("FACTION_STANDING_CHANGED", 576)
+Fire("QUEST_TURNED_IN", 8466, 0, 0)
+Fire("QUEST_FINISHED")
+eq(RT.Current().factions[576].turnInGain, 50, "a hand-in gain is a turn-in gain")
+now = now + 3
+Ticker().fn()
+eq(fakeDB.char.repTracker.observed[8466].rep, 50, "the ticker settles the observed value")
+local rt = ns.RepTrackerEvents.Runtime()
+eq(rt.window.open, false, "QUEST_FINISHED closes the quest window")
+
+Fire("QUEST_COMPLETE")
+Fire("QUEST_TURNED_IN", 8467, 0, 0)
+factions[576].standing = 9305
+Fire("FACTION_STANDING_CHANGED", 576)
+Fire("QUEST_FINISHED")
+eq(RT.Current().factions[576].turnInGain, 100, "a gain after QUEST_TURNED_IN is still the turn-in's")
+eq(RT.Current().faction, 576)
+now = now + 3
+Ticker().fn()
+eq(fakeDB.char.repTracker.observed[8467].rep, 50, "and settles as its observed value")
+Fire("QUEST_COMPLETE")
+Fire("QUEST_TURNED_IN", 8466, 0, 0)
+Fire("QUEST_FINISHED")
+factions[576].standing = 9355
+Fire("UPDATE_FACTION"); Settle()
+eq(RT.Current().factions[576].turnInGain, 150, "also when the gain follows QUEST_FINISHED")
+now = now + 3
+Ticker().fn()
+
+local s = RT.Current()
+local before = s.factions[576].gain
+Fire("PLAYER_LOGOUT")
+factions[576].standing = 9400
+now = now + 500
+epoch = epoch + 7200
+questieReady, ensureQuiet = false, {}
+Boot()
+RT, W = ns.RepTracker, ns.UI.Watcher
+ok(RT.Current() ~= nil, "the session survives a reload")
+eq(W.Shown(), "rep", "the watcher shows it again")
+ok(Ticker() ~= nil, "and the ticker runs")
+eq(RT.Current().factions[576].gain, before, "the offline change is not counted")
+eq(RT.Model().hasTurnIns, false, "turn-ins wait for Questie after login")
+env.RunTimers(5)
+eq(#ensureQuiet, 2, "a failed Ensure retries after 5 s")
+Ticker().fn()
+eq(#ensureQuiet, 2, "the ticker waits while a retry is pending")
+env.RunTimers(100)
+eq(#ensureQuiet, 4, "three retries at most")
+eq(RT.Model().hasTurnIns, false, "the retries ran out")
+now = now + 1
+Ticker().fn()
+eq(#ensureQuiet, 5, "then the ticker tries again")
+now = now + 29
+Ticker().fn()
+eq(#ensureQuiet, 5, "at most every 30 s")
+questieReady, emptyIndex = true, true
+now = now + 1
+Ticker().fn()
+eq(#ensureQuiet, 6); eq(RT.Model().hasTurnIns, false, "a build that ends without an index has no turn-ins")
+now = now + 30
+Ticker().fn()
+eq(#ensureQuiet, 7, "and keeps polling")
+emptyIndex = false
+now = now + 30
+Ticker().fn()
+eq(#ensureQuiet, 8)
+eq(RT.Model().hasTurnIns, true, "a later tick builds the turn-ins once the index is ready")
+now = now + 60
+Ticker().fn()
+eq(#ensureQuiet, 8, "no poll once built")
+for i = 1, #ensureQuiet do eq(ensureQuiet[i], true, "the Rep Tracker asks quietly") end
+questieReady = false
+ns.RepTrackerItems.EnsureTurnIns(576)
+env.RunTimers(5)
+eq(#ensureQuiet, 10, "a failed Ensure retries after 5 s")
+questieReady = true
+env.RunTimers(10)
+eq(#ensureQuiet, 11, "and succeeds on a later retry")
+env.RunTimers(100)
+eq(#ensureQuiet, 11, "no retry after a success")
+factions[576].standing = 9450
+Fire("FACTION_STANDING_CHANGED", 576)
+eq(RT.Current().factions[576].gain, before + 50, "a real gain after a reload counts")
+Fire("BAG_UPDATE_DELAYED")
+m = RT.Model()
+eq(m.bankState, "stale")
+eq(m.held[21377], 15, "a stale bank keeps the saved count")
+local hint = ns.RepTrackerLines.View(m).hint
+ok(hint and hint.text:find("^Bank count from "), "after a reload the hint reads Bank count from ...")
+eq(hint.text, "Bank count from 2 h ago")
+
+spec = ns.features.RepTracker
+local options = spec.options()
+eq(options.recentMinutes.min, 5); eq(options.recentMinutes.max, 60); eq(options.recentMinutes.max, ns.RepTrackerState.MAX_RECENT_MINUTES, "the option max is the sample horizon"); eq(options.recentMinutes.step, 1)
+eq(options.recentMinutes.name, "Rate window (minutes)")
+eq(options.idleMinutes.min, 0); eq(options.idleMinutes.max, 60)
+eq(options.idleMinutes.name, "Pause after idle minutes (0 = never)")
+local session = RT.Current()
+session.samples[576] = { { 10, 100 }, { 900, 200 } }
+session.seconds, session.segmentStart = 1000, now
+m = RT.Model()
+eq(m.recentMinutes, 10)
+eq(m.recentRate, 200 / (600 / 3600), "the default window counts the last 10 minutes")
+options.recentMinutes.set(nil, 20)
+eq(options.recentMinutes.get(), 20)
+m = RT.Model()
+eq(m.recentMinutes, 20, "the setter changes the window")
+eq(m.recentRate, 300 / (1000 / 3600), "the ETA rate uses the new window")
+ok(ns.RepTrackerLines.View(m).summary[4].tooltip[2][1]:find("Last 20 minutes", 1, true), "and the tooltip names it")
+options.recentMinutes.set(nil, 10)
+
+options.idleMinutes.set(nil, 5)
+eq(options.idleMinutes.get(), 5)
+local start = now
+factions[576].standing = factions[576].standing + 5
+Fire("FACTION_STANDING_CHANGED", 576)
+eq(session.lastActivity, start, "a gain is activity")
+for _ = 1, 299 do now = now + 1; Ticker().fn() end
+eq(RT.Current().paused, false, "not paused before the idle minutes")
+now = now + 1
+Ticker().fn()
+eq(RT.Current().paused, true, "300 s without a gain pauses the session")
+ok(W.Frame().header.text:find(" %(Paused%)$"), "the title ends in (Paused)")
+env.Fire(W.Frame().pause, "OnClick")
+options.idleMinutes.set(nil, 0)
+now = now + 10000
+Ticker().fn()
+eq(RT.Current().paused, false, "0 never pauses")
+options.idleMinutes.set(nil, 5)
+
+local title = W.Frame().titleButton
+ok(title:IsShown(), "the title is a button")
+eq(RT.MODE.titleVerb, "Choose faction"); eq(RT.MODE.titleDetail, "Tracks another faction's reputation.")
+env.Fire(title, "OnEnter")
+eq(env.tooltip.lines[1].left, "Choose faction"); eq(env.tooltip.lines[2].left, "Tracks another faction's reputation.")
+env.Fire(title, "OnLeave")
+env.Fire(title, "OnClick")
+local menu
+for _, f in ipairs(env.frames) do if f.strata == "FULLSCREEN_DIALOG" and f:IsShown() then menu = f end end
+ok(menu ~= nil, "a title click opens the dropdown")
+local anchor = menu.owner
+eq(anchor.points[1][1], "TOPLEFT"); eq(anchor.points[1][2], title); eq(anchor.points[1][3], "TOPLEFT")
+ok(anchor.width >= 200, "the menu anchor is wider than the title text")
+eq(anchor.height, title.height)
+eq(menu.points[1][2], anchor); eq(menu.points[1][3], "BOTTOMLEFT", "the menu opens below the title's left edge")
+local items = menu.items
+eq(items[1].text, "Timbermaw Hold", "gained factions first, largest gain first")
+eq(items[2].text, "Barkskin Burrow"); eq(items[3].text, "Cenarion Circle")
+ok(items[4].divider, "then a divider")
+local names = {}
+for i = 5, #items do if items[i].text then names[items[i].text] = items[i] end end
+ok(names["Theramore Expeditionary Force"] ~= nil, "data factions for the player's side")
+eq(names["Darkspear Raiders"], nil, "not the other side's")
+eq(names["Timbermaw Hold"], nil, "a gained faction is not listed twice")
+ok(items[#items - 1].divider); eq(items[#items].text, "Automatic")
+eq(items[#items].isActive, true, "Automatic is the current choice")
+eq(items[1].isActive, false)
+items[3].onClick()
+eq(RT.Current().faction, 609); eq(RT.Current().manual, true)
+eq(W.Frame().header.text, "Reputation - Cenarion Circle (set)")
+ns.UI.CloseMenus()
+env.Fire(title, "OnClick")
+items = menu.items
+eq(items[3].isActive, true, "the manual faction is the current choice"); eq(items[#items].isActive, false)
+items[#items].onClick()
+eq(RT.Current().faction, nil, "Automatic clears the faction"); eq(RT.Current().manual, false)
+ns.UI.CloseMenus()
+
+printed = {}
+ns.RunCommand("repfarm timb")
+eq(RT.Current().faction, 576, "/klh repfarm <faction> with a session sets the faction")
+eq(RT.Current().manual, true)
+ok(RT.Current().factions[576].gain > 0, "and keeps the session")
+ns.RunCommand("repfarm zzz")
+eq(printed[1], "|cff0cd29dKLH:|r Rep Tracker: no faction matches zzz.")
+factions[700] = { name = "Timber Two", standing = 0 }
+listed[#listed + 1] = 700
+ns.RunCommand("repfarm timber")
+ok(printed[2]:find("Rep Tracker: Timber Two, Timbermaw Hold", 1, true), "several matches are listed")
+eq(RT.Current().faction, 576)
+local builds = buildCalls
+RT.SetFaction(700)
+eq(buildCalls, builds + 1, "a faction outside the data builds only its own turn-ins")
+RT.SetFaction(576)
+eq(buildCalls, builds + 1)
+
+local resets = spec.options()
+eq(resets.resetFaction.confirmText, "Clear this faction's reputation history on this character?")
+eq(resets.resetAll.confirmText, "Clear all reputation history on this character?")
+ok(resets.resetFaction.confirm and resets.resetAll.confirm, "both resets confirm")
+eq(resets.resetFaction.disabled(), false)
+local store = fakeDB.char.repTracker
+store.history = { [576] = { seconds = 10, gain = 5, turnInGain = 0, looted = {} }, [609] = { seconds = 1, gain = 1, turnInGain = 0, looted = {} } }
+resets.resetFaction.func()
+eq(store.history[576], nil, "reset this faction clears its history"); ok(store.history[609] ~= nil, "only its")
+resets.resetAll.func()
+eq(store.history, nil, "reset all clears every faction")
+RT.SetFaction(nil)
+eq(resets.resetFaction.disabled(), true, "disabled without a tracked faction")
+
+ns.GetSettings("Watcher").point = { point = "TOPLEFT", relPoint = "BOTTOMLEFT", x = 77, y = 66 }
+spec.onReset()
+eq(W.Frame().points[1][4], 77, "onReset re-places the watcher")
+ok(fakeDB.char.repTracker.session ~= nil, "and keeps character data")
+ok(fakeDB.global.RepTracker.counts[8466] ~= nil, "and the learned counts")
+
+local FT = ns.FarmTracker
+RT.Stop()
+FT.ToggleFarming()
+eq(W.Shown(), "farm")
+RT.Toggle()
+eq(W.Shown(), "rep", "starting rep while farming shows rep")
+ok(W.Frame().switch:IsShown(), "and the switch shows")
+FT.ResetArea()
+eq(W.Shown(), "rep", "an automatic farm restart does not switch the shown mode")
+env.Fire(W.Frame().switch, "OnClick")
+eq(W.Shown(), "farm")
+env.Fire(W.Frame().stop, "OnClick")
+eq(W.Shown(), "rep", "stopping farm shows rep")
+env.Fire(W.Frame().stop, "OnClick")
+eq(RT.Current(), nil, "the stop button stops the rep session")
+ok(not W.Frame():IsShown())
+
+questieReady, ensureQuiet = false, {}
+Boot()
+RT = ns.RepTracker
+RT.Toggle()
+env.RunTimers(100)
+eq(#ensureQuiet, 4, "a new session tries once and retries three times")
+now = now + 1
+Ticker().fn()
+eq(#ensureQuiet, 5, "then the ticker polls")
+RT.Stop()
+RT.Toggle()
+env.RunTimers(100)
+eq(#ensureQuiet, 9)
+now = now + 1
+Ticker().fn()
+eq(#ensureQuiet, 10, "a new session's first poll past the retries is not throttled by the last session's")
+RT.Stop()
+
+RT.Toggle()
+Fire("CHAT_MSG_COMBAT_FACTION_CHANGE", "Reputation with Latecomer increased by 5.")
+factions[2748] = { name = "Latecomer", standing = 100 }
+listed[#listed + 1] = 2748
+RT.Stop()
+RT.Toggle()
+factions[2748].standing = 105
+Fire("CHAT_MSG_COMBAT_FACTION_CHANGE", "Reputation with Latecomer increased by 5.")
+ok(RT.Current().factions[2748] ~= nil and RT.Current().factions[2748].gain == 5, "a name unknown in the last session resolves in the next, and its chat gain counts")
+RT.Stop()
+env.Restore()

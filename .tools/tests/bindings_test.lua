@@ -22,13 +22,17 @@ for close, tag, attrs, selfClose in xml:gsub("<!%-%-.-%-%->", ""):gmatch("<(/?)(
 end
 eq(#stack, 0, "every tag is closed"); eq(rootCount, 1, "one root element")
 ok(xml:find("^%s*<Bindings>"), "the root is Bindings")
-eq(#bindings, 1, "one binding")
+eq(#bindings, 2, "two bindings")
 
 local b = bindings[1]
 eq(b.name, "KLH_TOGGLE_REPFINDER")
 eq(b.category, "BINDING_HEADER_KLH", "its own section in the keybindings")
 eq(_G.BINDING_HEADER_KLH, "Klausi's Little Helpers", "section title")
 eq(_G["BINDING_NAME_" .. b.name], "Toggle Rep Finder", "binding label")
+local books = bindings[2]
+eq(books.name, "KLH_TOGGLE_BOOKS")
+eq(books.category, "BINDING_HEADER_KLH", "the books binding shares the section")
+eq(_G["BINDING_NAME_" .. books.name], "Toggle Library Books", "books binding label")
 
 local body = xml:match('<Binding name="KLH_TOGGLE_REPFINDER"[^>]*>(.-)</Binding>')
 ok(body ~= nil, "binding has a run line")
@@ -40,7 +44,47 @@ eq(toggles, 1, "the binding runs /klh rep")
 run()
 eq(toggles, 2, "each press toggles again")
 
+local booksBody = xml:match('<Binding name="KLH_TOGGLE_BOOKS"[^>]*>(.-)</Binding>')
+ok(booksBody ~= nil, "books binding has a run line")
+local bookToggles = 0
+ns.RegisterSlashCommand("books", function() bookToggles = bookToggles + 1 end)
+assert(loadstring(booksBody or ""))()
+eq(bookToggles, 1, "the binding runs /klh books")
+
 local printed = {}
 ns.Print = function(msg) printed[#printed + 1] = msg end
 ns.RunCommand("nope")
 ok(printed[1] and printed[1]:find("Unknown command nope", 1, true), "RunCommand reports unknown commands like /klh")
+
+local function Client(forever)
+    local savedBuild, savedKLH = _G.GetBuildInfo, _G.KLH
+    _G.GetBuildInfo = function() return "1", "2", "3", forever and 16001 or 120001 end
+    local fresh = {}
+    assert(loadfile("Core/Core.lua"))("KlausisLittleHelpers", fresh)
+    assert(loadfile("Core/Bindings.lua"))("KlausisLittleHelpers", fresh)
+    _G.GetBuildInfo, _G.KLH = savedBuild, savedKLH
+    fresh.printed = {}
+    fresh.Print = function(msg) fresh.printed[#fresh.printed + 1] = msg end
+    for _, spec in ipairs({ { key = "RepFinder", command = "rep" }, { key = "Books", command = "books" } }) do
+        fresh.RegisterFeature({ key = spec.key, title = spec.key, commands = { spec.command }, enable = function() end })
+        if fresh.features[spec.key] then fresh.RegisterSlashCommand(spec.command, function() fresh.ran = spec.command end) end
+    end
+    return fresh
+end
+for _, forever in ipairs({ true, false }) do
+    local client = Client(forever)
+    eq(client.IS_FOREVER, forever)
+    ok(_G.BINDING_NAME_KLH_TOGGLE_BOOKS and _G.BINDING_NAME_KLH_TOGGLE_REPFINDER, "a nil name would show the raw action, so both clients keep the labels")
+    for _, command in ipairs({ "rep", "books" }) do
+        client.ran, client.printed = nil, {}
+        client.RunCommand(command)
+        if forever then
+            eq(client.ran, command, "Forever runs /klh " .. command)
+        else
+            eq(client.ran, nil); eq(client.printed[1], "Not available on this client.", "retail says /klh " .. command .. " is not on this client")
+        end
+    end
+    client.printed = {}
+    client.RunCommand("nope")
+    ok(client.printed[1] and client.printed[1]:find("Unknown command nope", 1, true), "an unknown command stays unknown")
+end

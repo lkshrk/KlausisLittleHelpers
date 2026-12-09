@@ -199,7 +199,7 @@ function R.UI.RewardsPage(parent)
     page.notice = R.UI.Style.Text(page.area.content, "small", "grey")
     page.notice:SetPoint("TOPLEFT", page.area.content, "TOPLEFT", 0, 0)
     page.notice:SetPoint("RIGHT", page.area.content, "RIGHT", -TEXT_GAP, 0)
-    page.empty = R.UI.EmptyState(page)
+    page.empty = UI.EmptyState(page)
     page.empty:SetPoint("CENTER", page, "CENTER", 0, 0)
     page.closed = {}
     function page:Update(fm)
@@ -224,7 +224,7 @@ function R.UI.RewardsPage(parent)
         for g, group in ipairs(groups) do
             if g > 1 then y = y + Lay.GROUP_GAP end
             local header = self.area:Acquire("header", function(p)
-                return R.UI.ZoneHeader(p, function(key, closed)
+                return UI.ZoneHeader(p, function(key, closed)
                     self.closed[key] = closed or nil
                     self:Update(self.fm)
                 end)

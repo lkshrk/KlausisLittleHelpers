@@ -4,7 +4,7 @@ ns.Print = function(m) printed[#printed + 1] = m end
 ns.GetSettings = function(k) return { key = k } end
 local sources = {}
 ns.RoutePlanner = { Ready = function() return true end, RegisterSource = function(k, s) sources[k] = s end, Active = function() return false end }
-addon("Features/RepFinder/Givers.lua"); addon("Features/RepFinder/Map.lua")
+addon("Features/RepFinder/Givers.lua"); addon("Core/Waypoints.lua"); addon("Features/RepFinder/Map.lua")
 local R = ns.RepFinder
 for _, name in ipairs({ "RouteAll", "RouteAllStops", "RouteQuest", "RoutePrereq", "RouteStops", "RefreshPickups", "RefillStops",
     "DropStops", "StopFor", "TurnInStopFor", "DropStopFor", "RouteNpc", "RegisterRouteSource" }) do

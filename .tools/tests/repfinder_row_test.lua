@@ -1,8 +1,8 @@
 local F = assert(loadfile(".tools/tests/frames.lua"))()
 local env = F.Install()
-addon("Core/UI.lua"); addon("Core/Skin.lua")
+addon("Core/Reputation.lua"); addon("Core/UI.lua"); addon("Core/Skin.lua")
 for _, f in ipairs({ "Palette", "Textures", "Style", "IconButton" }) do addon("Core/UI/" .. f .. ".lua") end
-addon("Features/RepFinder/State.lua"); addon("Features/RepFinder/Map.lua")
+addon("Features/RepFinder/State.lua"); addon("Core/Waypoints.lua"); addon("Features/RepFinder/Map.lua")
 for _, f in ipairs({ "Style", "QuestRow", "StepRow" }) do addon("Features/RepFinder/UI/" .. f .. ".lua") end
 local saved = { GetQuestDifficultyColor = rawget(_G, "GetQuestDifficultyColor") }
 _G.GetQuestDifficultyColor = function(level) return level >= 58 and { r = 1, g = 0.5, b = 0.25 } or { r = 0.25, g = 0.75, b = 0.25 } end

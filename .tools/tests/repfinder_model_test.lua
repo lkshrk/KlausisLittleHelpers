@@ -9,7 +9,7 @@ local db = {
 local states = { [101] = 7, [104] = 9, [106] = 1 }
 local h = fx.Install(db, states); h.done[106] = true
 local savedHandler = rawget(_G, "geterrorhandler")
-addon("Core/Core.lua"); addon("Core/UI.lua"); addon("Features/RepFinder/Data/Factions.lua"); addon("Features/RepFinder/Data/QuestFixes.lua")
+addon("Core/Reputation.lua"); addon("Core/Core.lua"); addon("Core/UI.lua"); addon("Features/RepFinder/Data/Factions.lua"); addon("Features/RepFinder/Data/QuestFixes.lua")
 addon("Features/RepFinder/Data/Hints.lua")
 for _, f in ipairs({ "Standing", "Requirements", "Chains", "Grouping" }) do addon("Features/RepFinder/Logic/" .. f .. ".lua") end
 addon("Features/RepFinder/Givers.lua"); addon("Features/RepFinder/Questie.lua"); addon("Features/RepFinder/ChainNames.lua"); addon("Features/RepFinder/Model.lua")

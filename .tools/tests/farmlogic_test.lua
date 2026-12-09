@@ -1,3 +1,4 @@
+addon("Core/GlobalPatterns.lua")
 addon("Features/FarmTracker/FarmTrackerLogic.lua")
 local L = ns.FarmLogic
 local fish = L.NewSession("fish", "fish:zone:bay", 100)
@@ -40,9 +41,13 @@ local oldMoney = ns.UI.FormatMoney
 ns.UI.FormatMoney = function(n) return tostring(n) .. "c" end
 local lines = L.Lines({ kind = "fish", skill = { rank = 300, modifier = 22 }, sSeconds = 23,
     aSeconds = 3725, sTotal = 5, aTotal = 5, rows = L.Rows(fish, area) })
-eq(lines[1].label, "|cffffd100Skill:|r"); eq(lines[1].value, "|cff20ff20300+22|r")
-eq(lines[2].label, "|cffffd100Elapsed:|r"); eq(lines[2].value, "00:00:23/01:02:05")
-eq(lines[4].label, "|cffffd100Totals:|r"); eq(lines[4].value, "5 (5)")
+eq(lines[1].label, "Skill:"); eq(lines[1].value, "300+22"); eq(lines[1].color, "green")
+eq(lines[2].label, "Elapsed:"); eq(lines[2].value, "00:00:23 (01:02:05)", "session (all time)"); eq(lines[2].color, nil)
+eq(lines[2].reserve, "00:00:00 (00:00:00)", "the clock reserves its digits")
+eq(lines[2].tooltip[1][1], "Elapsed"); eq(lines[2].tooltip[1][2], "gold")
+eq(lines[2].tooltip[2][1], "This session: 00:00:23"); eq(lines[2].tooltip[3][1], "All time: 01:02:05"); eq(lines[2].tooltip[3][2], "white")
+eq(lines[4].label, "Totals:"); eq(lines[4].value, "5", "no brackets while session and all time are equal")
+eq(lines[4].tooltip[3][1], "All time: 5", "the all-time value stays in the tooltip")
 eq(lines[5].name, "|cffffffffFish|r")
 eq(table.concat(lines[5].cells, "|"), "(|3| : |60.0%|, |3| : |60.0%|)")
 lines = L.Lines({ kind = "fish", sSeconds = 0, aSeconds = 0, showPercent = false, rows = L.Rows(fish, area) })
@@ -50,13 +55,31 @@ eq(table.concat(lines[4].cells, "|"), "(|3|, |3|)", "percent columns can be left
 lines = L.Lines({ kind = "farm", sSeconds = 0, aSeconds = 0, sTotal = 10, aTotal = 10,
     sGold = 123, aGold = 123, rows = {} })
 eq(#lines, 3)
-eq(lines[1].label, "|cffffd100Elapsed:|r"); eq(lines[1].value, "00:00:00/00:00:00")
-eq(lines[2].label, "|cffffd100Gold:|r"); eq(lines[2].value, "123c (123c)")
-eq(lines[3].label, "|cffffd100Totals:|r"); eq(lines[3].value, "10 (10)")
+eq(lines[1].label, "Elapsed:"); eq(lines[1].value, "00:00:00")
+eq(lines[2].label, "Gold:"); eq(lines[2].value, "123c")
+eq(lines[3].label, "Totals:"); eq(lines[3].value, "10")
+lines = L.Lines({ kind = "farm", sSeconds = 5, aSeconds = 65, sTotal = 2, aTotal = 12, sGold = 1, aGold = 9, rows = {} })
+eq(lines[1].value, "00:00:05 (00:01:05)"); eq(lines[2].value, "1c (9c)"); eq(lines[3].value, "2 (12)")
+eq(L.SessionLine("Gained", "5").value, "5", "no all-time value: the session alone")
+eq(#L.SessionLine("Gained", "5").tooltip, 2)
 lines = L.Lines({ kind = "fish", sSeconds = 0, aSeconds = 0, rows = {} })
-eq(lines[1].label, "|cffffd100Elapsed:|r", "no skill line without skill")
+eq(lines[1].label, "Elapsed:", "no skill line without skill")
 ns.UI.FormatMoney = oldMoney
 _G.ITEM_QUALITY_COLORS = nil
+
+local fishStrings = { ERR_FISH_ESCAPED = "Got away", ERR_FISH_NOT_HOOKED = "Not hooked" }
+local casting = { kind = "fish", castPending = true }
+eq(L.FishFailed(casting, "Got away", 10, fishStrings), true, "an escaped fish fails the cast")
+eq(L.FishFailed(casting, "Not hooked", 10, fishStrings), true)
+eq(L.FishFailed(casting, "Something else", 10, fishStrings), false)
+eq(L.FishFailed({ kind = "fish" }, "Got away", 10, fishStrings), false, "no pending cast")
+eq(L.FishFailed({ kind = "fish", castPending = true, paused = true }, "Got away", 10, fishStrings), false, "paused")
+eq(L.FishFailed({ kind = "farm", castPending = true }, "Got away", 10, fishStrings), false, "farming")
+eq(L.FishFailed({ kind = "fish", castPending = true, castStopped = 7 }, "Got away", 9, fishStrings), true, "within 2 s of the stop")
+eq(L.FishFailed({ kind = "fish", castPending = true, castStopped = 7 }, "Got away", 10, fishStrings), false, "late message")
+eq(L.FishFailed(casting, "Got away", 10, fishStrings, function() return true end), false, "secret values skipped")
+eq(L.FishFailed(casting, "Got away", 10, {}), false, "missing strings")
+eq(L.FishFailed(nil, "Got away", 10, fishStrings), false)
 
 local enUS = { GOLD_AMOUNT = "%d Gold", SILVER_AMOUNT = "%d Silver", COPPER_AMOUNT = "%d Copper",
     YOU_LOOT_MONEY = "You loot %s", LOOT_MONEY_SPLIT = "Your share of the loot is %s.",

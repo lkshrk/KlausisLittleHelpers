@@ -43,6 +43,15 @@ function RR.ScrollTo(top, bottom, offset, viewHeight)
     return offset
 end
 
+local DEFAULT_WORDS = {
+    verb = "Turn in", refreshTip = "Route your turn-ins again.",
+    finishedText = "Refresh routes your next turn-ins.", empty = "Nothing to turn in.",
+}
+
+local function Word(words, field)
+    return words and words[field] or DEFAULT_WORDS[field]
+end
+
 local function questTitle(stop, k)
     return stop.quests[k] or ("Quest " .. stop.questIds[k])
 end
@@ -51,7 +60,7 @@ function RR.Tooltip(leg, opts)
     local stop = leg.stop
     local lines = { { left = leg.number .. ". " .. stop.name }, { left = stop.zone, grey = true } }
     for k in ipairs(stop.questIds) do
-        lines[#lines + 1] = { left = "Turn in: " .. questTitle(stop, k) }
+        lines[#lines + 1] = { left = Word(opts.words, "verb") .. ": " .. questTitle(stop, k) }
     end
     if stop.hint then
         lines[#lines + 1] = { left = " " }
@@ -75,13 +84,13 @@ function RR.View(legs, ctx)
     end
     current = current or (blocks[1] and blocks[1].leg)
     local view = { blocks = blocks, paused = ctx.paused }
-    view.refreshTip = "Route your turn-ins again."
+    view.words, view.refreshTip = ctx.words, Word(ctx.words, "refreshTip")
     if #blocks == 0 then
         view.state = ctx.finished and "finished" or "empty"
         if ctx.finished then
-            view.message = { title = "Route complete.", text = "Refresh routes your next turn-ins." }
+            view.message = { title = "Route complete.", text = Word(ctx.words, "finishedText") }
         else
-            view.message = { text = ctx.emptyMessage or "Nothing to turn in." }
+            view.message = { text = ctx.emptyMessage or Word(ctx.words, "empty") }
         end
         return view
     end

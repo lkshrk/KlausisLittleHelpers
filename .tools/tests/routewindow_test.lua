@@ -127,7 +127,7 @@ _G.wipe = function(t) for k in pairs(t) do t[k] = nil end return t end
 local meta = { keys = { 'quests' } }
 ns.RouteState = { legs = {}, Meta = function() return meta end, SetMeta = function(keys) meta = { keys = keys } end,
     Start = noop, SetStart = noop, Waypoints = noop, SetWaypoints = noop, Save = noop }
-ns.RouteSources = { Intent = function() return 0 end, WaypointSteps = function() return {} end }
+ns.RouteSources = { Get = function() end, Intent = function() return 0 end, WaypointSteps = function() return {} end }
 ns.RouteShortestPath = { Attach = noop, Using = function() return false end }
 ns.RouteView = { Attach = noop, Init = noop, Draw = noop }
 ns.RouteWaypoints = { Attach = noop, Init = noop, Has = function() return false end, ArrowLeg = noop,
@@ -154,3 +154,8 @@ eq(rp, 'TOP'); eq(rrel, UIParent); eq(rrp, 'TOP'); eq(rx, 12); eq(ry, -34, "the 
 ns.RouteWindow.Create = actualCreate
 _G.hooksecurefunc, _G.wipe = oldHook, oldWipe
 _G.geterrorhandler = savedErrorHandler
+
+local wordsView = ns.RouteRows.View({ leg(1) }, { words = { verb = 'Pick up' } })
+win:Render(wordsView, {}); eq(win.blocks[1].opts.words.verb, 'Pick up', 'view.words reaches the leg update')
+win:SetTitle('Book Route'); eq(win.frame.title.text, 'Book Route', 'the title follows SetTitle')
+win:SetTitle('Quest Route'); eq(win.frame.title.text, 'Quest Route')

@@ -86,7 +86,7 @@ for _, id in ipairs({ 8305, 8519, 8544, 8555, 8562, 8575, 8669, 8728, 8730, 8733
 for _, id in ipairs({ 8286, 8288, 8301, 8302, 8303 }) do ok(not covered(byId[910], id), id .. " (Baristolth) stays listed for the Brood") end
 eq(byId[910].start, -42000); eq(byId[93].start, 2000); eq(byId[92].start, 2000); eq(byId[471].start, 150)
 ok(byId[87].start < 0, "Bloodsail starts below Neutral")
-addon("Features/RepFinder/Logic/Standing.lua")
+addon("Core/Reputation.lua"); addon("Features/RepFinder/Logic/Standing.lua")
 local bloodsail = ns.RepFinderLogic.Standing(nil, byId[87].start)
 eq(bloodsail.label, "Hated", "Bloodsail's start is labelled by its tier"); eq(bloodsail.reaction, 1); eq(bloodsail.cur, 35500)
 ok(byId[909].note:find("^In town one week a month%."), "Darkmoon Faire says when it is in town")

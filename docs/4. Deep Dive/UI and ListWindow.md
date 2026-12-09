@@ -4,7 +4,7 @@
 
 `Core/UI.lua` is the helper table `ns.UI`. The shared components in `Core/UI/` (one file each, all on `ns.UI`) and the optional EllesmereUI skin in `Core/Skin.lua` build on it. `Core/ListWindow.lua` makes the draggable, scrollable list window used by the Writ & Crate Planner, plus a small button widget and the pure height calculation `ns.ListWindowLayout`.
 
-The Quest Route window (`Features/TurnInRoute/RouteWindow.lua`, see [Route Planner](Route%20Planner.md)) and the Rep Finder window (see [Rep Finder](<Rep Finder.md>)) are built on `UI.Window`. A component starts in a feature's `UI/` folder and moves to `Core/UI/` when a second feature needs it. Windows and features use these components and menus, never EllesmereUI's directly.
+The Quest Route window (`Features/TurnInRoute/RouteWindow.lua`, see [Route Planner](Route%20Planner.md)), the Rep Finder window (see [Rep Finder](<Rep Finder.md>)) and the Library Books window (see [Library Books](<Library Books.md>)) are built on `UI.Window`. A component starts in a feature's `UI/` folder and moves to `Core/UI/` when a second feature needs it. Windows and features use these components and menus, never EllesmereUI's directly.
 
 ## Responsibilities
 
@@ -60,7 +60,7 @@ classDiagram
 
 - **`Core/UI.lua`**: `ns.UI`.
 - **`Core/Skin.lua`**: the optional EllesmereUI skin (see below).
-- **`Core/UI/*.lua`**: the shared components (see below), in TOC order: `Palette`, `Textures`, `Style`, `Menu`, `Button`, `IconButton`, `ScrollArea`, `ProgressBar`, `ListRow`, `GroupHeader`, `Section`, `RequirementLine`, `Window`.
+- **`Core/UI/*.lua`**: the shared components (see below), in TOC order: `Palette`, `Textures`, `Style`, `Menu`, `Button`, `IconButton`, `ScrollArea`, `ProgressBar`, `ListRow`, `GroupHeader`, `ZoneHeader`, `HideToggle`, `EmptyState`, `MarkButton`, `Section`, `RequirementLine`, `Window`, `WatcherParts`, `Watcher`.
 - **`Core/ListWindow.lua`**: `ns.CreateListWindow`, `ns.CreateWindowButton`, `ns.ListWindowLayout`.
 - **`.tools/tests/ui_test.lua`**: tests `UI.Defer`, `UI.Accent` and `UI.SetArrowTexture`.
 - **`.tools/tests/listwindow_test.lua`**: tests `ns.ListWindowLayout`, the row icon (`ns.ListWindowFillRow`) and the column alignment (`ns.ListWindowAlignIcons`).
@@ -71,6 +71,9 @@ classDiagram
 
 | Function | Behavior |
 |---|---|
+| `UI.Plural(n, one, many)` | `one` when `n` is 1, else `many` formatted with `n` (`"%d books to mark"`). |
+| `UI.PaintRule(tex)` | The one rule paint: colours a texture with `UI.RuleColor()`. Every rule and divider uses it. |
+| `UI.Layout` | The spacing feature windows share: `PAD` 14, `GROUP_GAP` 10, `ROW_GAP` 4, `BOTTOM` 10, `LABEL_X` 10, `HEADER_H` 26, `STATUS_ICON` 14, `SMALL_ICON` 12. The Rep Finder's `R.UI.Layout` copies these, and the Library Books window uses them directly. |
 | `UI.FormatNumber(n)` | Rounds to the nearest integer and groups digits with commas. |
 | `UI.FormatMoney(copper)` | Rounds copper; displays gold and rounded silver from 1g, silver and copper below, or copper alone. |
 | `UI.Accent()` | Returns `0.05, 0.82, 0.62`, or EUI's accent while skinned. |
@@ -84,9 +87,9 @@ classDiagram
 | `UI.Solid(parent, layer, r, g, b, a)` | A colour texture. |
 | `UI.Border(frame, r, g, b, a)` | Four 1 px edge textures. Returns an object with `SetColor`. |
 | `UI.ShowTooltip(owner, text, anchor?)` / `UI.HideTooltip()` | `GameTooltip` with wrapped text, anchored at `anchor` (default `ANCHOR_RIGHT`). |
-| `UI.ShowLinesTooltip(owner, lines, below?)` | `GameTooltip` from `{ left, right?, label?, header?, gold?, grey?, green?, warn?, rightColor? }` lines; `rightColor` names a `UI.Style.Color` for the right text. Scaled down when taller than 95% of the screen. `below` opens it under the owner. |
+| `UI.ShowLinesTooltip(owner, lines, below?)` | `GameTooltip` from `{ left, right?, label?, header?, gold?, grey?, green?, warn?, rightColor? }` lines; `rightColor` names a `UI.Style.Color` for the right text, and a left-only line's `color` names one for its text. Scaled down when taller than 95% of the screen. `below` opens it under the owner. |
 | `UI.ShowItemTooltip(owner, itemID, extra?)`, `UI.ShowCurrencyTooltip(owner, currencyID)` | The game's item or currency tooltip. |
-| `UI.DropdownMenu(anchor, items)` | Our own menu below `anchor`, exactly as wide (see Menu below). |
+| `UI.DropdownMenu(anchor, items)` | Our own menu below `anchor`, at least as wide as it and widened to fit the widest label plus its right text or check (see Menu below). |
 | `UI.ContextMenu(owner, items)` | `items = { { text, isActive?, title?, onClick }, ... }`. Uses `MenuUtil.CreateContextMenu`: plain buttons, radio entries only for items with `isActive`, titles for `title`; else a hand-made fallback menu. |
 | `UI.Defer(key, fn)` | Runs `fn` now out of combat. In combat it stores the latest `fn` per key and runs all on `PLAYER_REGEN_ENABLED` under `xpcall`. |
 
@@ -158,6 +161,8 @@ The components are built on stub frames from `.tools/tests/frames.lua` (`frames_
 | `UI.TILE_ALPHA` | 0.6 | The raise-colour fill of flat tiles. |
 | `UI.TRACK_ALPHA` | 0.25 | Standing bar tracks. |
 | `UI.SELECTED_ALPHA` | 0.15 | A selected row's tint. |
+| `UI.WATCHER_ALPHA` | 0.7 | The watcher's background and title strip. |
+| `UI.EDGE_ALPHA` | 0.8 | The watcher's border and rules. |
 
 ## Shared components (`Core/UI/`)
 
@@ -165,8 +170,8 @@ The components are built on stub frames from `.tools/tests/frames.lua` (`frames_
 |---|---|
 | `Palette.lua` | `UI.Palette` (`bg`, `panel`, `raise`, `line`, `lineSoft`, `text`, `text2`, `text3`, `good`, `red`, `warn` #ff8700, `gold`, `repeatable`) and `UI.Hex("#rrggbb")`. |
 | `Textures.lua` | `UI.Textures`: one named table of every texture (`NAMES`). An entry may give an EUI media path, a Blizzard atlas with its native size (`atlasNative` or `atlasDims`), a file fallback and its tint, rotation or desaturation, and a glyph centre. `Apply(tex, name)` uses EUI media while skinned, else the atlas when the client has it, else the file, and returns false when none applies. `ApplyOrDot`, `Dot`, `ApplyDone` (the done check), `DrawSize`, `DrawDims`, `Resolve`, `Asset`, `AtlasInfo`, `CropIcon` and `GlyphOffset` build on it. An atlas is never drawn above its native size. No feature hard-codes a texture path or file id. |
-| `Style.lua` | `UI.Style`: the only place fonts are set. Five text roles, `title` (GameFontNormalHuge, 20), `heading` (GameFontNormalLarge, 16), `body` (GameFontHighlight, 12), `small` (GameFontHighlightSmall, 10) and `count` (NumberFontNormal, 14, item counts only); colours `gold`, `white`, `grey`, `green`, `red`, `accent`. `Text`, `SetText`, `MatchFont`, `Color`, `DifficultyColor`, `QualityColor`, `ButtonFace` (a child frame for a button's icons that survives EUI restrips) and `Button` (template buttons, `tab = true` for an EUI tab). An unknown role or colour errors. |
-| `Menu.lua` | `UI.DropdownMenu(anchor, items)`, `UI.ContextMenu(owner, items)`, `UI.CloseMenus`, `UI.IsMenuOpen`, `UI.OnMenuClosed`. A dropdown toggles closed for the same owner and shows at most 20 rows at once. An entry is `{ text, right?, isActive?, checked?, onClick }` or `{ divider = true }`: `isActive` is a radio choice that closes the menu, `checked` a check entry that toggles in place and keeps the menu open. The fallback menu sits on `FULLSCREEN_DIALOG` and hides on a mouse down outside it or on Escape. |
+| `Style.lua` | `UI.Style`: the only place fonts are set. Five text roles, `title` (GameFontNormalHuge, 20), `heading` (GameFontNormalLarge, 16), `body` (GameFontHighlight, 12), `small` (GameFontHighlightSmall, 10) and `count` (NumberFontNormal, 14, item counts only); colours `gold`, `white`, `grey`, `green`, `red`, `accent`. `Text`, `SetText`, `MatchFont`, `Color`, `DifficultyColor`, `QualityColor`, `ButtonFace` (a child frame for a button's icons that survives EUI restrips) and `Button` (template buttons, `tab = true` for an EUI tab). `Text` and `SetText` error on an unknown role or colour name, while `UI.Style.Color(name)` itself falls back to white for one. |
+| `Menu.lua` | `UI.DropdownMenu(anchor, items)`, `UI.ContextMenu(owner, items)`, `UI.CloseMenus`, `UI.IsMenuOpen`, `UI.OnMenuClosed`. A dropdown toggles closed for the same owner, shows at most 20 rows at once and is as wide as its anchor or, when wider is needed, as its widest label plus right text or check (`ui_menu_width_test.lua`). An entry is `{ text, right?, isActive?, checked?, disabled?, onClick }` or `{ divider = true }`: `disabled` draws the text and `right` at `UI.DISABLED_ALPHA`, takes no mouse, ignores a click and leaves the menu open; `isActive` is a radio choice that closes the menu, `checked` a check entry that toggles in place and keeps the menu open. The fallback menu sits on `FULLSCREEN_DIALOG` and hides on a mouse down outside it or on Escape. |
 | `Button.lua` | `UI.Button(parent, opts)`: a flat `plain` or `primary` button (`text`, `width`, `height`, `icon`, `fill`, `hoverBorder`, `tooltip`, `onClick`) with `SetActive`, `SetPressed` and `SetSelected`. |
 | `IconButton.lua` | `UI.IconButton(parent, opts)`: an icon-only control (`icon`, `size`, `iconSize`, `skin`, `idleColor`, `idleAlpha`, `tooltip` as text, lines or a function, `dot` for a plain dot fallback) that idles at `UI.IDLE_ALPHA` and lights on hover; `SetIcon`, `SetActive`, `SetPressed`, `SetIconSize`, `SetColor`. `UI.SettingsButton(parent, size, onClick)` is the shared gear. |
 | `ScrollArea.lua` | `UI.ScrollArea(parent, opts)`: a scroll frame with a content child, a thumb in its gutter, mouse wheel steps and pooled children (`Acquire`, `ReleaseAll`, `SetContentHeight`, `SetScroll`, `ScrollToTop`). |
@@ -174,8 +179,15 @@ The components are built on stub frames from `.tools/tests/frames.lua` (`frames_
 | `ListRow.lua` | `UI.ListRow(parent, opts)`: an icon, title and subtitle row with selection, inert and off states. |
 | `GroupHeader.lua` | `UI.GroupHeader(parent, opts)`, a collapsible header with a count, and `UI.Divider(parent, opts)`. |
 | `Section.lua` | `UI.Section(parent, opts)`: a titled block with a text or a body frame (`SetContentWidth`, `SetTitle`, `SetText`, `Body`, `Layout`). |
-| `RequirementLine.lua` | `UI.RequirementLine(parent, opts)`: one requirement with the done check when met, or the lock and red text when not (`Set`, `SetLineWidth`, `SetEndRoom`). |
+| `ZoneHeader.lua` | `UI.ZoneHeader(parent, onToggle)`: the 26 px collapsible group header (`Set(key, text, count, collapsed)`, `SetStatus(name)`, `SetLocked(on)`). Blizzard look with the `options_listexpand` 3-slice, else a flat header with a rule. The Rep Finder's zone and kind groups and the Library Books continents use it. |
+| `HideToggle.lua` | `UI.HideToggle(parent, { title, shownText, hiddenText, onToggle })`: a 22 px stretch button with an eye icon (open while shown, crossed out while hidden); `SetState(on)`. Used by the Rep Finder (Hide completed) and Library Books (Hide handed in). |
+| `EmptyState.lua` | `UI.EmptyState(parent)`: a centred icon at 48, desaturated at `UI.DISABLED_ALPHA`, with a gold heading; `Set({ icon, heading })`. The caller anchors and shows it. |
+| `MarkButton.lua` | `UI.MarkButton(parent, { state, onClick })`: the 52 px mark-all stretch button (map pin and target count). `state()` returns `active, tooltipLine, count`; `Refresh()` repaints. Its tooltip is the gold "Mark all on the map" and the grey count or reason. |
+| `RequirementLine.lua` | `UI.RequirementLine(parent, opts)`: one requirement with the done check when met, or the lock and red text when not (`Set`, `SetLineWidth`, `SetEndRoom`). `opts.icon` names a `UI.Textures` entry drawn instead of the check or lock, with white text; the Library Books hint lines use it for their map pin. |
+| `Watcher.lua`, `WatcherParts.lua` | `UI.Watcher`: the one movable text watcher shared by the Farm Tracker and the Rep Tracker as modes (`RegisterMode`, `Started`, `Refresh`, `Place`), with header buttons for stop, pause and the mode switch, summary lines, item rows, an optional standing bar and hint line; `UI.WatcherParts` holds its pieces. See the Farm Tracker and Rep Tracker deep dives. |
 | `Window.lua` | `UI.Window(opts)`: a movable window (`name`, `title`, `width`, `height`, `titleHeight` default 40, `settingsKey` for the saved position, `defaultPoint`, `onSettings` for a gear left of the close button, `closeTooltip`, `keyboard = false` to skip Escape handling, `onEscape`, `onShow`, `onHide`). Strata `MEDIUM` with `SetToplevel`, so the world map stays above it. `RestorePosition`, `Toggle`, `SetTitle`. |
+
+`UI.Style.SEP` is the middle dot separator (`" \194\183 "`) for sub-lines such as "Zone . hint".
 
 Tooltip shapes follow one rule across the UI: an action control shows a gold verb title and grey detail lines ("Mark on the map" and the NPC); data on hover shows a gold subject title, white data lines and grey secondary lines. A plain `UI.ShowTooltip` is only for cut text shown in full or a single state word.
 

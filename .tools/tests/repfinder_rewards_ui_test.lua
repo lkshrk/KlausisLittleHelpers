@@ -1,9 +1,9 @@
 local F = assert(loadfile(".tools/tests/frames.lua"))()
 local env = F.Install()
 addon("Core/UI.lua"); addon("Core/Skin.lua")
-for _, f in ipairs({ "Palette", "Textures", "Style", "ScrollArea" }) do addon("Core/UI/" .. f .. ".lua") end
-addon("Features/RepFinder/Logic/Standing.lua")
-for _, f in ipairs({ "Style", "ZoneHeader", "EmptyState", "RewardsPage" }) do addon("Features/RepFinder/UI/" .. f .. ".lua") end
+for _, f in ipairs({ "Palette", "Textures", "Style", "ZoneHeader", "HideToggle", "EmptyState", "MarkButton", "ScrollArea" }) do addon("Core/UI/" .. f .. ".lua") end
+addon("Core/Reputation.lua"); addon("Features/RepFinder/Logic/Standing.lua")
+for _, f in ipairs({ "Style", "RewardsPage" }) do addon("Features/RepFinder/UI/" .. f .. ".lua") end
 local R = ns.RepFinder
 local retried = {}
 local qualities = { [10] = 3, [11] = 2 }

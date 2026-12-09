@@ -1,0 +1,177 @@
+local _, ns = ...
+local UI = ns.UI
+
+ns.Books = ns.Books or {}
+local B = ns.Books
+B.UI = B.UI or {}
+
+local TOP, CONTROL_H, CONTROL_GAP, RULE_GAP = 8, 22, 8, 8
+local ROUTE_W, ICON_GAP = 88, 3
+local ALL_FOUND = "Every book is found."
+
+function B.UI.HeaderHeight()
+    return TOP + CONTROL_H + RULE_GAP + 1
+end
+
+local function Missing(model)
+    return model and model.progress and (model.progress.remaining or 0) or 0
+end
+
+local function BookCount(targets)
+    local books, n = {}, 0
+    for _, t in ipairs(targets) do
+        for _, quest in ipairs(t.quests) do
+            if not books[quest] then books[quest], n = true, n + 1 end
+        end
+    end
+    return n
+end
+
+local function MarkState(model)
+    if not model then return false, "", 0 end
+    local Wp = ns.Waypoints
+    local targets, unlocated = ns.BooksLogic.MarkTargets(model.books, model.states, B.MapKnown)
+    if not Wp.HasTomTom() then return false, "Install TomTom for waypoints.", BookCount(targets) end
+    if #targets == 0 and unlocated == 0 then return false, ALL_FOUND, 0 end
+    if #targets == 0 then return false, "No map location known.", 0 end
+    local open = BookCount(Wp.Unmarked(targets))
+    if open == 0 then return false, "Every book is already marked.", 0 end
+    return true, UI.Plural(open, "1 book to mark", "%d books to mark"), open, targets
+end
+
+function B.UI.RouteCounts(model)
+    local data = ns.Data.Books
+    local L = ns.BooksLogic
+    local here = L.RouteStops(model.books, model.states, "here", model.continent, data.zones, B.MapKnown)
+    local all = L.RouteStops(model.books, model.states, "all", model.continent, data.zones, B.MapKnown)
+    return #here, #all
+end
+
+local function RouteState(model)
+    if not model then return false, "" end
+    local good, reason = B.CanRoute()
+    if not good then return false, reason end
+    if Missing(model) == 0 then return false, ALL_FOUND end
+    local here, all = B.UI.RouteCounts(model)
+    if here == 0 and all == 0 then return false, "No map location known." end
+    return true
+end
+
+local function RouteTip(model)
+    local active, reason = RouteState(model)
+    local lines = { { left = "Plan a route", gold = true } }
+    if not active then
+        if reason and reason ~= "" then lines[#lines + 1] = { left = reason, grey = true } end
+        return lines
+    end
+    lines[#lines + 1] = { left = "To every book left on this continent or on all.", grey = true }
+    if model.continent == nil then lines[#lines + 1] = { left = "This continent: not inside an instance.", grey = true } end
+    local RP = ns.RoutePlanner
+    if RP and RP.Active() then lines[#lines + 1] = { left = "Replaces the current route.", grey = true } end
+    if not ns.Waypoints.HasTomTom() then lines[#lines + 1] = { left = "Without TomTom the route shows on the map only.", grey = true } end
+    if InCombatLockdown() then lines[#lines + 1] = { left = "Runs after combat.", grey = true } end
+    return lines
+end
+
+local function NextLine(p)
+    local n = p.next
+    if not n then return nil end
+    if n.ready and n.level then return "Reward at level " .. n.level end
+    if n.ready then return "Reward ready: " .. (n.name or "") end
+    return n.need .. " more for " .. (n.name or "")
+end
+
+function B.UI.CountLines(p)
+    local lines = {
+        { left = "Library Books", gold = true },
+        { left = (p.handedIn or 0) .. " handed in" },
+        { left = (p.found or 0) .. " found, not handed in" },
+    }
+    local nextLine = NextLine(p)
+    if nextLine then lines[#lines + 1] = { left = nextLine } end
+    if (p.toHandIn or 0) > 0 then
+        lines[#lines + 1] = { left = p.toHandIn .. " ready to hand in" }
+        lines[#lines + 1] = { left = "Route turn-ins hands them in.", grey = true }
+    end
+    return lines
+end
+
+local function Count(h)
+    local Lay = UI.Layout
+    h.countIcon = h:CreateTexture(nil, "ARTWORK")
+    h.countIcon:SetPoint("CENTER", h, "TOPLEFT", Lay.PAD + Lay.LABEL_X + Lay.STATUS_ICON / 2, -(TOP + CONTROL_H / 2))
+    h.countIcon:SetSize(UI.Textures.ApplyDone(h.countIcon, Lay.STATUS_ICON))
+    h.count = UI.Style.Text(h, "small", "white")
+    h.count:SetPoint("LEFT", h.countIcon, "RIGHT", ICON_GAP, 0)
+    h.countHit = CreateFrame("Frame", nil, h)
+    h.countHit:SetPoint("TOPLEFT", h.countIcon, "TOPLEFT")
+    h.countHit:SetPoint("BOTTOMRIGHT", h.count, "BOTTOMRIGHT")
+    h.countHit:EnableMouse(true)
+    h.countHit:SetScript("OnEnter", function(self)
+        local p = h.model and h.model.progress
+        if p then UI.ShowLinesTooltip(self, B.UI.CountLines(p)) end
+    end)
+    h.countHit:SetScript("OnLeave", function() UI.HideTooltip() end)
+end
+
+local function RouteButton(h, handlers)
+    local b
+    b = UI.Style.Button(h, { text = "Route", width = ROUTE_W, template = "UIMenuButtonStretchTemplate",
+        tooltip = function() return RouteTip(h.model) end,
+        onClick = function(self)
+            if RouteState(h.model) then b:Open(self) end
+        end })
+    function b:Items()
+        local model = h.model
+        local here, all = B.UI.RouteCounts(model)
+        return {
+            { text = "This continent", right = tostring(here), disabled = here == 0 or model.continent == nil,
+                onClick = function() handlers.onRoute("here") end },
+            { text = "All continents", right = tostring(all), disabled = all == 0,
+                onClick = function() handlers.onRoute("all") end },
+        }
+    end
+    function b:Open(anchor)
+        UI.DropdownMenu(anchor, self:Items())
+    end
+    return b
+end
+
+function B.UI.Header(parent, handlers)
+    local Lay = UI.Layout
+    local h = CreateFrame("Frame", nil, parent)
+    h:SetHeight(B.UI.HeaderHeight())
+    Count(h)
+    h.hide = UI.HideToggle(h, { title = "Hide handed in", shownText = "Handed-in books are shown.",
+        hiddenText = "Handed-in books are hidden.", onToggle = function() handlers.onHideDone() end })
+    h.hide:SetPoint("TOPRIGHT", h, "TOPRIGHT", -Lay.PAD, -TOP)
+    h.route = RouteButton(h, handlers)
+    h.route:SetPoint("RIGHT", h.hide, "LEFT", -CONTROL_GAP, 0)
+    h.markAll = UI.MarkButton(h, {
+        state = function() return MarkState(h.model) end,
+        onClick = function()
+            local _, _, _, targets = MarkState(h.model)
+            if targets then handlers.onMarkAll(targets) end
+        end })
+    h.markAll:SetPoint("RIGHT", h.route, "LEFT", -CONTROL_GAP, 0)
+    h.rule = h:CreateTexture(nil, "ARTWORK")
+    h.rule:SetHeight(1)
+    h.rule:SetPoint("TOPLEFT", h, "TOPLEFT", Lay.PAD, -(TOP + CONTROL_H + RULE_GAP))
+    h.rule:SetPoint("TOPRIGHT", h, "TOPRIGHT", -Lay.PAD, -(TOP + CONTROL_H + RULE_GAP))
+    UI.PaintRule(h.rule)
+    UI.OnLooksChanged(function()
+        UI.PaintRule(h.rule)
+        h.countIcon:SetSize(UI.Textures.ApplyDone(h.countIcon, Lay.STATUS_ICON))
+    end)
+
+    function h:Update(model, view)
+        self.model = model
+        local p = model.progress or {}
+        self.count:SetText((p.handedIn or 0) .. "/" .. (p.total or 0))
+        self.markAll:Refresh()
+        self.route:SetActive(RouteState(model) and true or false)
+        self.hide:SetState(view.hideDone)
+    end
+
+    return h
+end

@@ -1,8 +1,8 @@
 local F = assert(loadfile(".tools/tests/frames.lua"))()
 local env = F.Install()
-addon("Core/UI.lua"); addon("Core/Skin.lua")
+addon("Core/Reputation.lua"); addon("Core/UI.lua"); addon("Core/Skin.lua")
 for _, f in ipairs({ "Palette", "Textures", "Style", "IconButton", "ScrollArea", "Section", "RequirementLine" }) do addon("Core/UI/" .. f .. ".lua") end
-addon("Features/RepFinder/Givers.lua"); addon("Features/RepFinder/Map.lua")
+addon("Features/RepFinder/Givers.lua"); addon("Core/Waypoints.lua"); addon("Features/RepFinder/Map.lua")
 for _, f in ipairs({ "Style", "QuestRow", "ItemEntry", "DetailBody", "DetailMapButton", "DetailPage" }) do addon("Features/RepFinder/UI/" .. f .. ".lua") end
 local saved = { GREEN_FONT_COLOR = rawget(_G, "GREEN_FONT_COLOR"), GetQuestDifficultyColor = rawget(_G, "GetQuestDifficultyColor"), C_Map = rawget(_G, "C_Map") }
 local NOWHERE = 999

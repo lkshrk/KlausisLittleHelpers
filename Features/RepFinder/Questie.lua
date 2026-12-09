@@ -5,9 +5,10 @@ ns.RepFinder = R
 
 local INDEX_STEP = 500
 local FIELDS = { "name", "preQuestSingle", "preQuestGroup", "reputationReward", "specialFlags", "objectives", "requiredMinRep",
-    "requiredLevel", "questLevel", "objectivesText", "nextQuestInChain" }
+    "requiredLevel", "questLevel", "objectivesText", "nextQuestInChain", "requiredMaxRep" }
 local F_NAME, F_PRE_SINGLE, F_PRE_GROUP, F_REP, F_FLAGS, F_OBJECTIVES, F_MIN_REP = 1, 2, 3, 4, 5, 6, 7
 local F_LEVEL, F_QUEST_LEVEL, F_OBJECTIVES_TEXT, F_NEXT = 8, 9, 10, 11
+R.F_MAX_REP = 12
 local DROPPED = {
     "COMPLETED", "BLACKLISTED", "EXCLUSIVE_COMPLETED", "DISABLING_QUEST_COMPLETED", "BREADCRUMB_FOLLOWUP",
     "EXCEED_REPUTATION", "LEVEL_TOO_HIGH", "NEXTQUESTINCHAIN_ACTIVE_OR_COMPLETED",
@@ -347,22 +348,28 @@ function R.ChainContext(faction)
         rep = function(id) return StepRepFor(id, faction, factionId) end }
 end
 
-local indexWaiters = {}
-function R.StartIndex(onDone)
+local indexWaiters, quietBuild = {}, false
+
+local function Notice(text, quiet)
+    if quiet then return end
+    R.notice = text
+    ns.Print(text)
+end
+
+function R.StartIndex(onDone, quiet)
     if R.building then
         if onDone then indexWaiters[#indexWaiters + 1] = onDone end
+        if not quiet then quietBuild = false end
         return
     end
     if not QuestieDB then return end
     local modules = { QuestieDB = QuestieDB, ZoneDB = ZoneDB, DistanceUtils = DistanceUtils }
     local missing = R.MissingApi(modules)
-    if missing == "QuestieDB.QuestPointers" then
-        R.notice = "Rep Finder: Questie is still loading. Try again in a moment."
-        ns.Print(R.notice)
+    if missing == "QuestieDB.QuestPointers" or (type(_G.Questie) == "table" and _G.Questie.started ~= true) then
+        Notice("Rep Finder: Questie is still loading. Try again in a moment.", quiet)
         return
     elseif missing then
-        R.notice = ("Rep Finder: this Questie version isn't supported (%s missing)."):format(missing)
-        ns.Print(R.notice)
+        Notice(("Rep Finder: this Questie version isn't supported (%s missing)."):format(missing), quiet)
         return
     end
     R.notice = nil
@@ -374,7 +381,7 @@ function R.StartIndex(onDone)
     end
     table.sort(ids)
     for _, faction in ipairs(ns.Data.RepFactions) do wanted[faction.id] = true end
-    R.building = true
+    R.building, quietBuild = true, quiet == true
     if onDone then indexWaiters[#indexWaiters + 1] = onDone end
     R.BuildIndex(ids, function(id)
         if fixes[id] and fixes[id].rep then return fixes[id].rep end
@@ -385,11 +392,10 @@ function R.StartIndex(onDone)
         if next(idx) then
             R.index = idx
         else
-            R.notice = EMPTY_NOTICE
-            ns.Print(R.notice)
+            Notice(EMPTY_NOTICE, quietBuild)
         end
         local waiters = indexWaiters
         indexWaiters = {}
-        for _, callback in ipairs(waiters) do callback() end
+        for _, callback in ipairs(waiters) do local ok, err = pcall(callback); if not ok then geterrorhandler()(err) end end
     end)
 end

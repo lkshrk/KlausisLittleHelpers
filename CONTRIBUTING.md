@@ -57,6 +57,10 @@ python3 -I scripts/foreverdb.py fetch|fetch-quests|quest|quest-status|vendor|ven
 
 `scripts/foreverdb.py` caches ForeverDB.net per game build in `~/.cache/klh/foreverdb`. It reads the API key only from `FOREVERDB_API_KEY` and never stores it; pass the key through a secret wrapper rather than typing it on the command line (see [Data and Generators](<docs/4. Deep Dive/Data and Generators.md>)).
 
+## CurseForge description
+
+`docs/curseforge.md` is the CurseForge project description, generated from `README.md` by `python3 -I scripts/curseforge.py`; never edit it by hand. Parts of the README wrapped in `<!-- curseforge:skip -->` and `<!-- /curseforge:skip -->` are left out, and relative links become GitHub links. The pre-commit hook regenerates and stages it whenever `README.md` is committed, and the tests fail while it is out of date. CurseForge has no API for the description: paste the file into the project page after a release that changes it.
+
 ## Icons
 
 `Media/*.png` are our own 32x32 icons, rendered from `scripts/media/*.svg` with `rsvg-convert -w 32 -h 32`. No texture points into another addon's folder.

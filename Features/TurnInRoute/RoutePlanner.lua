@@ -34,7 +34,11 @@ end
 
 local function Render()
     local tomtom, paused = W.Has(), Pause.IsPaused()
-    window:Render(ns.RouteRows.View(legs, { arrowLeg = W.ArrowLeg(), paused = paused,
+    local keys = St.Meta().keys
+    local source = keys and #keys == 1 and Src.Get(keys[1]) or nil
+    local words = source and { verb = source.verb, refreshTip = source.refreshTip, finishedText = source.finishedText, empty = source.empty }
+    window:SetTitle(source and source.windowTitle or "Quest Route")
+    window:Render(ns.RouteRows.View(legs, { arrowLeg = W.ArrowLeg(), paused = paused, words = words,
         finished = finished, empty = not finished, emptyMessage = emptyMessage, tomtom = tomtom }), { tomtom = tomtom, paused = paused })
 end
 function RP.ShowEmpty(keys, message)
@@ -44,8 +48,22 @@ function RP.ShowEmpty(keys, message)
     Render()
     window:Show()
 end
+local function SourceRefreshKeys()
+    local keys = St.Meta().keys
+    if not keys or #keys == 0 then return end
+    for _, key in ipairs(keys) do
+        local source = Src.Get(key)
+        if not (source and source.refresh) then return end
+    end
+    return keys
+end
 function RP.RefreshRoute()
-    if turnInRefresh then turnInRefresh() end
+    local keys = SourceRefreshKeys()
+    if keys then
+        RP.PlanSources(CopyTable(keys), ns.GetSettings(KEY), ns.Print, function() return ns.GetSettings(KEY) end)
+    elseif turnInRefresh then
+        turnInRefresh()
+    end
 end
 local function ArrowTarget(leg)
     if W.Navigable(leg.stop) then return true end
@@ -130,11 +148,19 @@ local function RemoveQuest(questId)
     end
 end
 
-local function OnQuestGone(questId)
-    if Src.CancelPlanning(true) then ns.Print("Your quests changed while routing. Route again.") end
-    RemoveQuest(questId)
+RP.StopDone = RemoveQuest
+
+local function ChangedText(keys)
+    local source = keys and #keys == 1 and Src.Get(keys[1])
+    local noun = source and source.noun and source.noun[2] or "quests"
+    return ("Your %s changed while routing. Route again."):format(noun)
 end
 
+local function OnQuestGone(questId)
+    local cancelled, keys = Src.CancelPlanning(true)
+    if cancelled then ns.Print(ChangedText(keys)) end
+    RemoveQuest(questId)
+end
 
 function RP.RestorePosition()
     if window then window.frame:RestorePosition() end
@@ -196,6 +222,16 @@ function RP.RestoreKeep(questIds, isCompleted)
     return keep
 end
 
+local function RestoreDone(keys)
+    local done
+    for _, key in ipairs(type(keys) == "table" and keys or {}) do
+        local source = Src.Get(key)
+        if not (source and source.done) or (done and source.done ~= done) then return C_QuestLog.IsQuestFlaggedCompleted end
+        done = source.done
+    end
+    return done or C_QuestLog.IsQuestFlaggedCompleted
+end
+
 function RP.Restore()
     local saved = St.Saved()
     if type(saved) ~= "table" or type(saved.legs) ~= "table" or #legs > 0 then return end
@@ -211,6 +247,7 @@ function RP.Restore()
         return
     end
     St.SetMeta(saved.keys)
+    local isDone = RestoreDone(saved.keys)
     local sp = ns.ShortestPath
     local status = sp and sp.Status()
     local isSP = saved.shortestPath or (saved.shortestPath == nil and (status == "owned" or status == "pending"))
@@ -218,7 +255,7 @@ function RP.Restore()
     local changed = false
     for _, entry in ipairs(saved.legs) do
         local stop = entry.stop
-        local keep = RP.RestoreKeep(stop.questIds, C_QuestLog.IsQuestFlaggedCompleted)
+        local keep = RP.RestoreKeep(stop.questIds, isDone)
         local oldLevels = stop.levels
         stop.levels = {}
         for _, i in ipairs(keep) do stop.levels[#stop.levels + 1] = (oldLevels and oldLevels[i]) or false end

@@ -30,15 +30,16 @@ _G.geterrorhandler = function() return function(e) caught = e end end
 _G.UISpecialFrames = {}
 _G.hooksecurefunc = function() end
 
-addon("Core/Core.lua"); addon("Core/UI.lua"); addon("Core/Skin.lua")
+addon("Core/Reputation.lua"); addon("Core/Core.lua"); addon("Core/UI.lua"); addon("Core/Skin.lua")
 ns.IS_FOREVER = true
-for _, f in ipairs({ "Palette", "Textures", "Style", "Menu", "Button", "IconButton", "ScrollArea", "ProgressBar", "ListRow", "GroupHeader",
+for _, f in ipairs({ "Palette", "Textures", "Style", "Menu", "Button", "IconButton", "ScrollArea", "ProgressBar", "ListRow", "GroupHeader", "ZoneHeader", "HideToggle", "EmptyState", "MarkButton",
     "Section", "RequirementLine", "Window" }) do
     addon("Core/UI/" .. f .. ".lua")
 end
+addon("Core/Waypoints.lua")
 for _, f in ipairs({ "Data/Factions", "Data/QuestFixes", "Data/Hints", "Logic/Standing", "Logic/Requirements", "Logic/Chains",
-    "Logic/Grouping", "Givers", "Questie", "ChainNames", "RewardItems", "Model", "State", "Map", "MapMarks", "UI/Style", "UI/Crest", "UI/TopFrame", "UI/FactionRow", "UI/SearchBox", "UI/FilterButton", "UI/HideToggle", "UI/Overview", "UI/QuestRow", "UI/StepRow", "UI/ZoneHeader", "UI/QuestList",
-    "UI/ItemEntry", "UI/DetailBody", "UI/DetailMapButton", "UI/DetailPage", "UI/EmptyState", "UI/RewardsPage", "UI/FactionPage", "UI/Window", "Events", "RepFinder" }) do
+    "Logic/Grouping", "Givers", "Questie", "ChainNames", "RewardItems", "Model", "State", "Map", "MapMarks", "UI/Style", "UI/Crest", "UI/TopFrame", "UI/FactionRow", "UI/SearchBox", "UI/FilterButton", "UI/Overview", "UI/QuestRow", "UI/StepRow", "UI/QuestList",
+    "UI/ItemEntry", "UI/DetailBody", "UI/DetailMapButton", "UI/DetailPage", "UI/RewardsPage", "UI/FactionPage", "UI/Window", "Events", "RepFinder" }) do
     addon("Features/RepFinder/" .. f .. ".lua")
 end
 local R = ns.RepFinder
@@ -205,6 +206,26 @@ R.Toggle()
 h.Flush()
 eq(win.overview.headline.text, "Rep Finder: Questie has no reputation quests for these factions. Update Questie or KLH.", "an empty index is a notice")
 R.Toggle()
+R.notice, R.index = nil, nil
+local printedBefore = #printed
+R.StartIndex(function() end, true)
+eq(R.building, true, "a quiet caller starts a build")
+R.Toggle()
+eq(win.overview.headline.text, "Loading quests from Questie...")
+R.Toggle(); R.Toggle(); R.Toggle(); R.Toggle()
+local renders, realRender = 0, R.Render
+R.Render = function() renders = renders + 1; return realRender() end
+h.Flush()
+R.Render = realRender
+eq(renders, 1, "three opens during one build render once when it ends")
+eq(#printed, printedBefore + 1, "the Rep Finder joining a quiet build still gets the empty-index notice, once")
+eq(printed[#printed], "Rep Finder: Questie has no reputation quests for these factions. Update Questie or KLH.")
+eq(win.overview.headline.text, printed[#printed], "and shows it instead of the loading text")
+R.Toggle()
+R.notice, R.index = nil, nil
+R.StartIndex(function() end, true)
+h.Flush()
+eq(#printed, printedBefore + 1, "a quiet build alone prints nothing"); eq(R.notice, nil)
 QDB.QuestPointers = fullPointers
 ns.Data.RepQuestFixes = {
     [117] = { minRep = { 576, 3000 } }, [118] = { repeatable = true }, [119] = { minRep = { 2747, -3000 } },

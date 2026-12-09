@@ -1,4 +1,4 @@
-addon("Features/RepFinder/Logic/Standing.lua"); addon("Features/RepFinder/Logic/Requirements.lua")
+addon("Core/Reputation.lua"); addon("Features/RepFinder/Logic/Standing.lua"); addon("Features/RepFinder/Logic/Requirements.lua")
 local L = ns.RepFinderLogic
 local ctx = { level = 60, standing = function(id) return id == 576 and 1969 or 9500 end,
     factionName = function(id) return ({ [576] = "Timbermaw Hold", [529] = "Argent Dawn" })[id] end,

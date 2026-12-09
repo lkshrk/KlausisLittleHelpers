@@ -1,8 +1,7 @@
 local F = assert(loadfile(".tools/tests/frames.lua"))()
 local env = F.Install()
-addon("Core/UI.lua"); addon("Core/Skin.lua")
-for _, f in ipairs({ "Palette", "Textures", "Style" }) do addon("Core/UI/" .. f .. ".lua") end
-for _, f in ipairs({ "Style", "ZoneHeader" }) do addon("Features/RepFinder/UI/" .. f .. ".lua") end
+addon("Core/Reputation.lua"); addon("Core/UI.lua"); addon("Core/Skin.lua")
+for _, f in ipairs({ "Palette", "Textures", "Style", "ZoneHeader" }) do addon("Core/UI/" .. f .. ".lua") end
 local saved = { NORMAL_FONT_COLOR = rawget(_G, "NORMAL_FONT_COLOR") }
 _G.NORMAL_FONT_COLOR = { r = 1, g = 0.82, b = 0 }
 local function near(a, b, msg) ok(math.abs(a - b) < 1e-3, (msg or "") .. ": " .. tostring(a) .. " ~= " .. tostring(b)) end
@@ -10,7 +9,7 @@ local function anchor(f, point) for _, pt in ipairs(f.points) do if pt[1] == poi
 local grey = { ns.UI.Style.Color("grey") }
 
 local toggled
-local zone = ns.RepFinder.UI.ZoneHeader(UIParent, function(key, on) toggled = { key, on } end)
+local zone = ns.UI.ZoneHeader(UIParent, function(key, on) toggled = { key, on } end)
 eq(zone.height, 26); eq(zone.blizzard, false, "no 3-slice art without the atlases"); eq(zone.plain, nil, "no fill band"); eq(zone.edge, nil, "no border")
 eq(zone.rule.shown, true, "a 1 px rule instead"); eq(zone.rule.height, 1)
 local line = ns.UI.Palette.line
@@ -47,7 +46,7 @@ env.atlases["achievementcompare-GreenCheckmark"] = nil
 zone:SetStatus(nil); eq(zone.status.shown, false, "a nil status hides it")
 
 for _, a in ipairs({ "options_listexpand_left", "_options_listexpand_middle", "options_listexpand_right", "options_listexpand_right_expanded" }) do env.atlases[a] = {} end
-local art = ns.RepFinder.UI.ZoneHeader(UIParent)
+local art = ns.UI.ZoneHeader(UIParent)
 eq(art.blizzard, true); eq(art.left.atlas, "options_listexpand_left")
 eq(art.middle.horizTile, true, "the middle slice tiles")
 eq(art.rule.shown, false, "no rule over the Blizzard band"); eq(art.left.shown, true)
@@ -60,11 +59,11 @@ eq(art.right.atlas, "options_listexpand_right_expanded", "the arrow returns afte
 local register
 _G.EllesmereUI = { RegisterSkin = function(_, fn) register = fn end }
 addon("Core/Skin.lua")
-local earlyHeader = ns.RepFinder.UI.ZoneHeader(UIParent, nil)
+local earlyHeader = ns.UI.ZoneHeader(UIParent, nil)
 eq(earlyHeader.blizzard, true, "the band before the skin arrives")
 local panels = {}
 register({ Panel = function(f) panels[f] = true end, Button = function() end, GetAccentColor = function() return 0.2, 0.4, 0.8 end })
-local lateHeader = ns.RepFinder.UI.ZoneHeader(UIParent, nil)
+local lateHeader = ns.UI.ZoneHeader(UIParent, nil)
 for _, h in ipairs({ earlyHeader, lateHeader }) do
     eq(h.left.shown, false); eq(h.middle.shown, false); eq(h.right.shown, false, "slices hidden in EUI")
     eq(h.rule.shown, true, "the accent rule in EUI"); near(h.rule.colorTexture[1], 0.2, "rule in the accent"); near(h.rule.colorTexture[4], ns.UI.RULE_ALPHA)

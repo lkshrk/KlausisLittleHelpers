@@ -192,7 +192,7 @@ function R.UI.FactionPage(body, handlers)
     page.emptyArea = CreateFrame("Frame", nil, page)
     page.emptyArea:SetPoint("TOPLEFT", page, "TOPLEFT", R.UI.Layout.PAD, -R.UI.Layout.CONTENT_TOP)
     page.emptyArea:SetPoint("BOTTOMRIGHT", page, "BOTTOMRIGHT", -R.UI.Layout.PAD, DETAIL_BOTTOM)
-    page.emptyState = R.UI.EmptyState(page.emptyArea)
+    page.emptyState = UI.EmptyState(page.emptyArea)
     page.emptyState:SetPoint("CENTER", page.emptyArea, "CENTER", 0, 0)
 
     function page:Update(fm, view)

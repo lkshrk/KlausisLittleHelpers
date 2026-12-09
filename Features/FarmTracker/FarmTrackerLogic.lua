@@ -79,18 +79,37 @@ function L.Clock(seconds)
     return string.format("%02d:%02d:%02d", math.floor(seconds / 3600), math.floor(seconds / 60) % 60, seconds % 60)
 end
 
+function L.Reserve(text)
+    return (tostring(text):gsub("%d", "0"))
+end
+
+function L.SessionLine(label, session, all)
+    local value = (all == nil or all == session) and session or (session .. " (" .. all .. ")")
+    local tooltip = { { label, "gold" }, { "This session: " .. session, "white" } }
+    if all ~= nil then tooltip[3] = { "All time: " .. all, "white" } end
+    return { label = label .. ":", value = value, tooltip = tooltip }
+end
+
+function L.ElapsedLine(session, all)
+    local line = L.SessionLine("Elapsed", L.Clock(session), all and L.Clock(all))
+    line.reserve = L.Reserve(line.value)
+    return line
+end
+
 function L.Lines(view)
     local lines = {}
-    local function add(label, value) lines[#lines + 1] = { label = "|cffffd100" .. label .. ":|r", value = value } end
+    local function add(label, value, color) lines[#lines + 1] = { label = label .. ":", value = value, color = color } end
     if view.kind == "fish" and view.skill then
-        add("Skill", string.format("|cff20ff20%d%+d|r", view.skill.rank or 0, view.skill.modifier or 0))
+        add("Skill", string.format("%d%+d", view.skill.rank or 0, view.skill.modifier or 0), "green")
     end
-    add("Elapsed", L.Clock(view.sSeconds) .. "/" .. L.Clock(view.aSeconds))
+    lines[#lines + 1] = L.ElapsedLine(view.sSeconds, view.aSeconds or 0)
     if view.kind == "farm" then
-        add("Gold", ns.UI.FormatMoney(view.sGold or 0) .. " (" .. ns.UI.FormatMoney(view.aGold or 0) .. ")")
+        lines[#lines + 1] = L.SessionLine("Gold", ns.UI.FormatMoney(view.sGold or 0), ns.UI.FormatMoney(view.aGold or 0))
     end
-    if view.kind == "fish" then add("Failed", string.format("%d (%d)", view.sFailed or 0, view.aFailed or 0)) end
-    add("Totals", string.format("%d (%d)", view.sTotal or 0, view.aTotal or 0))
+    if view.kind == "fish" then
+        lines[#lines + 1] = L.SessionLine("Failed", string.format("%d", view.sFailed or 0), string.format("%d", view.aFailed or 0))
+    end
+    lines[#lines + 1] = L.SessionLine("Totals", string.format("%d", view.sTotal or 0), string.format("%d", view.aTotal or 0))
     local percents = view.showPercent ~= false
     for _, row in ipairs(view.rows or {}) do
         local colour = _G.ITEM_QUALITY_COLORS and _G.ITEM_QUALITY_COLORS[row.quality]
@@ -106,69 +125,32 @@ function L.Lines(view)
     return lines
 end
 
-local function split(body, sep)
-    local alts = {}
-    for alt in (body .. sep):gmatch("(.-)" .. sep) do alts[#alts + 1] = alt end
-    return alts
+local FISH_FAILURES = { "ERR_FISH_ESCAPED", "ERR_FISH_NOT_HOOKED" }
+
+local function Plain(value, secret)
+    return not (secret and secret(value)) and type(value) == "string"
 end
 
-local function escape(text)
-    return (text:gsub("[%^%$%(%)%%%.%[%]%*%+%-%?]", "%%%0"))
+function L.FishFailed(session, message, now, strings, secret)
+    if not (session and session.kind == "fish" and not session.paused and session.castPending) then return false end
+    if not Plain(message, secret) or (session.castStopped and now - session.castStopped > 2) then return false end
+    for _, key in ipairs(FISH_FAILURES) do
+        if Plain(strings[key], secret) and message == strings[key] then return true end
+    end
+    return false
 end
 
-local function patterns(template, capture)
-    local out = { "" }
-    local function add(alts)
-        local grown = {}
-        for _, p in ipairs(out) do
-            for _, a in ipairs(alts) do grown[#grown + 1] = p .. a end
-        end
-        out = grown
-    end
-    local i = 1
-    while i <= #template do
-        local _, stop, body = template:find("^|4([^;]*);", i)
-        local _, stop1, one, many = template:find("^|1([^;]*);([^;]*);", i)
-        local _, stopArg = template:find("^%%%d*%$?[sd]", i)
-        if stop then
-            local alts = split(body, ":")
-            for k, alt in ipairs(alts) do alts[k] = escape(alt) end
-            add(alts)
-            i = stop + 1
-        elseif stop1 then
-            add({ escape(one), escape(many) })
-            i = stop1 + 1
-        elseif stopArg then
-            add({ capture })
-            i = stopArg + 1
-        elseif template:sub(i, i + 1) == "%%" then
-            add({ "%%" })
-            i = i + 2
-        else
-            add({ escape(template:sub(i, i)) })
-            i = i + 1
-        end
-    end
-    return out
-end
+local GP = ns.GlobalPatterns
 
 local COINS = { { "GOLD_AMOUNT", 10000 }, { "SILVER_AMOUNT", 100 }, { "COPPER_AMOUNT", 1 } }
 local OWN_MONEY = { "YOU_LOOT_MONEY_GUILD", "LOOT_MONEY_SPLIT_GUILD", "YOU_LOOT_MONEY", "LOOT_MONEY_SPLIT" }
-
-local function matches(text, template, capture)
-    if type(template) ~= "string" or template == "" then return end
-    for _, p in ipairs(patterns(template, capture)) do
-        local found = text:match("^" .. p .. "$")
-        if found then return found end
-    end
-end
 
 function L.Copper(text, strings)
     local total, found = 0, false
     for _, coin in ipairs(COINS) do
         local template = strings[coin[1]]
         if type(template) == "string" then
-            for _, p in ipairs(patterns(template, "(%d[%d%.,]*)")) do
+            for _, p in ipairs(GP.Patterns(template, "(%d[%d%.,]*)")) do
                 local digits = text:match(p)
                 if digits then
                     total, found = total + (tonumber((digits:gsub("%D", ""))) or 0) * coin[2], true
@@ -182,9 +164,9 @@ end
 
 function L.LootMoney(text, strings)
     if type(text) ~= "string" then return end
-    if matches(text, strings.LOOT_MONEY, "(.-)") then return end
+    if GP.Match(text, strings.LOOT_MONEY, "(.-)") then return end
     for _, key in ipairs(OWN_MONEY) do
-        local amount = matches(text, strings[key], "(.-)")
+        local amount = GP.Match(text, strings[key], "(.-)")
         if amount then return L.Copper(amount, strings) end
     end
 end

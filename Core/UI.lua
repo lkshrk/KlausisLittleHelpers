@@ -11,6 +11,9 @@ UI.DISABLED_ALPHA = 0.35
 UI.TILE_ALPHA = 0.6
 UI.TRACK_ALPHA = 0.25
 UI.SELECTED_ALPHA = 0.15
+UI.WATCHER_ALPHA = 0.7
+UI.EDGE_ALPHA = 0.8
+UI.Layout = { PAD = 14, GROUP_GAP = 10, ROW_GAP = 4, BOTTOM = 10, LABEL_X = 10, HEADER_H = 26, STATUS_ICON = 14, SMALL_ICON = 12 }
 local FALLBACK_FONT = "Fonts\\FRIZQT__.TTF"
 
 function UI.Accent()
@@ -30,9 +33,17 @@ function UI.RuleColor()
     return c[1], c[2], c[3], c[4] or 1
 end
 
+function UI.PaintRule(tex)
+    tex:SetColorTexture(UI.RuleColor())
+end
+
 function UI.CheckColor()
     if UI.Skinned() then return UI.Accent() end
     return 1, 1, 1
+end
+
+function UI.Plural(n, one, many)
+    return n == 1 and one or many:format(n)
 end
 
 function UI.FormatNumber(n)
@@ -170,7 +181,13 @@ function UI.ShowItemTooltip(owner, itemID, extra)
     RestoreTooltipScale()
     GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
     GameTooltip:SetItemByID(itemID)
-    if extra then
+    if type(extra) == "table" then
+        GameTooltip:AddLine(" ")
+        for _, line in ipairs(extra) do
+            local r, g, b = UI.Style.Color(line[2] or "white")
+            GameTooltip:AddLine(line[1], r, g, b, true)
+        end
+    elseif extra then
         GameTooltip:AddLine(" ")
         local r, g, b = UI.Style.Color("white")
         GameTooltip:AddLine(extra, r, g, b, true)
@@ -193,7 +210,7 @@ function UI.ShowTooltip(owner, text, anchor)
     GameTooltip:Show()
 end
 
---- lines: { { left, right?, label?, header?, gold?, grey?, warn? }, ... }; shrinks the tooltip when taller than the screen.
+--- lines: { { left, right?, label?, header?, gold?, grey?, warn?, color? }, ... }; shrinks the tooltip when taller than the screen.
 --- below: true opens it under owner with left edges aligned instead of to its right.
 function UI.ShowLinesTooltip(owner, lines, below)
     RestoreTooltipScale()
@@ -228,6 +245,9 @@ function UI.ShowLinesTooltip(owner, lines, below)
         elseif l.gold then
             local r, g, b = C("gold")
             GameTooltip:AddLine(l.left, r, g, b)
+        elseif l.color then
+            local r, g, b = C(l.color)
+            GameTooltip:AddLine(l.left, r, g, b, true)
         else
             GameTooltip:AddLine(l.left, wr, wg, wb, true)
         end

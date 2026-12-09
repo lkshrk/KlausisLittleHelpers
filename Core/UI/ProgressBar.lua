@@ -4,18 +4,38 @@ local UI = ns.UI
 local DEFAULT_HEIGHT = 4
 
 local function PaintFill(bar)
+    local r, g, b
     if bar.color then
-        bar.fill:SetColorTexture(bar.color[1], bar.color[2], bar.color[3], 1)
+        r, g, b = bar.color[1], bar.color[2], bar.color[3]
     else
-        bar.fill:SetColorTexture(UI.Accent())
+        r, g, b = UI.Accent()
     end
+    bar.fill:SetColorTexture(r, g, b, 1)
+    bar.projected:SetColorTexture(r, g, b, UI.IDLE_ALPHA)
+end
+
+local function Fraction(value, max)
+    if type(value) ~= "number" or type(max) ~= "number" or max <= 0 then return 0 end
+    return math.max(0, math.min(1, value / max))
+end
+
+local function Layout(bar)
+    local w = bar.barWidth * bar.frac
+    bar.fill:SetWidth(w)
+    bar.fill:SetShown(w > 0)
+    local extra = bar.barWidth * (Fraction(bar.projectedValue, bar.max) - bar.frac)
+    bar.projected:ClearAllPoints()
+    bar.projected:SetPoint("TOPLEFT", bar, "TOPLEFT", w, 0)
+    bar.projected:SetPoint("BOTTOMLEFT", bar, "BOTTOMLEFT", w, 0)
+    bar.projected:SetWidth(math.max(0, extra))
+    bar.projected:SetShown(extra > 0)
 end
 
 function UI.ProgressBar(parent, opts)
     opts = opts or {}
     local bar = CreateFrame("Frame", nil, parent)
     bar.barWidth, bar.height = opts.width or 0, opts.height or DEFAULT_HEIGHT
-    bar.color = opts.color
+    bar.color, bar.frac = opts.color, 0
     bar:SetSize(bar.barWidth, bar.height)
     local t = opts.track or UI.Palette.line
     bar.track = UI.Solid(bar, "BACKGROUND", t[1], t[2], t[3], t[4])
@@ -25,17 +45,17 @@ function UI.ProgressBar(parent, opts)
     bar.fill:SetPoint("BOTTOMLEFT", bar, "BOTTOMLEFT", 0, 0)
     bar.fill:SetWidth(0)
     bar.fill:Hide()
+    bar.projected = UI.Solid(bar, "ARTWORK", 1, 1, 1, 1)
+    bar.projected:Hide()
 
     function bar:SetValue(cur, max)
-        local frac = 0
-        if type(cur) == "number" and type(max) == "number" and max > 0 then
-            frac = math.max(0, math.min(1, cur / max))
-        end
-        self.frac = frac
-        local w = self.barWidth * frac
+        self.frac, self.max = Fraction(cur, max), max
         PaintFill(self)
-        self.fill:SetWidth(w)
-        self.fill:SetShown(w > 0)
+        Layout(self)
+    end
+    function bar:SetProjected(value)
+        self.projectedValue = value
+        Layout(self)
     end
     function bar:SetColor(r, g, b)
         self.color = { r, g, b }
@@ -44,7 +64,7 @@ function UI.ProgressBar(parent, opts)
     function bar:SetBarWidth(w)
         self.barWidth = w
         self:SetWidth(w)
-        self:SetValue(self.frac, 1)
+        Layout(self)
     end
     bar.OnLooksChanged = PaintFill
     UI.OnLooksChanged(bar)

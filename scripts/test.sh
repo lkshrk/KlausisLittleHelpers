@@ -12,3 +12,4 @@ python3 -I .tools/tests/repfinder_price_merge_test.py
 python3 -I .tools/tests/repfinder_rewards_sources_test.py
 python3 -I .tools/tests/repfinder_quests_script_test.py
 python3 -I .tools/tests/foreverdb_script_test.py
+python3 -I .tools/tests/curseforge_test.py

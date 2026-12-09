@@ -1,9 +1,9 @@
 local F = assert(loadfile(".tools/tests/frames.lua"))()
 local env = F.Install()
 addon("Core/UI.lua"); addon("Core/Skin.lua")
-for _, f in ipairs({ "Palette", "Textures", "Style", "Menu", "IconButton", "ScrollArea" }) do addon("Core/UI/" .. f .. ".lua") end
-addon("Features/RepFinder/Logic/Standing.lua"); addon("Features/RepFinder/Logic/Grouping.lua"); addon("Features/RepFinder/State.lua")
-for _, f in ipairs({ "Style", "TopFrame", "FactionRow", "SearchBox", "FilterButton", "HideToggle", "Overview", "QuestRow", "StepRow", "ZoneHeader" }) do
+for _, f in ipairs({ "Palette", "Textures", "Style", "ZoneHeader", "HideToggle", "EmptyState", "MarkButton", "Menu", "IconButton", "ScrollArea" }) do addon("Core/UI/" .. f .. ".lua") end
+addon("Core/Reputation.lua"); addon("Features/RepFinder/Logic/Standing.lua"); addon("Features/RepFinder/Logic/Grouping.lua"); addon("Features/RepFinder/State.lua")
+for _, f in ipairs({ "Style", "TopFrame", "FactionRow", "SearchBox", "FilterButton", "Overview", "QuestRow", "StepRow" }) do
     addon("Features/RepFinder/UI/" .. f .. ".lua")
 end
 local saved = { FACTION_BAR_COLORS = rawget(_G, "FACTION_BAR_COLORS"), NORMAL_FONT_COLOR = rawget(_G, "NORMAL_FONT_COLOR") }

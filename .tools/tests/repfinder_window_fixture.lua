@@ -1,7 +1,7 @@
-local CORE = { "Palette", "Textures", "Style", "Button", "IconButton", "ScrollArea", "ProgressBar", "Section", "RequirementLine", "Window" }
+local CORE = { "Palette", "Textures", "Style", "Button", "IconButton", "ScrollArea", "ProgressBar", "ZoneHeader", "HideToggle", "EmptyState", "MarkButton", "Section", "RequirementLine", "Window" }
 local FEATURE = { "Logic/Standing", "Logic/Grouping", "State", "Map", "MapMarks", "UI/Style", "UI/Crest", "UI/TopFrame", "UI/FactionRow",
-    "UI/SearchBox", "UI/FilterButton", "UI/HideToggle", "UI/Overview", "UI/QuestRow", "UI/StepRow", "UI/ZoneHeader", "UI/QuestList", "UI/ItemEntry",
-    "UI/DetailBody", "UI/DetailMapButton", "UI/DetailPage", "UI/EmptyState", "UI/RewardsPage", "UI/FactionPage", "UI/Window" }
+    "UI/SearchBox", "UI/FilterButton", "UI/Overview", "UI/QuestRow", "UI/StepRow", "UI/QuestList", "UI/ItemEntry",
+    "UI/DetailBody", "UI/DetailMapButton", "UI/DetailPage", "UI/RewardsPage", "UI/FactionPage", "UI/Window" }
 
 local function Facade(accent, looks)
     local function Noop() end
@@ -55,8 +55,9 @@ return function(opts)
     ns = { Data = {} }
     local register
     if opts.skinned then SetG("EllesmereUI", { RegisterSkin = function(_, fn) register = fn end }) end
-    addon("Core/UI.lua"); addon("Core/Skin.lua")
+    addon("Core/Reputation.lua"); addon("Core/UI.lua"); addon("Core/Skin.lua")
     for _, f in ipairs(CORE) do addon("Core/UI/" .. f .. ".lua") end
+    addon("Core/Waypoints.lua")
     for _, f in ipairs(FEATURE) do addon("Features/RepFinder/" .. f .. ".lua") end
     if opts.atlases == "all" then
         for _, spec in pairs(ns.UI.Textures.NAMES) do

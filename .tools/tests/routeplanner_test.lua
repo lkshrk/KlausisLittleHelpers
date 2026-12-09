@@ -62,11 +62,13 @@ for k, v in pairs({
 }) do
     saved[k] = rawget(_G, k); _G[k] = v
 end
-local windowOptions
-ns.RouteWindow.Create = function(opts) windowOptions = opts; return { Render = function() end, Show = function() end, Hide = function() end } end
+local windowOptions, renders, turnIns = nil, 0, 0
+local titles, lastView = {}, nil
+ns.RouteWindow.Create = function(opts) windowOptions = opts; return { Render = function(_, v) renders = renders + 1; lastView = v end, SetTitle = function(_, text) titles[#titles + 1] = text end, Show = function() end, Hide = function() end } end
 ns.Print = function() end
 ns.RepFinder = { RouteChanged = function() error("the planner calls no Rep Finder hook") end }
-RP.Init({ hbd = {}, onRefresh = function() end })
+RP.Init({ hbd = {}, onRefresh = function() turnIns = turnIns + 1 end })
+assert(windowOptions, "RP.Init creates the route window")
 eq(windowOptions.canReattach, nil, "the route window never reattaches to the Rep Finder")
 eq(RP.AttachRepFinder, nil); eq(RP.PlacementIntent, nil)
 local function OnePlan()
@@ -124,6 +126,79 @@ windowOptions.onSkip(ns.RouteState.legs[1])
 RP.ShowEmpty({ 'questie' }, 'Empty')
 eq(table.concat(RP.RestoreKeep({ 5, 6, 7 }, function(id) return id == 6 end), ","), "1,3", "restore drops only turned-in quests")
 eq(#RP.RestoreKeep({}, function() return false end), 0)
+local doneFn = function() return true end
+RP.RegisterSource("worded", { title = "Books", collect = function() return {} end, done = doneFn, refresh = true,
+    verb = "Route books", windowTitle = "Book Route", refreshTip = "Refresh books", finishedText = "All found." })
+local worded = ns.RouteSources.Get("worded")
+eq(worded.title, "Books"); eq(worded.done, doneFn); eq(worded.refresh, true); eq(worded.verb, "Route books")
+eq(worded.windowTitle, "Book Route"); eq(worded.refreshTip, "Refresh books"); eq(worded.finishedText, "All found.")
+wipe(titles)
+RP.Abort()
+RP.ShowEmpty({ 'worded' }, 'Empty')
+eq(titles[#titles], "Book Route", "a single source's window title")
+eq(lastView.words.verb, "Route books"); eq(lastView.refreshTip, "Refresh books")
+RP.ShowEmpty({ 'worded', 'questie' }, 'Empty')
+eq(titles[#titles], "Quest Route", "a multi-source route gets the default title"); eq(lastView.words, nil)
+RP.ShowEmpty({ 'worded' }, 'Empty')
+RP.ShowEmpty({ 'questie' }, 'Empty')
+eq(titles[#titles], "Quest Route", "a source without a title restores the default")
+
+local function TwoStops()
+    local one = { kind = "stop", name = "A", zone = "Z", mapID = 1, x = 0.2, y = 0.2, quests = { "Q1" }, questIds = { 1 } }
+    local two = { kind = "stop", name = "B", zone = "Z", mapID = 1, x = 0.6, y = 0.6, quests = { "Q2", "Q3" }, questIds = { 2, 3 }, levels = { 5, 6 } }
+    return { start = { kind = "start", name = "Start" }, route = { { stop = one, steps = {} }, { stop = two, steps = {} } } }
+end
+RP.Start(TwoStops(), {})
+local legs = ns.RouteState.legs
+renders = 0
+RP.StopDone(1)
+eq(renders, 1, "a one-quest leg drops with one refresh")
+eq(legs[1].done, true); eq(legs[2].done, nil); eq(RP.Active(), true)
+renders = 0
+RP.StopDone(2)
+eq(renders, 1, "a two-quest stop refreshes once")
+eq(legs[2].done, nil, "and keeps its leg")
+eq(table.concat(legs[2].stop.questIds, ","), "3"); eq(legs[2].stop.quests[1], "Q3"); eq(legs[2].stop.levels[1], 6)
+renders = 0
+RP.StopDone(99)
+eq(renders, 0, "an unknown quest changes nothing")
+RP.Abort()
+local SPG = ns.RouteShortestPath
+local using, update = SPG.Using, SPG.Update
+local updates = 0
+SPG.Using, SPG.Update = function() return true end, function() updates = updates + 1 end
+RP.Start(TwoStops(), { shortestPath = true })
+RP.StopDone(2)
+eq(updates, 1, "a partial stop updates Shortest Path")
+RP.StopDone(1)
+eq(updates, 2, "a dropped leg updates Shortest Path")
+eq(legs[1].done, true)
+SPG.Using, SPG.Update = using, update
+RP.Abort()
+
+local profile = { useShortestPath = false }
+local originalPlan, originalSettings = RP.PlanSources, ns.GetSettings
+ns.GetSettings = function(key) eq(key, "TurnInRoute"); return profile end
+local planned = {}
+RP.PlanSources = function(keys, settings, done, getter) planned[#planned + 1] = { keys = keys, settings = settings, done = done, getter = getter } end
+RP.RegisterSource("books-here", { title = "Here", collect = function() return {} end, refresh = true })
+RP.RegisterSource("quests", { title = "Quests", collect = function() return {} end })
+RP.RegisterSource("writs", { title = "Writs", collect = function() return {} end, refresh = function() end })
+eq(ns.RouteSources.Get("writs").refresh, nil, "only refresh = true is kept")
+turnIns = 0
+ns.RouteState.SetMeta({ "books-here" })
+RP.RefreshRoute()
+eq(#planned, 1, "a refresh source replans its keys"); eq(turnIns, 0, "without the turn-in refresh")
+eq(table.concat(planned[1].keys, ","), "books-here"); eq(planned[1].settings, profile)
+eq(planned[1].done, ns.Print); eq(planned[1].getter(), profile)
+for _, keys in ipairs({ { "quests", "writs" }, { "books-here", "quests" }, { "writs" }, { "unregistered" }, {} }) do
+    ns.RouteState.SetMeta(keys)
+    RP.RefreshRoute()
+end
+ns.RouteState.SetMeta(nil)
+RP.RefreshRoute()
+eq(#planned, 1, "other routes never replan by source"); eq(turnIns, 6, "they use the turn-in refresh")
+RP.PlanSources, ns.GetSettings = originalPlan, originalSettings
 ns.RepFinder = nil
 for k, v in pairs(saved) do _G[k] = v end
 _G.C_AddOns = oldAddons

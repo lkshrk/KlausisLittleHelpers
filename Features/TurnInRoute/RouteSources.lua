@@ -7,7 +7,7 @@ local W, Pause, TV = ns.RouteWaypoints, ns.RoutePause, ns.RouteTravel
 local POPUP = "KLH_ROUTE_REPLACE_SHORTEST_PATH"
 
 local sources = {}
-local planGeneration, cancelPlan, pending = 0, nil, false
+local planGeneration, cancelPlan, pending, planKeys = 0, nil, false, nil
 local function Settled(replaced)
     pending = false
     if ns.RoutePlanner.PlanningSettled then ns.RoutePlanner.PlanningSettled(replaced) end
@@ -76,7 +76,8 @@ end
 function Src.Register(key, spec)
     sources[key] = {
         key = key, title = spec.title or key, order = spec.order or 0, collect = spec.collect, hidden = spec.hidden,
-        noun = spec.noun, empty = spec.empty,
+        noun = spec.noun, empty = spec.empty, done = spec.done, refresh = spec.refresh == true or nil, verb = spec.verb,
+        windowTitle = spec.windowTitle, refreshTip = spec.refreshTip, finishedText = spec.finishedText,
     }
 end
 function Src.Get(key)
@@ -135,13 +136,13 @@ function Src.CancelPlanning(pendingOnly)
     if cancelPlan then cancelPlan(); cancelPlan = nil end
     CloseConfirmation()
     Settled(false)
-    return wasPending
+    return wasPending, planKeys
 end
 
 function Src.PlanSources(keys, settings, done, getSettings)
     planGeneration = planGeneration + 1
     local generation = planGeneration
-    pending = true
+    pending, planKeys = true, { unpack(keys) }
     if cancelPlan then cancelPlan(); cancelPlan = nil end
     CloseConfirmation()
     settings = settings or {}

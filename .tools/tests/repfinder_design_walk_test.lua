@@ -42,6 +42,7 @@ local CONTROL_OK = {
     loss = function(o) return o.width == 14 and o.height == 14 end,
     close = function(o) return o.template == "UIPanelCloseButtonNoScripts" or (o.SetIconSize ~= nil and o.height == 24) end,
     clearButton = function(o) return o.parent and o.parent.template == "SearchBoxTemplate" end,
+    bookRow = function(o) return o.height == 36 end,
 }
 
 local function Controls(root, allow, L)
@@ -241,6 +242,19 @@ local function IdleDisabled(root, UI)
     return bad, seen
 end
 
+local RF_LISTS = { controls = CONTROLS, highlights = HIGHLIGHTS, alphas = ALPHA_ALLOW, blanks = BLANK_ALLOW, meaning = MEANING }
+local BOOK_LISTS = assert(loadfile(".tools/tests/design_walk_lists.lua"))()(W)
+
+local function Walk(fx, lists, run, what, L, Check)
+    local UI, T = fx.ns.UI, fx.ns.UI.Textures
+    Check(Controls(fx.win, lists.controls, L), what .. "controls off the 22 px stretch, icon or listed sizes")
+    Check(Washes(fx.win, lists.highlights, UI, UI.SELECTED_ALPHA, fx.env.Fire), what .. "hover washes")
+    Check(Alphas(fx.win, lists.alphas, UI, run.skinned and "skinned" or run.name), what .. "alphas off the scale")
+    if run.atlases == "all" then Check(NativeCaps(fx.win, T), what .. "atlases above native") end
+    if (not run.atlases or run.atlases == "none") and not run.skinned then Check(Blanks(fx.win, lists.blanks, T), what .. "blank or stale textures") end
+    Check(Meanings(fx.win, lists.meaning, T), what .. "done or lock art used for another meaning")
+end
+
 local seeded = false
 for _, run in ipairs(RUNS) do
     local fx = Build(run)
@@ -327,19 +341,14 @@ for _, run in ipairs(RUNS) do
     end
 
     local function Check(list, what) Report(list, run.name .. ": " .. what) end
-    Check(Controls(fx.win, CONTROLS, L), "controls off the 22 px stretch, icon or listed sizes")
-    Check(Washes(fx.win, HIGHLIGHTS, UI, UI.SELECTED_ALPHA, fx.env.Fire), "hover washes")
-    Check(Alphas(fx.win, ALPHA_ALLOW, UI, run.name), "alphas off the scale")
-    if run.atlases == "all" then Check(NativeCaps(fx.win, T), "atlases above native") end
+    Walk(fx, RF_LISTS, run, "", L, Check)
     if not run.atlases and not run.skinned then
-        Check(Blanks(fx.win, BLANK_ALLOW, T), "blank or stale textures")
         local hide
         W.Each(fx.win, function(o) if W.Label(o) == "hide" and o.icon then hide = o end end)
         ok(hide, "the walk finds the Hide completed toggle")
         local done = Assets(T, { "stepCheck", "stepDone", "met" })
         ok(hide and not done[hide.icon.file or hide.icon.atlas or ""], "the Hide completed toggle never falls back to the done check")
     end
-    Check(Meanings(fx.win, MEANING, T), "done or lock art used for another meaning")
     local idleBad, idleSeen = IdleDisabled(fx.win, UI)
     Check(idleBad, "idle and disabled rendering")
     ok(idleSeen.icon >= 4, run.name .. ": the walk reached the icon buttons: " .. idleSeen.icon)
@@ -347,12 +356,31 @@ for _, run in ipairs(RUNS) do
     fx.win.page.detail:Update(fx.fm.recs[103], fx.fm, { selected = { [576] = 103 } })
     Check(Meanings(fx.win, MEANING, T), "blocked quest detail: done or lock art used for another meaning")
     fx.win.page:SetView("rewards")
-    Check(Controls(fx.win, CONTROLS, L), "rewards view: controls")
-    Check(Washes(fx.win, HIGHLIGHTS, UI, UI.SELECTED_ALPHA, fx.env.Fire), "rewards view: hover washes")
-    Check(Alphas(fx.win, ALPHA_ALLOW, UI, run.name), "rewards view: alphas")
-    if run.atlases == "all" then Check(NativeCaps(fx.win, T), "rewards view: atlases above native") end
-    if not run.atlases and not run.skinned then Check(Blanks(fx.win, BLANK_ALLOW, T), "rewards view: blank or stale textures") end
-    Check(Meanings(fx.win, MEANING, T), "rewards view: done or lock art used for another meaning")
+    Walk(fx, RF_LISTS, run, "rewards view: ", L, Check)
+    fx.Done()
+end
+
+local BuildBooks = setfenv(assert(loadfile(".tools/tests/books_window_fixture.lua")), getfenv(1))()
+local BOOK_RUNS = { { name = "books, all atlases", atlases = "all" }, { name = "books, no atlases", atlases = "none" },
+    { name = "books, skinned", atlases = "none", skinned = true }, { name = "books without TomTom", atlases = "all", tomtom = false },
+    { name = "books without the planner", atlases = "all", planner = false } }
+for _, run in ipairs(BOOK_RUNS) do
+    local fx = BuildBooks(run)
+    local UI = fx.ns.UI
+    local function Check(list, what) Report(list, run.name .. ": " .. what) end
+    fx.Mixed()
+    ok(fx.win.hint and fx.win.hint.shown, run.name .. ": a hint block is open")
+    Walk(fx, BOOK_LISTS, run, "hint open: ", UI.Layout, Check)
+    local idleBad, idleSeen = IdleDisabled(fx.win, UI)
+    Check(idleBad, "idle and disabled rendering")
+    ok(idleSeen.icon >= #fx.win.rows - 1, run.name .. ": the walk reached the row pins: " .. idleSeen.icon)
+    eq(idleSeen.face, 2, run.name .. ": the mark control and the eye toggle carry a face")
+    fx.AllHidden()
+    ok(fx.win.empty.shown, run.name .. ": the empty state shows")
+    Walk(fx, BOOK_LISTS, run, "empty state: ", UI.Layout, Check)
+    fx.env.Fire(fx.win.header.hide, "OnClick")
+    ok(fx.win.list.shown ~= false and #fx.win.headers > 0, run.name .. ": every book handed in and shown")
+    Walk(fx, BOOK_LISTS, run, "all handed in: ", UI.Layout, Check)
     fx.Done()
 end
 
@@ -361,3 +389,4 @@ Report(HIGHLIGHTS.Unused(), "stale highlight allowlist entries")
 Report(ALPHA_ALLOW.Unused(), "stale alpha allowlist entries")
 Report(BLANK_ALLOW.Unused(), "stale blank-texture allowlist entries")
 Report(MEANING.Unused(), "stale icon meaning allowlist entries")
+for _, list in pairs(BOOK_LISTS) do Report(list.Unused(), "stale book window allowlist entries") end

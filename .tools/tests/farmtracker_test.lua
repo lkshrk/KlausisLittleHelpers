@@ -27,6 +27,7 @@ local function NewObject()
             GetTop = function() return 700 end,
             GetStringWidth = function(self) return #(self.text or "") * 6 end,
             SetJustifyH = function(self, j) self.justify = j end,
+            SetTextColor = function(self, r, g, b) self.rgb = { r, g, b } end,
             SetHeight = function(self, h) self.height = h end,
             SetWidth = function(self, w) self.width = w end,
             SetSize = function(self, w, h) self.width, self.height = w, h end,
@@ -91,7 +92,8 @@ _G.YOU_LOOT_MONEY, _G.LOOT_MONEY_SPLIT = "You loot %s", "Your share of the loot 
 _G.YOU_LOOT_MONEY_GUILD = "You loot %s (%s deposited to guild bank)"
 _G.LOOT_MONEY_SPLIT_GUILD = "Your share of the loot is %s. (%s deposited to guild bank)"
 _G.LOOT_MONEY = "%s loots %s."
-local solids, panelFills = {}, {}
+local solids, panelFills, washes, tip = {}, {}, {}, nil
+local colours = { gold = { 1, 0.82, 0 }, white = { 1, 1, 1 }, green = { 0.1, 1, 0.1 }, grey = { 0.5, 0.5, 0.5 } }
 
 local good, problem = pcall(function()
     addon("Core/Core.lua")
@@ -99,11 +101,21 @@ local good, problem = pcall(function()
         Accent = function() return 0, 1, 0 end,
         Palette = { bg = { 0.1, 0.2, 0.3 }, line = { 0.2, 0.3, 0.4 },
             panel = { 0.3, 0.4, 0.5 }, lineSoft = { 0.4, 0.5, 0.6 }, text2 = { 0.7, 0.8, 0.9 } },
+        WATCHER_ALPHA = 0.7,
+        Textures = { Apply = function() return false end },
+        EDGE_ALPHA = 0.8,
         Style = { Text = function(parent, role, color)
             local fs = parent:CreateFontString()
             fs.role, fs.color = role, color or "white"
             return fs
-        end },
+        end, Color = function(name) local c = colours[name]; return c[1], c[2], c[3] end },
+        HoverWash = function(frame)
+            local t = frame:CreateTexture()
+            t.parent, t.layer = frame, "HIGHLIGHT"
+            washes[frame] = t
+            return t
+        end,
+        ShowLinesTooltip = function(owner, lines) tip = { owner = owner, lines = lines } end,
         Font = function(parent, size, r, g, b)
             local fs = parent:CreateFontString()
             fs.fontSize, fs.rgb = size, { r, g, b }
@@ -126,7 +138,11 @@ local good, problem = pcall(function()
         ShowTooltip = function() end,
         HideTooltip = function() end,
     }
+    addon("Core/UI/WatcherParts.lua")
+    addon("Core/UI/Watcher.lua")
+    addon("Core/GlobalPatterns.lua")
     addon("Features/FarmTracker/FarmTrackerLogic.lua")
+    addon("Features/FarmTracker/FarmTrackerLoot.lua")
     addon("Features/FarmTracker/FarmTracker.lua")
     local spec = ns.features.FarmTracker
     ok(spec ~= nil, "registers")
@@ -194,23 +210,25 @@ local good, problem = pcall(function()
     eq(back.fillAlpha, 0.7, "and stays translucent, with EUI too")
     for i = 1, 3 do eq(title.fallback[i], ns.UI.Palette.panel[i], "without EUI the title strip keeps the palette panel") end
     eq(title.fillAlpha, 0.7, "the title strip stacks over the background at its own alpha")
-    eq(watcher.texts[1].fontSize, 12, "watcher heading uses window typography")
+    eq(watcher.texts[1].role, "body", "watcher heading uses window typography")
     eq(watcher.texts[1].rgb[1], ns.UI.Palette.text2[1], "watcher heading uses window text color")
     local controls = {}
     for _, f in ipairs(frames) do if f.kind == "Button" and f.parent == watcher then controls[#controls + 1] = f end end
-    eq(#controls, 2, "watcher has two controls")
+    eq(#controls, 3, "watcher has three controls")
+    eq(controls[3].shown, false, "the switch hides while one mode runs")
     for _, control in ipairs(controls) do
         eq(control.width, 14, "control hitbox remains compact")
         ok(control.scripts.OnEnter and control.scripts.OnLeave, "control has hover and tooltip handlers")
         eq(control.texts[1].color, "white", "control glyph uses neutral color")
-        local hover
-        for _, texture in ipairs(solids) do if texture.parent == control then hover = texture end end
-        ok(hover and not hover.shown, "control hover starts hidden")
-        control.scripts.OnEnter(control)
-        ok(hover.shown, "hover highlights control")
-        control.scripts.OnLeave(control)
-        ok(not hover.shown, "hover clears on leave")
+        local hover = washes[control]
+        ok(hover and hover.layer == "HIGHLIGHT", "hover highlights control with the shared wash")
     end
+    controls[2].scripts.OnEnter(controls[2])
+    eq(tip.lines[1].left, "Pause"); ok(tip.lines[1].gold, "pause verb is gold")
+    eq(tip.lines[2].left, "Time and loot are not counted while paused."); ok(tip.lines[2].grey)
+    controls[1].scripts.OnEnter(controls[1])
+    eq(tip.lines[1].left, "Stop"); ok(tip.lines[1].gold, "stop verb is gold")
+    eq(tip.lines[2].left, "Ends this farming or fishing session."); ok(tip.lines[2].grey)
     ok(shownText():find("Fishing - Auberdine", 1, true), "header shows fishing subzone")
     FT.TogglePause()
     ok(shownText():find("Fishing - Auberdine (Paused)", 1, true), "header shows paused state")
@@ -240,21 +258,24 @@ local good, problem = pcall(function()
     now = now + 30
     tickers[1].fn()
     local shown = shownText()
-    ok(shown:find("Skill:|r / |cffffd100Elapsed:|r / |cffffd100Failed:|r / |cffffd100Totals:|r", 1, true), "labels in order: " .. shown)
-    ok(shown:find("|cff20ff20300+22|r / 00:00:30/00:00:30 / 0 (0) / 3 (3)", 1, true), "values in order: " .. shown)
+    ok(shown:find("Skill: / Elapsed: / Failed: / Totals:", 1, true), "labels in order: " .. shown)
+    ok(shown:find("300+22 / 00:00:30 / 0 / 3", 1, true), "values in order: " .. shown)
+    for _, fs in ipairs(watcher.texts) do
+        if fs.shown and fs.text == "300+22" then eq(fs.rgb[2], colours.green[2]); eq(fs.rgb[1], colours.green[1], "skill value is green") end
+    end
     local labels, values = {}, {}
     for _, fs in ipairs(watcher.texts) do
         local pt = fs.points[1]
         if fs.shown and fs.text and pt then
-            if fs.text:find("^|cffffd100") then labels[pt[5]] = fs
-            elseif pt[1] == "TOPRIGHT" and pt[5] >= -62 then values[pt[5]] = fs end
+            if fs.color == "gold" then labels[pt[5]] = fs
+            elseif pt[1] == "TOPRIGHT" and pt[5] >= -67 then values[pt[5]] = fs end
         end
     end
     for y, value in pairs(values) do
         local pt = value.points[1]
-        ok(y <= -20, "summary starts below header")
+        ok(y <= -25, "summary starts below the title line")
         eq(pt[3], "TOPRIGHT", "summary values anchored to right edge")
-        eq(pt[4], -34, "summary values leave room for both controls")
+        eq(pt[4], -6, "summary values end one pad from the right edge, like the rows")
         eq(value.justify, "RIGHT", "summary values right justified")
         ok(watcher.width + pt[4] - value:GetStringWidth() >= 6 + labels[y]:GetStringWidth() + 6,
             "summary value clears label")
@@ -267,7 +288,7 @@ local good, problem = pcall(function()
     local rowsByY, nameRight = {}, 0
     for _, fs in ipairs(watcher.texts) do
         local pt = fs.points[1]
-        if fs.shown and pt and pt[1] == "TOPRIGHT" and pt[5] < -62 then
+        if fs.shown and pt and pt[1] == "TOPRIGHT" and pt[5] < -67 then
             rowsByY[pt[5]] = rowsByY[pt[5]] or {}
             table.insert(rowsByY[pt[5]], watcher.width + pt[4])
             eq(fs.justify, "RIGHT", "cells are right-justified")
@@ -299,7 +320,7 @@ local good, problem = pcall(function()
             elseif fs.text == string.rep("9", 40) then cell = fs end
         end
     end
-    ok(watcher.width - 34 - value:GetStringWidth() >= 12 + label:GetStringWidth(), "long summary clears label")
+    ok(watcher.width - 6 - value:GetStringWidth() >= 12 + label:GetStringWidth(), "long summary clears label")
     ok(watcher.width + cell.points[1][4] - cell:GetStringWidth() >= 14 + name:GetStringWidth(),
         "long item name clears numeric cell")
     ns.FarmLogic.Lines = lines
@@ -321,7 +342,7 @@ local good, problem = pcall(function()
     fire("LOOT_CLOSED")
     now = now + 10
     tickers[#tickers].fn()
-    ok(shownText():find("00:00:10/00:00:40", 1, true), "area clock adds the running session: " .. shownText())
+    ok(shownText():find("00:00:10 (00:00:40)", 1, true), "area clock adds the running session: " .. shownText())
 
     now = now + 600
     tickers[#tickers].fn()
@@ -415,7 +436,7 @@ local good, problem = pcall(function()
     printed = nil
     SlashCmdList.KLH("farm")
     eq(FT.Current(), fish, "/klh farm while fishing keeps fishing")
-    ok(printed and printed:find("Farm Tracker: a fishing session is running; stop it first %(x on the watcher%)%."),
+    ok(printed and printed:find("Farm Tracker: a fishing session is running; stop it first %(the stop button on the watcher%)%."),
         "explains why: " .. tostring(printed))
     spec.launcher.onClick()
     eq(FT.Current(), fish, "the launcher while fishing keeps fishing")
@@ -465,7 +486,7 @@ local good, problem = pcall(function()
     _G.issecretvalue = nil
 
     watcher.scripts.OnDragStop(watcher)
-    local point = ns.GetSettings("FarmTracker").point
+    local point = ns.GetSettings("Watcher").point
     eq(point.point, "TOPLEFT"); eq(point.x, 120); eq(point.y, 700)
 
     local stop = find(frames, nil, nil, function(f) return f.kind == "Button" and f.parent == watcher end)
@@ -654,6 +675,35 @@ local good, problem = pcall(function()
     eq(fishSession.failed, 2, "localized post-stop failure counted")
     eq(areas[fishSession.areaKey].failed, 2, "area failures accumulated")
     FT.Stop()
+
+    local W = ns.UI.Watcher
+    local rep = { label = "Reputation", pauseDetail = "", stopDetail = "", on = true }
+    function rep.title() return "Reputation" end
+    function rep.view() return { summary = {}, rows = {} } end
+    function rep.running() return rep.on end
+    function rep.paused() return false end
+    function rep.pause() end
+    function rep.stop() rep.on = false end
+    W.RegisterMode("rep", rep)
+    zone = "Darkshore"
+    SlashCmdList.KLH("farm")
+    eq(W.Shown(), "farm", "a farming start the user asks for shows farming")
+    W.Started("rep")
+    eq(W.Shown(), "rep")
+    local farmBefore = FT.Current()
+    zone = "Ashenvale"
+    fire("ZONE_CHANGED_NEW_AREA")
+    ok(FT.Current() ~= farmBefore and FT.Current().areaKey == "farm:Ashenvale", "the zone change restarts farming")
+    eq(W.Shown(), "rep", "an automatic farm restart keeps the shown mode")
+    args.resetArea.func()
+    eq(W.Shown(), "rep", "a reset restart keeps the shown mode")
+    args.resetAllAreas.func()
+    eq(W.Shown(), "rep", "a reset-all restart keeps the shown mode")
+    rep.on = false
+    W.Refresh()
+    eq(W.Shown(), "farm", "the stopped rep mode hands over to farming")
+    FT.Stop()
+    eq(W.Shown(), nil)
 end)
 
 for _, k in ipairs(names) do _G[k] = saved[k] end

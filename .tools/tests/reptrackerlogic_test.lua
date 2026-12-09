@@ -1,0 +1,45 @@
+addon("Core/GlobalPatterns.lua")
+addon("Core/Reputation.lua")
+addon("Features/FarmTracker/FarmTrackerLogic.lua")
+addon("Features/RepTracker/RepTrackerLogic.lua")
+local L = ns.RepTrackerLogic
+local S = { FACTION_STANDING_INCREASED = "Reputation with %s increased by %d.",
+    FACTION_STANDING_INCREASED_BONUS = "Reputation with %s increased by %d. (+%.1f Recruit A Friend bonus)",
+    FACTION_STANDING_DECREASED = "Reputation with %s decreased by %d." }
+local n, a = L.ParseFactionMessage("Reputation with Timbermaw Hold increased by 5.", S); eq(n, "Timbermaw Hold"); eq(a, 5)
+n, a = L.ParseFactionMessage("Reputation with Gelkis Clan Centaur decreased by 3,750.", S); eq(n, "Gelkis Clan Centaur"); eq(a, -3750)
+n, a = L.ParseFactionMessage("Reputation with Timbermaw Hold increased by 1,250. (+0.5 Recruit A Friend bonus)", S); eq(n, "Timbermaw Hold"); eq(a, 1250)
+eq(L.ParseFactionMessage("You loot 5 copper.", S), nil); eq(L.ParseFactionMessage(nil, S), nil)
+eq(L.ParseFactionMessage("Reputation with X increased by 5.", { FACTION_STANDING_INCREASED = 7, FACTION_STANDING_DECREASED = "" }), nil)
+local tn, te = L.Remaining({ currentStanding = 9000, nextReactionThreshold = 21000 }); eq(tn, 12000); eq(te, 33000)
+tn, te = L.Remaining({ currentStanding = 42999, nextReactionThreshold = 42000 }); eq(tn, 0); eq(te, 0)
+eq(L.Rate(1200, 1800), 2400); eq(L.Rate(100, 59), nil); eq(L.Rate(0, 600), nil)
+local samples = { { 100, 100 }, { 700, 200 }, { 1100, 300 } }
+eq(L.RecentGain(samples, 1200, 600), 500); eq(L.RecentRate(samples, 1200, 600), 3000)
+eq(L.RecentRate(samples, 30, 600), nil); eq(L.RecentRate({}, 1200, 600), nil)
+eq(L.ItemRate(500, 100, 100, 1800), 1000); eq(L.ItemRate(100, 100, 0, 1800), nil)
+eq(L.Eta(3000, 0, 2000), 5400); eq(L.Eta(3000, 1000, 2000), 3600); eq(L.Eta(3000, 3000, 2000), 0); eq(L.Eta(3000, 0, 0), nil)
+eq(L.Eta(3000, 0, nil), nil)
+eq(L.FormatEta(0), "now"); eq(L.FormatEta(nil), "-"); eq(L.FormatEta(1000 * 3600), "> 999h"); eq(L.FormatEta(3600), "1h 00m")
+eq(L.FormatEta(4920), "1h 22m"); eq(L.FormatEta(45 * 60), "45m"); eq(L.FormatEta(30), "1m", "under a minute rounds up")
+eq(L.FormatEta(59 * 60 + 1), "1h 00m"); eq(L.FormatEta(30 * 3600 + 300), "30h 05m", "over a day stays in hours")
+eq(L.FormatEta(4900), L.FormatEta(4910), "seconds apart in the same minute read the same")
+ok(L.Plausible(110, 100)); ok(not L.Plausible(40, 100)); ok(not L.Plausible(0, 100))
+eq(L.BankState(nil, false), "unknown"); eq(L.BankState(5, true), "fresh"); eq(L.BankState(5, false), "stale")
+eq(L.BankAge(0, 30), "1 min ago"); eq(L.BankAge(0, 7200), "2 h ago"); eq(L.BankAge(0, 3 * 86400), "3 days ago")
+local SECRET = "secret payload"
+_G.issecretvalue = function(v) return v == SECRET end
+eq(L.ParseFactionMessage(SECRET, S), nil)
+eq(L.Rate(SECRET, 600), nil); eq(L.Rate(100, SECRET), nil)
+tn, te = L.Remaining({ currentStanding = SECRET, nextReactionThreshold = 100 }); eq(tn, 0); eq(te, 0)
+eq(L.ItemRate(SECRET, 0, 0, 600), nil)
+_G.issecretvalue = nil
+tn, te = L.Remaining(nil); eq(tn, 0); eq(te, 0)
+tn, te = L.Remaining({ nextReactionThreshold = 100 }); eq(tn, 0); eq(te, 0)
+tn, te = L.Remaining({ currentStanding = -42000, nextReactionThreshold = -6000 }); eq(tn, 36000); eq(te, 84000)
+eq(L.ItemRate(nil, 0, 0, 600), nil); eq(L.ItemRate(600, nil, nil, 3600), L.Rate(600, 3600)); eq(L.ItemRate("x", 0, 0, 600), nil)
+eq(L.Eta(nil, 0, 100), nil); eq(L.Eta(100, "x", 100), nil)
+eq(L.Plausible(nil, 100), false); eq(L.Plausible(10, nil), false)
+eq(L.BankAge(nil, 100), nil); eq(L.BankAge(0, "x"), nil)
+eq(L.BankAge(0, 3599), "59 min ago"); eq(L.BankAge(0, 3600), "1 h ago")
+eq(L.BankAge(0, 48 * 3600 - 1), "47 h ago"); eq(L.BankAge(0, 48 * 3600), "2 days ago")

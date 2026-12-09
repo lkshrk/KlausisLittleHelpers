@@ -38,7 +38,7 @@ function RW.Create(opts)
         for i, block in ipairs(view.blocks) do
             local b = self.blocks[i] or RW.Leg(scroll.content, opts); self.blocks[i] = b
             b:ClearAllPoints(); b:SetPoint('TOPLEFT', scroll.content, 'TOPLEFT', 0, -y); b:Show()
-            local h = b:Update(block, 262, { first = i == 1, tomtom = renderOpts.tomtom, paused = view.paused })
+            local h = b:Update(block, 262, { first = i == 1, tomtom = renderOpts.tomtom, paused = view.paused, words = view.words })
             if block.current then currentTop, currentBottom = y, y + h end
             y = y + h
         end
@@ -58,6 +58,7 @@ function RW.Create(opts)
         scroll:SetHeight(viewHeight); scroll:SetWidth(270); scroll:SetContentHeight(y)
         if currentTop then scroll:SetScroll(RR.ScrollTo(currentTop, currentBottom, scroll:GetScroll(), viewHeight)) end
     end
+    function w:SetTitle(text) frame.title:SetText(text) end
     function w:Show() frame:Show() end
     function w:Hide() frame:Hide() end
     function w:IsShown() return frame:IsShown() end

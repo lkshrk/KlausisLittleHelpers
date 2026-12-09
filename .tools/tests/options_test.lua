@@ -1,4 +1,4 @@
-addon("Core/Core.lua"); addon("Core/Options.lua")
+addon("Core/Reputation.lua"); addon("Core/UI.lua"); addon("Core/Waypoints.lua"); addon("Core/Core.lua"); addon("Core/Options.lua")
 ns.FEATURE_CLIENTS.A, ns.FEATURE_CLIENTS.B, ns.FEATURE_CLIENTS.C, ns.FEATURE_CLIENTS.D = "forever", "retail", "all", "forever"
 local features = {
     A = { key = "A", title = "Quest Sync", tab = "qol", description = "d", requires = { "Questie", "RXPGuides" }, options = function() return { x = { type = "toggle", name = "X" } } end },
@@ -108,7 +108,7 @@ local specs = {}
 local stub = setmetatable({
     RegisterFeature = function(spec) specs[#specs + 1] = spec end,
     GetSettings = function() return {} end,
-    UI = {}, Data = {}, WritState = {}, WritSearch = {},
+    UI = { Layout = ns.UI.Layout }, Data = {}, WritState = {}, WritSearch = {},
 }, { __index = ns })
 for _, path in ipairs({ "Features/TustUIXPBar/TustUIXPBar.lua", "Features/QuestSync/QuestieRXPSync.lua", "Features/TurnInRoute/TurnInRoute.lua", "Features/WritCrate/WritCratePlanner.lua" }) do
     local chunk = assert(loadfile(path))
@@ -174,6 +174,7 @@ local checkSettingsContract
 local coverage = {
     -- Related tests are partial; individual setting behavior and profile changes remain unverified unless tested there.
     FarmTracker = { fishIdleMinutes = "farmtracker_test.lua: setter and fishing idle behavior" },
+    RepTracker = { recentMinutes = "reptracker_test.lua: rate window setter and ETA window", idleMinutes = "reptracker_test.lua: idle pause after the set minutes" },
     TurnInRoute = { useHearth = "routewiring_test.lua: route wiring and Shortest Path disabled state", useTeleports = "routewiring_test.lua: route wiring and Shortest Path disabled state", useShortestPath = "routewiring_test.lua: option, profile and planner wiring", waypoints = "routewiring_test.lua: route wiring and Shortest Path disabled state" },
     TustUIXPBar = { showSessionXP = "xpbar_test.lua: display behavior", rateSource = "xpbar_test.lua: rate behavior" },
     SoulstoneReminder = { instances = "soulstonewiring_test.lua: reminder wiring", banner = "soulstonewiring_test.lua: reminder wiring", announce = "soulstonewiring_test.lua: reminder wiring", whisper = "soulstonewiring_test.lua: reminder wiring", sound = "soulstonewiring_test.lua: reminder wiring" },

@@ -1,14 +1,10 @@
 local _, ns = ...
 local UI = ns.UI
 
-local R = ns.RepFinder or {}
-ns.RepFinder = R
-R.UI = R.UI or {}
-
 local ICON, WIDTH, ICON_GAP = 48, 360, 8
 
-function R.UI.EmptyState(parent)
-    local S = R.UI.Style
+function UI.EmptyState(parent)
+    local S = UI.Style
     local e = CreateFrame("Frame", nil, parent)
     e:SetSize(WIDTH, ICON)
     e.icon = e:CreateTexture(nil, "ARTWORK")

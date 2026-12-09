@@ -28,14 +28,19 @@ function R.Redraw()
     win:Render(win.model)
 end
 
+local waiting
+
 local function Open()
     R.window = R.window or R.UI.CreateWindow()
     R.SelectionOpened()
     R.Retime()
-    if R.connected and not R.index and not R.building then
+    if R.connected and not R.index and not waiting then
+        waiting = true
         R.StartIndex(function()
+            waiting = false
             if R.window:IsShown() then R.Render() end
         end)
+        if not R.building then waiting = false end
     end
     R.window:Show()
     R.Render()

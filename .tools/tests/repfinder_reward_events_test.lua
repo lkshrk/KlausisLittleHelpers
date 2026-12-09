@@ -9,7 +9,7 @@ _G.CreateFrame = function()
 end
 _G.C_Timer = { After = function(_, fn) timers[#timers + 1] = fn end }
 ns.UI = { Defer = function(_, fn) fn() end }
-addon("Features/RepFinder/Logic/Standing.lua")
+addon("Core/Reputation.lua"); addon("Features/RepFinder/Logic/Standing.lua")
 ns.RepFinder = { RewardItems = { SetChanged = function(fn) changed = fn end }, view = {} }
 local R = ns.RepFinder
 R.Render = function() renders = renders + 1 end

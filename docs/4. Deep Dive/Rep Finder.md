@@ -67,6 +67,7 @@ graph TB
 
 - **`RepFinder.lua`**: `ns.RegisterFeature`, `R.Toggle` (opens in combat too), `R.Render` (rebuilds the model, on data events, open and reset) and `R.Redraw` (redraws the cached model, on view actions). A model error shows "Rep Finder: couldn't read Questie (...)." and goes to the error handler.
 - **`Events.lua`**: `R.WatchEvents`. Quest, faction, bag, zone, level, money, currency and item events queue one refresh after 0.5 s while the window is shown, deferred in combat through `UI.Defer`. Quest, faction and zone events also reset the travel times (`R.Retime`). Item events refresh only when the item belongs to a shown quest or reward.
+- **`RepQuests.lua`**: `ns.RepQuests.Ensure(onDone, quiet)` and `Repeatables(factionID)`, the index offered to the Rep Tracker (`quiet` suppresses the notice). Standing thresholds and colours are in `Core/Reputation.lua`. See [Rep Tracker](<Rep Tracker.md>).
 - **`Questie.lua`**: `R.Connect`, `R.MissingApi`, `R.StartIndex`/`R.BuildIndex`, `R.Static`, `R.State`, `R.Record`, `R.FactionQuests`, `R.ChainContext`, `R.StepRep`, `R.Prereqs`, `R.ApplyFix`.
 - **`Givers.lua`**: `R.GiverOf`, `R.FinisherOf`, `R.ItemDrop`, `R.PickDrop`, `R.DropOf`, `R.HintFor`.
 - **`ChainNames.lua`**: `R.NameChains`, `R.ChainName`, `R.WatchChainNames`.
@@ -111,8 +112,8 @@ Without quest data a fallback model keeps the factions, standings and rewards wi
 ### Map and marking (`Map.lua`, `MapMarks.lua`)
 
 - `R.MapNpc(rec)`: the finisher while in progress, else the giver, else a located drop NPC. `R.MapPoint(npc, hint)` returns the NPC's point when the client knows its map, else the hint's entrance with the title "<NPC> via <Entrance>".
-- `R.ShowOnMap(rec)` adds a TomTom waypoint (the arrow only when no route uses it), or without TomTom sets the game's own user waypoint, and opens the world map. It runs through `UI.Defer`. `R.ShowPrereqOnMap(req)` does the same for an earlier quest outside the faction that can be picked up now.
-- `R.MarkTargets(fm)` lists one point per located giver of a quest to pick up and per located drop NPC of a quest awaiting its item (no repeatables), and counts targets without a map point. `R.MarkAll` adds a TomTom waypoint for each one that is not already a waypoint. It never removes waypoints. TomTom's `WaypointAdded` and `WaypointRemoved` callbacks redraw the shown window once per frame, so the mark count follows waypoints changed anywhere.
+- `R.ShowOnMap(rec)` places its point through `ns.Waypoints.Show` under the defer key `KLH_RepFinderMap`: a TomTom waypoint (the arrow only when no route uses it), or without TomTom the game's own user waypoint, then the world map. `R.ShowPrereqOnMap(req)` does the same for an earlier quest outside the faction that can be picked up now.
+- `R.MarkTargets(fm)` lists one point per located giver of a quest to pick up and per located drop NPC of a quest awaiting its item (no repeatables), and counts targets without a map point. `R.MarkAll` goes through `ns.Waypoints.AddAll` (defer key `KLH_RepFinderMarks_<faction id>`) and adds a TomTom waypoint for each one that is not already a waypoint. It never removes waypoints. The redraw registers with `ns.Waypoints.OnChanged`: TomTom's `WaypointAdded` and `WaypointRemoved` callbacks redraw the shown window once per frame, so the mark count follows waypoints changed anywhere.
 
 ### State and settings (`State.lua`)
 
@@ -125,17 +126,17 @@ Without quest data a fallback model keeps the factions, standings and rewards wi
 
 `R.UI.CreateWindow` builds `KLHRepFinderWindow` (800x496, `UI.Window`) in the Dungeon Journal's style. Escape closes it from any page. With EllesmereUI loaded its controls are skinned through `Core/Skin.lua`; otherwise Blizzard atlases are used, each with a plain fallback.
 
-- **Overview** (`Overview.lua`, `FactionRow.lua`, `SearchBox.lua`, `FilterButton.lua`, `HideToggle.lua`): a header with the summary, a search box, the "Show: <filter>" button (All, Discovered, To pick up now) and the Hide completed eye. Below it the Favourites shelf (always shown) and one collapsible group per kind, laid out by `L.OverviewLayout` in two columns. A faction row shows its icon, name, standing bar, a status icon with a count, and the rep to earn now; the star adds it to Favourites. Search and the shelf ignore the filter and Hide completed.
-- **Faction page** (`FactionPage.lua`, `TopFrame.lua`, `Crest.lua`): the nav row (arrows, Factions, Quests, Rewards), a header with the crest, name, home, standing bar, note and upcoming text, then the Quests or Rewards view. A faction that lists nothing shows `R.UI.EmptyState`.
-- **Quest list** (`QuestList.lua`, `QuestRow.lua`, `StepRow.lua`, `ZoneHeader.lua`): the done count, the Mark all control with its target count, and the quests by zone, then repeatables and later quests. A chain row expands into its step rows.
+- **Overview** (`Overview.lua`, `FactionRow.lua`, `SearchBox.lua`, `FilterButton.lua`): a header with the summary, a search box, the "Show: <filter>" button (All, Discovered, To pick up now) and the Hide completed eye (`UI.HideToggle` in `Core/UI/`). Below it the Favourites shelf (always shown) and one collapsible group per kind, laid out by `L.OverviewLayout` in two columns. A faction row shows its icon, name, standing bar, a status icon with a count, and the rep to earn now; the star adds it to Favourites. Search and the shelf ignore the filter and Hide completed.
+- **Faction page** (`FactionPage.lua`, `TopFrame.lua`, `Crest.lua`): the nav row (arrows, Factions, Quests, Rewards), a header with the crest, name, home, standing bar, note and upcoming text, then the Quests or Rewards view. A faction that lists nothing shows `UI.EmptyState` from `Core/UI/`.
+- **Quest list** (`QuestList.lua`, `QuestRow.lua`, `StepRow.lua`): the done count, the Mark all control (`UI.MarkButton`) with its target count, and the quests by zone (`UI.ZoneHeader` headers), then repeatables and later quests. A chain row expands into its step rows.
 - **Detail** (`DetailPage.lua`, `DetailBody.lua`, `DetailMapButton.lua`, `ItemEntry.lua`): state icon, title, rep, level and zone, the map pin, then Objectives, Start/End, Required items, Notes, Requirements and Reputation. A prerequisite line outside the faction says its state and can mark its giver.
 - **Rewards** (`RewardsPage.lua`): items grouped by standing with their costs; prices you cannot afford are red. Item data loads through `R.RewardItems`, at most 8 requests at a time with a 15 s timeout.
 
-Shared geometry and text roles are in `UI/Style.lua` (`R.UI.Layout`, `R.UI.Style`). The window uses the core components of `Core/UI/` (see [UI and ListWindow](<UI and ListWindow.md>)).
+Shared geometry and text roles are in `UI/Style.lua` (`R.UI.Layout`, which copies `PAD`, `GROUP_GAP`, `ROW_GAP`, `BOTTOM`, `LABEL_X`, `HEADER_H`, `STATUS_ICON` and `SMALL_ICON` from `UI.Layout`; `R.UI.Style`). `ZoneHeader`, `HideToggle`, `EmptyState` and `MarkButton` moved to `Core/UI/` when the Library Books window needed them, and `R.HasTomTom` is an alias of `ns.Waypoints.HasTomTom`. The window uses the core components of `Core/UI/` (see [UI and ListWindow](<UI and ListWindow.md>)).
 
 ## Dependencies
 
-- Internal: `ns.UI` and `Core/UI/` components, `Core/Skin.lua`, `ns.RoutePlanner.TravelTimes`, `ns.GetSettings`, `ns.CharData`, `ns.RegisterSlashCommand`, `Bindings.xml`.
+- Internal: `ns.UI` and `Core/UI/` components, `ns.Waypoints`, `Core/Skin.lua`, `ns.RoutePlanner.TravelTimes`, `ns.GetSettings`, `ns.CharData`, `ns.RegisterSlashCommand`, `Bindings.xml`.
 - External: Questie (`QuestieDB`, `ZoneDB`, `DistanceUtils`), TomTom (optional), BtWQuests (optional, read in `pcall`, never loaded by KLH), WoW quest, reputation, item, currency, map and calendar APIs.
 
 ## Testing

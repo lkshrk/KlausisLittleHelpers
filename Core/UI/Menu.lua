@@ -5,6 +5,7 @@ local fallbackMenu
 local MENU_ROW_H = 20
 local MENU_MAX_ROWS = 20
 local MENU_TEXT_PAD = 8
+local MENU_RIGHT_GAP = 12
 local menuClosedHandlers = {}
 
 local function InCombat()
@@ -57,23 +58,50 @@ local function FillMenu(menu)
         button.check:SetShown(item.checked == true or (item.isActive == true and not item.right))
         button.check:SetVertexColor(cr, cg, cb)
         if item.isActive or item.checked then button.text:SetTextColor(UI.Accent()) else button.text:SetTextColor(UI.Style.Color("white")) end
-        button:EnableMouse(not item.title and not item.divider)
+        local alpha = item.disabled and UI.DISABLED_ALPHA or 1
+        button.text:SetAlpha(alpha)
+        button.right:SetAlpha(alpha)
+        button:EnableMouse(not item.title and not item.divider and not item.disabled)
         button:Show()
     end
     for i = menu.rows + 1, #menu.buttons do menu.buttons[i]:Hide() end
 end
 
+local function Measure(menu, text)
+    menu.measure:SetText(text or "")
+    return UI.TextWidth(menu.measure) or 0
+end
+
+local function ContentWidths(menu)
+    local textW, rightW = 0, 0
+    local checkW = UI.Textures.DrawSize("checkmark", 12)
+    for _, item in ipairs(menu.items) do
+        if not item.divider then
+            textW = math.max(textW, Measure(menu, item.text))
+            if item.right then
+                rightW = math.max(rightW, Measure(menu, item.right))
+            elseif item.checked ~= nil or item.isActive ~= nil then
+                rightW = math.max(rightW, checkW)
+            end
+        end
+    end
+    return textW, rightW
+end
+
 local function FitMenu(menu)
     local owner = menu.owner
-    local width = menu.exactWidth and owner:GetWidth() or math.max(owner:GetWidth(), 120)
-    menu.textWidth = width - MENU_TEXT_PAD * 2
+    local base = menu.exactWidth and owner:GetWidth() or math.max(owner:GetWidth(), 120)
+    local textW, rightW = ContentWidths(menu)
+    local reserve = rightW > 0 and rightW + MENU_RIGHT_GAP or 0
+    local width = math.max(base, math.ceil(textW + reserve + MENU_TEXT_PAD * 2))
+    menu.textWidth = width - MENU_TEXT_PAD * 2 - reserve
     for i = 1, menu.rows do menu.buttons[i]:SetWidth(width) end
     menu:SetSize(width, menu.rows * MENU_ROW_H + 2)
 end
 
 local function OnMenuClick(button)
     local item = button.item
-    if not item or item.title or item.divider then return end
+    if not item or item.title or item.divider or item.disabled then return end
     if item.checked ~= nil then
         if item.onClick then item.onClick() end
         item.checked = not item.checked
@@ -107,6 +135,8 @@ local function OpenFallbackMenu(owner, items, exactWidth)
         fallbackMenu.border = UI.Border(fallbackMenu, 1, 1, 1, 0.25)
         if UI.SkinPanel then UI.SkinPanel(fallbackMenu) end
         fallbackMenu.buttons = {}
+        fallbackMenu.measure = UI.Style.Text(fallbackMenu, "body")
+        fallbackMenu.measure:Hide()
         fallbackMenu:SetScript("OnShow", OnMenuShow)
         fallbackMenu:SetScript("OnHide", OnMenuHide)
         fallbackMenu:SetScript("OnEvent", OnMenuMouseDown)
@@ -185,13 +215,15 @@ function UI.ContextMenu(owner, items)
                 if item.title then
                     root:CreateTitle(item.text)
                 elseif item.isActive ~= nil then
-                    root:CreateRadio(item.text, function() return item.isActive == true end, function()
-                        if item.onClick then item.onClick() end
+                    local desc = root:CreateRadio(item.text, function() return item.isActive == true end, function()
+                        if not item.disabled and item.onClick then item.onClick() end
                     end)
+                    if item.disabled and desc and desc.SetEnabled then desc:SetEnabled(false) end
                 else
-                    root:CreateButton(item.text, function()
-                        if item.onClick then item.onClick() end
+                    local desc = root:CreateButton(item.text, function()
+                        if not item.disabled and item.onClick then item.onClick() end
                     end)
+                    if item.disabled and desc and desc.SetEnabled then desc:SetEnabled(false) end
                 end
             end
         end)

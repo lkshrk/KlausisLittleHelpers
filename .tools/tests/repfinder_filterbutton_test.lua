@@ -1,6 +1,6 @@
 local F = assert(loadfile(".tools/tests/frames.lua"))()
 local env = F.Install()
-addon("Core/UI.lua"); addon("Core/Skin.lua")
+addon("Core/Reputation.lua"); addon("Core/UI.lua"); addon("Core/Skin.lua")
 for _, f in ipairs({ "Palette", "Textures", "Style", "Menu" }) do addon("Core/UI/" .. f .. ".lua") end
 addon("Features/RepFinder/Logic/Grouping.lua")
 for _, f in ipairs({ "Style", "TopFrame", "FilterButton" }) do addon("Features/RepFinder/UI/" .. f .. ".lua") end

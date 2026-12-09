@@ -55,7 +55,7 @@ graph TB
 
 - **`Features/TurnInRoute/TurnInRouteGraph.lua`**: `ns.RouteGraph` (`G`). No game calls.
 - **`Features/TurnInRoute/RoutePlanner.lua`**: `ns.RoutePlanner` (`RP`), lifecycle and public API.
-- **`Features/TurnInRoute/RouteTravel.lua`**, **`RouteState.lua`**, **`RouteSources.lua`**, **`RouteShortestPath.lua`**: `ns.RouteTravel`, `ns.RouteState`, `ns.RouteSources`, `ns.RouteShortestPath`.
+- **`Features/TurnInRoute/RouteTravel.lua`** (also `ContinentOf`), **`RouteState.lua`**, **`RouteSources.lua`**, **`RouteShortestPath.lua`**: `ns.RouteTravel`, `ns.RouteState`, `ns.RouteSources`, `ns.RouteShortestPath`.
 - **`Features/TurnInRoute/RouteRows.lua`**, **`RouteLeg.lua`**, **`RouteWindow.lua`**: `ns.RouteRows` builds the view model, `RouteLeg.lua` renders leg blocks, and `ns.RouteWindow` owns the window.
 - **`Features/TurnInRoute/RouteDraw.lua`**: `ns.RouteView` (`Attach`, `Init`, `Draw`, `QueueDraw`). Ground legs are solid yellow bows (a quadratic curve bulging 10% of the leg's length to the left of the travel direction, drawn as 16 pieces; purely visual, since the game gives addons no walking path); flights (blue) and boats (teal) are dotted (4 px dot, 5 px gap, kept in screen pixels at any map zoom): flights along the real flight path from `Data/TaxiPaths.lua`, with the dot pattern carried across the path's bends so the spacing stays even, and boats straight from dock to dock. Each dotted segment is clipped to the canvas plus a 50 screen px margin (`V.Clip`), and the dot phase advances over the skipped length, so a zoomed-in map makes only the visible dots and the spacing stays even across the clip edge. Every point converts with its own instance (`GetZoneCoordinatesFromWorldInstance`; both ends of a boat or ground bow use their own), so the Azeroth world map shows both continents in place. Without that HereBeDragons function a point whose instance differs from the map's (`GetWorldCoordinatesFromZone(0.5, 0.5, mapID)`) is off the map. Lines and markers sit on two layers of the map canvas that `RaiseLayers` puts above the highest other map frame (other addons stack their pins up to level ~3000; capped at 9900) when the map ID changes or the map is shown, not on zoom redraws: lines first, the numbered markers just above. The markers are our own frames, scaled to a constant screen size, not shared map pins.
 - **`Features/TurnInRoute/RoutePause.lua`**: `ns.RoutePause`, loaded before the planner. A stop may carry `entrance = { mapID, x, y, name, instanceID }`, visited first and passed on entering the instance whose id is `instanceID`, a `zone` the route list shows when the client lacks its map, and a `hint` text. Inside an instance the arrow and Shortest Path pause and the window shows the stop hint; they resume on leaving. Leaving before a stop is done re-arms its passed entrance.
@@ -86,15 +86,19 @@ graph TB
 
 | Function | Purpose |
 |---|---|
-| `RP.RegisterSource(key, { title, order, collect })`, `RP.Sources()` | Source registry, sorted by `order` then key. |
+| `RP.RegisterSource(key, spec)`, `RP.Sources()` | Source registry, sorted by `order` then key. `spec` has `title`, `order`, `collect` and the options below. |
 | `RP.Collect(keys)` | Runs sources under `pcall`. Returns merged stops, unknown count, quest count, failed titles. |
 | `RP.MergeStops(lists)` | Merges by `mapID:x:y` (rounded to 0.001). Does not mutate the inputs. |
 | `RP.Plan(stops, { hearth, teleports })` | Returns `{ count, unknown, routed, unreachable, route, total, start }`. |
-| `RP.PlanSources(keys, settings)` | Collect, plan, start, and return `message, started`. |
+| `RP.PlanSources(keys, settings, done, getSettings)` | Collect, plan, start, and report `message, started` through `done`. |
+| `RP.StopDone(questId)` | Removes a quest from its leg, drops a leg that has no quests left, refreshes and updates Shortest Path. A quest on no leg is ignored. |
+| `RP.Ready()` | True once the Quest Route window exists, so a route can be planned. |
 | `RP.Start(plan, { waypoints })`, `RP.WaypointSteps(mode, hasOldRoute)` | Install a route and manage TomTom. |
 | `RP.Restore()`, `RP.RestoreKeep(questIds, isCompleted)` | Restore a saved route. |
 | `RP.Abort()`, `RP.Active()`, `RP.Init(opts)` | Control and setup (`opts.hbd`, `opts.onRefresh`). |
 | `RP.TravelTimes(points, opts)` | Travel time from the player to each point, for the Rep Finder. |
+
+`ns.RouteTravel.ContinentOf(uiMapID)` returns the continent map id and name of a map, or nil. The Library Books window uses it to find the player's continent.
 
 ### `ns.TurnInRoute`
 
@@ -131,6 +135,23 @@ Vertices are: start, stops, taxi nodes per continent, docks, shortcut landings. 
 ### Showing and progress
 
 Each leg has `number`, `stop`, `steps`, `transit` (TomTom waypoints for flight and boat steps) and an optional `uid` (stop waypoint). `RouteRows.View` builds the window model, using `W.ArrowLeg()` to identify the current leg. It displays active, paused, finished and empty states; a paused route shows an instance banner. Refresh replans the turn-ins (`T.Plan(nil)`). A saved route of the removed pickup kind is dropped on restore. X hides the window without ending the route; Stop ends it, and Escape does not close it. Clicking a leg aims the arrow at it; its remove action drops the leg (`DropLeg`). Lines use `CreateLine` on a frame over the map canvas and are redrawn after a map change, canvas scale change or frame resize (queued with `C_Timer.After(0, ...)` in `RouteView.QueueDraw`). Markers are circle-masked frames placed with `HereBeDragons-Pins-2.0` and clustered when they overlap (labels like `1-3` or `1/4`).
+
+### Source options
+
+A source is registered with `RP.RegisterSource(key, spec)`. Besides `title`, `order` and `collect`, `spec` may carry:
+
+- `hidden`: the source is left out of `RP.Sources()` and so of the turn-in menu; a feature plans it itself.
+- `noun`: `{ singular, plural }` for counts in messages (default turn-in, turn-ins). A quest turned in or removed while a plan is still being ordered cancels it with "Your <plural> changed while routing. Route again." when the plan has one source with a `noun`, else "Your quests changed while routing. Route again."
+- `empty`: the text when nothing is left to route (default "Nothing to turn in.").
+- `done(questId)`: tells whether a stop's quest is finished. Restore drops a saved stop's quests by `done` when every saved key is registered with that same `done`, else by `C_QuestLog.IsQuestFlaggedCompleted`.
+- `refresh = true`: Refresh replans the route's keys through `RP.PlanSources` when every key has it. Any other route uses the turn-in refresh.
+- `verb` (default "Turn in"), `windowTitle` (default "Quest Route", set through `w:SetTitle`), `refreshTip` and `finishedText`: the words the route window reads from the route's first source through `ctx.words`.
+
+A stop may also carry `zone` and `hint`, which the route list shows.
+
+### Library Books sources
+
+`Features/Books/Route.lua` registers `books-here` and `books-all` (`hidden`, `refresh`, verb "Pick up", window title "Book Route", noun book or books; empty "Every book is found." for `books-all` and "No books left to find on this continent. Route all continents for the rest." for `books-here`). `collect` calls `BooksLogic.RouteStops` for the continent or all continents; `done` is true for a book that is handed in, in the log or in the bags. The books window plans them with `RP.PlanSources`. While a route of only these keys is active, a newly found book is removed with `RP.StopDone`. See [Library Books](<Library Books.md>).
 
 ### Options (`TurnInRoute` feature)
 

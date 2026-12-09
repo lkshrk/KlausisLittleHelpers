@@ -78,6 +78,8 @@ ns.FEATURE_CLIENTS = {
     RepFinder = "forever",
     MinimapButton = "all",
     FarmTracker = "all",
+    RepTracker = "forever",
+    Books = "forever",
 }
 
 function ns.ClientAllows(key, isForever)
@@ -125,7 +127,7 @@ function ns.ShouldEnable(spec, ctx)
     return spec.alwaysOn == true or ctx.enabled == true
 end
 
-local commandOwner, readThrough, unlistedWarned = {}, {}, {}
+local commandOwner, readThrough, unlistedWarned, otherClientCommands = {}, {}, {}, {}
 
 local function ReadThrough(defaults)
     return { __index = function(t, k)
@@ -153,7 +155,10 @@ function ns.RegisterFeature(spec)
         end
         return
     end
-    if not ns.ClientAllows(spec.key, ns.IS_FOREVER) then return end
+    if not ns.ClientAllows(spec.key, ns.IS_FOREVER) then
+        for _, name in ipairs(spec.commands or {}) do otherClientCommands[name:lower()] = true end
+        return
+    end
     ns.features[spec.key] = spec
     if spec.defaults then readThrough[spec.key] = ReadThrough(spec.defaults) end
     ns.featureOrder[#ns.featureOrder + 1] = spec.key
@@ -276,6 +281,8 @@ local function OnSlash(msg)
         fn(rest)
     elseif #missing > 0 then
         ns.Print(owner.title .. ": " .. ns.RequiresText(missing, ns.AddonTitle))
+    elseif otherClientCommands[name:lower()] then
+        ns.Print("Not available on this client.")
     elseif #commandOrder == 0 then
         ns.Print("Unknown command " .. name .. ". /klh opens the options.")
     else

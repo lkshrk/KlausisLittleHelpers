@@ -63,6 +63,7 @@ classDiagram
 - **`Core/Core.lua`**: everything described here.
 - **`Core/Schema.lua`**: the storage schema engine (see below).
 - **`Core/Bindings.lua`**, **`Bindings.xml`**: key binding names and bindings.
+- **`Core/Waypoints.lua`**: `ns.Waypoints`, the shared map and TomTom marking (see below).
 - **`.tools/tests/core_test.lua`**, **`slash_test.lua`**: tests for the gate, `ShouldEnable`, `RequiresText` and the slash handler.
 - **`.tools/tests/bindings_test.lua`**: `Bindings.xml` is ASCII and well formed, and each binding has its name string.
 
@@ -71,7 +72,7 @@ classDiagram
 | Function | Behavior |
 |---|---|
 | `ns.RegisterFeature(spec)` | Asserts `spec.key` (string) and `spec.enable` (function), rejects a duplicate key, returns when `ClientAllows` is false, stores the spec, appends the key to `featureOrder`, and maps each of `spec.commands` (lower case) to the key. |
-| `ns.FEATURE_CLIENTS` | Table `key -> "all" / "forever" / "retail"`. Missing key means no client, and `RegisterFeature` prints a one-time developer error for it. Current: `TustUIXPBar`, `MinimapButton` and `FarmTracker` `"all"`; `QuestieRXPSync`, `TurnInRoute`, `WritCratePlanner`, `SoulstoneReminder`, `LayerPrompt` and `RepFinder` `"forever"`. |
+| `ns.FEATURE_CLIENTS` | Table `key -> "all" / "forever" / "retail"`. Missing key means no client, and `RegisterFeature` prints a one-time developer error for it. Current: `TustUIXPBar`, `MinimapButton` and `FarmTracker` `"all"`; `QuestieRXPSync`, `TurnInRoute`, `WritCratePlanner`, `SoulstoneReminder`, `LayerPrompt`, `RepFinder`, `RepTracker` and `Books` `"forever"`. |
 | `ns.Launchers()` | Returns menu entries from features whose enable succeeded and have a `launcher`, in registration order. Each launcher has a string `text` and function `onClick`, validated at registration. |
 | `ns.ClientAllows(key, isForever)` | Pure check against `FEATURE_CLIENTS`. |
 | `ns.MissingAddons(spec, isLoaded)` | Returns the names in `spec.requires` that `isLoaded` rejects. |
@@ -108,11 +109,11 @@ The loader frame handles two events. On `ADDON_LOADED` for this addon it calls `
 
 `SLASH_KLH1 = "/klh"`, `SlashCmdList.KLH = OnSlash`. `OnSlash` splits the message into name and rest. No name opens the options. A known name calls its function. An unknown name whose owner feature is missing addons prints "Title: Requires: ...". Otherwise it prints the list of known commands.
 
-Features register their commands from `enable`: `writs` (Writ & Crate Planner), `rep` (Rep Finder), `farm` (Farm Tracker) and `soulstone` (Soulstone Reminder). Because `commandOwner` maps each name in a spec's `commands` to its feature at registration time, the "Requires" message works even when `enable` never ran.
+Features register their commands from `enable`: `writs` (Writ & Crate Planner), `rep` (Rep Finder), `farm` (Farm Tracker), `repfarm` (Rep Tracker), `books` (Library Books) and `soulstone` (Soulstone Reminder). Because `commandOwner` maps each name in a spec's `commands` to its feature at registration time, the "Requires" message works even when `enable` never ran.
 
 ### Key bindings
 
-`Bindings.xml` (loaded by the game by name, not listed in the TOC) declares the bindings in the game's Key Bindings settings, section `BINDING_HEADER_KLH`. Each binding runs `KLH.RunCommand("<subcommand>")`. `Core/Bindings.lua` sets the header and binding names; today there is one, `KLH_TOGGLE_REPFINDER` ("Toggle Rep Finder"). `bindings_test.lua` covers them.
+`Bindings.xml` (loaded by the game by name, not listed in the TOC) declares the bindings in the game's Key Bindings settings, section `BINDING_HEADER_KLH`. Each binding runs `KLH.RunCommand("<subcommand>")`. `Core/Bindings.lua` sets the header and binding names; today there are two, `KLH_TOGGLE_REPFINDER` ("Toggle Rep Finder") and `KLH_TOGGLE_BOOKS` ("Toggle Library Books"). Both features are Forever only, but the bindings show on retail too: a nil binding name would show the raw action name rather than hide the entry. A subcommand whose feature belongs to the other client prints "Not available on this client." instead of the unknown-command line. `bindings_test.lua` covers them on both clients.
 
 ### Guards for testing
 
@@ -134,7 +135,6 @@ Several pieces check for a global before use (`_G.CreateFrame`, `_G.SlashCmdList
 
 - `ns.ResetFeature` has no caller outside the tests since the per-feature Reset button was removed; drop it or give it a use.
 
-
 ## Storage envelope and migrations
 
 `KLH_Store` is the only declared SavedVariable. It holds `schemaVersion` outside `database`, the table passed to AceDB. `ns.CharData(key)` accesses `ns.GetDB().char[key]`; character data is separate from profiles and is not reset by profile resets. Version 0 is a hard cut: neither `KLH_DB` nor `KLH_CharDB` is imported.
@@ -142,3 +142,24 @@ Several pieces check for a global before use (`_G.CreateFrame`, `_G.SlashCmdList
 On first database access, `ns.StorageSchema()` creates the schema and migrates a copy of the entire raw envelope before AceDB initialization. Missing versions mean version 0. Invalid or future versions, missing steps, clone errors and failed steps abort initialization; the original global is replaced only after AceDB initializes successfully. AceDB profile operations are not wrapped or migrated at runtime. The schema engine is independent of addon and AceDB internals.
 
 Future versions require consecutive registered steps and synthetic fixtures with meaningful verifiers in `.tools/tests/storage_contract_test.lua`. The contract checks step and fixture coverage, not migration semantics, fixture completeness or in-game persistence.
+
+## Shared helpers
+
+These are not part of the registry, but several features use them. `ns.UI` and the components in `Core/UI/` are described in [UI and ListWindow](<UI and ListWindow.md>).
+
+### `ns.Waypoints` (`Core/Waypoints.lua`)
+
+Loaded after `Core/UI/` and before `Features/`. The Rep Finder, the Library Books window and the route code share it. Every waypoint it adds is `from = "KlausisLittleHelpers"`, `persistent = false`; it never removes one.
+
+| Function | Behavior |
+|---|---|
+| `Wp.HasTomTom()` | TomTom is loaded and has `AddWaypoint`. |
+| `Wp.Exists(t)` | `t = { mapID, x, y, title }`; true when TomTom's `WaypointExists` finds it. False without TomTom. |
+| `Wp.Unmarked(targets)` | The targets that are not waypoints yet; all of them without TomTom. Registers the TomTom callbacks on first use. |
+| `Wp.AddAll(targets, deferKey, onDone)` | Adds the missing ones in one `ns.UI.Defer` batch under the required `deferKey`, re-checking TomTom and `Exists`, with `crazy = false`. `onDone` runs only when the batch ran deferred (in combat). |
+| `Wp.Show(point, title, opts)` | With TomTom, adds a waypoint unless it exists and gives it the arrow unless a route is active or the TomTom arrow is busy. Without TomTom, sets the game's user waypoint (super-tracked) where `C_Map.CanSetUserWaypointOnMap` allows. Then opens the world map. Deferred under the required `opts.deferKey`. |
+| `Wp.OnChanged(owner, fn)` | Registers `fn` to run when TomTom adds or removes a waypoint. TomTom may load later, so the `WaypointAdded` and `WaypointRemoved` callbacks are registered once per TomTom table, on the first `Unmarked` or `AddAll`. Each owner's `fn` runs at most once per frame (`C_Timer.After(0)`). |
+
+### Shared UI values
+
+`UI.Layout` (`PAD` 14, `GROUP_GAP` 10, `ROW_GAP` 4, `BOTTOM` 10, `LABEL_X` 10, `HEADER_H` 26, `STATUS_ICON` 14, `SMALL_ICON` 12) is the spacing feature windows share. `UI.PaintRule(tex)` paints every rule in `UI.RuleColor()`. `UI.Plural(n, one, many)` and `UI.Style.SEP` are text helpers. `ZoneHeader`, `HideToggle`, `EmptyState` and `MarkButton` moved from the Rep Finder into `Core/UI/`.

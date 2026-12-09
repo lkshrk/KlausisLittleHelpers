@@ -55,6 +55,12 @@ function UI.RequirementLine(parent, opts)
         self.text:SetText(text)
         self.met = met
         local w, h
+        if opts.icon then
+            UI.Textures.ApplyOrDot(self.status, opts.icon, iconSize)
+            self.text:SetTextColor(UI.Style.Color("white"))
+            Fit()
+            return
+        end
         if met then
             w, h = UI.Textures.ApplyDone(self.status, iconSize)
         else

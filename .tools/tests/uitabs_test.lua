@@ -6,7 +6,7 @@ local function Load(withEUI)
     register = nil
     _G.EllesmereUI = withEUI and { RegisterSkin = function(_, fn) register = fn end } or nil
     addon("Core/UI.lua"); addon("Core/Skin.lua")
-    for _, f in ipairs({ "Palette", "Textures", "Style", "Button", "IconButton", "ScrollArea", "Section", "RequirementLine" }) do
+    for _, f in ipairs({ "Palette", "Textures", "Style", "ZoneHeader", "HideToggle", "EmptyState", "MarkButton", "Button", "IconButton", "ScrollArea", "Section", "RequirementLine" }) do
         addon("Core/UI/" .. f .. ".lua")
     end
 end
@@ -98,9 +98,9 @@ broken:SetPressed(true)
 eq(broken.highlightLocked, true, "and its pressed highlight")
 
 Load(true)
-addon("Features/RepFinder/Logic/Standing.lua"); addon("Features/RepFinder/Logic/Grouping.lua"); addon("Features/RepFinder/State.lua")
-addon("Features/RepFinder/Map.lua"); addon("Features/RepFinder/MapMarks.lua")
-for _, f in ipairs({ "Style", "Crest", "TopFrame", "QuestRow", "StepRow", "ZoneHeader", "QuestList", "ItemEntry", "DetailBody", "DetailMapButton", "DetailPage", "EmptyState", "RewardsPage", "FactionPage" }) do
+addon("Core/Reputation.lua"); addon("Features/RepFinder/Logic/Standing.lua"); addon("Features/RepFinder/Logic/Grouping.lua"); addon("Features/RepFinder/State.lua")
+addon("Core/Waypoints.lua"); addon("Features/RepFinder/Map.lua"); addon("Features/RepFinder/MapMarks.lua")
+for _, f in ipairs({ "Style", "Crest", "TopFrame", "QuestRow", "StepRow", "QuestList", "ItemEntry", "DetailBody", "DetailMapButton", "DetailPage", "RewardsPage", "FactionPage" }) do
     addon("Features/RepFinder/UI/" .. f .. ".lua")
 end
 ns.GetSettings = function() return { collapsed = {} } end

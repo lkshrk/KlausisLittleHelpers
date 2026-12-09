@@ -44,7 +44,7 @@ Stub({
     geterrorhandler = function() return function(e) error(e) end end,
     wipe = function(t) for k in pairs(t) do t[k] = nil end return t end,
 })
-ns.RouteWindow.Create = function() return { Render = function() end, Show = function() end, Hide = function() end } end
+ns.RouteWindow.Create = function() return { Render = function() end, SetTitle = function() end, Show = function() end, Hide = function() end } end
 
 ns.features.TurnInRoute.enable({})
 eq(#printed, 1, "one notice when Questie changed")

@@ -4,7 +4,6 @@ local RAW_BUTTONS = {
     ["Core/Widgets.lua"] = { 3, "checkbox cell, check box and dropdown field" },
     ["Core/ListWindow.lua"] = { 4, "drag header, native and icon close, list rows" },
     ["Core/OptionsWindow.lua"] = { 3, "sidebar entries, drag header, native close" },
-    ["Features/RepFinder/UI/ZoneHeader.lua"] = { 1, "Journeys expand header" },
     ["Features/RepFinder/UI/Style.lua"] = { 1, "page arrows, skinned as buttons" },
     ["Features/RepFinder/UI/QuestRow.lua"] = { 3, "quest rows, rep hover box, loss icon hover" },
     ["Features/RepFinder/UI/StepRow.lua"] = { 1, "chain step rows" },
@@ -13,9 +12,9 @@ local RAW_BUTTONS = {
     ["Features/RepFinder/UI/ItemEntry.lua"] = { 1, "item entry with tooltip and link click" },
     ["Features/RepFinder/UI/DetailPage.lua"] = { 1, "loss icon hover" },
     ["Features/RepFinder/UI/RewardsPage.lua"] = { 2, "reward rows and price hover" },
+    ["Features/Books/UI/BookRow.lua"] = { 1, "book rows" },
     ["Features/WritCrate/WritCrateUse.lua"] = { 1, "secure action button" },
     ["Features/WritCrate/WritCratePlanner.lua"] = { 1, "standing dropdown arrow inside the edit box" },
-    ["Features/FarmTracker/FarmTracker.lua"] = { 2, "overlay stop and pause glyphs" },
 }
 local TEMPLATED_RAW = { ["Core/Options.lua"] = true, ["Features/WritCrate/WritCrateUse.lua"] = true }
 local SKIN_API = "Core/Skin.lua"
@@ -130,9 +129,9 @@ local seed = table.concat(Contract(table.concat({
 eq(seed, "template UIPanelButtonTemplate; height 24; tab = true; icon button size 24; icon size 18",
     "seeded: a panel template, a tall button, a tab, an odd icon button size and an oversized icon are flagged")
 
-local scanned = 0
+local scanned, books = 0, 0
 for _, path in ipairs(Sources()) do
-    if path:find("^Features/RepFinder/") then
+    if path:find("^Features/RepFinder/") or path:find("^Features/Books/") or path == "Core/UI/HideToggle.lua" or path == "Core/UI/MarkButton.lua" then
         local f = assert(io.open(path, "r"))
         local text = f:read("*a")
         f:close()
@@ -140,7 +139,9 @@ for _, path in ipairs(Sources()) do
         local _, icons = text:gsub("UI%.IconButton%(", "")
         scanned = scanned + calls + icons
         local bad = Contract(text)
-        ok(#bad == 0, path .. ": Rep Finder buttons are 22 px stretch buttons, icon buttons 16 or 20: " .. table.concat(bad, "; "))
+        ok(#bad == 0, path .. ": Rep Finder and book window buttons are 22 px stretch buttons, icon buttons 16 or 20: " .. table.concat(bad, "; "))
+        if path:find("^Features/Books/") then books = books + calls + icons end
     end
 end
 ok(scanned >= 8, "the contract scan found the Rep Finder button calls: " .. scanned)
+ok(books >= 2, "the contract scan found the book window's Route button and row pin: " .. books)

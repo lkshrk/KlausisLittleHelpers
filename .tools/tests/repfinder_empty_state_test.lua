@@ -1,16 +1,14 @@
 local F = assert(loadfile(".tools/tests/frames.lua"))()
 local env = F.Install()
-addon("Core/UI.lua"); addon("Core/Skin.lua")
-for _, f in ipairs({ "Palette", "Textures", "Style" }) do addon("Core/UI/" .. f .. ".lua") end
-for _, f in ipairs({ "Style", "EmptyState" }) do addon("Features/RepFinder/UI/" .. f .. ".lua") end
-local R = ns.RepFinder
+addon("Core/Reputation.lua"); addon("Core/UI.lua"); addon("Core/Skin.lua")
+for _, f in ipairs({ "Palette", "Textures", "Style", "EmptyState" }) do addon("Core/UI/" .. f .. ".lua") end
 local function anchor(frame, point)
     for _, pt in ipairs(frame.points) do
         if pt[1] == point then return pt end
     end
 end
 
-local e = R.UI.EmptyState(UIParent)
+local e = ns.UI.EmptyState(UIParent)
 eq(e.shown, false, "hidden until set")
 e:Set({ icon = "Interface\\Icons\\X", heading = "All quests completed." })
 eq(e.icon.file, "Interface\\Icons\\X"); eq(e.icon.width, 48); eq(e.icon.desaturated, true); eq(e.icon.alpha, ns.UI.DISABLED_ALPHA, "faded on the shared alpha scale")

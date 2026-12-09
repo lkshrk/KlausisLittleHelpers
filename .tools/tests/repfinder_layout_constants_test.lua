@@ -15,7 +15,7 @@ end
 
 local QUEST_LOG = { questRow = true, stepRow = true, alsoLabel = true }
 
--- Quest log rows, their steps and the Also label stack with no gap, like the game's quest log.
+-- Quest log rows, their steps and the Also label stack with no gap, like the game's quest log; so does a book row and its hint block.
 local function Rhythm(content, L)
     local byY, lines = {}, {}
     for _, c in ipairs(content.children or {}) do
@@ -43,6 +43,8 @@ local function Rhythm(content, L)
             gap = L.GROUP_GAP
             if prevKind == "zoneHeader" then stacked = stacked + 1 end
         elseif prevKind ~= "zoneHeader" and QUEST_LOG[kind] and QUEST_LOG[prevKind] then
+            gap = 0
+        elseif prevKind == "bookRow" and kind == "hintBlock" then
             gap = 0
         end
         local want = prev.y + prev.height + gap
@@ -108,6 +110,17 @@ local found = table.concat((Rhythm(Seed({ { "zoneHeader", 0, 26 }, { "row", 26, 
 ok(found:find("nil at 26, want 30", 1, true), "seeded: a row without ROW_GAP after its header is flagged: " .. found)
 ok(found:find("zoneHeader at 86, want 92", 1, true), "seeded: a header without GROUP_GAP after a row is flagged")
 ok(found:find("zoneHeader at 116, want 122", 1, true), "seeded: a header 4 px too far after a collapsed header is flagged")
+local function Book(seed, kind, y, h, x)
+    local f = CreateFrame(kind == "hintBlock" and "Frame" or "Button", nil, seed)
+    f:SetSize(100, h)
+    if kind == "hintBlock" then f.texts, f.lines, f.Update = {}, {}, function() end else f.pin, f.sub, f.SetRowWidth = true, true, function() end end
+    f:SetPoint("TOPLEFT", seed, "TOPLEFT", x or 0, -y)
+end
+local bseed = CreateFrame("Frame", nil, UIParent)
+Book(bseed, "bookRow", 0, 36); Book(bseed, "hintBlock", 40, 30, 26); Book(bseed, "bookRow", 70, 36); Book(bseed, "bookRow", 110, 36)
+Book(bseed, "hintBlock", 146, 30, 26)
+found = table.concat((Rhythm(bseed, L)), "; ")
+eq(found, "hintBlock at 40, want 36; bookRow at 70, want 74", "seeded: a gap between a row and its hint, and none after the hint, are flagged")
 local shuffled, seedLines, seedStacked = Rhythm(Seed({ { "row", 30, 26, 388 }, { "zoneHeader", 0, 26 }, { "zoneHeader", 66, 26 }, { "row", 30, 26 },
     { "zoneHeader", 102, 26 } }), L)
 eq(#shuffled, 0, "pooled rows reused out of order still group by line: " .. table.concat(shuffled, "; "))
@@ -173,3 +186,58 @@ local rewardsHeader = Find(fx.win, "rewards/area/scroll/scrollChild/headers[]")
 fx.env.Fire(rewardsHeader, "OnClick")
 ok(Lists("collapsed standing", { OV, RW }) >= 1, "a collapsed standing puts a header right after a header")
 fx.Done()
+
+local function BookEdges(win, Lay)
+    local out = {}
+    local function Want(o, point, i, want, what)
+        local p = o and Point(o, point)
+        if not p or p[i] ~= want then out[#out + 1] = what .. " " .. point .. " " .. tostring(p and p[i]) .. ", want " .. want end
+    end
+    Want(win.list, "TOPLEFT", 4, Lay.PAD, "list x")
+    Want(win.list, "BOTTOMRIGHT", 4, -Lay.PAD, "list right")
+    Want(win.list, "BOTTOMRIGHT", 5, Lay.BOTTOM, "list bottom")
+    Want(win.header.countIcon, "CENTER", 4, Lay.PAD + Lay.LABEL_X + Lay.STATUS_ICON / 2, "count icon")
+    Want(win.header.hide, "TOPRIGHT", 4, -Lay.PAD, "hide toggle")
+    Want(win.header.rule, "TOPLEFT", 4, Lay.PAD, "rule")
+    Want(win.header.rule, "TOPRIGHT", 4, -Lay.PAD, "rule right")
+    W.Each(win, function(o, path)
+        if W.Kind(o) == "zoneHeader" then
+            if o.height ~= Lay.HEADER_H then out[#out + 1] = path .. " header height " .. tostring(o.height) end
+            Want(o.label, "LEFT", 4, Lay.LABEL_X, path .. " label")
+        end
+    end)
+    return out
+end
+local BuildBooks = setfenv(assert(loadfile(".tools/tests/books_window_fixture.lua")), getfenv(1))()
+local books = BuildBooks({ atlases = "all" })
+local BL = books.ns.UI.Layout
+local bookSeed = CreateFrame("Frame", nil, UIParent)
+bookSeed.header = CreateFrame("Frame", nil, bookSeed)
+bookSeed.list = CreateFrame("Frame", nil, bookSeed); bookSeed.list:SetPoint("TOPLEFT", bookSeed, "TOPLEFT", 10, 0)
+found = table.concat(BookEdges(bookSeed, BL), "; ")
+ok(found:find("list x TOPLEFT 10, want 14", 1, true), "seeded: a list off PAD is flagged: " .. found)
+ok(found:find("count icon CENTER nil", 1, true), "seeded: a missing count icon point is flagged")
+
+local BOOK_LIST = "list/scroll/scrollChild"
+local function BookList(what, least)
+    local content = Find(books.win, BOOK_LIST)
+    local wrong, n, stacked = Rhythm(content, BL)
+    ok(n >= least, what .. ": the book list has lines to check: " .. n)
+    ok(#wrong == 0, what .. ": book list vertical rhythm: " .. table.concat(wrong, "; "))
+    return stacked
+end
+local bookBad = BookEdges(books.win, BL)
+ok(#bookBad == 0, "book window edges, insets and gaps from UI.Layout: " .. table.concat(bookBad, "; "))
+BookList("book list", 3)
+books.Mixed()
+ok(books.win.hint and books.win.hint.shown, "a hint block is open")
+local hintRow
+for _, row in ipairs(books.win.rows) do if row.selected then hintRow = row end end
+eq(Point(books.win.hint, "TOPLEFT")[5], Point(hintRow, "TOPLEFT")[5] - hintRow.height, "the hint block sits right under its row")
+BookList("hint open", 4)
+for _, h in ipairs(books.win.headers) do if not h.collapsed then books.env.Fire(h, "OnClick"); break end end
+ok(BookList("collapsed continent", 2) >= 1, "a collapsed continent puts a header right after a header")
+books.AllHidden()
+ok(books.win.empty.shown and books.win.list.shown == false, "the empty state replaces the list")
+eq(Point(books.win.empty, "CENTER")[2], books.win.list, "the empty state is centred in the list area")
+books.Done()

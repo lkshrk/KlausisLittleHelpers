@@ -9,9 +9,10 @@ local db = {
 }
 local states = { [1421] = 7, [1398] = 7, [94929] = 7 }
 local h = fx.Install(db, states, env)
-addon("Core/Core.lua"); addon("Core/UI.lua"); addon("Core/Skin.lua")
+addon("Core/Reputation.lua"); addon("Core/Core.lua"); addon("Core/UI.lua"); addon("Core/Skin.lua")
 ns.IS_FOREVER = true
 for _, f in ipairs({ "Palette", "Textures", "Style", "IconButton" }) do addon("Core/UI/" .. f .. ".lua") end
+addon("Core/Waypoints.lua")
 for _, f in ipairs({ "Data/Factions", "Data/QuestFixes", "Data/Hints", "Logic/Standing", "Logic/Requirements", "Logic/Chains",
     "Logic/Grouping", "Givers", "Questie", "ChainNames", "Model", "State", "Map", "UI/Style", "UI/QuestRow" }) do
     addon("Features/RepFinder/" .. f .. ".lua")

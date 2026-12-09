@@ -1,0 +1,25 @@
+addon("Core/GlobalPatterns.lua")
+local GP = ns.GlobalPatterns
+local caps = { s = "(.-)", d = "(%d[%d%.,]*)" }
+local name, amount = GP.Match("Reputation with Timbermaw Hold increased by 5.", "Reputation with %s increased by %d.", caps)
+eq(name, "Timbermaw Hold"); eq(amount, "5")
+eq(GP.Match("Reputation with X decreased by 5.", "Reputation with %s increased by %d.", caps), nil)
+eq(select(2, GP.Match("Reputation with X increased by 1,250. (+0.5 bonus)",
+    "Reputation with %s increased by %d. (+%.1f bonus)", { s = "(.-)", d = "(%d[%d%.,]*)", f = "[%d%.]+" })), "1,250")
+eq(select(2, GP.Match("Reputation with X increased by 1,250. (+0.5 bonus)",
+    "Reputation with %s increased by %d. (+%.1f bonus)", caps)), "1,250")
+eq(GP.Match("You loot 1 Gold", "You loot %s", "(.-)"), "1 Gold")
+eq(GP.Match("3 Feathers", "%d |4Feather:Feathers;", "(%d+)"), "3")
+eq(GP.Match("1 Feather", "%d |4Feather:Feathers;", "(%d+)"), "1")
+eq(GP.Match("a", "", "(.-)"), nil)
+eq(GP.Match("3 items", "%d |1item;items;", "(%d+)"), "3")
+eq(GP.Match("1 item", "%d |1item;items;", "(%d+)"), "1")
+eq(GP.Match("50%", "%d%%", "(%d+)"), "50")
+eq(GP.Match("Bob", "%1$s", "(.-)"), "Bob")
+eq(GP.Match(nil, "%s", "(.-)"), nil)
+eq(GP.Match(42, "%s", "(.-)"), nil)
+ok(GP.Match("x 12.5", "x %.1f", { s = "(.-)" }), "default f matches a decimal")
+eq(GP.Match("x 12.5", "x %.1f", { f = "%d+" }), nil)
+eq(GP.Match("x 12", "x %.1f", { f = "%d+" }), "x 12")
+eq(#GP.Patterns("%s", nil), 1)
+eq(GP.Match("Bob", "%s", nil), "Bob")

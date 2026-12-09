@@ -10,7 +10,7 @@ local db = {
 local states = { [102] = 1, [103] = 6, [104] = 14, [101] = 7 }
 local h = fx.Install(db, states)
 h.done[102] = true
-addon("Core/Core.lua"); addon("Core/UI.lua"); addon("Features/RepFinder/Data/Factions.lua"); addon("Features/RepFinder/Data/QuestFixes.lua")
+addon("Core/Reputation.lua"); addon("Core/Core.lua"); addon("Core/UI.lua"); addon("Features/RepFinder/Data/Factions.lua"); addon("Features/RepFinder/Data/QuestFixes.lua")
 for _, f in ipairs({ "Standing", "Requirements", "Chains", "Grouping", "PostRace" }) do addon("Features/RepFinder/Logic/" .. f .. ".lua") end
 addon("Features/RepFinder/Givers.lua"); addon("Features/RepFinder/Questie.lua")
 local R = ns.RepFinder

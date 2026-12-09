@@ -81,10 +81,17 @@ local paths = { "Core/UI.lua" }
 local toc = assert(io.open("KlausisLittleHelpers.toc", "r"))
 for line in toc:lines() do
     local path = line:match("^(Core\\UI\\[^\\]+%.lua)") or line:match("^(Features\\RepFinder\\UI\\[^\\]+%.lua)")
+        or line:match("^(Features\\Books\\UI\\[^\\]+%.lua)") or line:match("^(Features\\RepTracker\\[^\\]+%.lua)")
     if path then paths[#paths + 1] = (path:gsub("\\", "/")) end
 end
 toc:close()
 ok(#paths > 30, "the scan covers Core/UI and the Rep Finder UI: " .. #paths)
+local bookPaths = 0
+for _, path in ipairs(paths) do if path:find("^Features/Books/UI/") then bookPaths = bookPaths + 1 end end
+eq(bookPaths, 4, "the scan covers the book window UI")
+local repTrackerPaths = 0
+for _, path in ipairs(paths) do if path:find("^Features/RepTracker/") then repTrackerPaths = repTrackerPaths + 1 end end
+ok(repTrackerPaths >= 7, "the scan covers the Rep Tracker: " .. repTrackerPaths)
 
 local offenders = {}
 for _, path in ipairs(paths) do

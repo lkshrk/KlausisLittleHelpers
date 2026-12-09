@@ -1,4 +1,4 @@
-addon("Features/RepFinder/Logic/Standing.lua")
+addon("Core/Reputation.lua"); addon("Features/RepFinder/Logic/Standing.lua")
 local L = ns.RepFinderLogic
 local catalog = { [8] = { 12 }, [5] = { 10 }, [7] = { 11 } }
 local groups = L.RewardGroups(catalog)

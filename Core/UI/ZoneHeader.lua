@@ -1,13 +1,9 @@
 local _, ns = ...
 local UI = ns.UI
 
-local R = ns.RepFinder or {}
-ns.RepFinder = R
-R.UI = R.UI or {}
-
-local HEIGHT, LEFT_W, RIGHT_W = R.UI.Layout.HEADER_H, 12, 28
+local HEIGHT, LEFT_W, RIGHT_W = UI.Layout.HEADER_H, 12, 28
 local FOLD, FOLD_RIGHT = 12, -8
-local STATUS, STATUS_GAP = R.UI.Layout.STATUS_ICON, 6
+local STATUS, STATUS_GAP = UI.Layout.STATUS_ICON, 6
 
 local function Slices(h)
     h.left = h:CreateTexture(nil, "BACKGROUND")
@@ -26,7 +22,7 @@ end
 local function Flat(h)
     h.blizzard = false
     h.left:Hide(); h.middle:Hide(); h.right:Hide()
-    R.UI.Style.PaintRule(h.rule)
+    UI.PaintRule(h.rule)
     h.rule:Show()
 end
 
@@ -41,15 +37,14 @@ local function Refresh(h)
     end
 end
 
-function R.UI.ZoneHeader(parent, onToggle)
-    local S = R.UI.Style
+function UI.ZoneHeader(parent, onToggle)
     local h = CreateFrame("Button", nil, parent)
     h:SetHeight(HEIGHT)
     h.blizzard = Slices(h)
     if h.middle.SetHorizTile then h.middle:SetHorizTile(true) end
-    h.label = S.Text(h, "body", "gold")
-    h.label:SetPoint("LEFT", h, "LEFT", R.UI.Layout.LABEL_X, 0)
-    h.count = S.Text(h, "body", "grey")
+    h.label = UI.Style.Text(h, "body", "gold")
+    h.label:SetPoint("LEFT", h, "LEFT", UI.Layout.LABEL_X, 0)
+    h.count = UI.Style.Text(h, "body", "grey")
     h.count:SetPoint("LEFT", h.label, "RIGHT", 6, 0)
     h.status = h:CreateTexture(nil, "ARTWORK")
     h.status:SetPoint("LEFT", h.count, "RIGHT", STATUS_GAP, 0)

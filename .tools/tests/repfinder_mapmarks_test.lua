@@ -1,6 +1,6 @@
 local deferred
 ns.UI = { Defer = function(_, fn) if deferred then deferred[#deferred + 1] = fn else fn() end end }
-addon("Features/RepFinder/Givers.lua"); addon("Features/RepFinder/Map.lua"); addon("Features/RepFinder/MapMarks.lua")
+addon("Features/RepFinder/Givers.lua"); addon("Core/Waypoints.lua"); addon("Features/RepFinder/Map.lua"); addon("Features/RepFinder/MapMarks.lua")
 local R = ns.RepFinder
 local LOST = 666
 local savedMap = rawget(_G, "C_Map")

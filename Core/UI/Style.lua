@@ -2,6 +2,7 @@ local _, ns = ...
 local UI = ns.UI
 local S = {}
 UI.Style = S
+S.SEP = " \194\183 "
 local COLORS = {
     gold = { "NORMAL_FONT_COLOR", 1, 0.82, 0 },
     white = { "HIGHLIGHT_FONT_COLOR", 1, 1, 1 },

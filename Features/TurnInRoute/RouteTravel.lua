@@ -389,5 +389,5 @@ function TV.OnControlGained()
     if flightPlan and flightPlan.started and not UnitOnTaxi("player") then OnLanded() end
 end
 
-TV.Locate, TV.MapName = Locate, MapName
+TV.Locate, TV.MapName, TV.ContinentOf = Locate, MapName, ContinentOf
 TV.OnTakeTaxiNode, TV.RecordMountSpeed, TV.OnHearthBound = OnTakeTaxiNode, RecordMountSpeed, OnHearthBound

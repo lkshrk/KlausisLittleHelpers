@@ -142,7 +142,7 @@ local hbd = {
     GetZoneCoordinatesFromWorld = function() end,
 }
 local entries, view, shown, winOpts = {}, nil, false, nil
-ns.RouteWindow.Create = function(o) winOpts = o; return { Render = function(_, v) view = v; entries = v.blocks end, Show = function() shown = true end, Hide = function() shown = false end, IsShown = function() return shown end } end
+ns.RouteWindow.Create = function(o) winOpts = o; return { Render = function(_, v) view = v; entries = v.blocks end, SetTitle = function() end, Show = function() shown = true end, Hide = function() shown = false end, IsShown = function() return shown end } end
 ns.Print = function(msg) printed[#printed + 1] = msg end
 ns.Transports = {}
 ns.TaxiPaths = { [10] = { [20] = { 9980, 0, {} } } }
@@ -189,6 +189,27 @@ Fire("QUEST_REMOVED", 99)
 pendingCallback(nil)
 eq(handlelessStarted, true, "quest removal leaves handle-less planning alive")
 eq(#printed, printCount, "quest removal does not announce cancellation without a handle")
+RP.Abort()
+ns.ShortestPath.Order = function() return function() end end
+RP.PlanSources({ "pending" }, {}, function() end)
+Fire("QUEST_REMOVED", 99)
+eq(printed[#printed], "Your quests changed while routing. Route again.", "a source without a noun keeps the quest text")
+RP.RegisterSource("pendingBooks", { title = "Books", noun = { "book", "books" }, collect = function()
+    return { { name = "Shelf", mapID = 1, x = 0.5, y = 0.5, quests = { "B" }, questIds = { 98 } } }
+end })
+RP.PlanSources({ "pendingBooks" }, {}, function() end)
+Fire("QUEST_REMOVED", 98)
+eq(printed[#printed], "Your books changed while routing. Route again.", "a single source with a noun names it")
+do
+    local callerKeys = { "pendingBooks" }
+    RP.PlanSources(callerKeys, {}, function() end)
+    callerKeys[2] = "pending"
+    Fire("QUEST_REMOVED", 98)
+    eq(printed[#printed], "Your books changed while routing. Route again.", "changing the caller's keys later keeps the noun")
+end
+RP.PlanSources({ "pending", "pendingBooks" }, {}, function() end)
+Fire("QUEST_REMOVED", 98)
+eq(printed[#printed], "Your quests changed while routing. Route again.", "several sources keep the quest text")
 RP.Abort()
 ns.ShortestPath = nil
 

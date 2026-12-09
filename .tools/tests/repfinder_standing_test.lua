@@ -1,4 +1,4 @@
-addon("Features/RepFinder/Data/Factions.lua"); addon("Features/RepFinder/Logic/Standing.lua")
+addon("Features/RepFinder/Data/Factions.lua"); addon("Core/Reputation.lua"); addon("Features/RepFinder/Logic/Standing.lua")
 local L = ns.RepFinderLogic
 eq(L.StandingLabel(-3001), "Hostile"); eq(L.StandingLabel(2999), "Neutral"); eq(L.StandingLabel(42000), "Exalted")
 local s = L.Standing(nil, 0)

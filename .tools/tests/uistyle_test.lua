@@ -2,7 +2,7 @@ local F = assert(loadfile(".tools/tests/frames.lua"))()
 local env = F.Install()
 local register
 _G.EllesmereUI = { RegisterSkin = function(_, callback) register = callback end }
-addon("Core/UI.lua"); addon("Core/Skin.lua")
+addon("Core/Reputation.lua"); addon("Core/UI.lua"); addon("Core/Skin.lua")
 for _, f in ipairs({ "Palette", "Textures", "Style" }) do addon("Core/UI/" .. f .. ".lua") end
 addon("Features/RepFinder/UI/Style.lua")
 local S = ns.UI.Style

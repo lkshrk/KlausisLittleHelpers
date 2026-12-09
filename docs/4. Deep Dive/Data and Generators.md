@@ -53,6 +53,7 @@ graph LR
 | `Features/RepFinder/Data/Rewards.lua` | `scripts/rep-rewards.py` and by hand | `ns.Data.RepRewards`, `RepRewardCosts`, `RepRewardSources` | Rep Finder |
 | `Features/RepFinder/Data/Hints.lua` | by hand | `ns.Data.RepHints` | Rep Finder |
 | `scripts/data/waylaid-crates.tsv` | by hand | input (`item_id`, `tier`, `kind`) | `writ-data.py` |
+| `Features/Books/Data/Books.lua` | by hand, checked by `scripts/books-check.py` | `ns.Data.Books` | Library Books |
 
 ## Data Shapes
 
@@ -101,6 +102,10 @@ Writes `Data/Writs.lua` and `Data/WaylaidCrates.lua` from the two TSV files, a Q
 ### `scripts/rep-quests.py [character]` and `--list <factionId>`
 
 A report, not a generator. Lists the reputation quests still open for each faction in `Features/RepFinder/Data/Factions.lua`, by chain, for one character (default: the highest-level one). Quest data comes from QuestieDB's baked Forever data; completed quests and standings from BtWQuests' SavedVariables, which the game writes on logout or `/reload`. It skips `noQuests` factions and `notLive` quest ids, and applies the `side`, `notRaces` and `maxRep` fixes it reads from `QuestFixes.lua`. `--list <factionId>` prints every Questie quest with a non-zero reward for the faction as tab-separated lines. `WOW_DIR` overrides the game folder. The readers (CBOR, Lua tables, the data files) are in `scripts/rep_quests_readers.py`.
+
+### `scripts/books-check.py <QuestieDB_Forever.toc>`
+
+Reads `Features/Books/Data/Books.lua` and the installed QuestieDB Forever (read only) and compares quest, item, object and object spawns. Prints one line per difference. Exits 0 when there is none, 1 on any difference or unreadable data, and 2 on bad usage. Sources are in `docs/books.md`.
 
 ### `scripts/foreverdb.py`
 

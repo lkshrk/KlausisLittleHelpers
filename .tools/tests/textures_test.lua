@@ -161,11 +161,14 @@ eq(Hits('local c = UI.Hex("#687282"); local x = 0.1234567'), "", "hex colours an
 local files = {}
 for line in io.lines("KlausisLittleHelpers.toc") do
     local path = line:gsub("\r$", ""):gsub("\\", "/")
-    local rep = path:find("^Features/RepFinder/") and not path:find("^Features/RepFinder/Data/")
+    local rep = (path:find("^Features/RepFinder/") or path:find("^Features/Books/")) and not path:find("^Features/[^/]+/Data/")
     local core = (path:find("^Core/UI/[^/]+%.lua$") and path ~= "Core/UI/Textures.lua") or path == "Core/UI.lua"
     if rep or core then files[#files + 1] = path end
 end
-ok(#files > 30, "the scan covers the Rep Finder and Core/UI files")
+ok(#files > 30, "the scan covers the Rep Finder, book window and Core/UI files")
+local bookFiles = 0
+for _, p in ipairs(files) do if p:find("^Features/Books/") then bookFiles = bookFiles + 1 end end
+eq(bookFiles, 7, "the scan covers the book feature outside its Data folder")
 -- UI.SetArrowTexture's chain (skinned atlas, two dropdown atlases, then a file) has no single Textures name.
 local ALLOW = { ["Core/UI.lua"] = { 'local ARROW_FILE = "Interface\\\\ChatFrame\\\\UI-ChatIcon-ScrollDown-Up"',
     "local atlasInfo = _G.C_Texture and _G.C_Texture.GetAtlasInfo" } }
@@ -204,3 +207,4 @@ T.ApplyOrDot(dotted, "mapPin", 14); eq(dotted.rotation, 0, "and rotation")
 env.Restore()
 eq(T.NAMES.completedShown.atlasDims[1], 24); eq(T.NAMES.completedShown.atlasDims[2], 25, "the eye at its atlas size")
 eq(T.NAMES.completedHidden.atlasDims[1], 36); eq(T.NAMES.completedHidden.atlasDims[2], 30, "the crossed-out eye at its atlas size")
+eq(T.NAMES.loreBook.atlasDims[1], 36); eq(T.NAMES.loreBook.atlasDims[2], 31, "the lore book at its atlas size")

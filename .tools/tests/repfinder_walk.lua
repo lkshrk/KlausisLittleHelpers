@@ -46,6 +46,8 @@ local KINDS = {
     { "itemEntry", function(o) return o.nameFrame and o.slot end },
     { "lossButton", function(o) return o.SetLosses end },
     { "searchHost", function(o) return o.box and o.box.template == "SearchBoxTemplate" end },
+    { "bookRow", function(o) return o.pin and o.sub and o.SetRowWidth end },
+    { "hintBlock", function(o) return o.texts and o.lines and o.Update end },
     { "iconButton", function(o) return o.SetIconSize end },
 }
 
