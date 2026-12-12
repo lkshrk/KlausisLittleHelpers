@@ -6,8 +6,6 @@ local P = ns.WritPlanner
 local KEY = "WritCratePlanner"
 local FRIENDLY = 5
 
-local DailyReset = P.DailyReset
-
 local function Settings()
     return ns.GetSettings(KEY)
 end
@@ -16,12 +14,17 @@ local LEVELS = { 0, 0.05, 0.1, 0.2, 0.4 }
 
 local BUY_PENALTY = 1e7
 
-function P.FewestBuys(S, writs, target, receipts, cap)
+local function RepPlan(S, writs, target, receipts, pending, crates)
+    if pending and #pending > 0 then return ns.WritQuests.RepPlan(S, writs, target, receipts, pending, crates) end
+    return S.RepPlan(writs, target, receipts)
+end
+
+function P.FewestBuys(S, writs, target, receipts, pending, crates)
     local heavy = {}
     for i, w in ipairs(writs) do
         heavy[i] = { ref = w.ref, cost = w.cost + BUY_PENALTY, rep = w.rep, zone = w.zone }
     end
-    local plan = S.RepPlan(heavy, target, receipts, cap)
+    local plan = RepPlan(S, heavy, target, receipts, pending, crates)
     for _, line in ipairs(plan.lines) do
         if line.kind == "writ" then
             local penalty = BUY_PENALTY * (line.count or 1)
@@ -98,13 +101,17 @@ P.BundlesOf = BundlesOf
 
 local function CheapestRep(r, input, cands, settings)
     local receipts = ReceiptInput(input, r.standing, settings, cands)
-    local toFriendly = P.GainTo(r.standing, FRIENDLY)
-    local cap = ns.WritState.PastFriendly(input.observed) == 0 and toFriendly or nil
-    return ns.WritSearch.RepPlan(cands.writs, r.target, receipts, cap), receipts, cap
+    return RepPlan(ns.WritSearch, cands.writs, r.target, receipts, input.quests, cands.crates), receipts
 end
 
 local function CheapestPlan(r, input, cands, settings)
-    if r.mode == "favor" then return ns.WritSearch.FavorPlan(cands.crates, r.target) end
+    if r.mode == "favor" then
+        local pending = input.quests
+        if pending and #pending > 0 then
+            return ns.WritQuests.FavorPlan(ns.WritSearch, cands.crates, r.target, pending, cands.writs)
+        end
+        return ns.WritSearch.FavorPlan(cands.crates, r.target)
+    end
     return CheapestRep(r, input, cands, settings)
 end
 
@@ -124,7 +131,7 @@ end
 
 local function RepOptions(r, settings, pick)
     local S, input, cands = ns.WritSearch, r.input, r.cands
-    local plan, receipts, cap = CheapestRep(r, input, cands, settings)
+    local plan, receipts = CheapestRep(r, input, cands, settings)
     local options = {}
     for _, level in ipairs(LEVELS) do
         local copy = {}
@@ -132,7 +139,7 @@ local function RepOptions(r, settings, pick)
         local tied = S.Tiebreak(copy, cands.writs, level)
         options[#options + 1] = { level = level, plan = P.RepriceLines(tied, input.prices, input, r.bundleOf) }
     end
-    local fewest = P.FewestBuys(S, cands.writs, r.target, receipts, cap)
+    local fewest = P.FewestBuys(S, cands.writs, r.target, receipts, input.quests, cands.crates)
     local buys = { level = -1, kind = "buys", plan = P.RepriceLines(fewest, input.prices, input, r.bundleOf) }
     SetOptions(r, options, buys, pick)
 end
@@ -144,9 +151,8 @@ function P.Calculate(prices, base, mode, targetText, pick)
     local cands = ns.WritState.BuildCandidates(input)
     local standing = ns.WritState.Standing()
     mode = base and base.mode or mode
-    local r = { mode = mode, input = input, cands = cands, standing = standing, bundleOf = BundlesOf(cands),
-        reset = P.ResetText(DailyReset()) }
-    r.allDone = #cands.writs == 0 and #cands.unpriced == 0 and next(input.doneToday) ~= nil
+    local r = { mode = mode, input = input, cands = cands, standing = standing, bundleOf = BundlesOf(cands) }
+    r.allDone = #cands.writs == 0 and #cands.unpriced == 0 and cands.done ~= nil
     if base then
         r.target = base.target
     else

@@ -7,6 +7,8 @@ MANUAL_VENDORS = {
            'source': 'https://github.com/ATTWoWAddon/AllTheThings/blob/088b4d1/.contrib/.db/forever/zones/kalimdor/timbermaw%20hold.lua'}],
     2765: [{'npc': 255151, 'name': 'Rhylin Stonethorn', 'side': None,
             'source': 'https://github.com/ATTWoWAddon/AllTheThings/blob/088b4d1/.contrib/.db/forever/zones/kalimdor/mount%20hyjal.lua'}],
+    2819: [{'npc': 266861, 'name': 'Nelanna Keeneye', 'side': None,
+            'source': 'https://forever.warcraftdb.com/api/data/node/npc/266861/tab/sells'}],
 }
 SIDES = (None, 'Alliance', 'Horde')
 PLAIN_NAME = re.compile(r"[A-Za-z0-9 ',.-]+")

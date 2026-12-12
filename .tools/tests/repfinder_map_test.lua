@@ -95,6 +95,8 @@ local good, problem = pcall(function()
     eq(R.CanShowOnMap({ id = 4, giver = pointless }), false, "a giver on a known map without coordinates cannot be shown")
     eq(R.CanShowOnMap({ id = 4, giver = pointless, hint = hint }), true, "it falls back to its entrance")
     local p, t = R.MapPoint(pointless, hint); eq(p.mapID, 1444); eq(t, "Pointless via Dire Maul entrance")
+    local inside = { name = "Jereman", mapID = 1444, x = 0.1, y = 0.2, via = "Hyjal Summit entrance" }
+    p, t = R.MapPoint(inside); eq(p, inside); eq(t, "Jereman via Hyjal Summit entrance", "a giver placed at its entrance says so")
     known[2557] = true; opened = nil; FreshMaps()
     R.ShowOnMap(hunt); eq(opened, 2557, "an item-started quest shows the drop NPC")
     opened = nil; R.ShowOnMap({ id = 3, startItem = head, dropFrom = { name = "Nowhere" } }); eq(opened, nil, "an unlocated drop shows nothing")

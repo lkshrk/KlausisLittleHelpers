@@ -174,12 +174,12 @@ end
 
 local function Nothing(groups)
     groups = groups or {}
-    return #(groups.zones or {}) == 0 and #(groups.repeatable or {}) == 0 and #(groups.later or {}) == 0
+    return #(groups.zones or {}) == 0 and #(groups.repeatable or {}) == 0 and #(groups.later or {}) == 0 and #(groups.professions or {}) == 0
 end
 
 local function EmptySpec(fm)
     local f = fm.faction or {}
-    local heading = (f.noQuests and "No reputation quests in WoW Forever.") or fm.questsUnavailable or R.UI.Style.EmptyText(fm.groups or {})
+    local heading = (f.noQuests and "No reputation quests in WoW Forever.") or fm.questsUnavailable or R.UI.Style.EmptyText(fm.groups or {}, fm)
     return { icon = f.icon, heading = heading }
 end
 
@@ -207,7 +207,10 @@ function R.UI.FactionPage(body, handlers)
     page.writLink = R.UI.WritLink(page.nav)
     page.writLink:SetPoint("RIGHT", page.questsButton, "LEFT", -Lay.NAV_GAP, 0)
     page.actions = R.UI.PageActions({ page.writLink })
-    page.rewards = R.UI.RewardsPage(page)
+    page.rewards = R.UI.RewardsPage(page, { onQuest = function(info, action)
+        if action == "quest" then page.activeView = "quests" end
+        Relay(handlers, "onRewardQuest")(info, action)
+    end })
     page.rewards:SetPoint("TOPLEFT", page, "TOPLEFT", R.UI.Layout.PAD, -R.UI.Layout.CONTENT_TOP)
     page.rewards:SetPoint("BOTTOMRIGHT", page, "BOTTOMRIGHT", -R.UI.Layout.PAD, DETAIL_BOTTOM)
     page.rewards:Hide()

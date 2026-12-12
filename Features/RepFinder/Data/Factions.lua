@@ -3,9 +3,11 @@ ns.Data = ns.Data or {}
 
 -- start: standing before the faction is discovered; non-zero only where a guide states it
 ns.Data.RepFactions = {
-    { id = 2765, group = "forever", name = "Guardians of Hyjal", icon = "Interface\\Icons\\Spell_Nature_ProtectionformNature", home = "Mount Hyjal", start = 0 },
+    { id = 2765, group = "forever", name = "Guardians of Hyjal", icon = "Interface\\Icons\\Spell_Nature_ProtectionformNature", home = "Mount Hyjal", start = 0,
+      note = "Most of its reputation comes from Hyjal Summit: trash up to Friendly, then 250 for each boss." },
     { id = 2747, group = "forever", name = "Barkskin Burrow", icon = "Interface\\Icons\\INV_Misc_Pelt_Bear_01", home = "Barkskin Burrow, Mount Hyjal", start = -3400 },
-    { id = 2819, group = "forever", name = "The Watchers", icon = "Interface\\Icons\\INV_Misc_Eye_01", home = "The Barrow Deeps", start = 0 },
+    { id = 2819, group = "forever", name = "The Watchers", icon = "Interface\\Icons\\INV_Misc_Eye_01", home = "Barrow Deeps entrance, Winterspring", start = 0,
+      note = "Barrow Deeps trash gives reputation up to Friendly. Each Unsullied Owl Statuette from the raid gives 1,500." },
     { id = 2799, group = "battlegrounds", name = "Theramore Expeditionary Force", side = "Alliance", icon = "Interface\\Icons\\INV_BannerPVP_02", home = "Darkspear Islands", start = 0 },
     { id = 2798, group = "battlegrounds", name = "Darkspear Raiders", side = "Horde", icon = "Interface\\Icons\\INV_BannerPVP_01", home = "Darkspear Islands", start = 0 },
     { id = 576, group = "classic", name = "Timbermaw Hold", icon = "Interface\\Icons\\Ability_Hunter_Pet_Bear", home = "Timbermaw Hold, Felwood and Winterspring", start = -42000 },

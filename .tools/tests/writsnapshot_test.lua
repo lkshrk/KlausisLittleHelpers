@@ -27,5 +27,12 @@ eq(input.faction, "A")
 ages = {}
 input = W.Snapshot({})
 eq(input.prices[B.writID], 300, "prices without an age are kept")
+eq(input.level, 60); eq(next(input.done), nil, "no quest log: nothing is done")
+
+_G.C_QuestLog = { IsQuestFlaggedCompleted = function(id) return id == A.questID end }
+_G.UnitLevel = function() return "60" end
+input = W.Snapshot({})
+eq(input.done[A.questID], true, "a completed writ quest is done"); eq(input.done[B.questID], nil)
+eq(input.level, nil, "a level that is no plain number is left out")
 
 for k, v in pairs(saved) do _G[k] = v end

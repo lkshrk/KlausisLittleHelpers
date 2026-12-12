@@ -91,7 +91,7 @@ function G.Tooltips(ctx)
         local isCut = UI.IsCut
         local function Cut(on) UI.IsCut = on and function() return true end or isCut end
         Pass("idle", 2)
-        fx.Search("600")
+        fx.Search("1100")
         Cut(true)
         Pass("adding up, cut text", 3)
         Cut(false)

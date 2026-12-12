@@ -7,7 +7,7 @@ local KEY = "WritCratePlanner"
 local TARGET_STANDINGS = { 5, 6, 7, 8 }
 local SCAN_TIP = "Auctionator is scanning the auction house. Search unlocks when the scan is done."
 local CALC_TIP = "Still adding up AH listings."
-local STALE_TIP = "Progress or daily reset changed - search again."
+local STALE_TIP = "Progress changed - search again."
 local PICK_TIP = "Pick an option first: click one of the results."
 
 local state = { mode = "rep", view = { closed = {} } }
@@ -49,9 +49,7 @@ local function Stale(r)
     local standing = ns.WritState.Standing()
     local cur = standing.total
     if r.mode == "favor" then cur = standing.favor end
-    local now = type(_G.GetServerTime) == "function" and _G.GetServerTime() or nil
-    return (stamp.cur ~= nil and cur ~= nil and stamp.cur ~= cur)
-        or (stamp.resetAt ~= nil and now ~= nil and now >= stamp.resetAt)
+    return stamp.cur ~= nil and cur ~= nil and stamp.cur ~= cur
 end
 P.Stale = Stale
 
@@ -85,7 +83,7 @@ function P.DrawState(r)
     if r == completed and r.calculatedAt then
         local text = "Calculated: " .. _G.date("%Y-%m-%d %H:%M", r.calculatedAt)
         if r.pricesStale then text = text .. "\n|cffffd100Prices may have changed - search again to refresh.|r" end
-        if Stale(r) then text = text .. "\nProgress or daily reset changed - search again before shopping." end
+        if Stale(r) then text = text .. "\nProgress changed - search again before shopping." end
         summary = { text = (summary and summary.text and summary.text .. "\n" or "") .. text }
     end
     local busy = r.progress ~= nil or r.waiting == true
@@ -182,7 +180,7 @@ local function ShowIdle(settingsChanged)
     P.StopDepth()
     last = nil
     Show({ idle = true, offline = not depth.ahOpen, settingsChanged = settingsChanged, mode = state.mode, standing = ns.WritState.Standing(), cands = { unpriced = {} }, input = {},
-        target = P.ParseAmount(TargetText()), reset = P.ResetText(P.DailyReset()) })
+        target = P.ParseAmount(TargetText()) })
 end
 P.ShowIdle = ShowIdle
 
@@ -217,13 +215,12 @@ Render = function()
     end
     local r = P.Calculate(nil, nil, state.mode, TargetText(), state.pick)
     r.priceCheck = P.PriceCheck(r, ns.GetSettings(KEY))
-    local secs, now = P.DailyReset(), Now()
-    r.stamp = { cur = cur, resetAt = secs and now and now + secs or nil }
+    r.stamp = { cur = cur }
     r.savedPlan = savedPlan
     last = r
     Show(r)
     P.StartDepth(r)
-    if not depth.run then P.FinishResult(r, now) end
+    if not depth.run then P.FinishResult(r, Now()) end
 end
 
 function P.SetMode(mode)

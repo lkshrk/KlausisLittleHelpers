@@ -1,6 +1,6 @@
 local TT = dofile(".tools/tests/tomtom_stub.lua")
 local CORE = { "Palette", "Textures", "Style", "SearchBox", "Button", "IconButton", "ScrollArea", "ProgressBar", "ZoneHeader", "HideToggle", "EmptyState", "MarkButton", "Section", "RequirementLine", "Window" }
-local FEATURE = { "Data/Currencies", "Logic/Standing", "Logic/Grouping", "Currencies", "State", "Givers", "Map", "Vendors", "MapMarks", "RouteGivers", "UI/Style", "UI/Crest", "UI/TopFrame", "UI/FactionRow", "UI/HubFactions",
+local FEATURE = { "Data/Currencies", "Logic/Standing", "Logic/Grouping", "Currencies", "State", "Givers", "Professions", "Map", "RewardQuest", "Vendors", "MapMarks", "RouteGivers", "UI/Style", "UI/Crest", "UI/TopFrame", "UI/FactionRow", "UI/HubFactions",
     "UI/SearchBox", "UI/FilterButton", "UI/PageActions", "UI/WritLink", "UI/Overview", "UI/QuestRow", "UI/StepRow", "UI/QuestList", "UI/ItemEntry",
     "UI/DetailBody", "UI/DetailMapButton", "UI/DetailPage", "UI/VendorLine", "UI/RewardsPage", "UI/FactionPage", "UI/Page" }
 
@@ -29,12 +29,14 @@ local function Model()
         chain = { { id = 99, name = "Q99", state = "done" }, { id = 100, name = "Q100", state = "current" } } })
     local b = Rec(101)
     local c, d = Rec(102, { repeatable = true }), Rec(103, { canStart = false, reason = "Requires Friendly" })
+    local e = Rec(105, { canStart = false, reason = "Requires Jewelcrafting", profession = { name = "Jewelcrafting", missing = true } })
     local fm = { faction = { id = 576, name = "Timbermaw Hold", home = "Felwood", group = "classic", icon = "i",
         note = "Kill furbolgs in Felwood and Winterspring, then hand in their beads and feathers at Timbermaw Hold" }, upcoming = "Soon.",
         standing = { label = "Neutral", reaction = 4, cur = 1969, max = 3000 }, next = { standing = "Friendly", items = { "Pattern" } },
-        recs = { [100] = a, [101] = b, [102] = c, [103] = d }, total = 4, done = 0, available = 1, open = 1, repNow = 100, discovered = true,
-        rewards = { [4] = { 12 }, [5] = { 10, 11 } },
-        groups = { zones = { { name = "Felwood", quests = { a, b } } }, repeatable = { c }, later = { d } } }
+        recs = { [100] = a, [101] = b, [102] = c, [103] = d, [105] = e }, total = 4, done = 0, available = 1, open = 1, repNow = 100, discovered = true,
+        rewards = { [4] = { 12, 13 }, [5] = { 10, 11 } }, completed = { [104] = Rec(104, { state = "done", canStart = false }) },
+        groups = { zones = { { name = "Felwood", quests = { a, b } } }, repeatable = { c }, later = { d },
+            professions = { { name = "Jewelcrafting", quests = { e } } } } }
     local other = { faction = { id = 529, name = "Argent Dawn", group = "classic", icon = "i" }, standing = { label = "Neutral", reaction = 4, cur = 0, max = 3000 },
         total = 0, done = 0, available = 0, open = 0, repNow = 0, discovered = false, groups = { zones = {}, repeatable = {}, later = {} } }
     local exalted = { faction = { id = 270, name = "Zandalar Tribe", group = "cities", icon = "i" }, standing = { label = "Exalted", reaction = 8, cur = 999, max = 999 },
@@ -119,6 +121,7 @@ return function(opts)
         if id == 11557 then return { name = name, npcId = id, mapID = 1448, x = 0.656, y = 0.028, zone = "Felwood" } end
         return { name = name, npcId = id }
     end
+    ns.Data.RepRewardSources = { [576] = { [12] = { kind = "quest", quest = 101, name = "Q101" }, [13] = { kind = "quest", quest = 104, name = "Q104" } } }
     ns.Data.RepRewardCosts = { [576] = { [10] = { { kind = "money", amount = 12345 } }, [11] = { { kind = "item", id = 5, amount = 2 } } } }
 
     local model, fm, a = Model()

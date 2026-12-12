@@ -49,7 +49,7 @@ for faction, cases in pairs({
     ok(not (prices[faction] and prices[faction][faction == 2799 and 276504 or 276502]), "quest tabard has no vendor price")
 end
 local expected = {
-    [2765] = { [7] = { 274379 }, [8] = { 274025 } },
+    [2765] = { [5] = { 274389, 274390, 274391, 274392, 274395, 274400 }, [7] = { 274379 }, [8] = { 274025 } },
     [2747] = { [5] = { 274415 }, [6] = { 262801, 254134, 274424 }, [7] = { 274417, 274418, 274419, 274420 }, [8] = { 268873, 13517 } },
     [2819] = { [5] = { 275968, 275969, 275970, 275971 }, [6] = { 275972, 275973, 275974, 275975, 277153, 277519 }, [7] = { 275976, 275977, 275979, 275980 }, [8] = { 275981, 275982, 275983, 275984 } },
     [2799] = { [5] = { 271905, 271904 }, [6] = { 271916, 271920, 271911 }, [8] = { 271941, 271946, 271955, 276504 } },
@@ -146,6 +146,13 @@ for _, case in ipairs({
 }) do
     local source = sources[case[1]] and sources[case[1]][case[2]]
     ok(source and source.kind == "quest" and source.quest == case[3] and source.name == case[4], "quest reward " .. case[2])
+end
+for item, quest in pairs({ [274389] = 96414, [274390] = 96414, [274391] = 96422, [274392] = 96422, [274395] = 96422, [274400] = 96422 }) do
+    local source = sources[2765][item]
+    eq(source.kind, "quest"); eq(source.quest, quest); eq(source.name, quest == 96414 and "Choice Ammunition" or "Dust to Dust")
+    eq(source.profession.id, quest == 96414 and 202 or 333); eq(source.profession.name, quest == 96414 and "Engineering" or "Enchanting")
+    eq(source.giver.npc, 264797); eq(source.giver.name, "Aisarra Nightmeadow"); eq(source.giver.mapID, 2482)
+    eq(source.giver.x, 0.710); eq(source.giver.y, 0.512); eq(source.giver.zone, "Mount Hyjal")
 end
 local drop = sources[529] and sources[529][12698]
 ok(drop and drop.kind == "drop" and drop.quest == nil, "Dawnbringer Shoulders is a world drop")

@@ -9,6 +9,7 @@ W.CALLER = "KlausisLittleHelpers"
 local REP_STEP = ns.WritSearch.REP_STEP
 local CALLER = W.CALLER
 local WRIT_LEVEL = 10
+local TIER_LEVEL = { expert = 20, artisan = 35 }
 local CHAR_KEY = "WritCratePlanner"
 
 function W.SealedKey(tier, kind)
@@ -20,10 +21,10 @@ local function CategoryFavor(key, favor)
     return favor
 end
 
-local function ObservedRep(observed, tier)
-    local t = observed and observed.writRep and observed.writRep[tier]
+local function ObservedRep(observed, row)
+    local t = observed and observed.writRep and observed.writRep[row.tier]
     local rep = t and t.rep
-    if type(rep) ~= "number" then return nil end
+    if type(rep) ~= "number" or t.base ~= row.rep then return nil end
     local floored = math.floor(rep / REP_STEP) * REP_STEP
     if floored > 0 then return floored end
 end
@@ -35,17 +36,23 @@ end
 
 function W.BuildCandidates(input)
     local data, prices, owned = input.data, input.prices, input.owned
-    local done, faction, onQuest = input.doneToday, input.faction, input.onQuest or {}
+    local done, faction, onQuest = input.done, input.faction, input.onQuest or {}
+    local level = input.level
     local seen = input.observed and input.observed.sealedFavor or {}
     local out = { writs = {}, crates = {}, unpriced = {} }
     local writs = data.Writs
-    if input.level and input.level < WRIT_LEVEL then
+    if level and level < WRIT_LEVEL then
         writs, out.lowLevel = {}, true
     end
 
     for _, row in ipairs(writs) do
         if not row.friendly or not faction or row.friendly:find(faction, 1, true) then
-            if not done[row.questID] then
+            local need = TIER_LEVEL[row.tier]
+            if done[row.questID] then
+                out.done = (out.done or 0) + 1
+            elseif level and need and level < need then
+                if not out.needLevel or need < out.needLevel then out.needLevel = need end
+            else
                 local haveWrit = onQuest[row.questID] or (owned[row.writID] or 0) > 0
                 local writPart = haveWrit and 0 or prices[row.writID]
                 local qty = row.qty or 1
@@ -53,7 +60,7 @@ function W.BuildCandidates(input)
                 if not itemPart and (owned[row.itemID] or 0) >= qty then itemPart = 0 end
                 if writPart and itemPart then
                     out.writs[#out.writs + 1] = {
-                        ref = row, cost = writPart + itemPart, rep = ObservedRep(input.observed, row.tier) or row.rep,
+                        ref = row, cost = writPart + itemPart, rep = ObservedRep(input.observed, row) or row.rep,
                         zone = row.zone,
                     }
                 else
@@ -97,45 +104,20 @@ function W.Observe(store, event)
         store.writRep = store.writRep or {}
         local t = store.writRep[event.tier] or {}
         store.writRep[event.tier] = t
-        t.pastFriendly = t.pastFriendly or {}
-        t.unconfirmed = t.unconfirmed or {}
-        local side, rep = event.pastFriendly and "yes" or "no", event.rep
-        if rep == 0 then
-            if event.pastFriendly then
-                if t.unconfirmed.yes == 0 then
-                    t.pastFriendly.yes, t.unconfirmed.yes = 0, nil
-                else
-                    t.unconfirmed.yes = 0
-                end
-            end
-        elseif Plausible(rep, event.rowRep) or t.unconfirmed[side] == rep then
-            t.pastFriendly[side], t.unconfirmed[side] = rep, nil
-            if not event.pastFriendly then t.rep = rep end
+        local rep = event.rep
+        if Plausible(rep, event.rowRep) or t.unconfirmed == rep then
+            t.rep, t.base, t.unconfirmed = rep, event.rowRep, nil
         else
-            t.unconfirmed[side] = rep
+            t.unconfirmed = rep
         end
     end
     return store
 end
 
-function W.SettleWrit(before, after, expired)
+function W.SettleWrit(before, after)
     local b, a = before.total or before.current, after and (after.total or after.current)
     if not (b and a) then return nil end
-    if a ~= b then
-        return a > b and a - b or nil
-    end
-    if expired and before.standingID >= 5 then return 0 end
-    return nil
-end
-
-function W.PastFriendly(observed)
-    local found
-    for _, t in pairs(observed and observed.writRep or {}) do
-        local rep = t.pastFriendly and t.pastFriendly.yes
-        if rep and rep > 0 then return rep end
-        if rep == 0 then found = 0 end
-    end
-    return found
+    return a > b and a - b or nil
 end
 
 function W.CrateFavor(row, gain, known)
@@ -247,13 +229,14 @@ end
 
 function W.Snapshot(settings)
     local input = {
-        data = ns.Data, prices = {}, owned = {}, doneToday = {}, onQuest = {}, faction = nil,
+        data = ns.Data, prices = {}, owned = {}, done = {}, onQuest = {}, faction = nil,
         observed = W.Observed(),
     }
     local faction = _G.UnitFactionGroup and _G.UnitFactionGroup("player")
     input.faction = faction == "Alliance" and "A" or faction == "Horde" and "H" or nil
-    local level = _G.UnitLevel and _G.UnitLevel("player")
-    if type(level) == "number" and level > 0 then input.level = level end
+    input.quests = ns.WritQuests and ns.WritQuests.Read(input.faction) or nil
+    local level = ns.Plain.Number(_G.UnitLevel and _G.UnitLevel("player"))
+    if level and level > 0 then input.level = level end
 
     input.bags = {}
     CountBags((W.ContainerIDs(_G)), input.bags)
@@ -287,7 +270,7 @@ function W.Snapshot(settings)
     for _, row in ipairs(ns.Data.Writs) do
         price(row.writID); price(row.itemID)
         if quest and quest.IsQuestFlaggedCompleted and quest.IsQuestFlaggedCompleted(row.questID) then
-            input.doneToday[row.questID] = true
+            input.done[row.questID] = true
         end
         if quest and quest.IsOnQuest and quest.IsOnQuest(row.questID) then input.onQuest[row.questID] = true end
     end
@@ -329,7 +312,6 @@ local Learner = {}
 Learner.__index = Learner
 W.Learner = Learner
 Learner.WINDOW = 5
-local FRIENDLY = 5
 
 local function Current(standing)
     if type(standing) == "function" then return standing() end
@@ -345,10 +327,10 @@ end
 function Learner:Settle(standing, expired, out)
     local t = self.turnedIn
     if not t then return out end
-    local rep = W.SettleWrit(t, Current(standing), expired)
+    local rep = W.SettleWrit(t, Current(standing))
     if rep then
         self.turnedIn = nil
-        out[#out + 1] = { kind = "writ", tier = t.tier, rep = rep, pastFriendly = t.pastFriendly, rowRep = t.rowRep }
+        out[#out + 1] = { kind = "writ", tier = t.tier, rep = rep, rowRep = t.rowRep }
     elseif expired then
         self.turnedIn = nil
     end
@@ -388,7 +370,7 @@ function Learner:OnTurnedIn(questID, now)
     local o = self.opened
     if not (o and o.questID == questID) then return {} end
     self.turnedIn = { tier = o.tier, rowRep = o.rowRep, current = o.current, total = o.total, standingID = o.standingID,
-        pastFriendly = o.standingID >= FRIENDLY, at = now }
+        at = now }
     self.opened = nil
     return {}, now + Learner.WINDOW
 end

@@ -2,10 +2,16 @@ addon("Data/Writs.lua"); addon("Data/WaylaidCrates.lua")
 eq(#ns.Data.Writs, 150, "writ count")
 eq(#ns.Data.WaylaidCrates, 30, "crate count")
 local w = find(ns.Data.Writs, "questID", 94289)
-eq(w.name, "Gyromatic Micro-Adjuster"); eq(w.itemID, 10498); eq(w.rep, 125); eq(w.mapID, 1446)
+eq(w.name, "Gyromatic Micro-Adjuster"); eq(w.itemID, 10498); eq(w.rep, 225); eq(w.mapID, 1446)
 eq(w.npcID, 14743); eq(w.npc, "Jhordy Lapforge"); eq(w.friendly, "AH")
 local known = 0; for _, row in ipairs(ns.Data.Writs) do if row.npcID then known = known + 1 end end
 ok(known >= 131, "QuestieDB turn-ins baked in")
+local tierRep, tierCount = { journeyman = 175, expert = 225, artisan = 300 }, {}
+for _, row in ipairs(ns.Data.Writs) do
+    eq(row.rep, tierRep[row.tier], row.tier .. " writ " .. row.questID .. " rep")
+    tierCount[row.tier] = (tierCount[row.tier] or 0) + 1
+end
+eq(tierCount.journeyman, 45); eq(tierCount.expert, 60); eq(tierCount.artisan, 45)
 ok(ns.Data.CampFaction.Alliance and ns.Data.CampFaction.Horde, "camp factions")
 local r = find(ns.Data.Writs, "zone", "Riverglades"); eq(r.mapID, 2548)
 local c = find(ns.Data.WaylaidCrates, "itemID", 248709)

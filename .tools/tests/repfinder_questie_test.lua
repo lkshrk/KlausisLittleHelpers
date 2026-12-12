@@ -12,7 +12,7 @@ local h = fx.Install(db, states)
 h.done[102] = true
 addon("Core/Reputation.lua"); addon("Core/Core.lua"); addon("Core/UI.lua"); addon("Features/RepFinder/Data/Factions.lua"); addon("Features/RepFinder/Data/QuestFixes.lua")
 for _, f in ipairs({ "Standing", "Requirements", "Chains", "Grouping", "PostRace" }) do addon("Features/RepFinder/Logic/" .. f .. ".lua") end
-addon("Features/RepFinder/Givers.lua"); addon("Core/QuestItemCounts.lua"); addon("Features/RepFinder/Questie.lua")
+addon("Features/RepFinder/Givers.lua"); addon("Core/QuestItemCounts.lua"); addon("Features/RepFinder/Questie.lua"); addon("Features/RepFinder/Professions.lua")
 local countsDB = { global = { RepTracker = { counts = { [100] = { [900] = 10 } } } } }
 ns.GetDB = function() return countsDB end
 local R = ns.RepFinder
@@ -44,6 +44,16 @@ eq(fixes[96603], nil, "Unstable Magic is done once"); eq(fixes[93862].repeatable
 eq(fixes[95935].startItem, 271612, "Hail the Dragonslayer starts from the Head of Scaldaron")
 eq(fixes[95935].dropFrom.npc, 263141); eq(fixes[95935].dropFrom.name, "Scaldaron")
 eq(fixes[93226].quest.npc, 5396, "Captain Pentigast offers Buying Friendship: Magram")
+eq(fixes[97267].startItem, 275985, "the Unsullied Owl Statuette starts its own quest")
+local deeps = fixes[97267].dropFrom.place
+eq(deeps.name, "Barrow Deeps"); eq(deeps.mapID, 1452, "the entrance is in Winterspring"); eq(deeps.x, 0.529); eq(deeps.y, 0.404)
+eq(deeps.entrance, "Barrow Deeps entrance"); eq(deeps.instanceID, 3052); eq(fixes[97267].dropFrom.npc, nil)
+local placed = R.DropOf(fixes[97267].dropFrom, function() error("not used") end, function() error("not used") end, function() error("not used") end)
+eq(placed.place, "Barrow Deeps"); eq(placed.name, "Barrow Deeps"); eq(placed.via, "Barrow Deeps entrance"); eq(placed.mapID, 1452); eq(placed.zone, "Winterspring")
+eq(placed.npcId, nil, "a place is no NPC")
+local unplaced = R.DropOf({ place = { name = "Somewhere", mapID = 1452 } })
+eq(unplaced.place, "Somewhere"); eq(unplaced.mapID, nil, "a place without a full point has no map target")
+eq(R.DropOf({ place = {} }), nil, "a place needs a name")
 
 local quest = { Starts = { NPC = { 235903 } } }
 local near = R.GiverOf(quest, function() error("not used") end, function() return { 50, 25 }, 16, "Near" end, function() return 1447 end)
@@ -71,6 +81,12 @@ eq(lydros.zone, "Dire Maul", "a map the client lacks is named by its area")
 ns.Data.RepHints = { [14368] = { entrance = { name = "Dire Maul entrance" } } }
 local hinted = R.GiverOf({ Starts = { NPC = { 14368 } } }, function() error("not used") end, function() return { 50, 50 }, 9999, "Lydros" end, function() return 234 end)
 eq(hinted.zone, "Dire Maul entrance", "without an area name the hint's entrance names the zone")
+ns.Data.RepHints = { [278025] = { entrance = { mapID = 2482, x = 0.89, y = 0.32, name = "Hyjal Summit entrance" } } }
+local raid = R.GiverOf({ Starts = { NPC = { 278025 } } }, function() return { name = "Jereman" } end, function() end, function() end)
+eq(raid.npcId, 278025, "a giver without spawns stands at its hint's entrance"); eq(raid.mapID, 2482); eq(raid.x, 0.89); eq(raid.y, 0.32)
+eq(raid.zone, "Hyjal Summit entrance"); eq(raid.via, "Hyjal Summit entrance"); eq(raid.name, "Jereman")
+ns.Data.RepHints = { [278025] = { text = "No entrance." } }
+eq(R.GiverOf({ Starts = { NPC = { 278025 } } }, function() return { name = "Jereman" } end, function() end, function() end), nil, "no spawn and no entrance, no giver")
 ns.Data.RepHints = nil
 _G.C_Map = savedMap
 

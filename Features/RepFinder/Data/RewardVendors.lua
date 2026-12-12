@@ -59,6 +59,9 @@ ns.Data.RepRewardVendors = {
     [2799] = {
         { npc = 263569, name = "Bryanna Embreeze", side = "Alliance" },
     },
+    [2819] = {
+        { npc = 266861, name = "Nelanna Keeneye" },
+    },
     [2827] = {
         { npc = 255897, name = "Friz Frazzlespark" },
     },

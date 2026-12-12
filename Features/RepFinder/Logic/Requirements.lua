@@ -5,8 +5,14 @@ ns.RepFinderLogic = L
 
 local OUTSIDE = { available = "To pick up now", progress = "In progress", unavailable = "Not available yet" }
 
+function L.ProfessionText(p)
+    local name = (p.rankName and (p.rankName .. " ") or "") .. (p.name or "a profession")
+    return "Requires " .. name .. (not p.missing and p.skill and (" " .. p.skill) or "")
+end
+
 function L.Requirements(rec, ctx)
     local out = {}
+    if rec.profession then out[1] = { kind = "profession", text = L.ProfessionText(rec.profession), met = false } end
     if type(rec.level) == "number" then
         out[#out + 1] = { kind = "level", text = "Requires level " .. rec.level, met = ctx.level >= rec.level, need = rec.level }
     end
@@ -57,6 +63,7 @@ local REASONS = {
     quest = function(req) return "Complete " .. req.need end,
     item = function() return "Starts from an item" end,
     other = function(req) return req.text end,
+    profession = function(req) return req.text end,
 }
 
 function L.Reason(reqs, rec)

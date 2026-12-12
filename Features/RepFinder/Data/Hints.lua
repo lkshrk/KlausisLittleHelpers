@@ -27,4 +27,6 @@ ns.Data.RepHints = {
     [14833] = faire,
     [14841] = faire,
     [12238] = { text = "Inside Maraudon. Zaetar's Spirit appears once Princess Theradras is slain." },
+    [278025] = { text = "Inside Hyjal Summit. Jereman lands near the Rootspire once Bandalar is defeated.",
+        entrance = { mapID = 2482, x = 0.890, y = 0.320, name = "Hyjal Summit entrance", instanceID = 2981 } },
 }

@@ -239,6 +239,11 @@ function R.SelectRow(factionId, rec, fm)
     end
 end
 
+function R.SelectQuest(factionId, questId)
+    OpenOnly(nil)
+    R.view.selected[factionId] = questId
+end
+
 function R.ToggleHideFinished()
     local s = R.Settings()
     s.hideFinished = not s.hideFinished
@@ -252,7 +257,7 @@ end
 
 function R.IsCollapsed(key)
     local v = Collapsed()[key]
-    if v == nil then return key == "repeatable" or key == "later" end
+    if v == nil then return key == "repeatable" or key == "later" or tostring(key):find("^profession:") ~= nil end
     return v == true
 end
 

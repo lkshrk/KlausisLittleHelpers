@@ -11,12 +11,14 @@ end
 function R.MapNpc(rec)
     if not rec or rec.state == "done" then return nil end
     if rec.inProgress and rec.finisher then return rec.finisher end
-    return rec.giver or R.Located(rec.dropFrom)
+    return rec.giver or (rec.awaitsItem and R.Located(rec.dropFrom)) or nil
 end
 
 function R.MapPoint(npc, hint)
     if not npc then return nil end
-    if npc.mapID and npc.x and npc.y and ns.Waypoints.MapKnown(npc.mapID) then return npc, npc.name end
+    if npc.mapID and npc.x and npc.y and ns.Waypoints.MapKnown(npc.mapID) then
+        return npc, npc.via and ((npc.title or npc.name) .. " via " .. npc.via) or npc.name
+    end
     local e = hint and hint.entrance
     if e and ns.Waypoints.MapKnown(e.mapID) then return e, npc.name .. " via " .. e.name end
     return nil

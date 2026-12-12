@@ -35,6 +35,9 @@ local function StateLine(fm, state)
     if state == "done" then return { left = "All quests completed.", grey = true } end
     if state == "progress" then return { left = Quests(fm.inProgress, "in progress") } end
     if state == "repeatable" then return { left = "Only repeatable quests to pick up now." } end
+    if (fm.open or 0) == 0 and #(fm.groups and fm.groups.professions or {}) > 0 then
+        return { left = "The quests left need a profession you do not have.", grey = true }
+    end
     return { left = "Not available yet: needs a higher level, more standing or an earlier quest.", grey = true }
 end
 

@@ -13,7 +13,7 @@ local crate = { itemID = 30, name = "C", tier = "expert", kind = "crafted", favo
 local input = {
     data = { Writs = writs, WaylaidCrates = { crate } },
     prices = { [11] = 50, [21] = 50, [12] = 100, [22] = 100, [13] = 150, [23] = 150, [14] = 200, [24] = 200, [30] = 300, [31] = 30 },
-    owned = { [21] = 5, [11] = 1 }, bags = { [21] = 5 }, doneToday = { [1] = true }, onQuest = { [2] = true }, level = 5,
+    owned = { [21] = 5, [11] = 1 }, bags = { [21] = 5 }, done = { [1] = true }, onQuest = { [2] = true }, level = 5,
 }
 local settings = { priceMethod = "typical", historyDays = 14, minDays = 2, cheapBelow = 15, highAbove = 15, dontBuyAbove = 50,
     marketShare = 25 }
@@ -24,7 +24,7 @@ local hist = {
 
 local neutral = P.NeutralInput(input)
 eq(next(neutral.owned), nil, "the market ignores owned items")
-eq(next(neutral.doneToday), nil, "and writs done today")
+eq(next(neutral.done), nil, "and writs done today")
 eq(neutral.level, nil, "and the player's level")
 eq(input.owned[21], 5, "the player's own input is left untouched")
 

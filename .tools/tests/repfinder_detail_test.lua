@@ -199,6 +199,8 @@ page:Update({ id = 1, name = "Pouches", rep = 1500, requirements = {}, items = {
 eq(MapTip(page), "Ekkal|50.0, 50.0" .. ns.UI.Style.SEP .. "<1 min away|Click to mark on the map.")
 
 page:Update({ id = 2, name = "Item", rep = 1, requirements = {}, items = {}, chain = {}, startItem = { id = 7, name = "Totem", have = 1 } }, fm, view)
+eq(page:SectionText("Start"), "Use Totem from your bags.", "a held start item says what to do with it"); eq(#page.items, 0, "and shows no item entry")
+page:Update({ id = 2, name = "Item", rep = 1, requirements = {}, items = {}, chain = {}, startItem = { id = 7, name = "Totem", have = 0 } }, fm, view)
 eq(page.mapButton:IsEnabled(), false); eq(page.mapButton.icon.alpha, 0.35, "dimmed while disabled")
 eq(MapTip(page), "Map location|No map location known.", "explain the missing target")
 eq(page:SectionText("Start"), "Totem", "an item-started quest shows its item under Start")

@@ -169,7 +169,7 @@ local function withoutEmpties(crates, ownedEmpty, used)
     return out
 end
 
-function S.RepPlan(writs, target, receipts, writCap)
+function S.RepPlan(writs, target, receipts)
     local plan = { lines = {}, cost = 0, gain = 0, short = 0, zones = 0, target = target }
     if target <= 0 then return plan end
     local items = writItems(writs)
@@ -192,8 +192,7 @@ function S.RepPlan(writs, target, receipts, writCap)
     end
 
     local function writNeed(r)
-        local need = math.max(0, target - RECEIPT_REP * r)
-        return writCap and math.min(need, writCap) or need
+        return math.max(0, target - RECEIPT_REP * r)
     end
 
     local pick

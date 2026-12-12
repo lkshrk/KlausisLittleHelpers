@@ -100,6 +100,7 @@ function R.Connect(loader)
     QuestieDB = loader:ImportModule("QuestieDB")
     ZoneDB = loader:ImportModule("ZoneDB")
     DistanceUtils = loader:ImportModule("DistanceUtils")
+    R.modules = { QuestieDB = QuestieDB, QuestieProfessions = loader:ImportModule("QuestieProfessions") }
 end
 
 function R.Completed(id)
@@ -160,21 +161,6 @@ local function StateIn(states, names, state)
     return false
 end
 
-local POST_RACE = { "requiredClasses", "exclusiveTo", "disabledByQuest", "availableUntilCompleted", "requiredSkill",
-    "requiredRanks", "requiredSpecialization", "requiredSpell", "requiredMaxLevel" }
-
-local function AfterRace(id)
-    local f = QuestieDB.QueryQuest(id, POST_RACE)
-    if not f then return "open" end
-    local q = {}
-    for i, name in ipairs(POST_RACE) do q[name] = f[i] end
-    return ns.RepFinderLogic.PostRace(q, {
-        completed = R.Completed, inLog = C_QuestLog.IsOnQuest, classId = select(3, _G.UnitClass("player")),
-        level = UnitLevel("player"),
-        spellKnown = function(spell) return C_SpellBook and C_SpellBook.IsSpellKnown(spell) or false end,
-    })
-end
-
 function R.State(id)
     local fix = ns.Data.RepQuestFixes[id]
     local race = fix and fix.notRaces and select(2, _G.UnitRace("player"))
@@ -192,7 +178,7 @@ function R.State(id)
     if type(state) ~= "number" then return unavailable == true and "dropped" or "open", text end
     if StateIn(states, DROPPED, state) then return "dropped", text end
     if state == states.WRONG_RACE then
-        if fix and fix.side and (fix.side == "both" or fix.side == UnitFactionGroup("player")) then return AfterRace(id) end
+        if fix and fix.side and (fix.side == "both" or fix.side == UnitFactionGroup("player")) then return R.AfterRace(id) end
     end
     if StateIn(states, EXCLUDED, state) then return "excluded", text end
     if state == states.QUEST_LOG then return "log", text end
@@ -278,12 +264,15 @@ function R.Record(id, factionId, inSet, kind, text)
         questLevel = data[F_QUEST_LEVEL], objective = Objective(data[F_OBJECTIVES_TEXT]),
         nextInChain = NextId(data), losses = losses,
     }
-    if entry.startItem then q.startItem, q.dropFrom = Item(entry.startItem), entry.dropFrom end
+    if entry.startItem then
+        q.startItem, q.dropFrom = Item(entry.startItem), entry.dropFrom
+        q.startItem.icon = C_Item.GetItemIconByID(entry.startItem)
+    end
     if kind == "log" or kind == "progress" then
         q.finisher = R.Finisher(id, entry)
         q.complete = C_QuestLog.IsComplete ~= nil and C_QuestLog.IsComplete(id) == true
     end
-    if kind == "blocked" then q.blockedText = text end
+    if kind == "blocked" then q.blockedText, q.profession = text, R.QuestProfession(id) end
     local objectives = data[F_OBJECTIVES]
     for _, item in ipairs(type(objectives) == "table" and objectives[3] or {}) do
         local itemId = item[1]

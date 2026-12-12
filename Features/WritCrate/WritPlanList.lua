@@ -82,7 +82,7 @@ end
 function P.CreateList(retried)
     local last = P.LastResult()
     if P.Stale(last) then
-        ns.Print("Progress or daily reset changed - search again before shopping.")
+        ns.Print("Progress changed - search again before shopping.")
         if last then P.Show(last) end
         return
     end

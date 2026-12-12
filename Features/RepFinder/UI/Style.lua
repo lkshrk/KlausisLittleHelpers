@@ -32,9 +32,12 @@ function R.UI.MarkDone(mark, size)
     return UI.Textures.ApplyDone(mark, size)
 end
 
-function S.EmptyText(groups)
+function S.EmptyText(groups, fm)
     local repeatable, later = groups.repeatable or {}, groups.later or {}
-    if #repeatable == 0 and #later == 0 then return "All quests completed." end
+    if #repeatable == 0 and #later == 0 then
+        if #(groups.professions or {}) > 0 and (not fm or (fm.total or 0) == 0) then return "Nothing to pick up now." end
+        return "All quests completed."
+    end
     for _, rec in ipairs(repeatable) do
         if rec.canStart then return "Only repeatable quests to pick up now." end
     end

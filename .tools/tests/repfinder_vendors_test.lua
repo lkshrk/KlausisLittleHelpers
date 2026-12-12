@@ -5,7 +5,7 @@ local good, problem = pcall(function()
     addon("Core/Plain.lua"); addon("Core/UI.lua"); addon("Core/Skin.lua")
     for _, f in ipairs({ "Palette", "Textures", "Style", "IconButton", "ZoneHeader", "HideToggle", "EmptyState", "MarkButton", "ScrollArea" }) do addon("Core/UI/" .. f .. ".lua") end
     addon("Core/Reputation.lua"); addon("Core/Waypoints.lua"); addon("Features/RepFinder/Logic/Standing.lua")
-    addon("Features/RepFinder/Givers.lua"); addon("Features/RepFinder/Map.lua"); addon("Features/RepFinder/Vendors.lua")
+    addon("Features/RepFinder/Givers.lua"); addon("Features/RepFinder/Map.lua"); addon("Features/RepFinder/RewardQuest.lua"); addon("Features/RepFinder/Vendors.lua")
     for _, f in ipairs({ "Style", "VendorLine", "RewardsPage" }) do addon("Features/RepFinder/UI/" .. f .. ".lua") end
     local R, UI = ns.RepFinder, ns.UI
     R.RewardItems = { Get = function(id) return "Reward " .. id, 123, 3 end, Retry = function() end, Failed = function() return false end }

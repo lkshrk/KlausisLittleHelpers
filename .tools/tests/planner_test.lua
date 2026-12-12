@@ -64,7 +64,8 @@ local fr = { mode = "rep", target = 500, cands = { unpriced = {} },
 eq(P.Summary(fr), nil, "picked plan: cost, gain and zones are on its row, no summary")
 fr.plan.short = 20
 local sum = P.Summary(fr).text
-ok(sum:find("Reaches +500 of +500 today", 1, true) or sum:find("left for another day", 1, true), "shortfall still warned: " .. sum)
+ok(sum:find("Reaches +500 of +500; nothing available covers the other 20 rep.", 1, true), "shortfall still warned: " .. sum)
+ok(not sum:find("today", 1, true) and not sum:find("another day", 1, true), "a shortfall promises no later day: " .. sum)
 fr.plan.short = 0
 fr.progress = { 3, 8 }
 sum = P.Summary(fr).text
@@ -86,9 +87,7 @@ eq(find(terms, "itemID", 20).name, "Live Knife", "client item name wins")
 eq(find(terms, "itemID", 10).name, "Craftsman's Writ: Big Bronze Knife", "data name when the client has none")
 _G.C_Item = saved
 
-eq(P.ResetText(3 * 3600 + 7 * 60 + 59), "Writs reset in 3h 7m")
-eq(P.ResetText(59), "Writs reset in 0h 0m"); eq(P.ResetText(86399), "Writs reset in 23h 59m")
-eq(P.ResetText(nil), nil); eq(P.ResetText(-1), nil)
+eq(P.ResetText, nil, "no reset countdown: writs are one-time quests"); eq(P.DailyReset, nil)
 
 local savedLabel = rawget(_G, "FACTION_STANDING_LABEL6")
 eq(P.StandingName(6), "Honored", "fallback standing name")
@@ -299,7 +298,10 @@ do
         return P.Summary(r).text
     end
     ok(reason({ cands = { lowLevel = true } }):find("level 10", 1, true), "empty plan: level reason")
-    ok(reason({ allDone = true }):find("done today", 1, true), "empty plan: all writs done today")
+    local allDone = reason({ allDone = true, reset = "Writs reset in 3h 7m" })
+    eq(allDone, "Every writ is done. A writ can be fulfilled only once.", "empty plan: every writ done, no reset text")
+    eq(reason({ allDone = true, cands = { needLevel = 35 } }), "Every writ for your level is done. More writs need level 35.",
+        "empty plan: the rest is level-gated")
     ok(reason({ cands = { unpriced = { "A" } } }):find("Scan the AH", 1, true), "empty plan: missing prices")
     ok(reason({}):find("Nothing to plan", 1, true), "empty plan: generic")
 end

@@ -135,12 +135,15 @@ local function Giver(rec)
     end
     local giver = rec.giver
     if giver and giver.name then return T.start, R.UI.Style.NpcText(giver) end
-    if rec.startItem then return T.start end
+    local item = rec.startItem
+    if item and (item.have or 0) > 0 then return T.start, "Use " .. tostring(item.name) .. " from your bags." end
+    if item then return T.start end
 end
 
 local function DropText(rec)
     local d = not rec.inProgress and rec.startItem and rec.dropFrom
     if not (d and d.name) then return nil end
+    if d.place then return "Drops in " .. d.place end
     local text = (d.object and "Contained in " or "Dropped by ") .. R.UI.Style.NpcText(d)
     local n = tonumber(d.others) or 0
     if n < 1 then return text end

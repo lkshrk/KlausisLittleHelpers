@@ -4,8 +4,8 @@ local h = fx.Install(db, {})
 local savedHandler, savedCurrency, savedSecret = rawget(_G, "geterrorhandler"), rawget(_G, "C_CurrencyInfo"), rawget(_G, "issecretvalue")
 addon("Core/Reputation.lua"); addon("Core/Core.lua"); addon("Core/UI.lua"); addon("Core/Waypoints.lua")
 for _, f in ipairs({ "Factions", "Currencies", "QuestFixes", "Hints" }) do addon("Features/RepFinder/Data/" .. f .. ".lua") end
-for _, f in ipairs({ "Standing", "Requirements", "Chains", "Grouping" }) do addon("Features/RepFinder/Logic/" .. f .. ".lua") end
-for _, f in ipairs({ "Givers", "Questie", "ChainNames", "Currencies", "Model", "Map", "Vendors" }) do addon("Features/RepFinder/" .. f .. ".lua") end
+for _, f in ipairs({ "Standing", "Requirements", "Chains", "Grouping", "PostRace" }) do addon("Features/RepFinder/Logic/" .. f .. ".lua") end
+for _, f in ipairs({ "Givers", "Questie", "Professions", "ChainNames", "Currencies", "Model", "Map", "Vendors" }) do addon("Features/RepFinder/" .. f .. ".lua") end
 local R, L = ns.RepFinder, ns.RepFinderLogic
 R.RewardItems = { Get = function() return "Reward" end }
 

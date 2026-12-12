@@ -142,10 +142,11 @@ function R.UI.QuestList(page, handlers)
         local state = { y = 0, order = {}, width = ListWidth() }
         local groups = fm.groups or {}
         local zones, repeatable, later = groups.zones or {}, groups.repeatable or {}, groups.later or {}
-        local inList = #zones == 0 and (#repeatable > 0 or #later > 0)
+        local professions = groups.professions or {}
+        local inList = #zones == 0 and (#repeatable > 0 or #later > 0 or #professions > 0)
         self.empty:SetShown(inList)
         if inList then
-            self.empty:SetText(R.UI.Style.EmptyText(groups))
+            self.empty:SetText(R.UI.Style.EmptyText(groups, fm))
             self.empty:SetWidth(state.width - Lay.LABEL_X)
             Place(state, self.empty, Lay.LABEL_X, EMPTY_HEIGHT, "empty")
         end
@@ -155,6 +156,10 @@ function R.UI.QuestList(page, handlers)
         AddSection(state, "repeatable", "Repeatable", #repeatable, repeatable, fm, view, "group:repeatable")
         AddSection(state, "later", "Not available yet", #later, later, fm, view, "group:later")
         AddSection(state, "completed", "Completed", #(fm.completedRows or {}), fm.completedRows or {}, fm, view, "group:completed")
+        for _, group in ipairs(professions) do
+            local key = "profession:" .. group.name
+            AddSection(state, key, group.name, #group.quests, group.quests, fm, view, "group:" .. key)
+        end
         self.order = state.order
         area:SetContentHeight(state.y + LIST_BOTTOM)
     end

@@ -21,6 +21,13 @@ eq(F[7].note, "Libram turn-ins give the Arcanum of Focus, Rapidity and Protectio
 eq(F[2].start, -3400); eq(F[6].start, -42000); eq(F[1].start, 0)
 eq(ns.Data.RepQuestFixes[93828].minRep[2], 0)
 eq(ns.Data.RepQuestFixes[98918].quest.npc, 275273)
+local summit = ns.Data.RepQuestFixes[93314]
+eq(summit.quest.npc, 278025, "The Gods of the Summit starts from Jereman"); eq(summit.rep[1][1], 2765); eq(summit.rep[1][2], 200); eq(summit.rep[2][1], 609)
+for _, id in ipairs({ 99600, 99602 }) do eq(ns.Data.RepQuestFixes[id].rep[1][1], 2765, id .. " faction"); eq(ns.Data.RepQuestFixes[id].quest.npc, nil, id .. " giver is not sourced") end
+local owl = ns.Data.RepQuestFixes[97267]
+eq(owl.rep[1][1], 2819); eq(owl.rep[1][2], 1500); eq(owl.startItem, 275985, "the statuette starts its own quest"); eq(owl.repeatable, nil, "not sourced as repeatable")
+eq(F[3].home, "Barrow Deeps entrance, Winterspring"); ok(F[3].note:find("Friendly") and F[3].note:find("1,500"), "The Watchers note names the trash cap and the statuette")
+ok(F[1].note:find("Hyjal Summit") and F[1].note:find("250"), "Guardians of Hyjal note names the raid and the boss gain")
 for _, id in ipairs({ 99199, 99200 }) do eq(ns.Data.RepQuestFixes[id].side, "Horde", id .. " side") end
 for _, id in ipairs({ 92646, 92700, 93735, 92551 }) do eq(ns.Data.RepQuestFixes[id].side, "both", id .. " side (ForeverDB)") end
 for _, id in ipairs({ 96241, 96259, 96260, 96294 }) do eq(ns.Data.RepQuestFixes[id].notRaces[1], "Tauren", id .. " excludes Tauren") end
@@ -38,6 +45,8 @@ for _, f in ipairs(F) do
 end
 ok(H[12238] and H[12238].text:find("Maraudon") and H[12238].text:find("Theradras"), "Zaetar's Spirit appears in Maraudon after Theradras")
 ok(H[244425] and H[244425] == H[249722], "both Matriarch ids share a hint")
+local jereman = H[278025].entrance
+eq(jereman.mapID, 2482, "Hyjal Summit is entered from Mount Hyjal"); eq(jereman.x, 0.89); eq(jereman.y, 0.32); eq(jereman.instanceID, 2981)
 eq(H[14368].entrance.mapID, 1444); eq(H[14368].entrance.instanceID, 429); eq(H[14382].entrance.instanceID, 429); eq(H[14368].entrance.x, 0.590); eq(H[14382].entrance.y, 0.450)
 eq(H[235903].entrance, nil)
 ok(H[276170] and H[276170].text:find("Sky Enclave"), "Belanaa Windveil is in the Sky Enclave"); eq(H[276170].entrance, nil)

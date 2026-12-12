@@ -36,11 +36,48 @@ end
 
 local UNKNOWN = {}
 
+local function LacksProfession(rec)
+    return rec.profession ~= nil and rec.profession.missing == true and not rec.inProgress
+end
+
+function L.InheritProfessions(recs)
+    local changed = true
+    while changed do
+        changed = false
+        for _, rec in pairs(recs) do
+            if not LacksProfession(rec) and rec.state ~= "log" and rec.state ~= "progress" then
+                for _, pre in ipairs(rec.prereqs or {}) do
+                    local other = recs[pre]
+                    if other and LacksProfession(other) then
+                        rec.profession, changed = other.profession, true
+                        break
+                    end
+                end
+            end
+        end
+    end
+    local n = 0
+    for _, rec in pairs(recs) do
+        if LacksProfession(rec) then n = n + 1 end
+    end
+    return n
+end
+
 function L.Group(recs)
-    local out = { zones = {}, repeatable = {}, later = {}, available = 0, repeatableNow = 0, open = #recs }
-    local byName = {}
+    local out = { zones = {}, repeatable = {}, later = {}, professions = {}, available = 0, repeatableNow = 0, open = #recs }
+    local byName, byProfession = {}, {}
     for _, rec in ipairs(recs) do
-        if rec.canStart or rec.inProgress then
+        if LacksProfession(rec) then
+            local name = rec.profession.name or "Other professions"
+            local group = byProfession[name]
+            if not group then
+                group = { name = name, quests = {} }
+                byProfession[name] = group
+                out.professions[#out.professions + 1] = group
+            end
+            group.quests[#group.quests + 1] = rec
+            out.open = out.open - 1
+        elseif rec.canStart or rec.inProgress then
             if rec.repeatable then
                 out.repeatable[#out.repeatable + 1] = rec
                 if rec.canStart and not rec.inProgress then out.repeatableNow = out.repeatableNow + 1 end
@@ -70,6 +107,8 @@ function L.Group(recs)
     end)
     table.sort(out.repeatable, byTime)
     table.sort(out.later, byTime)
+    for _, group in ipairs(out.professions) do table.sort(group.quests, byTime) end
+    table.sort(out.professions, function(a, b) return a.name < b.name end)
     return out
 end
 
@@ -204,5 +243,6 @@ function L.FirstQuest(groups)
     if first then return first.quests[1].id end
     if groups.repeatable[1] then return groups.repeatable[1].id end
     if groups.later[1] then return groups.later[1].id end
-    return nil
+    local profession = groups.professions and groups.professions[1]
+    return profession and profession.quests[1].id or nil
 end

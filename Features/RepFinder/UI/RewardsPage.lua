@@ -3,6 +3,7 @@ local UI = ns.UI
 local R = ns.RepFinder
 local ROW_HEIGHT, ICON_SIZE = 38, 30
 local TEXT_GAP, EDGE, NOTICE_ROOM, FALLBACK_WIDTH = 8, 4, 36, 740
+local SOURCE_WIDTH, PLAIN_WIDTH, LINK_HEIGHT, DONE_GAP = 190, 120, 18, 3
 local CostText
 local BASE_HINT = "Base price from the game data; your reputation discount may lower it."
 local function HasBase(components)
@@ -11,10 +12,10 @@ local function HasBase(components)
     end
     return false
 end
-local function SourceText(source)
+local function SourceText(source, quest)
     if type(source) ~= "table" then return nil end
     if source.kind == "drop" then return "World drop" end
-    if source.kind == "quest" then return "Quest reward: " .. (source.name or ("Quest " .. tostring(source.quest))) end
+    if quest then return R.RewardQuestText(quest) end
 end
 local function Number(value)
     return not (_G.issecretvalue and _G.issecretvalue(value)) and type(value) == "number"
@@ -52,7 +53,25 @@ local function UpdateItem(row)
     row.icon:SetTexture(icon or UI.Textures.Asset("itemUnknown"))
     row.unavailable = Unavailable(row)
 end
-local function Row(parent)
+local function Link(row, handlers)
+    local link = CreateFrame("Frame", nil, row)
+    link:SetHeight(LINK_HEIGHT)
+    link:SetPoint("LEFT", row.cost, "LEFT", 0, 0)
+    link:SetPoint("RIGHT", row.cost, "RIGHT", 0, 0)
+    link:EnableMouse(true)
+    link:SetScript("OnEnter", function(self)
+        row.wash:Show()
+        if row.quest then UI.ShowLinesTooltip(self, R.RewardQuestLines(row.quest)) end
+    end)
+    link:SetScript("OnLeave", function() row.wash:Hide(); UI.HideTooltip() end)
+    link:SetScript("OnMouseUp", function(_, button)
+        local action = button == "LeftButton" and R.RewardQuestAction(row.quest)
+        if action and handlers.onQuest then handlers.onQuest(row.quest, action) end
+    end)
+    link:Hide()
+    return link
+end
+local function Row(parent, handlers)
     local row = CreateFrame("Button", nil, parent)
     row:SetHeight(ROW_HEIGHT)
     row.icon = row:CreateTexture(nil, "ARTWORK")
@@ -68,11 +87,14 @@ local function Row(parent)
     row.dash = R.UI.Style.Text(row, "body", "grey")
     row.dash:SetPoint("RIGHT", row, "RIGHT", -TEXT_GAP, 0)
     row.dash:SetText("-")
+    row.sourceDone = row:CreateTexture(nil, "ARTWORK")
+    row.sourceDone:SetPoint("RIGHT", row.cost, "LEFT", -DONE_GAP, 0)
     row.prices = {}
     row.wash = UI.HoverWash(row, { manual = true })
+    row.link = Link(row, handlers)
     row:SetScript("OnEnter", function(self)
         self.wash:Show()
-        local text = self.components and ("Cost: " .. CostText(self.components)) or SourceText(self.source) or "Cost unknown; it may not be sold by a vendor."
+        local text = self.components and ("Cost: " .. CostText(self.components)) or SourceText(self.source, self.quest) or "Cost unknown; it may not be sold by a vendor."
         if HasBase(self.components) then text = text .. "\n* " .. BASE_HINT end
         UI.ShowItemTooltip(self, self.itemID, self.unavailable and (text .. "\nClick to retry loading this item.") or text)
     end)
@@ -94,11 +116,21 @@ local function Row(parent)
             if component.kind ~= "item" and component.kind ~= "currency" and component.kind ~= "money" then known = false end
         end
         local base = known and HasBase(self.components)
-        local source = not known and SourceText(self.source)
+        local quest = not known and self.quest or nil
+        local source = not known and SourceText(self.source, quest)
+        self.cost:SetWidth(0)
         self.cost:SetText(base and "*" or source or "")
         self.dash:SetShown(not known and not source)
-        self.cost:SetWidth(known and 0 or 120)
+        if not known then self.cost:SetWidth(quest and math.min(SOURCE_WIDTH, math.ceil(UI.TextWidth(self.cost))) or PLAIN_WIDTH) end
+        self.cost:SetAlpha(quest and quest.profession and UI.IDLE_ALPHA or 1)
+        self.link:SetShown(R.RewardQuestAction(quest) ~= nil)
         local right = self.cost
+        local done = quest ~= nil and quest.done
+        self.sourceDone:SetShown(done)
+        if done then
+            self.sourceDone:SetSize(R.UI.MarkDone(self.sourceDone, R.UI.Layout.SMALL_ICON))
+            right = self.sourceDone
+        end
         if known then
             local parts = {}
             for _, component in ipairs(self.components) do
@@ -192,7 +224,9 @@ CostText = function(components)
     end
     return table.concat(parts, ", ")
 end
-function R.UI.RewardsPage(parent)
+function R.UI.RewardsPage(parent, handlers)
+    handlers = handlers or {}
+    local function NewRow(p) return Row(p, handlers) end
     local page = CreateFrame("Frame", nil, parent)
     page.area = UI.ScrollArea(page)
     page.area:SetAllPoints()
@@ -268,11 +302,12 @@ function R.UI.RewardsPage(parent)
                 local columns = width < 600 and 1 or 2
                 local colWidth = (width - (columns - 1) * Lay.ROW_GAP) / columns
                 for i, id in ipairs(group.items) do
-                    local row = self.area:Acquire("row", Row)
+                    local row = self.area:Acquire("row", NewRow)
                     row.itemID = id
                     row.components = costs and costs[id]
                     local sources = ns.Data.RepRewardSources and ns.Data.RepRewardSources[self.faction]
                     row.source = sources and sources[id]
+                    row.quest = R.RewardQuest(fm, row.source)
                     UpdateItem(row)
                     row:UpdateCosts()
                     row:SetWidth(colWidth)

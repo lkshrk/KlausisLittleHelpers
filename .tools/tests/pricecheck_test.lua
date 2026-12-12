@@ -7,7 +7,7 @@ H.Today = function() return 12 end
 
 local input = {
     data = { Writs = { { questID = 1, writID = 1, itemID = 2, name = "W", item = "I", qty = 1, rep = 100 } }, WaylaidCrates = {} },
-    prices = { [1] = 100, [2] = 100 }, owned = {}, doneToday = {},
+    prices = { [1] = 100, [2] = 100 }, owned = {}, done = {},
 }
 local r = { mode = "rep", target = 100, input = input, cands = ns.WritState.BuildCandidates(input),
     standing = { standingID = 4, current = 0 }, bundleOf = {} }
@@ -70,7 +70,7 @@ local two = {
         { questID = 1, writID = 1, itemID = 2, name = "W", item = "I", qty = 1, rep = 100 },
         { questID = 2, writID = 3, itemID = 4, name = "V", item = "J", qty = 1, rep = 60 },
     }, WaylaidCrates = {} },
-    prices = { [1] = 100, [2] = 100, [3] = 100, [4] = 100 }, owned = {}, doneToday = {},
+    prices = { [1] = 100, [2] = 100, [3] = 100, [4] = 100 }, owned = {}, done = {},
 }
 local r2 = { mode = "rep", target = 100, input = two, cands = ns.WritState.BuildCandidates(two),
     standing = { standingID = 4, current = 0 }, bundleOf = {} }
@@ -86,7 +86,7 @@ addon("Data/WaylaidCrates.lua")
 local crate = ns.Data.WaylaidCrates[1]
 local fprices, fhist = { [crate.itemID] = 100 }, { [crate.itemID] = { [10] = 60, [11] = 60 } }
 for _, b in ipairs(crate.bundles) do fprices[b.itemID] = 10; fhist[b.itemID] = { [10] = 5, [11] = 5 } end
-local fin = { data = { Writs = {}, WaylaidCrates = { crate } }, prices = fprices, owned = {}, doneToday = {} }
+local fin = { data = { Writs = {}, WaylaidCrates = { crate } }, prices = fprices, owned = {}, done = {} }
 local rf = { mode = "favor", target = 10, input = fin, cands = ns.WritState.BuildCandidates(fin),
     standing = { standingID = 4, current = 0 }, bundleOf = {} }
 rf.options = { { level = 0, plan = P.RepriceLines(ns.WritSearch.FavorPlan(rf.cands.crates, 10), fprices, fin, {}) } }

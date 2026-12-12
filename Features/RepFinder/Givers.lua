@@ -17,6 +17,12 @@ local function SpawnGiver(name, areaId, spawn, uiMap)
     return { name = name or "?", zone = ZoneName(mapID, areaId), mapID = mapID, x = spawn[1] / 100, y = spawn[2] / 100 }
 end
 
+local function AtEntrance(name, hint)
+    local e = hint and hint.entrance
+    if not (e and e.mapID and e.x and e.y) then return nil end
+    return { name = name or "?", zone = e.name, mapID = e.mapID, x = e.x, y = e.y, via = e.name }
+end
+
 local function NpcIdOf(npcs, name, getNPC)
     if not (npcs and npcs[1]) then return nil end
     if npcs[2] then
@@ -35,11 +41,12 @@ local function NpcOf(starts, getNPC, nearest, uiMap)
     if not giver then
         local npcId = starts.NPC and starts.NPC[1]
         local npc = npcId and getNPC(npcId)
-        if not (npc and type(npc.spawns) == "table") then return nil end
-        for area, spawns in pairs(npc.spawns) do
+        if not npc then return nil end
+        for area, spawns in pairs(type(npc.spawns) == "table" and npc.spawns or {}) do
             giver = SpawnGiver(npc.name, area, spawns[1], uiMap)
             if giver then break end
         end
+        giver = giver or AtEntrance(npc.name, R.HintFor({ npcId = npcId }))
         if not giver then return nil end
     end
     giver.npcId = NpcIdOf(starts.NPC, giver.name, getNPC)
@@ -93,7 +100,14 @@ function R.ItemDrop(itemId, db)
         function(id) return db:GetNPC(id) end, function(id) return db.GetObject and db:GetObject(id) end)
 end
 
+local function PlaceOf(p)
+    local known = p.mapID and p.x and p.y
+    return { place = p.name, name = p.name, zone = p.zone, via = p.entrance, instanceID = p.instanceID,
+        mapID = known and p.mapID or nil, x = known and p.x or nil, y = known and p.y or nil }
+end
+
 function R.DropOf(drop, getNPC, nearest, uiMap)
+    if drop and type(drop.place) == "table" and drop.place.name then return PlaceOf(drop.place) end
     if not (drop and (drop.npc or drop.object)) then return nil end
     local starts = drop.npc and { NPC = { drop.npc } } or { GameObject = { drop.object } }
     local found = NpcOf(starts, getNPC, nearest, uiMap) or {}

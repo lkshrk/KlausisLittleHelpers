@@ -182,6 +182,7 @@ local MEANING = W.Allow({
     { "done:factionRow.statusIcon", "an overview row's done or exalted state" },
     { "done:left.countIcon", "the quest list's N/M completed count" },
     { "done:zoneHeader.status", "a reward standing reached" },
+    { "done:rewardRow.sourceDone", "a reward whose quest is completed" },
     { "done:stepRow.mark", "a completed chain step" },
     { "lock:factionRow.statusIcon", "an overview row with nothing to start yet" },
     { "lock:zoneHeader.status", "a reward standing not reached" },

@@ -82,6 +82,7 @@ Data\IconDisplayNamesForever.lua [AllowLoadGameType camelot]
 Data\Writs.lua
 Data\WaylaidCrates.lua
 Features\WritCrate\WritCrateSearch.lua
+Features\WritCrate\WritCrateQuests.lua
 Features\WritCrate\WritCrateState.lua
 Features\TustUIXPBar\TustUIXPBar.lua
 Features\QuestSync\QuestieRXPSync.lua
@@ -135,6 +136,7 @@ Features\RepFinder\Logic\Grouping.lua
 Features\RepFinder\Logic\PostRace.lua
 Features\RepFinder\Givers.lua
 Features\RepFinder\Questie.lua
+Features\RepFinder\Professions.lua
 Features\RepFinder\RepQuests.lua
 Features\RepFinder\ChainNames.lua
 Features\RepFinder\RewardItems.lua
@@ -142,6 +144,7 @@ Features\RepFinder\Currencies.lua
 Features\RepFinder\Model.lua
 Features\RepFinder\State.lua
 Features\RepFinder\Map.lua
+Features\RepFinder\RewardQuest.lua
 Features\RepFinder\Vendors.lua
 Features\RepFinder\MapMarks.lua
 Features\RepFinder\RouteGivers.lua

@@ -81,5 +81,11 @@ startItem(271612, { 95935 }, { npc = 263141, name = "Scaldaron" })
 starter(5396, { 93226 })
 fixes[98918] = { rep = { { 2799, 200 } }, quest = { name = "Conquering the Isles", npc = 275273, level = 50 } }
 fixes[98919] = { rep = { { 2798, 200 } }, quest = { name = "Conquering the Island", npc = 275276, level = 50 } }
+fixes[93314] = { rep = { { 2765, 200 }, { 609, 200 } }, quest = { name = "The Gods of the Summit", npc = 278025, level = 60 } }
+fixes[99600] = { rep = { { 2765, 200 } }, quest = { name = "The Darkness Below", level = 60 } }
+fixes[99602] = { rep = { { 2765, 200 } }, quest = { name = "The Wild King Must Die", level = 60 } }
+fixes[97267] = { rep = { { 2819, 1500 } }, quest = { name = "Unsullied Owl Statuette", level = 60 } }
+startItem(275985, { 97267 }, { place = { name = "Barrow Deeps", zone = "Winterspring", mapID = 1452, x = 0.529, y = 0.404,
+    entrance = "Barrow Deeps entrance", instanceID = 3052 } })
 
 ns.Data.RepQuestFixes = fixes

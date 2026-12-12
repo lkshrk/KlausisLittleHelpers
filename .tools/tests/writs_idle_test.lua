@@ -28,6 +28,6 @@ do
     end }
     fx.P.Show(fx.P.LastResult())
     local lines = fx.win.side.create.tipLines
-    eq(lines[2].left, "Progress or daily reset changed - search again.", "a stale picked result says why Create is inactive")
+    eq(lines[2].left, "Progress changed - search again.", "a stale picked result says why Create is inactive")
     fx.Done()
 end

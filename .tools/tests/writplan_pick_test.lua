@@ -2,7 +2,7 @@ addon("Core/UI.lua")
 ns.RegisterFeature = function() end
 ns.GetSettings = function() return {} end
 ns.WritState = {
-    Snapshot = function() return { prices = {}, owned = {}, doneToday = {}, data = {} } end,
+    Snapshot = function() return { prices = {}, owned = {}, done = {}, data = {} } end,
     BuildCandidates = function() return { writs = {}, crates = {}, unpriced = {} } end,
     Standing = function() return { standingID = 5 } end,
 }

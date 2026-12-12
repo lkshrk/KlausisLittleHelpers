@@ -67,6 +67,9 @@ function R.UI.CreatePage(host, width, height)
         onMarkAll = Then(function(fm) R.MarkAll(fm, R.Redraw) end),
         onMap = Then(function(rec) R.ShowOnMap(rec) end),
         onPrereqMap = Then(function(req) R.ShowPrereqOnMap(req) end),
+        onRewardQuest = Then(function(info, action)
+            if action == "quest" then R.SelectQuest(R.view.faction, info.quest) else R.ShowRewardQuestOnMap(info) end
+        end),
     })
     win.page:Hide()
 

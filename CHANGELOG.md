@@ -1,5 +1,15 @@
 # What's new
 
+## Ready for the first raids
+
+- The Watchers and Guardians of Hyjal: the raid quests, the quartermaster Nelanna Keeneye, the Gray Warden Saber Mount and the new prices are listed, and both pages say where their reputation comes from.
+- A quest that starts inside a raid leads you to the raid entrance.
+- The Unsullied Owl Statuette says where it drops. Once it is in your bags its quest counts as ready and shows on the Dashboard.
+- Rewards you get from a quest, such as Aisarra Nightmeadow's Enchanting and Engineering recipes, are listed with the faction's rewards. Click one to see its quest or mark its giver on the map; it is checked off once the quest is done.
+- Quests for a profession you do not have sit in their own collapsed group and no longer count toward a faction's total. With the profession but too little skill, the quest says what it requires.
+- Craftsman's Writs follow the December 8 change: each writ counts once and gives 175, 225 or 300 reputation, at any standing; Expert and Artisan writs need level 20 and 35.
+- The Writ planner counts the new quests You're Hired! and Special Deliveries toward your target, and adds the three crates or writs they ask for.
+
 ## Find icons faster
 
 - Every icon picker (macros, equipment sets, guild bank and bank tabs) now has a search box, on retail and WoW Forever.

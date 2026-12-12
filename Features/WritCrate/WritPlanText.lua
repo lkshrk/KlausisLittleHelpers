@@ -19,6 +19,16 @@ local function ColorCode(rgb)
     return "|cff" .. ns.UI.HexCode(rgb[1], rgb[2], rgb[3])
 end
 
+function P.QuestLine(q, mode)
+    local amount = mode == "favor" and q.favor or q.rep
+    local todo = "ready to hand in"
+    if q.need > 0 then
+        todo = q.kind == "crate" and ("hand in %s"):format(Plural(q.need, "stocked crate"))
+            or ("fulfill %s"):format(Plural(q.need, "writ"))
+    end
+    return ("%s: +%s %s (%s)"):format(q.name, P.FormatNumber(amount), mode == "favor" and "Favor" or "rep", todo)
+end
+
 local YOUNG_DAYS = 10
 
 function P.YoungNote(pc)
@@ -80,8 +90,9 @@ function P.Summary(r)
         local bank = P.BankText(plan, v.bundleOf, v.input and v.input.onQuest)
         if bank then add(ORANGE .. "Get from your bank first: " .. bank .. P.BankAge(r.input and r.input.bankAt) .. "|r") end
         if (plan.ownValue or 0) > 0 then add(GREY .. P.CostSplit(plan) .. "|r") end
+        for _, q in ipairs(plan.quests or {}) do add(GREY .. "Includes " .. P.QuestLine(q, r.mode) .. "|r") end
         if plan.short > 0 then
-            add(ORANGE .. ("Reaches +%s of +%s today; %s %s left for another day."):format(P.FormatNumber(plan.gain),
+            add(ORANGE .. ("Reaches +%s of +%s; nothing available covers the other %s %s."):format(P.FormatNumber(plan.gain),
                 P.FormatNumber(r.target), P.FormatNumber(plan.short), unit) .. "|r")
         end
     else
@@ -89,12 +100,16 @@ function P.Summary(r)
             add(r.mode == "favor" and "Type a target amount." or "Type a target amount, or pick a standing.")
         elseif r.target <= 0 then
             add("Already reached.")
+        elseif r.plan and r.plan.quests and r.plan.short == 0 then
+            add("Quests cover it, nothing to buy:")
+            for _, q in ipairs(r.plan.quests) do add(P.QuestLine(q, r.mode)) end
         else
             local cands = r.cands or {}
             if cands.lowLevel and r.mode == "rep" then
                 add(ORANGE .. "Writs need level 10.|r")
             elseif r.allDone then
-                add("Every writ is done today." .. (r.reset and (" " .. r.reset .. ".") or ""))
+                add(cands.needLevel and ("Every writ for your level is done. More writs need level %d."):format(cands.needLevel)
+                    or "Every writ is done. A writ can be fulfilled only once.")
             elseif cands.unpriced and #cands.unpriced > 0 then
                 add("Nothing priced to plan with. Scan the AH with Auctionator first.")
             else
@@ -131,6 +146,9 @@ function P.PlanLines(r, o, title)
         stat("  Your mats", P.FormatMoney(plan.ownValue))
     end
     stat("Gain", ("+%s %s"):format(P.FormatNumber(plan.gain or 0), unit))
+    for _, q in ipairs(plan.quests or {}) do
+        stat("  " .. q.name, ("+%s"):format(P.FormatNumber(r.mode == "favor" and q.favor or q.rep)))
+    end
     local pc = r.priceCheck
     if pc then
         local pct = P.PricePct(pc, o.level)
@@ -152,7 +170,7 @@ function P.PlanLines(r, o, title)
         stat("From crates", P.FormatNumber(math.max(0, favor.need - favor.fromBalance)))
     end
     if (plan.short or 0) > 0 then
-        lines[#lines + 1] = { left = ("Reaches +%s of +%s today."):format(P.FormatNumber(plan.gain), P.FormatNumber(r.target)), warn = true }
+        lines[#lines + 1] = { left = ("Reaches +%s of +%s."):format(P.FormatNumber(plan.gain), P.FormatNumber(r.target)), warn = true }
     end
     local bank = P.BankText(plan, (o.from or r).bundleOf, (o.from or r).input and (o.from or r).input.onQuest)
     if bank then lines[#lines + 1] = { left = "Get from your bank first: " .. bank, warn = true } end

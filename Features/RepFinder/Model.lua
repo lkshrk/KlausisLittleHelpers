@@ -71,6 +71,7 @@ local function Decorate(rec, ctx, chainCtx, chain)
     rec.chain = chain or L.Chain(rec.id, chainCtx)
     rec.chainRep = ChainSum(rec.chain, chainCtx.completed)
     rec.hint = R.HintFor(rec.giver)
+    if rec.dropFrom and rec.dropFrom.place then rec.dropFrom.title = rec.startItem and rec.startItem.name end
     for _, loss in ipairs(rec.losses or {}) do
         loss.name = ctx.factionName(loss.id) or ("Faction " .. loss.id)
     end
@@ -129,7 +130,7 @@ local function FallbackModel(message, indexing)
     for _, faction in ipairs(L.FactionsFor(UnitFactionGroup("player"))) do
         local standing = L.Standing(C_Reputation.GetFactionDataByID(faction.id), faction.start)
         local fm = { faction = faction, standing = standing, rewards = ns.Data.RepRewards and ns.Data.RepRewards[faction.id],
-            recs = {}, extra = {}, entries = {}, memberOf = {}, groups = { zones = {}, repeatable = {}, later = {} }, total = 0, done = 0, available = 0, repeatableNow = 0, open = 0,
+            recs = {}, extra = {}, entries = {}, memberOf = {}, groups = { zones = {}, repeatable = {}, later = {}, professions = {} }, total = 0, done = 0, available = 0, repeatableNow = 0, open = 0,
             questsUnavailable = message, exalted = standing.reaction == 8, repNow = 0, discovered = Discovered(faction.id) }
         model.factions[#model.factions + 1] = fm
         model.byId[faction.id] = fm
@@ -159,6 +160,7 @@ function R.BuildModel()
         local set = {}
         for _, id in ipairs(R.index[faction.id] or {}) do set[id] = true end
         ctx.outside = function(id) return Outside(id, set) end
+        local lacking = L.InheritProfessions(recs)
         local array = {}
         for _, rec in pairs(recs) do
             Decorate(rec, ctx, chainCtx)
@@ -197,7 +199,7 @@ function R.BuildModel()
         R.NameChains(completedRows)
         table.sort(completedRows, function(a, b) return a.name < b.name end)
         R.NameChains(entries)
-        list[#list + 1] = { faction = faction, recs = recs, extra = extra, completed = completed, completedRows = completedRows, array = array, entries = entries, memberOf = memberOf, total = total, done = done }
+        list[#list + 1] = { faction = faction, recs = recs, extra = extra, completed = completed, completedRows = completedRows, array = array, entries = entries, memberOf = memberOf, total = total - lacking, done = done, lacking = lacking }
     end
     R.UpdateTravel(givers)
     local model = { loading = false, factions = {}, byId = {}, available = 0, repeatableNow = 0 }
@@ -217,7 +219,7 @@ function R.BuildModel()
         local fm = {
             faction = f.faction, standing = standing, rewards = ns.Data.RepRewards and ns.Data.RepRewards[f.faction.id],
             recs = f.recs, extra = f.extra, completed = f.completed, completedRows = f.completedRows, groups = groups, entries = f.entries, memberOf = f.memberOf,
-            total = f.total, done = f.done, available = groups.available, repeatableNow = groups.repeatableNow, open = #f.array, inProgress = InProgress(f.array),
+            total = f.total, done = f.done, available = groups.available, repeatableNow = groups.repeatableNow, open = #f.array - f.lacking, inProgress = InProgress(f.array),
         }
         local nextGroup = L.NextCatalogReward(fm.rewards, standing.reaction)
         if nextGroup then

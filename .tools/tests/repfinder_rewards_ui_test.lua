@@ -3,7 +3,7 @@ local env = F.Install()
 addon("Core/UI.lua"); addon("Core/Skin.lua")
 for _, f in ipairs({ "Palette", "Textures", "Style", "ZoneHeader", "HideToggle", "EmptyState", "MarkButton", "ScrollArea" }) do addon("Core/UI/" .. f .. ".lua") end
 addon("Core/Reputation.lua"); addon("Features/RepFinder/Logic/Standing.lua")
-addon("Core/UI/IconButton.lua"); addon("Core/Waypoints.lua"); addon("Features/RepFinder/Givers.lua"); addon("Features/RepFinder/Map.lua"); addon("Features/RepFinder/Vendors.lua")
+addon("Core/UI/IconButton.lua"); addon("Core/Waypoints.lua"); addon("Features/RepFinder/Givers.lua"); addon("Features/RepFinder/Map.lua"); addon("Features/RepFinder/Professions.lua"); addon("Features/RepFinder/RewardQuest.lua"); addon("Features/RepFinder/State.lua"); addon("Features/RepFinder/Vendors.lua")
 for _, f in ipairs({ "Style", "VendorLine", "RewardsPage" }) do addon("Features/RepFinder/UI/" .. f .. ".lua") end
 local R = ns.RepFinder
 local retried = {}
@@ -281,7 +281,7 @@ ns.Data.RepRewardSources = { [1] = {
 local sourced = R.UI.RewardsPage(UIParent)
 sourced:Update({ faction = { id = 1 }, standing = { reaction = 4 }, rewards = { [5] = { 10, 11, 12, 13, 14 } } })
 eq(RowFor(sourced, 10).cost.text, "Quest reward: The Root of All Evil", "a quest reward names its quest"); eq(RowFor(sourced, 10).dash.shown, false)
-eq(RowFor(sourced, 10).cost.width, 120, "source labels have a bounded width")
+eq(RowFor(sourced, 10).cost.width, 170, "a quest source label is as wide as its text"); eq(RowFor(sourced, 12).cost.width, 120, "other source labels keep their width")
 eq(RowFor(sourced, 10).cost.wordWrap, false, "source labels stay on one line")
 env.Fire(RowFor(sourced, 10), "OnEnter")
 eq(extra, "Quest reward: The Root of All Evil", "and its tooltip says so")

@@ -72,13 +72,21 @@ RHYLIN = ('Rhylin Stonethorn 255151 (Revered and Exalted gates), AllTheThings Fo
           'seen in Forever by ForeverDB.net as the ender of quest 93422, https://foreverdb.net/quest/93422-blackthorne-blackout')
 CLIENT_PRICE_VENDORS.update({274379: RHYLIN, 274025: RHYLIN})
 WARCRAFTDB_QUEST = 'https://forever.warcraftdb.com/api/data/node/quest/'
+HYJAL_GUIDE = 'https://www.wowhead.com/forever/guide/reputation/guardians-of-hyjal-quests-quartermaster-rewards'
+AISARRA = {'npc': 264797, 'name': 'Aisarra Nightmeadow', 'mapID': 2482, 'x': 0.710, 'y': 0.512, 'zone': 'Mount Hyjal'}
 # Catalog rewards not bought: kind 'quest' (quest id and name) or 'drop' (world drop).
+# A quest QuestieDB lacks may carry 'profession' (skill line id, name) and 'giver' (npc, name, mapID, x, y, zone).
 REWARD_SOURCES = {
     **{(2819, item): {'kind': 'quest', 'quest': 97235, 'name': 'A Ring of Gems', 'source': WARCRAFTDB_QUEST + '97235'}
        for item in (275968, 275969, 275970, 275971)},
     (2819, 277519): {'kind': 'quest', 'quest': 97266, 'name': "First One's Free", 'source': WARCRAFTDB_QUEST + '97266'},
     (2798, 276502): {'kind': 'quest', 'quest': 98916, 'name': 'Take Full Control', 'source': WARCRAFTDB_QUEST + '98916'},
     (2799, 276504): {'kind': 'quest', 'quest': 98917, 'name': 'Darkspear Island Domination', 'source': WARCRAFTDB_QUEST + '98917'},
+    **{(2765, item): {'kind': 'quest', 'quest': 96414, 'name': 'Choice Ammunition', 'source': HYJAL_GUIDE,
+                      'profession': {'id': 202, 'name': 'Engineering'}, 'giver': AISARRA} for item in (274389, 274390)},
+    **{(2765, item): {'kind': 'quest', 'quest': 96422, 'name': 'Dust to Dust', 'source': HYJAL_GUIDE,
+                      'profession': {'id': 333, 'name': 'Enchanting'}, 'giver': AISARRA}
+       for item in (274391, 274392, 274395, 274400)},
     (576, 21326): {'kind': 'quest', 'quest': 8481, 'name': 'The Root of All Evil', 'source': WARCRAFTDB_QUEST + '8481'},
     (529, 12698): {'kind': 'drop', 'source': 'https://github.com/ATTWoWAddon/AllTheThings .contrib/.db/forever/world drops/world drops.lua'},
 }
@@ -358,10 +366,27 @@ def validate_reward_sources(table):
             raise ValueError('invalid reward source key: ' + str(key))
         kind = entry.get('kind')
         fields = {'kind', 'source'} | ({'quest', 'name'} if kind == 'quest' else set())
-        if kind not in ACQUISITION_LABELS or set(entry) != fields or not isinstance(entry['source'], str) or not entry['source'].strip():
+        extra = {'profession', 'giver'} if kind == 'quest' else set()
+        if kind not in ACQUISITION_LABELS or not fields <= set(entry) <= fields | extra or not isinstance(entry['source'], str) or not entry['source'].strip():
             raise ValueError('invalid reward source for item ' + str(key[1]))
         if kind == 'quest' and (not positive(entry['quest']) or not isinstance(entry['name'], str) or not PLAIN_NAME.fullmatch(entry['name'])):
             raise ValueError('invalid quest reward source for item ' + str(key[1]))
+        profession, giver = entry.get('profession'), entry.get('giver')
+        if profession is not None and not (isinstance(profession, dict) and set(profession) == {'id', 'name'}
+                                           and positive(profession['id']) and plain(profession['name'])):
+            raise ValueError('invalid profession for item ' + str(key[1]))
+        if giver is not None and not (isinstance(giver, dict) and set(giver) == {'npc', 'name', 'mapID', 'x', 'y', 'zone'}
+                                      and positive(giver['npc']) and positive(giver['mapID']) and plain(giver['name'])
+                                      and plain(giver['zone']) and all(fraction(giver[axis]) for axis in 'xy')):
+            raise ValueError('invalid giver for item ' + str(key[1]))
+
+
+def plain(value):
+    return isinstance(value, str) and PLAIN_NAME.fullmatch(value) is not None
+
+
+def fraction(value):
+    return type(value) is float and 0 <= value <= 1
 
 
 def render_reward_sources(table, present):
@@ -374,6 +399,12 @@ def render_reward_sources(table, present):
             fields = 'kind = "' + entry['kind'] + '"'
             if entry['kind'] == 'quest':
                 fields += ', quest = ' + str(entry['quest']) + ', name = "' + entry['name'] + '"'
+                profession, giver = entry.get('profession'), entry.get('giver')
+                if profession:
+                    fields += ', profession = { id = ' + str(profession['id']) + ', name = "' + profession['name'] + '" }'
+                if giver:
+                    fields += (', giver = { npc = ' + str(giver['npc']) + ', name = "' + giver['name'] + '", mapID = ' + str(giver['mapID'])
+                               + ', x = ' + format(giver['x'], '.3f') + ', y = ' + format(giver['y'], '.3f') + ', zone = "' + giver['zone'] + '" }')
             lines.append('        [' + str(item) + '] = { ' + fields + ' },\n')
         lines.append('    },\n')
     return ''.join(lines) + '}\n'

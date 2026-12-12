@@ -30,17 +30,6 @@ function P.FormatNumber(n)
     return ns.UI.FormatNumber(n)
 end
 
-function P.ResetText(seconds)
-    if type(seconds) ~= "number" or seconds < 0 then return nil end
-    local minutes = math.floor(seconds / 60)
-    return ("Writs reset in %dh %dm"):format(math.floor(minutes / 60), minutes % 60)
-end
-
-function P.DailyReset()
-    local dt = _G.C_DateAndTime
-    return dt and dt.GetSecondsUntilDailyReset and dt.GetSecondsUntilDailyReset()
-end
-
 local function ItemName(itemID, fallback)
     local item = _G.C_Item
     local name = item and item.GetItemNameByID and item.GetItemNameByID(itemID)
@@ -172,7 +161,7 @@ end
 function P.NeutralInput(input)
     local out = {}
     for k, v in pairs(input) do out[k] = v end
-    out.owned, out.bags, out.doneToday, out.onQuest, out.level = {}, {}, {}, {}, nil
+    out.owned, out.bags, out.done, out.onQuest, out.level = {}, {}, {}, {}, nil
     return out
 end
 

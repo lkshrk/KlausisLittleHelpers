@@ -350,16 +350,17 @@ local good, problem = pcall(function()
     repTotal = repTotal + 1
     HideView()
     spec.launcher.onClick()
-    ok(drawn.summary.text:find("Progress or daily reset changed", 1, true), "stale progress is visible")
+    ok(drawn.summary.text:find("Progress changed - search again before shopping.", 1, true), "stale progress is visible")
     create()
     eq(#lists, countBeforeStale, "stale progress cannot create a shopping list")
     repTotal = repTotal - 1
-    ns.WritPlanner.LastResult().stamp.resetAt = 1700000000
+    local serverTime = _G.GetServerTime
+    _G.GetServerTime = function() return 1700000000 + 3 * 86400 end
     HideView()
     spec.launcher.onClick()
-    ok(drawn.summary.text:find("Progress or daily reset changed", 1, true), "daily reset is visible")
-    create()
-    eq(#lists, countBeforeStale, "daily reset prevents a shopping list")
+    ok(not drawn.summary.text:find("search again before shopping", 1, true), "a passed daily reset leaves the result usable")
+    ok(not ns.WritPlanner.Stale(ns.WritPlanner.LastResult()), "only progress makes a result stale")
+    _G.GetServerTime = serverTime
 
     currency = nil
     local st = W.Standing()

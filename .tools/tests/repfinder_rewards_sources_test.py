@@ -516,11 +516,31 @@ class RewardSourceTest(FixtureTest):
         table = module.sources_module.REWARD_SOURCES
         quests = {key: (entry['quest'], entry['name']) for key, entry in table.items() if entry['kind'] == 'quest'}
         ring = (97235, 'A Ring of Gems')
+        ammo, dust = (96414, 'Choice Ammunition'), (96422, 'Dust to Dust')
+        hyjal = {(2765, 274389): ammo, (2765, 274390): ammo, (2765, 274391): dust, (2765, 274392): dust, (2765, 274395): dust, (2765, 274400): dust}
+        for key, (quest, _) in hyjal.items():
+            self.assertEqual(quests.pop(key)[0], quest)
+            self.assertEqual(table[key]['profession'], {'id': 202, 'name': 'Engineering'} if quest == 96414 else {'id': 333, 'name': 'Enchanting'})
+            self.assertEqual(table[key]['giver'], {'npc': 264797, 'name': 'Aisarra Nightmeadow', 'mapID': 2482, 'x': 0.71, 'y': 0.512, 'zone': 'Mount Hyjal'})
         self.assertEqual(quests, {(2819, 275968): ring, (2819, 275969): ring, (2819, 275970): ring, (2819, 275971): ring,
                                   (2819, 277519): (97266, "First One's Free"), (2798, 276502): (98916, 'Take Full Control'),
                                   (2799, 276504): (98917, 'Darkspear Island Domination'), (576, 21326): (8481, 'The Root of All Evil')})
         self.assertEqual([key for key, entry in table.items() if entry['kind'] == 'drop'], [(529, 12698)])
         self.assertTrue(all(entry['source'].startswith('https://') for entry in table.values()))
+
+    def test_profession_and_giver_are_written_and_checked(self):
+        module = load()
+        giver = {'npc': 5, 'name': 'Mara', 'mapID': 12, 'x': 0.5, 'y': 0.25, 'zone': 'Far Hills'}
+        entry = {'kind': 'quest', 'quest': 77, 'name': 'Gift', 'source': 'x', 'profession': {'id': 333, 'name': 'Enchanting'}, 'giver': giver}
+        text = module.sources_module.render_reward_sources({(2827, 1001): entry}, {(2827, 1001)})
+        self.assertIn('[1001] = { kind = "quest", quest = 77, name = "Gift", profession = { id = 333, name = "Enchanting" }, '
+                      'giver = { npc = 5, name = "Mara", mapID = 12, x = 0.500, y = 0.250, zone = "Far Hills" } },', text)
+        for bad in ({'profession': {'id': 0, 'name': 'Enchanting'}}, {'profession': {'id': 333}}, {'giver': dict(giver, x=2.0)},
+                    {'giver': dict(giver, name='Bad "name"')}, {'vendor': 1}):
+            with self.assertRaises(ValueError):
+                module.sources_module.validate_reward_sources({(2827, 1001): dict(entry, **bad)})
+        with self.assertRaises(ValueError):
+            module.sources_module.validate_reward_sources({(2827, 1001): {'kind': 'drop', 'source': 'x', 'giver': giver}})
 
     def test_guardians_rewards_have_vendor_evidence(self):
         module = load()
