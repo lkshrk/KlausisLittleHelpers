@@ -1,7 +1,7 @@
 local F = assert(loadfile(".tools/tests/frames.lua"))()
 local env = F.Install()
 addon("Core/Reputation.lua"); addon("Core/UI.lua"); addon("Core/Skin.lua")
-for _, f in ipairs({ "Palette", "Textures", "Style" }) do addon("Core/UI/" .. f .. ".lua") end
+for _, f in ipairs({ "Palette", "Textures", "Style", "SearchBox" }) do addon("Core/UI/" .. f .. ".lua") end
 addon("Features/RepFinder/Logic/Grouping.lua"); addon("Features/RepFinder/State.lua")
 for _, f in ipairs({ "Style", "SearchBox" }) do addon("Features/RepFinder/UI/" .. f .. ".lua") end
 local function Anchor(f, point) for _, pt in ipairs(f.points) do if pt[1] == point then return pt end end end

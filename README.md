@@ -91,6 +91,7 @@ Follows a reputation farm while you play. Open it with `/klh repfarm` (optionall
 - **Rep Tracker** and **Library Books** (Forever): see their sections above.
 - **TustUI Enhanced XP Bar** (retail and Forever): session XP and XP/hour on TustUI's XP bar.
 - **Minimap Button** (retail and Forever): left-click opens the window, right-click the settings, also in the addon compartment.
+- **Icon Search** (retail and Forever): search the game's icon pickers by item or ability name, texture filename or appearance, such as "green potion" or "purple skull". Works even for items and spells you do not own.
 
 ## Optional addons
 

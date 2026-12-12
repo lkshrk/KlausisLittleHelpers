@@ -269,8 +269,8 @@ ns.RegisterFeature({
     icon = "hubReputation",
     tab = "helpers",
     description = "Tracks a reputation farm: rep per hour, turn-in items and time to the next standing.",
-    help = "/klh repfarm or Start on the Helpers page starts and stops a session. The first faction that gains"
-        .. " reputation from a kill is tracked; /klh repfarm <faction>, Track this faction on a Rep Finder faction"
+    help = "/klh repfarm or Start on the Tracking page starts and stops a session. The first faction that gains"
+        .. " reputation from a kill is tracked; /klh repfarm <faction>, a faction on the Tracking"
         .. " page or a right-click on the title picks one. Held items include the bank once you have opened it.",
     commands = { "repfarm" },
     alwaysOn = true,
@@ -284,7 +284,7 @@ ns.RegisterFeature({
             state = function() return RT.HubState() end,
             running = function() return RT.Current() ~= nil end,
             toggle = function() RT.Toggle() end,
-            hint = "Track a faction from its page.",
+            hint = "Start one on the Tracking page.",
             open = function()
                 local session = RT.Current()
                 local faction = session and session.faction

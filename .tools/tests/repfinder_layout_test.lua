@@ -1,10 +1,10 @@
 local F = assert(loadfile(".tools/tests/frames.lua"))()
 local env = F.Install()
 addon("Core/UI.lua"); addon("Core/Skin.lua")
-for _, f in ipairs({ "Palette", "Textures", "Style", "ZoneHeader", "HideToggle", "EmptyState", "MarkButton", "IconButton", "ScrollArea", "Section", "RequirementLine" }) do addon("Core/UI/" .. f .. ".lua") end
+for _, f in ipairs({ "Palette", "Textures", "Style", "SearchBox", "ZoneHeader", "HideToggle", "EmptyState", "MarkButton", "IconButton", "ScrollArea", "Section", "RequirementLine" }) do addon("Core/UI/" .. f .. ".lua") end
 addon("Core/Reputation.lua"); addon("Features/RepFinder/Logic/Standing.lua"); addon("Features/RepFinder/Logic/Grouping.lua"); addon("Features/RepFinder/State.lua")
 addon("Core/Waypoints.lua"); addon("Core/Guidance/TomTom.lua"); addon("Features/RepFinder/Map.lua"); addon("Features/RepFinder/Vendors.lua"); addon("Features/RepFinder/MapMarks.lua"); setfenv(assert(loadfile(".tools/tests/repfinder_givers_load.lua")), getfenv(1))()
-for _, f in ipairs({ "Style", "Crest", "TopFrame", "FactionRow", "SearchBox", "FilterButton", "PageActions", "TrackButton", "GiversButton", "WritLink", "Overview", "QuestRow", "StepRow", "QuestList",
+for _, f in ipairs({ "Style", "Crest", "TopFrame", "FactionRow", "SearchBox", "FilterButton", "PageActions", "WritLink", "Overview", "QuestRow", "StepRow", "QuestList",
     "ItemEntry", "DetailBody", "DetailMapButton", "DetailPage", "VendorLine", "RewardsPage", "FactionPage" }) do
     addon("Features/RepFinder/UI/" .. f .. ".lua")
 end

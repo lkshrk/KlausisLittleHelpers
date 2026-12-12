@@ -75,6 +75,7 @@ ns.FEATURE_CLIENTS = {
     WritCratePlanner = "forever",
     SoulstoneReminder = "forever",
     LayerPrompt = "forever",
+    IconSearch = "all",
     RepFinder = "forever",
     MinimapButton = "all",
     FarmTracker = "all",

@@ -7,7 +7,6 @@ local RAW_BUTTONS = {
     ["Features/RepFinder/UI/QuestRow.lua"] = { 3, "quest rows, rep hover box, loss icon hover" },
     ["Features/RepFinder/UI/StepRow.lua"] = { 1, "chain step rows" },
     ["Features/RepFinder/UI/FactionRow.lua"] = { 1, "overview faction row" },
-    ["Features/RepFinder/UI/SearchBox.lua"] = { 1, "search host, skinned as a button around the template box" },
     ["Features/RepFinder/UI/ItemEntry.lua"] = { 1, "item entry with tooltip and link click" },
     ["Features/RepFinder/UI/DetailPage.lua"] = { 1, "loss icon hover" },
     ["Features/RepFinder/UI/RewardsPage.lua"] = { 2, "reward rows and price hover" },

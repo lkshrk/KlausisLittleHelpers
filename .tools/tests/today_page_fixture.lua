@@ -112,7 +112,7 @@ return function(opts)
     end
 
     local sections = { Route = Section("route", "go", 20, "Route"), Shelf = Section("books", "track", 20, "Books") }
-    local hints = { Route = "Plan one on the Route page.", Tracker = "Track a faction from its page.", Farm = "Starts when you cast Fishing." }
+    local hints = { Route = "Plan one on the Route page.", Tracker = "Start one on the Tracking page.", Farm = "Starts when you cast Fishing." }
     for _, key in ipairs(STUBS) do
         local hub = {
             section = sections[key],

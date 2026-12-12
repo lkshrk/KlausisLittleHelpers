@@ -5,7 +5,7 @@ local listed, failed = {}, false
 for line in io.lines(toc) do
     line = line:gsub("\r$", "")
     if line ~= "" and not line:find("^#") then
-        local path = line:gsub("\\", "/")
+        local path = line:gsub("%s+%[AllowLoadGameType [%a, ]+%]$", ""):gsub("\\", "/")
         listed[path] = true
         local fh = io.open(path, "r")
         if fh then

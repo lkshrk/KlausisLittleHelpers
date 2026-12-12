@@ -1,5 +1,12 @@
 # What's new
 
+## Find icons faster
+
+- Every icon picker (macros, equipment sets, guild bank and bank tabs) now has a search box, on retail and WoW Forever.
+- Search by item or ability name, even for things you do not own, or by the icon's file name.
+- Search by what the icon shows: try "green potion", "purple skull" or "gold sword". Every word you type has to match.
+- The search box follows EllesmereUI's look when it is installed.
+
 ## A new home for your helpers
 
 - Open `/klh` or click the minimap button to see the new Dashboard, with your active sessions, ready quests and hand-ins, and the daily reset timer.

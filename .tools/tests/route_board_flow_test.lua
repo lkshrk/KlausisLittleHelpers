@@ -138,9 +138,9 @@ do
     fx.calls.add[#fx.calls.add].done("Quiet.", false, true)
     eq(#fx.hubFx.calls.printed, printed, "a quiet plan prints nothing")
 
-    fx.counts.repgivers, fx.counts.repgiversHint = 0, "Choose a faction on its Reputation page."
+    fx.counts.repgivers, fx.counts.repgiversHint = 0, "Choose a faction with the Rep givers add button."
     ns.RoutePage.Update()
-    k.Hover(add.rows[3].addTool); eq(k.TipGrey(1), "Choose a faction on its Reputation page.", "a source's hint says how to get stops")
+    k.Hover(add.rows[3].addTool); eq(k.TipGrey(1), "Choose a faction with the Rep givers add button.", "a source's hint says how to get stops")
     k.Leave(add.rows[3].addTool)
     fx.counts.repgivers, fx.counts.repgiversHint = 4, nil
     ns.RoutePage.Update()

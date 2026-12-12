@@ -667,7 +667,7 @@ do
     local opens, refreshed = {}, 0
     ns.Hub = { Open = function(section, target) opens[#opens + 1] = { section, target }; return true end,
         Refresh = function() refreshed = refreshed + 1 end }
-    ok(ns.features.RepTracker.help:find("Helpers page", 1, true), "help names the Helpers page")
+    ok(ns.features.RepTracker.help:find("Tracking page", 1, true), "help names the Tracking page")
 
     ok(RT.Current() == nil, "no session to start")
     eq(hub.today(), nil, "no today line without a session")
@@ -694,7 +694,7 @@ do
     local running = hub.running()
     eq(running.value, "01:00:00"); eq(running.bar.cur, standing.cur); eq(running.bar.max, standing.max); eq(running.bar.reaction, standing.reaction)
     eq(running.pause, RT.TogglePause); eq(running.stop, RT.Stop); eq(running.paused, nil)
-    eq(hub.helper.hint, "Track a faction from its page.")
+    eq(hub.helper.hint, "Start one on the Tracking page.")
     local realData = ns.RepTrackerEvents.FactionData
     ns.RepTrackerEvents.FactionData = function(id)
         local data = realData(id)

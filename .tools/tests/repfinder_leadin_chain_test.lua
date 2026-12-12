@@ -14,7 +14,7 @@ ns.IS_FOREVER = true
 for _, f in ipairs({ "Palette", "Textures", "Style", "IconButton", "ZoneHeader", "HideToggle", "EmptyState", "MarkButton", "ScrollArea", "Section", "RequirementLine" }) do addon("Core/UI/" .. f .. ".lua") end
 addon("Core/Waypoints.lua"); addon("Core/Guidance/TomTom.lua")
 for _, f in ipairs({ "Data/Factions", "Data/QuestFixes", "Data/Hints", "Logic/Standing", "Logic/Requirements", "Logic/Chains",
-    "Logic/Grouping", "Givers", "Questie", "ChainNames", "Currencies", "Model", "State", "Map", "UI/Style", "UI/QuestRow", "Vendors", "MapMarks", "UI/Crest", "UI/TopFrame", "UI/StepRow", "UI/QuestList", "UI/ItemEntry", "UI/DetailBody", "UI/DetailMapButton", "UI/DetailPage", "UI/VendorLine", "UI/RewardsPage", "UI/PageActions", "UI/TrackButton", "UI/GiversButton", "UI/WritLink", "UI/FactionPage" }) do
+    "Logic/Grouping", "Givers", "Questie", "ChainNames", "Currencies", "Model", "State", "Map", "UI/Style", "UI/QuestRow", "Vendors", "MapMarks", "UI/Crest", "UI/TopFrame", "UI/StepRow", "UI/QuestList", "UI/ItemEntry", "UI/DetailBody", "UI/DetailMapButton", "UI/DetailPage", "UI/VendorLine", "UI/RewardsPage", "UI/PageActions", "UI/WritLink", "UI/FactionPage" }) do
     addon("Features/RepFinder/" .. f .. ".lua")
 end
 setfenv(assert(loadfile(".tools/tests/repfinder_givers_load.lua")), getfenv(1))()
