@@ -1,20 +1,13 @@
 local _, ns = ...
 local UI = ns.UI
 
-local ROW_H, EDGE, NUM_X, NUM_W, ICON, TEXT_X, VALUE_GAP, BAR_W = 36, 6, 6, 18, 16, 44, 8, 2
+local ROW_H, EDGE, NUM_X, NUM_W, ICON, TEXT_X, PLAIN_X, VALUE_GAP, BAR_W = 36, 6, 6, 18, 16, 44, 26, 8, 2
 local TITLE_TOP, SUB_TOP, LINE1_Y = -4, -20, -10
 
 local function Paint(row)
-    local lit = row.selected or row.hover
-    row.hl:SetShown(lit and true or false)
-    if row.selected then
-        local r, g, b = UI.Accent()
-        row.hl:SetColorTexture(r, g, b, UI.SELECTED_ALPHA)
-    elseif lit then
-        row.hl:SetColorTexture(1, 1, 1, UI.HOVER_ALPHA)
-    end
-    row.bar:SetShown(row.selected and true or false)
-    if row.selected then
+    row.hl:SetShown(row.hover and true or false)
+    row.bar:SetShown(row.arrowed and true or false)
+    if row.arrowed then
         local r, g, b = UI.Accent()
         row.bar:SetColorTexture(r, g, b, 1)
     end
@@ -42,7 +35,12 @@ local function Layout(row)
     local valueW = hasValue and UI.TextWidth(row.value) or 0
     row.value:SetWidth(math.max(1, valueW))
     row.value:SetShown(hasValue)
-    local room = math.max(1, row.width - TEXT_X - EDGE)
+    local x = row.iconName and TEXT_X or PLAIN_X
+    row.title:ClearAllPoints()
+    row.title:SetPoint("TOPLEFT", row, "TOPLEFT", x, TITLE_TOP)
+    row.detail:ClearAllPoints()
+    row.detail:SetPoint("TOPLEFT", row, "TOPLEFT", x, SUB_TOP)
+    local room = math.max(1, row.width - x - EDGE)
     row.title:SetWidth(math.max(1, room - (hasValue and (valueW + VALUE_GAP) or 0)))
     row.detail:SetWidth(room)
 end
@@ -65,6 +63,7 @@ end
 local function Create(parent, handlers)
     local S, Lay = UI.Style, UI.Layout
     local row = CreateFrame("Button", nil, parent)
+    row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     row.width = 0
     row:SetHeight(ROW_H)
     row.hl = UI.HoverWash(row, { manual = true })
@@ -92,7 +91,7 @@ local function Create(parent, handlers)
     row.detail:SetPoint("TOPLEFT", row, "TOPLEFT", TEXT_X, SUB_TOP)
     row.detail:SetWordWrap(false)
     row.detail:SetJustifyH("LEFT")
-    row.value = S.Text(row.content, "body", "white")
+    row.value = S.Text(row.content, "body", "grey")
     row.value:SetPoint("TOPRIGHT", row, "TOPRIGHT", -EDGE, TITLE_TOP)
     row.value:SetWordWrap(false)
     row.value:SetJustifyH("RIGHT")
@@ -119,10 +118,10 @@ local function Create(parent, handlers)
             Layout(self)
         end
     end)
-    row:SetScript("OnClick", function(self)
+    row:SetScript("OnClick", function(self, button)
         local leg = self.leg
         if not leg or self.done or self.preview then return end
-        if IsControlKeyDown() then handlers.onSkip(leg) else handlers.onArrow(leg) end
+        if button == "RightButton" then handlers.onSkip(leg) else handlers.onArrow(leg) end
     end)
 
     function row:OnLooksChanged()
@@ -136,7 +135,7 @@ local function Create(parent, handlers)
         o = o or {}
         self.leg, self.done, self.preview = o.leg, o.done == true, o.preview == true
         self.iconName = o.icon
-        self.selected = o.selected == true
+        self.arrowed = o.selected == true
         self.tooltip = o.tooltip
         PaintIcon(self)
         if self.done then
@@ -146,13 +145,13 @@ local function Create(parent, handlers)
             self.number:Hide()
         else
             self.doneIcon:Hide()
-            if self.selected then S.SetText(self.number, "body", "white") else S.SetText(self.number, "body", "grey") end
+            if self.arrowed then S.SetText(self.number, "body", "white") else S.SetText(self.number, "body", "grey") end
             self.number:SetText((not self.preview and o.number ~= nil) and tostring(o.number) or "")
             self.number:Show()
         end
         self.title:SetText(o.title or "")
         self.detail:SetText(o.detail or "")
-        S.SetText(self.value, "body", "white")
+        S.SetText(self.value, "body", "grey")
         if type(o.valueColor) == "string" then self.value:SetTextColor(S.Color(o.valueColor)) end
         self.value:SetJustifyH("RIGHT")
         self.value:SetText(o.value ~= nil and tostring(o.value) or "")

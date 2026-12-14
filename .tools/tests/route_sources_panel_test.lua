@@ -47,7 +47,12 @@ local function IconName(row, spec)
     return "other"
 end
 
-local STOP_ICONS = { quests = "questActive", writs = "questActive", repgivers = "questActive", repitems = "questActive", ["books-here"] = "loreBook", ["books-all"] = "loreBook" }
+local STOP_ICONS = { quests = "questActive", writs = "hubWrits", repgivers = "questAvailable", repitems = "hubReputation", ["books-here"] = "loreBook", ["books-all"] = "loreBook" }
+local function Slot(tool) return -tool.points[1][4] end
+local function Face(tool, name)
+    local r = UI.Textures.Resolve(name)
+    return tool.icon.file == r.file
+end
 local function Rows(p)
     local out = {}
     for i, row in ipairs(p.rows) do
@@ -82,12 +87,22 @@ Redraw()
 eq(add.title:GetText(), "Add to route"); eq(add.count:GetText(), "+14 new")
 local r = Rows(add)
 eq(#r, 6); eq(r[1].title:GetText(), "Quests"); eq(r[1].value:GetText(), "+5"); eq(r[1].valueColor, "green")
-eq(r[2].value:GetText(), "off"); eq(r[2].valueColor, "grey"); eq(r[2].content:GetAlpha(), UI.IDLE_ALPHA); eq(r[1].content:GetAlpha(), 1)
-eq(r[6].value:GetText(), nil); eq(r[6].iconName, "done", "all added shows the done check")
-eq(r[1].iconName, "questActive"); eq(r[5].iconName, "loreBook", "a source's own stop icon")
+eq(r[2].value:GetText(), nil, "an off source has no value"); eq(r[2].frame.note:GetText(), "off"); eq(r[2].content:GetAlpha(), UI.IDLE_ALPHA); eq(r[1].content:GetAlpha(), 1)
+eq(r[6].value:GetText(), nil); eq(r[6].iconName, "loreBook", "a held source keeps its own icon, never the done check")
+eq(r[6].content:GetAlpha(), UI.IDLE_ALPHA, "a row with nothing to add is dimmed")
+for i, row in ipairs(r) do eq(row.iconName, STOP_ICONS[row.key], "row " .. i .. " shows its source's own icon") end
+for i, row in ipairs(r) do
+    eq(row.tools.switch:IsShown(), true, "row " .. i .. ": the switch always shows"); eq(Slot(row.tools.switch), 6, "rightmost")
+    eq(Slot(row.tools.add), 6 + 16 + 4, "the add tool keeps the second slot")
+    eq(-row.frame.value.points[1][4], 6 + 2 * (16 + 4), "the value column sits left of both slots")
+end
+ok(Face(r[1].tools.switch, "toggleOn") and Face(r[2].tools.switch, "toggleOff"), "the switch is a pill, on or off")
+eq(r[1].tools.switch.idleAlpha, 1); eq(r[2].tools.switch.idleAlpha, UI.IDLE_ALPHA, "off idles dim")
+eq(r[1].tools.switch.color[1], 1, "never accent-tinted")
+eq(r[1].tools.add:IsShown(), true); eq(r[2].tools.add:IsShown(), false, "the add tool hides when there is nothing to add"); eq(r[6].tools.add:IsShown(), false)
 eq(r[5].title:GetText(), "Books here"); eq(r[6].title:GetText(), "All books")
 eq(r[1].frame.note:GetText(), "8 in route", "stops in the route, not quests"); eq(r[6].frame.note:GetText(), "1 in route", "the all-added row keeps its note")
-eq(r[5].frame.note:GetText(), "1 in route", "one dedup group"); eq(r[2].frame.note:GetText(), "", "no stops, no note")
+eq(r[5].frame.note:GetText(), "1 in route", "one dedup group")
 local colW, inset = floor((add:BodyWidth() - 8) / 2), UI.Grid.INSET
 eq(r[1].frame.points[1][4], inset); eq(r[4].frame.points[1][4], inset + colW + 8, "two columns")
 eq(r[1].frame:GetWidth(), colW); eq(r[4].frame:GetWidth(), colW)
@@ -103,7 +118,7 @@ env.Fire(r[1].tools.add, "OnLeave")
 r[1].tools.add:Click(); eq(calls.add[1][1], "quests"); eq(#calls.add[1], 1)
 r[1].tools.switch:Click(); eq(Mix.Enabled("quests"), false); Redraw()
 r = Rows(add); r[1].tools.add:Click(); eq(#calls.add, 1, "an off source cannot be added")
-eq(r[1].value:GetText(), "off")
+eq(r[1].value:GetText(), nil); eq(r[1].frame.note:GetText(), "off", "off wins over the stops it holds"); eq(r[1].tools.add:IsShown(), false)
 r[3].tools.add:Click(); eq(calls.add[2][1], "repgivers", "a redraw keeps each tool on its own row")
 Hover(r[1].tools.switch); eq(TipTitle(), "Switch on Quests"); eq(TipLine(1), "Switched off.")
 ok(TipHas("Its stops stay until you refresh."), "the route holds its stops")
@@ -111,21 +126,22 @@ env.Fire(r[1].tools.switch, "OnLeave")
 r[1].tools.switch:Click(); eq(Mix.Enabled("quests"), true)
 
 fx.counts.quests = nil; Redraw()
-r = Rows(add); eq(r[1].value:GetText(), "-"); eq(r[1].valueColor, "grey")
+r = Rows(add); eq(r[1].value:GetText(), nil); eq(r[1].frame.note:GetText(), "8 in route"); eq(r[1].content:GetAlpha(), UI.IDLE_ALPHA)
 Hover(r[1].frame); eq(TipTitle(), "Quests"); eq(TipLine(1), "Not loaded yet.")
 ok(tip.lines[1].gold and not tip.lines[2].grey, "a data tooltip: a white line under the gold subject")
-Hover(r[1].tools.add); eq(TipLine(1), "Not loaded yet."); eq(r[1].tools.add:IsEnabled(), false)
-env.Fire(r[1].tools.add, "OnLeave")
+eq(r[1].tools.add:IsShown(), false)
+env.Fire(r[1].frame, "OnLeave")
 fx.counts.quests = 5
 
 Hover(r[6].frame); eq(TipTitle(), "All books"); eq(TipLine(1), "Every stop is already in the route.")
-eq(r[6].tools.add:IsEnabled(), false, "nothing new to add")
+eq(r[6].tools.add:IsShown(), false, "nothing new to add")
 env.Fire(r[6].frame, "OnLeave")
 Hover(r[2].frame); eq(TipLine(1), "Switched off.")
 env.Fire(r[2].frame, "OnLeave")
 
 fx.counts.repitems = 0; Redraw(); r = Rows(add)
-eq(r[4].value:GetText(), "0", "nothing new, nothing routed"); eq(r[4].valueColor, "grey"); Hover(r[4].frame); eq(TipLine(1), "Nothing new to add.")
+eq(r[4].value:GetText(), nil, "nothing new, nothing routed"); eq(r[4].content:GetAlpha(), UI.IDLE_ALPHA); Hover(r[4].frame); eq(TipLine(1), "Nothing new to add.")
+ok(tip.lines[1].gold and not tip.lines[2].grey, "the white reason leads")
 env.Fire(r[4].frame, "OnLeave")
 fx.counts.repitems = 2
 
@@ -149,22 +165,21 @@ combat = false
 fx.counts.repgivers = 4
 
 fx.SetLegs(25); Redraw()
-eq(add.count:GetText(), "full"); eq(Rows(add)[3].tools.add:IsEnabled(), false)
+eq(add.count:GetText(), "full"); eq(Rows(add)[3].tools.add:IsShown(), false, "no free slot hides the add tool")
 local gr = UI.Style.Color("grey"); eq(add.count.textColor[1], gr, "full is grey")
 eq(Rows(add)[3].value:GetText(), "+4"); eq(Rows(add)[3].valueColor, "grey", "a full route greys the counts")
-combat = true
-Hover(Rows(add)[3].tools.add); ok(not TipHas("Runs after combat."), "an inactive add does not run after combat")
-env.Fire(Rows(add)[3].tools.add, "OnLeave")
-combat = false
 Rows(add)[3].tools.add:Click(); eq(#calls.add, 2, "a full route adds nothing")
 
 fx.SetLegs(0); Redraw()
 eq(add.count:GetText(), "5 of 6 on", "without a route"); r = Rows(add)
-eq(r[1].frame.note:GetText(), "", "no route, no note")
+eq(r[1].frame.note:GetText(), "", "no route, no note"); eq(add.title:GetText(), "Add to route", "the same title without a route")
 eq(r[1].tools.add:IsEnabled(), true, "without a route the same rows plan one source")
 Hover(r[1].tools.add); eq(TipLine(1), "5 new stops"); eq(TipLine(2), nil)
 env.Fire(r[1].tools.add, "OnLeave")
-eq(r[6].value:GetText(), "0", "nothing is held without a route"); eq(r[6].iconName, "loreBook")
+eq(r[6].value:GetText(), nil, "zero has no value"); eq(r[6].iconName, "loreBook")
+fx.counts.quests = nil; Redraw()
+eq(Rows(add)[1].frame.note:GetText(), "not loaded", "an unloaded source says so in its note"); eq(Rows(add)[1].value:GetText(), nil)
+fx.counts.quests = 5; Redraw()
 
 fx.SetLegs(9); fx.legs[9].stop.sourceKeys = { "books-all", "books-all" }
 Mix.SetEnabled("writs", true); fx.counts.writs = 0; Redraw()
@@ -200,13 +215,13 @@ for _, row in ipairs(add.rows) do
 end
 eq(#cut, 0, "every title fits beside its note and value at real widths: " .. table.concat(cut, "|"))
 for _, row in ipairs(add.rows) do
-    ok(not UI.IsCut(row.value), "the value " .. row.value:GetText() .. " is whole")
+    ok(not UI.IsCut(row.value), "the value " .. tostring(row.value:GetText()) .. " is whole")
     if row.note:GetText() ~= "" then
         notes = notes + 1
         ok(not UI.IsCut(row.note), "the note of " .. row.title:GetText() .. " is whole")
     end
 end
-eq(notes, 5, "five rows hold stops")
+eq(notes, 6, "every row has a note")
 eq(add.rows[3].note:GetText(), "3 in route"); eq(add.rows[4].note:GetText(), "3 in route")
 ok(pcall(Redraw))
 ok(not pcall(ns.RouteSourcesPanel.Fill, add, { lines = {}, counts = {}, active = false, legs = 0, message = function() end }), "a missing redraw asserts")
@@ -225,7 +240,7 @@ local oldMenu = UI.DropdownMenu
 UI.DropdownMenu = function(_, items) menu = items end
 fx.SetLegs(0); fx.counts.repgivers = 0; Redraw()
 local pick = Rows(add)[3].tools.add
-ok(pick:IsEnabled(), "faction selection works even with zero chosen givers")
+ok(pick:IsShown() and pick:IsEnabled(), "faction selection works even with zero chosen givers")
 pick:Click(); eq(menu[1].text, "Add Faction A"); menu[1].onClick(); eq(selected[1], 1)
 pick:Click(); eq(menu[1].text, "Remove Faction A"); menu[1].onClick(); eq(#selected, 0)
 ns.RepFinder, UI.DropdownMenu = oldR, oldMenu

@@ -50,9 +50,10 @@ function RP.ShowWindow()
     if window and #legs > 0 then window:Show() end
 end
 
+local stripStops
 local function View(strip)
     local words = Src.Words(St.Meta().keys)
-    return ns.RouteRows.View(legs, { strip = strip, leftOut = strip and Mix.LeftOut() or nil, arrowLeg = W.ArrowLeg(), paused = Pause.IsPaused(), words = words,
+    return ns.RouteRows.View(legs, { strip = strip, stripStops = strip and stripStops and stripStops() or nil, leftOut = strip and Mix.LeftOut() or nil, arrowLeg = W.ArrowLeg(), paused = Pause.IsPaused(), words = words,
         finished = finished, empty = not finished, guidance = W.Guidance(), sourceOf = Src.Get }), words
 end
 RP.View = View
@@ -226,6 +227,10 @@ function RP.RestorePosition()
     if window then window.frame:RestorePosition() end
 end
 
+function RP.Redraw()
+    if window and #legs > 0 then Render() end
+end
+
 function RP.Start(plan, opts)
     finished = false
     serial = serial + 1
@@ -366,7 +371,7 @@ local EVENTS = {
 function RP.Init(opts)
     if window then return end
     TV.Init(opts.hbd)
-    turnInRefresh = opts.onRefresh
+    turnInRefresh, stripStops = opts.onRefresh, opts.stripStops
     window = ns.RouteWindow.Create({
         onArrow = RP.PointAt,
         onSkip = DropLeg, onRefresh = RP.RefreshRoute, onStop = RP.ConfirmStop,

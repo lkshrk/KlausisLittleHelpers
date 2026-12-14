@@ -3,7 +3,7 @@ addon("Core/Core.lua"); addon("Core/Options.lua")
 ns.IS_FOREVER = true
 ns.CharData = function(key) charStore[key] = charStore[key] or {}; return charStore[key] end
 local coreSettings = ns.GetSettings
-ns.GetSettings = function(key) if key == "Guidance" then return { provider = "auto" } end return coreSettings(key) end
+ns.GetSettings = function(key) if key == "Guidance" then return { provider = "auto" } end if key == "TurnInRoute" then return {} end return coreSettings(key) end
 ns.UI = { Defer = function(_, fn) fn() end }
 for _, f in ipairs(assert(loadfile(".tools/tests/routefiles.lua"))()) do addon(f) end
 local feature

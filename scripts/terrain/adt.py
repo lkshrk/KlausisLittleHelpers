@@ -1,8 +1,9 @@
-"""Reads root ADT tiles into one height, hole and area grid of 128 x 128 cells per tile."""
+"""Reads root ADT tiles into one height, hole, area, water and liquid type grid of 128 x 128 cells per tile."""
 import struct
 
 import numpy as np
 
+import liquid
 from extract import chunks
 
 TILE = 1600.0 / 3.0
@@ -34,9 +35,14 @@ def read(tiles, folder):
     inner = np.full((nr, nc), np.nan, np.float32)
     hole = np.zeros((nr, nc), bool)
     area = np.zeros((nr, nc), np.int32)
+    water = np.full((nr, nc), np.nan, np.float32)
+    kind = np.zeros((nr, nc), np.uint16)
     for tx, ty, fid in tiles:
         data = (folder / f"{fid}.bin").read_bytes()
         for tag, o, size in chunks(data):
+            if tag == "MH2O":
+                tr, tc = (ty - ty0) * 128, (tx - tx0) * 128
+                liquid.read(data, o, water[tr:tr + 128, tc:tc + 128], kind[tr:tr + 128, tc:tc + 128])
             if tag != "MCNK":
                 continue
             flags, ix, iy = struct.unpack_from("<3I", data, o)
@@ -55,4 +61,4 @@ def read(tiles, folder):
             z = v + struct.unpack_from("<f", data, o + 0x70)[0]
             outer[r0:r0 + 9, c0:c0 + 9] = z[OUTER].reshape(9, 9)
             inner[r0:r0 + 8, c0:c0 + 8] = z[INNER].reshape(8, 8)
-    return {"outer": outer, "inner": inner, "hole": hole, "area": area, "origin": (tx0, ty0)}
+    return {"outer": outer, "inner": inner, "hole": hole, "area": area, "water": water, "liquid": kind, "origin": (tx0, ty0)}

@@ -10,7 +10,7 @@ local DEFAULT_WORDS = {
     stopIcon = "questActive",
 }
 local MIXED_NOUN, MIXED_TIP = { "stop", "stops" }, "Route your stops again."
-local SPEC_FIELDS = { "title", "order", "collect", "count", "hidden", "done", "questLog", "noun", "empty", "verb", "windowTitle", "refreshTip", "finishedText", "stopIcon", "ended", "hint", "preview" }
+local SPEC_FIELDS = { "title", "order", "collect", "count", "hidden", "done", "questLog", "noun", "empty", "verb", "windowTitle", "refreshTip", "finishedText", "stopIcon", "rowIcon", "ended", "hint", "preview" }
 
 local sources = {}
 

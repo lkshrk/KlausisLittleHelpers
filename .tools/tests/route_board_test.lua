@@ -25,20 +25,24 @@ do
     eq(add.title:GetText(), "Add to route"); eq(add.count:GetText(), "+14 new", "the Add count sums the new stops per dedup group")
     eq(stops.title:GetText(), "Stops"); eq(stops.count:GetText(), "9", "the Stops count is the planned total")
     eq(stops.note:GetText(), "2 done", "and the note the done rows it lists")
-    eq(stops.footerText:GetText(), "34 min in all" .. k.SEP .. "3 flights" .. k.SEP .. "1 boat", "the footer sums the route")
+    eq(stops.footerText:GetText(), "3 flights" .. k.SEP .. "1 boat", "the footer counts the travel left; the band owns the time")
     ok(k.Colour(stops.footerText, "grey"), "in grey")
     ok(stops.stopTool:IsShown() and stops.refreshTool:IsShown(), "Stop and Refresh are Stops tools")
+    eq(stops.stopTool.iconName, "stopSquare", "the stop tool is a square, not a close cross")
 
     eq(#page.stopRows, 9, "every leg has a row, done ones included")
     local r3 = k.Row(3)
     eq(r3.number:GetText(), "3"); eq(r3.title:GetText(), "Grazle"); eq(r3.detail:GetText(), "Felwood" .. k.SEP .. "2 quests")
     eq(r3.value:GetText(), "4 min", "the leg's own minutes")
-    ok(r3.selected and not k.Row(4).selected, "the arrowed stop is the selected row")
+    ok(r3.arrowed and not k.Row(4).arrowed, "the arrowed stop is the selected row")
     ok(k.Row(1).done and k.Row(1).doneIcon:IsShown(), "a done leg draws the done check")
     eq(k.Row(1).content.alpha, k.UI.IDLE_ALPHA, "and is dimmed")
     eq(k.Row(1).value:GetText(), "2 min", "it keeps its minutes")
     eq(page.view.state, "active")
-    eq(page.band.help:GetText(), "Click a stop to select it, or Ctrl+click to skip it.")
+    eq(page.band.help, nil, "no line under the band title")
+    ok(k.Colour(r3.value, "grey"), "a leg's minutes are grey"); eq(r3.hl:IsShown(), false, "the arrowed row has no fill")
+    ok(r3.bar:IsShown() and k.Colour(r3.number, "white"), "its bar and white number mark it")
+    eq(r3.icon:IsShown(), true, "a route of several sources shows each stop's source icon")
 
     local first = k.Row(1):GetWidth()
     eq(first, stops:BodyWidth(), "rows are as wide as the body on the first draw")
@@ -47,8 +51,8 @@ do
 
     fx.env.Fire(k.Row(4), "OnClick")
     eq(fx.calls.point[1], fx.legs[4], "a click points the arrow at that stop"); eq(#fx.calls.skip, 0)
-    fx.Ctrl(true); fx.env.Fire(k.Row(4), "OnClick"); fx.Ctrl(false)
-    eq(fx.calls.skip[1], fx.legs[4], "Ctrl+click skips it"); eq(#fx.calls.point, 1)
+    fx.env.Fire(k.Row(4), "OnClick", "RightButton")
+    eq(fx.calls.skip[1], fx.legs[4], "a right-click skips it"); eq(#fx.calls.point, 1)
     fx.env.Fire(k.Row(1), "OnClick")
     eq(#fx.calls.point, 1, "a done row does nothing")
 
@@ -68,7 +72,7 @@ do
     eq(next(d.preview), nil, "no preview while a route runs")
 
     k.Hover(stops.stopTool)
-    eq(k.TipTitle(), "Stop the route"); eq(k.TipGrey(1), "Ends it and clears its waypoints.")
+    eq(k.TipTitle(), "Stop the route"); eq(k.TipGrey(1), "Removes its 7 stops. Asks first.")
     k.Leave(stops.stopTool)
     fx.env.Fire(stops.stopTool, "OnClick")
     eq(fx.popups[#fx.popups].key, "KLH_STOP_ROUTE", "Stop asks first"); eq(fx.calls.stop, 0, "the tool only asks")
@@ -87,7 +91,7 @@ do
     eq(fx.hubFx.calls.printed[#fx.hubFx.calls.printed], "Added 5 stops.", "the plan message is printed")
     fx.env.Fire(quests.switchTool, "OnClick")
     eq(ns.RouteMix.Enabled("quests"), false, "the switch flips the source")
-    eq(add.rows[1].value:GetText(), "off", "and the page redraws at once")
+    eq(add.rows[1].note:GetText(), "off", "and the page redraws at once"); eq(add.rows[1].value:GetText(), "")
     fx.env.Fire(add.rows[1].switchTool, "OnClick")
     eq(ns.RouteMix.Enabled("quests"), true)
 
@@ -96,6 +100,8 @@ do
     eq(#pool, 9, "redraws reuse the rows")
     fx.SetState("one")
     eq(#pool, 9, "fewer legs keep the pool"); eq(#page.stopRows, 1)
+    eq(k.Row(1).icon:IsShown(), false, "a route of one source shows no source icon"); eq(k.Row(1).title.points[1][4], 26, "the name takes its room")
+    eq(stops.footerText:GetText(), "Right-click a stop to skip it.", "without flights or boats the footer says how to skip")
     local hidden = 0
     for _, row in ipairs(pool) do if not row:IsShown() then hidden = hidden + 1 end end
     eq(hidden, 8, "and hide the spare rows")
@@ -109,12 +115,12 @@ do
     fx.SetState("off")
     local off
     for _, row in ipairs(add.rows) do if row.src.key == "repgivers" then off = row end end
-    eq(off.value:GetText(), "off"); eq(off.content.alpha, k.UI.IDLE_ALPHA, "an off source's row is dimmed")
+    eq(off.note:GetText(), "off"); eq(off.value:GetText(), ""); eq(off.content.alpha, k.UI.IDLE_ALPHA, "an off source's row is dimmed")
 
     fx.SetState("finished")
     eq(page.band.title:GetText(), "Route")
     ok(k.Summary():find("Route complete", 1, true) == 1, "a finished route")
-    ok(not cur:IsShown(), "finished hides the current stop panel")
+    ok(cur:IsShown(), "finished shows the Start card"); eq(cur.title:GetText(), "Start")
     ok(stops.empty:IsShown(), "nothing ready: the Stops panel is empty")
     eq(stops.empty.heading:GetText(), "Nothing to route yet.")
 
@@ -122,8 +128,7 @@ do
     fx.SetState("typical")
     ok(stops.empty:IsShown(), "a hidden page is not redrawn")
     fx.Open()
-    eq(table.concat(add.gridSlot, ","), "0,8,4,2", "active restores the Add panel slot")
-    ok(cur:IsShown(), "active restores the current stop panel")
+    eq(table.concat(add.gridSlot, ","), "0,8,4,2"); eq(cur.title:GetText(), "Next stop")
     eq(#page.stopRows, 9, "opening it again draws the route as it is")
     fx.Done()
 end
@@ -167,12 +172,11 @@ do
     eq(k.Summary(), "No route yet" .. k.SEP .. "14 stops ready from 4 sources")
     ok(page.band.plan:IsShown() and page.band.plan:IsEnabled(), "Plan route is the band's action")
     eq(page.band.plan.label and page.band.plan.label:GetText() or page.band.plan:GetText(), "Plan route")
-    ok(not cur:IsShown(), "idle hides the current stop panel")
-    eq(table.concat(page.byName.add.gridSlot, ","), "0,12,0,2", "idle sources occupy two tracks")
-    eq(table.concat(stops.gridSlot, ","), "0,12,2,4", "idle preview fills the remaining tracks")
-    eq(stops.area:GetHeight(), stops:BodyHeight(), "the resized viewport fits its panel")
-    eq(stops.area.content:GetWidth(), stops:BodyWidth(), "the preview content is resized")
-    eq(page.band.help:GetText(), "Switch sources on or off, then plan from where you stand.")
+    ok(cur:IsShown(), "without a route the card is the Start card"); eq(cur.title:GetText(), "Start")
+    eq(table.concat(page.byName.add.gridSlot, ","), "0,8,4,2", "the panels keep their slots without a route")
+    eq(table.concat(stops.gridSlot, ","), "8,4,0,6"); eq(page.byName.add.title:GetText(), "Add to route")
+    eq(page.band.help, nil)
+    eq(k.Row(1).icon:IsShown(), true, "previews of several sources show their source icon")
     eq(stops.title:GetText(), "Stops"); eq(stops.count:GetText(), "14 ready"); eq(stops.note:GetText(), "not planned yet")
     eq(stops.footerText:GetText(), "Plan route puts these in order.")
     ok(not stops.stopTool:IsShown() and not stops.refreshTool:IsShown(), "no Stop or Refresh without a route")
@@ -211,7 +215,7 @@ do
     ok(stops.empty:IsShown(), "nothing ready: the empty state"); eq(stops.empty.heading:GetText(), "Nothing to route yet.")
     eq(stops.footerText:GetText(), "Needs Questie.", "the footer gives the reason, not a promise")
     eq(k.Summary(), "No route yet" .. k.SEP .. "needs Questie")
-    ok(not cur:IsShown(), "no current stop while planning is blocked")
+    eq(cur.head.note:GetText(), "Planning a route needs Questie.", "the Start card says why")
     fx.Done()
 end
 
@@ -244,7 +248,7 @@ do
 end
 
 for _, case in ipairs({
-    { "long", "12h 30m in all" .. "%s" .. "24 flights" .. "%s" .. "10 boats", "grey" },
+    { "long", "24 flights" .. "%s" .. "10 boats", "grey" },
     { "capOne", "25-stop limit" .. "%s" .. "1 stop left out", "warn" },
 }) do
     local fx = Build({ state = case[1], realWidths = true })

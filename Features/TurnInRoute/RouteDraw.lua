@@ -11,6 +11,7 @@ local MAX_FRAME_LEVEL = 9900
 local DOT_LENGTH, DOT_GAP = 4, 5
 local CLIP_MARGIN = 50
 local BOW, BOW_PIECES = 0.1, 16
+local PATH_MS = 8
 local GROUND_COLOR = { 1, 0.82, 0, 0.9 }
 local FLIGHT_COLOR = { 0.4, 0.73, 1, 0.9 }
 local BOAT_COLOR = { 0.3, 0.9, 0.8, 0.9 }
@@ -207,7 +208,7 @@ function V.Draw()
         end
         phase = (phase + len - stop) % period
     end
-    -- Ground legs have no known path; the bow only sets them apart from the straight transit lines.
+    -- A ground step without a known path keeps the bow, which sets it apart from the straight transit lines.
     local function Bow(ax, ay, bx, by, color, instance, toInstance)
         local x1, y1 = ToMap(ax, ay, instance, mapID, true)
         local x2, y2 = ToMap(bx, by, toInstance or instance, mapID, true)
@@ -225,6 +226,8 @@ function V.Draw()
             px, py = qx, qy
         end
     end
+    local Path, Clock = ns.RoutePath, _G.debugprofilestop or function() return 0 end
+    local started, waiting = Clock(), false
     local function Here(point) return ToMap(point.wx or 0, point.wy or 0, point.instance, mapID, true) ~= nil end
     for _, leg in ipairs(legs) do
         if not leg.done then
@@ -243,12 +246,22 @@ function V.Draw()
                     phase = 0
                     Segment(from.wx, from.wy, to.wx, to.wy, BOAT_COLOR, true, from.instance, to.instance)
                 elseif step.kind == "ground" and Here(from) then
-                    Bow(from.wx, from.wy, to.wx, to.wy, GROUND_COLOR, from.instance, to.instance)
+                    local points = false
+                    if Path then points = Path.Points(step, Clock() - started < PATH_MS) end
+                    if points == nil then points, waiting = Path.Nodes(step), true elseif points and points.coarse then waiting = true end
+                    if points then
+                        for p = 1, #points - 3, 2 do
+                            Segment(points[p], points[p + 1], points[p + 2], points[p + 3], GROUND_COLOR, false, from.instance)
+                        end
+                    else
+                        Bow(from.wx, from.wy, to.wx, to.wy, GROUND_COLOR, from.instance, to.instance)
+                    end
                 end
             end
         end
     end
     PlaceMarkers(mapID, w, h, scale)
+    if waiting then V.QueueDraw() end
 end
 
 function V.QueueDraw()

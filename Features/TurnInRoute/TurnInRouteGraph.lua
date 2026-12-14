@@ -75,6 +75,7 @@ function G.DockRides(transports, side, boatSpeed)
 end
 
 local function Free(v, gated)
+    if v.regions then return false end
     if not gated or not v.zones or #v.zones == 0 then return true end
     for _, z in ipairs(v.zones) do
         if not gated[z] then return true end
@@ -91,18 +92,26 @@ local function Shares(va, vb)
     return false
 end
 
-function G.GroundEdges(vertices, speed, detour, gated)
+function G.GroundEdges(vertices, speed, detour, gated, walk)
     local edges = {}
-    local free = {}
-    for a = 1, #vertices do edges[a], free[a] = {}, Free(vertices[a], gated) end
+    local free, stay = {}, {}
+    for a = 1, #vertices do
+        local v = vertices[a]
+        edges[a], free[a] = {}, Free(v, gated)
+        stay[a] = gated and (free[a] or (walk ~= nil and not v.node and v.kind ~= "gate")) or nil
+    end
     for a = 1, #vertices do
         local va = vertices[a]
         for b = a + 1, #vertices do
             local vb = vertices[b]
-            if va.instance == vb.instance and (free[a] or free[b] or Shares(va, vb)) then
-                local t = Distance(va, vb) * detour / speed
-                edges[a][#edges[a] + 1] = { to = b, time = t, step = "ground", hold = gated and free[b] or nil }
-                edges[b][#edges[b] + 1] = { to = a, time = t, step = "ground", hold = gated and free[a] or nil }
+            local yards = va.instance == vb.instance and walk and walk(va, vb)
+            if yards == nil and (free[a] or free[b] or Shares(va, vb)) then
+                yards = Distance(va, vb) * detour
+            end
+            if yards then
+                local t = yards / speed
+                edges[a][#edges[a] + 1] = { to = b, time = t, step = "ground", hold = stay[b] }
+                edges[b][#edges[b] + 1] = { to = a, time = t, step = "ground", hold = stay[a] }
             end
         end
     end

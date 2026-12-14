@@ -9,7 +9,7 @@ local TOOL = 16
 local DEFAULT_ICON = "questActive"
 local PLANNED, NOT_PLANNED = "Plan route puts these in order.", "Not planned yet."
 local NOTHING, NOTHING_FOOT = "Nothing to route yet.", "Switch on a source or finish a quest."
-local SKIP_HINT = "Ctrl+click a stop to skip it."
+local SKIP_HINT = "Right-click a stop to skip it."
 
 function Stops.Minutes(seconds)
     return UI.Minutes(math.max(1, math.ceil(seconds / 60)))
@@ -29,7 +29,9 @@ end
 function Stops.Tools(panel)
     if panel.stopTool then return end
     local RR = ns.RouteRows
-    panel.stopTool = Tool(panel, "stop", "stop", function() return RR.ActionTip("Stop the route", RR.STOP_TIP) end,
+    panel.stopTool = Tool(panel, "stop", "stopSquare", function()
+            return RR.ActionTip("Stop the route", UI.Plural(ns.RoutePlanner.LegCount(), "Removes its 1 stop. Asks first.", "Removes its %d stops. Asks first."))
+        end,
         function() ns.RoutePlanner.ConfirmStop() end)
     panel.refreshTool = Tool(panel, "refresh", "refresh", function(p) return RR.ActionTip("Refresh", p.refreshTip or "") end,
         function()
@@ -75,7 +77,18 @@ local function Pooled(panel, i, handlers)
     return row
 end
 
-local function LegRow(row, block, view)
+local function Mixed(list)
+    local first
+    for _, block in ipairs(list) do
+        for _, key in ipairs(block.leg.stop.sourceKeys or {}) do
+            if first and key ~= first then return true end
+            first = key
+        end
+    end
+    return false
+end
+
+local function LegRow(row, block, view, mixed)
     local leg, stop = block.leg, block.stop
     local detail = Detail(stop.zone, #(leg.stop.questIds or {}))
     local tip
@@ -90,14 +103,14 @@ local function LegRow(row, block, view)
         end
     end
     row:Set({
-        number = stop.number, done = block.done, icon = stop.icon, title = stop.name, detail = detail,
+        number = stop.number, done = block.done, icon = mixed and stop.icon or nil, title = stop.name, detail = detail,
         value = TimeOf(leg), selected = block.current == true, leg = leg, tooltip = tip,
     })
 end
 
-local function PreviewRow(row, p)
+local function PreviewRow(row, p, mixed)
     row:Set({
-        preview = true, icon = p.icon or DEFAULT_ICON, title = p.name, detail = p.detail,
+        preview = true, icon = mixed and (p.icon or DEFAULT_ICON) or nil, title = p.name, detail = p.detail,
         tooltip = { { left = p.name, gold = true }, { left = p.detail or "" }, { left = NOT_PLANNED, grey = true } },
     })
 end
@@ -109,7 +122,6 @@ local function Footer(panel, ctx, p)
         return
     end
     local parts = {}
-    if p.allSeconds then parts[1] = Stops.Minutes(p.allSeconds) .. " in all" end
     if (p.flights or 0) > 0 then parts[#parts + 1] = UI.Plural(p.flights, "1 flight", "%d flights") end
     if (p.boats or 0) > 0 then parts[#parts + 1] = UI.Plural(p.boats, "1 boat", "%d boats") end
     panel:SetFooter(#parts > 0 and table.concat(parts, SEP) or SKIP_HINT)
@@ -139,17 +151,18 @@ function Stops.Fill(panel, ctx)
         local p = ctx.progress or {}
         local list = Merge(ctx.view)
         local done = p.done or #(ctx.view.doneBlocks or {})
+        local mixed = Mixed(list)
         panel:SetCount(tostring(p.total or #list))
         panel:SetNote(done > 0 and (done .. " done") or nil)
         for i, block in ipairs(list) do
             rows[i] = Pooled(panel, i, ctx.handlers)
-            LegRow(rows[i], block, ctx.view)
+            LegRow(rows[i], block, ctx.view, mixed)
         end
         Footer(panel, ctx, p)
     else
         for i, p in ipairs(ctx.previews) do
             rows[i] = Pooled(panel, i, ctx.handlers)
-            PreviewRow(rows[i], p)
+            PreviewRow(rows[i], p, ctx.previewMixed)
         end
         panel:SetCount(ctx.ready > 0 and (ctx.ready .. " ready") or nil)
         panel:SetNote(ctx.ready > 0 and "not planned yet" or nil)

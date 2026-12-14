@@ -3,7 +3,7 @@ import math
 import re
 
 MATCH = 300
-GATE = re.compile(r'\{ a = (\d+), b = (\d+), mapID = (\d+), x = ([\d.]+), y = ([\d.]+), name = "([^"]+)" \}')
+GATE = re.compile(r'\{ a = (\d+), b = (\d+), mapID = (\d+), x = ([\d.]+), y = ([\d.]+), name = "([^"]+)"(?:, river = true)? \}')
 
 
 def gates(path):

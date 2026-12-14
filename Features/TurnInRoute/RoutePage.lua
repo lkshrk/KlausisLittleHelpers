@@ -127,43 +127,23 @@ local function Draw(owner)
     owner.view = view
 
     owner.band:SetSummary(BandText(view, progress, ready, #keys, blocked))
-    local help = "Switch sources on or off, then plan from where you stand."
-    if active then
-        help = view.paused and "Guidance is paused. Ctrl+click a stop to skip it." or "Click a stop to select it, or Ctrl+click to skip it."
-    elseif blocked then
-        help = "Planning requires Questie."
-    end
     local last = not active and ns.Plain.Text(ns.RouteMix.LastMessage())
     if last and last ~= "" then
-        help = "Last plan: " .. last
         owner.band:SetSummaryTip({ { left = "Last plan", gold = true }, { left = last } })
     else
         owner.band:SetSummaryTip(nil)
     end
-    owner.band.help:SetText(help)
     owner.band:SetActions(active and {} or { owner.band.plan })
     owner.band.plan:SetActive(PlanReason(keys) == nil)
 
     local by = owner.byName
     local previews = active and {} or Previews(keys)
-    if active then
-        by.current:Show()
-        by.add:Place(0, 8, 4, 2)
-        by.stops:Place(8, 4, 0, 6)
-        owner.gridTracks = UI.Grid.TRACKS
-        Call(ns.RouteCurrentStop.Fill, by.current, view, progress)
-    else
-        by.current:Hide()
-        by.add:Place(0, 12, 0, 2)
-        local tracks = math.max(2, math.min(4, math.ceil((52 + #previews * 40 + 4) / 70)))
-        by.stops:Place(0, 12, 2, tracks)
-        owner.gridTracks = 2 + tracks
-    end
+    Call(ns.RouteCurrentStop.Fill, by.current, view)
     local legs = RP.LegCount()
     Call(ns.RouteSourcesPanel.Fill, by.add, { lines = lines, counts = counts, blocked = blocked, active = legs > 0, legs = legs, message = Message, redraw = RoutePage.Update })
     Call(ns.RouteStopsPanel.Fill, by.stops, {
         view = view, progress = progress, active = active, leftOut = active and ns.RouteMix.LeftOut() or 0,
-        ready = ready, blocked = blocked, previews = previews, handlers = owner.handlers,
+        ready = ready, blocked = blocked, previews = previews, previewMixed = #keys > 1, handlers = owner.handlers,
     })
     owner.stopRows, owner.stopPool = by.stops.stopRows or {}, by.stops.stopPool or {}
 end
@@ -175,14 +155,6 @@ local function Build(host, width, height)
     owner:SetSize(width, height)
     owner.band = UI.TitleBand(owner)
     owner.band:SetTitle("Route")
-    owner.band.title:ClearAllPoints()
-    owner.band.title:SetPoint("LEFT", owner.band, "LEFT", 0, 6)
-    owner.band.summary:ClearAllPoints()
-    owner.band.summary:SetPoint("LEFT", owner.band.title, "RIGHT", 12, -3)
-    owner.band.help = UI.Style.Text(owner.band, "small", "grey")
-    owner.band.help:SetPoint("BOTTOMLEFT", owner.band, "BOTTOMLEFT", 0, 0)
-    owner.band.help:SetWordWrap(false)
-    owner.band.help:SetWidth(650)
     owner.band.plan = UI.Style.Button(owner.band, { text = "Plan route", width = PLAN_W, height = BUTTON_H, template = STRETCH,
         tooltip = PlanTip, onClick = Plan })
     owner.band.plan:Hide()

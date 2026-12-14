@@ -228,6 +228,59 @@ local good, problem = pcall(function()
     madeBefore = #made
     V.Draw()
     ok(#made - madeBefore < 100, "a long flight mostly off the canvas makes few pieces: " .. (#made - madeBefore))
+    local walk = { kind = "ground", from = P(0, 0), to = P(300, 0) }
+    local asked, answer = {}, { 0, 0, 100, 50, 300, 0 }
+    ns.RoutePath = {
+        Points = function(step, build)
+            asked[#asked + 1] = build
+            return answer
+        end,
+        Nodes = function() return { 0, 0, 300, 0 } end,
+    }
+    V.Attach({ { stop = P(300, 0), steps = { walk } } }, function() return true end)
+    V.Draw()
+    local path = LastShown()
+    eq(#path, 2, "a walk with a known path is drawn as its joined pieces, not as a bow")
+    eq(path[1].x2, 100); eq(path[1].y2, -50); eq(path[2].x1, 100); eq(path[2].x2, 300, "from point to point")
+    eq(path[1].color[1], 1); eq(path[1].thickness, 3, "in the ground colour and width")
+    eq(asked[#asked], true, "the first step of a draw may be built")
+    answer = false
+    V.Draw()
+    eq(#LastShown(), 16, "a walk nothing is known about keeps the bow")
+    local draws = 0
+    ns.RoutePath.Points = function()
+        draws = draws + 1
+        if draws == 1 then return nil end
+        return { 0, 0, 100, 50, 200, 50, 300, 0 }
+    end
+    V.Draw()
+    eq(draws, 2, "a step not built in time is drawn through its nodes and the draw runs again")
+    eq(#LastShown(), 3, "which shows the built line")
+    draws = 0
+    ns.RoutePath.Points = function()
+        draws = draws + 1
+        local points = { 0, 0, 100, 50, 300, 0 }
+        points.coarse = draws < 3 or nil
+        return points
+    end
+    V.Draw()
+    eq(draws, 3, "a line still coarse is drawn as it is and the draw runs again until it is refined")
+    eq(#LastShown(), 2)
+    local clock = 0
+    _G.debugprofilestop = function()
+        clock = clock + 5
+        return clock
+    end
+    asked = {}
+    ns.RoutePath.Points = function(_, build)
+        asked[#asked + 1] = build
+        return { 0, 0, 300, 0 }
+    end
+    V.Attach({ { stop = P(300, 0), steps = { walk, walk, walk } } }, function() return true end)
+    V.Draw()
+    eq(asked[1], true); eq(asked[3], false, "once the draw has spent its time, later steps are only read")
+    _G.debugprofilestop = nil
+    ns.RoutePath = nil
     eq(V.Clip(-10, 0, -5, 0, 0, 0, 10, 10), nil, "fully outside")
     local a, b = V.Clip(-10, 5, 20, 5, 0, 0, 10, 10)
     ok(math.abs(a - 1 / 3) < 1e-9 and math.abs(b - 2 / 3) < 1e-9, "clipped on both sides")

@@ -1,5 +1,6 @@
 addon("Data/Terrain.lua")
 addon("Data/ZoneGates.lua")
+addon("Features/TurnInRoute/RouteTerrainGrid.lua")
 local T = ns.Terrain
 ok(type(T) == "table", "Terrain data")
 
@@ -33,11 +34,11 @@ end
 
 -- Walks around a mountain stay below this; a distance scaled by the cell size would not.
 local MAX_RATIO, MAX_EXTRA = 5, 1000
--- Mount Hyjal and Shen'dralas: Kalimdor zone maps that Data/ZoneGates.lua leaves out as unconfirmed.
-local EXTRA_ZONES = { [1414] = { [2482] = true, [2652] = true }, [1415] = {} }
-
 local function Node(c, region, ref)
-    if ref > 0 then
+    if ref > #c.portals then
+        local f = c.fixed[ref - #c.portals]
+        if f then return f[1], f[2] end
+    elseif ref > 0 then
         local p = c.portals[ref]
         if p and (p[1] == region or p[2] == region) then return p[3], p[4] end
     else
@@ -51,7 +52,7 @@ local function CheckZones(c, ui)
     local bad = 0
     for _, z in ipairs(c.zones) do
         local listed = ns.Data.ZoneGates.zones[z]
-        if not (z == 0 or (listed and listed.continent == ui) or EXTRA_ZONES[ui][z]) then bad = bad + 1 end
+        if not (z == 0 or (listed and listed.continent == ui)) then bad = bad + 1 end
     end
     return bad
 end
@@ -73,6 +74,7 @@ local function CheckGrid(c)
     return bad + (seen and 0 or 1)
 end
 
+local TELEPORTS = { ["Rut'theran Village portal"] = true }
 local function CheckJoins(c)
     local bad = 0
     for _, p in ipairs(c.portals) do
@@ -80,10 +82,45 @@ local function CheckJoins(c)
     end
     for _, l in ipairs(c.links) do
         if not (c.zones[l[1]] and c.zones[l[2]] and l[1] ~= l[2]) then bad = bad + 1 end
-        if l[7] + 2 < Dist(l[3], l[4], l[5], l[6]) then bad = bad + 1 end
+        if not TELEPORTS[l[8]] and l[7] + 2 < Dist(l[3], l[4], l[5], l[6]) then bad = bad + 1 end
         if type(l[8]) ~= "string" or l[8]:find("[\128-\255]") then bad = bad + 1 end
     end
     return bad
+end
+
+local function CheckRoad(c)
+    local bad, road, off = 0, 0, 0
+    if type(c.road) ~= "table" or #c.road ~= c.rows then return 1, 0, 0 end
+    for row, runs in ipairs(c.road) do
+        local width = 0
+        for i, count in ipairs(runs) do
+            if type(count) ~= "number" or count % 1 ~= 0 or count < (i == 1 and 0 or 1) then bad = bad + 1 end
+            if i % 2 == 0 then
+                road = road + count
+                for col = width, width + count - 1 do
+                    if ns.RouteTerrainGrid.At(c, row - 1, col) == 0 then off = off + 1 end
+                end
+            end
+            width = width + count
+        end
+        if width > c.cols or #runs % 2 == 1 then bad = bad + 1 end
+    end
+    return bad, road, off
+end
+
+local function CheckWet(c)
+    local bad, wet = 0, 0
+    if type(c.wet) ~= "table" or #c.wet ~= c.rows or #c.zones > 255 then return 1, 0 end
+    for _, runs in ipairs(c.wet) do
+        local width = 0
+        for i, count in ipairs(runs) do
+            if type(count) ~= "number" or count % 1 ~= 0 or count < (i == 1 and 0 or 1) then bad = bad + 1 end
+            width = width + count
+            if i % 2 == 0 then wet = wet + count end
+        end
+        if width > c.cols or #runs % 2 == 1 and #runs > 0 then bad = bad + 1 end
+    end
+    return bad, wet
 end
 
 local function CheckCoverage(c)
@@ -131,6 +168,20 @@ local function CheckDistances(c)
     return bad
 end
 
+local function CheckSwims(c)
+    local bad, count = 0, 0
+    for i, water in pairs(c.swim) do
+        count = count + 1
+        local a, b = water[1], water[2]
+        if not (c.portals[i] and #water == 2 and type(a) == "number" and type(b) == "number") then
+            bad = bad + 1
+        elseif a < 0 or b < 0 or a % 1 ~= 0 or b % 1 ~= 0 or a + b < 5 or a + b > 1000 then
+            bad = bad + 1
+        end
+    end
+    return bad, count
+end
+
 local function Copy(c, field, value)
     local out = {}
     for k, v in pairs(c) do out[k] = v end
@@ -148,9 +199,31 @@ for _, ui in ipairs({ 1414, 1415 }) do
     eq(CheckJoins(c), 0, "portals and links join two regions, links cost at least the straight line" .. tag)
     eq(CheckCoverage(c), 0, "every portal and link end is a distance node of its region" .. tag)
     eq(CheckDistances(c), 0, "distances finite, at least the straight line and at most the bound" .. tag)
+    local badSwims, swims = CheckSwims(c)
+    eq(badSwims, 0, "swim surcharges name a portal and give two whole yard counts of 5 to 1000 in all" .. tag)
+    ok(swims > 0 and swims < #c.portals, "only portals in water carry one" .. tag)
+    local badRoad, road, offRoad = CheckRoad(c)
+    eq(badRoad, 0, "the road list has one row of plain and road runs per grid row, ending on a road run" .. tag)
+    eq(offRoad, 0, "every road cell stands on a region" .. tag)
+    ok(road > 3000 and road < c.rows * c.cols / 50, "a plausible share of the grid is road: " .. road .. tag)
+    local badWet, wet = CheckWet(c)
+    eq(badWet, 0, "the swim mask has one row of dry and wet runs per grid row, ending wet, and regions fit a byte" .. tag)
+    ok(wet > c.rows * c.cols / 20 and wet < c.rows * c.cols / 2, "a plausible share of the grid is water: " .. wet .. tag)
 end
 
 local K = T[1414]
+ok(CheckSwims(Copy(K, "swim", { [#K.portals + 1] = { 10, 10 } })) > 0, "seeded: a surcharge for no portal is caught")
+ok(CheckSwims(Copy(K, "swim", { [1] = { 1, 2 } })) > 0, "seeded: a surcharge under the threshold is caught")
+local paved = {}
+for i, runs in ipairs(K.road) do paved[i] = runs end
+paved[1] = { K.cols, 1 }
+ok(CheckRoad(Copy(K, "road", paved)) > 0, "seeded: a road row wider than the grid is caught")
+paved[1] = { 3 }
+ok(CheckRoad(Copy(K, "road", paved)) > 0, "seeded: a road row ending on a plain run is caught")
+local soaked = {}
+for i, runs in ipairs(K.wet) do soaked[i] = runs end
+soaked[1] = { K.cols, 1 }
+ok(CheckWet(Copy(K, "wet", soaked)) > 0, "seeded: a swim row wider than the grid is caught")
 local zones = {}
 for i, z in ipairs(K.zones) do zones[i] = z end
 zones[1] = 1415
@@ -177,6 +250,15 @@ for region, entry in pairs(K.dist) do
     scaled[region] = { entry[1], d }
 end
 ok(CheckDistances(Copy(K, "dist", scaled)) > 0, "seeded: distances ten times too long are caught")
+ok(CheckDistances(Copy(K, "fixed", {})) > 0, "seeded: a distance node past the fixed points is caught")
+for ui, c in pairs(ns.Terrain) do
+    local taxi, bad = {}, 0
+    for _, f in ipairs(c.fixed) do
+        if #f ~= 3 or (f[3] ~= 0 and taxi[f[3]]) then bad = bad + 1 end
+        taxi[f[3]] = true
+    end
+    eq(bad, 0, "fixed points are x, y and a taxi node id used once, continent " .. ui)
+end
 
 local floor = Lookup(K, -1300, -7300)
 eq(K.zones[floor], 1449, "Un'Goro floor region")
@@ -197,6 +279,8 @@ for zone in pairs(reached) do
 end
 eq(others, 0, "Un'Goro floor reaches no other zone")
 local crater = K.dist[floor]
-eq(crater and #crater[1], 2, "Un'Goro floor has two distance nodes")
+eq(crater and #crater[1], 3, "Un'Goro floor has three distance nodes")
+local refuge = crater and K.fixed[crater[1][3] - #K.portals]
+eq(refuge and refuge[3], 79, "its two crossings and the Marshal's Refuge taxi node")
 local walk = crater and crater[2][1]
 ok(walk and walk >= 2800 and walk <= 3400, "Un'Goro ramp to Silithus pass walk is 2800 to 3400 yards: " .. tostring(walk))

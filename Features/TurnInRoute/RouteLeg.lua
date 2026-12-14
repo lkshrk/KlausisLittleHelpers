@@ -34,17 +34,25 @@ function RW.Leg(parent, handlers)
     b.zone = font(b, 'small', 'grey')
     b.hint = font(b, 'small'); b.hint:SetWordWrap(true); b.hint:SetMaxLines(4)
     b.mark = font(b, 'body', 'gold'); b.mark:SetText('>')
-    b:SetScript('OnClick', function(self)
-        if IsControlKeyDown() then if handlers.onSkip then handlers.onSkip(self.leg) end
+    b:RegisterForClicks('LeftButtonUp', 'RightButtonUp')
+    b:SetScript('OnClick', function(self, button)
+        if self.done then return end
+        if button == 'RightButton' then if handlers.onSkip then handlers.onSkip(self.leg) end
         elseif handlers.onArrow then handlers.onArrow(self.leg) end
     end)
     b:SetScript('OnEnter', function(self)
+        if self.done then
+            local stop = self.leg.stop
+            UI.ShowLinesTooltip(self, { { left = stop.name, gold = true }, { left = stop.zone }, { left = 'Done.', grey = true } })
+            return
+        end
         if not self.current then self.hl:SetAlpha(0.4); self.hl:Show() end
         UI.ShowLinesTooltip(self, RR.Tooltip(self.leg, self.opts))
     end)
     b:SetScript('OnLeave', function(self) if not self.current then self.hl:Hide() end; UI.HideTooltip() end)
     function b:Update(v, width, opts)
-        self.leg, self.current, self.opts = v.leg, v.current, opts or {}
+        self.leg, self.current, self.opts, self.done = v.leg, v.current, opts or {}, v.done == true
+        self:SetAlpha(self.done and UI.IDLE_ALPHA or 1)
         self:SetWidth(width); self.hl:SetAlpha(0.8); self.hl:SetShown(v.current)
         self.divider:SetShown(not opts.first)
         local y, markY = 4, nil

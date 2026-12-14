@@ -140,9 +140,11 @@ local function Switch(row)
     s.ctx.redraw()
 end
 
-local function Tool(row, icon, tip, onClick)
+local PLAIN = { 1, 1, 1 }
+
+local function Tool(row, icon, tip, onClick, color)
     local tool = UI.IconButton(row, {
-        icon = icon, size = TOOL, dot = true, idleAlpha = UI.IDLE_ALPHA,
+        icon = icon, size = TOOL, dot = true, color = color, idleAlpha = UI.IDLE_ALPHA,
         tooltip = function() return tip(row) end,
         onClick = function() onClick(row) end,
     })
@@ -154,23 +156,19 @@ local function Pooled(panel, i)
     panel.sourceRows = panel.sourceRows or {}
     local row = panel.sourceRows[i]
     if not row then
-        row = UI.TwoLineRow(panel:Body(), { height = ROW })
+        row = UI.TwoLineRow(panel:Body(), { height = ROW, toolSlots = 2 })
         row.tipFn = function() return RowTip(row) end
         row.addTool = Tool(row, "add", AddTip, Add)
-        row.switchTool = Tool(row, "checkmark", SwitchTip, Switch)
+        row.switchTool = Tool(row, "toggleOn", SwitchTip, Switch, PLAIN)
         panel.sourceRows[i] = row
     end
     return row
 end
 
 local function Note(s, routed)
+    if not s.enabled then return "off" end
     if routed > 0 then return routed .. " in route" end
-    if s.ctx.active then return end
-    if not s.enabled then return "Excluded" end
-    if s.count == nil then return "Not loaded" end
-    if s.count == 0 then return "None ready" end
-    if s.key == "books-here" then return "This continent" end
-    if s.key == "books-all" then return "Every continent" end
+    if s.count == nil then return "not loaded" end
 end
 
 local function Draw(panel, i, line, ctx)
@@ -184,28 +182,28 @@ local function Draw(panel, i, line, ctx)
     local title = short and short.title or line.title
     row.src = { key = key, title = title, scope = short and short.scope, enabled = enabled, count = count, held = held, ctx = ctx }
     local spec = ns.RouteSources.Get(key)
-    local value, color
-    if not enabled then
-        value, color = "off", "grey"
-    elseif count == nil then
-        value, color = "-", "grey"
-    elseif count == 0 then
-        value, color = (not held) and "0" or nil, "grey"
-    else
-        value, color = "+" .. count, not ctx.blocked and Free(ctx) > 0 and "green" or "grey"
-    end
+    local some = (count or 0) > 0
+    local open = some and not ctx.blocked and Free(ctx) > 0
     row:Set({
-        icon = (not held) and (spec and spec.stopIcon or DEFAULT_ICON) or nil, done = held or nil,
-        title = title, titleColor = "white", value = value, valueColor = color,
+        icon = spec and (spec.rowIcon or spec.stopIcon) or DEFAULT_ICON,
+        title = title, titleColor = "white", value = some and ("+" .. count) or nil, valueColor = open and "green" or "grey",
         note = Note(row.src, routed),
-        dim = not enabled, tooltip = (not enabled or (count or 0) == 0 or short) and row.tipFn or nil,
+        dim = not open, tooltip = (not some or ctx.blocked or short) and row.tipFn or nil,
     })
-    row.switchTool.idleAlpha = (not enabled) and UI.IDLE_ALPHA or nil
+    row.switchTool:SetIcon(enabled and "toggleOn" or "toggleOff")
+    row.switchTool:SetIdle(PLAIN, enabled and 1 or UI.IDLE_ALPHA)
     row.switchTool:SetActive(true)
-    row.addTool:SetActive(not not FactionPicker(row) or Active(row))
-    row:SetTools({ row.addTool, row.switchTool })
+    row:SetTools({ row.switchTool, row.addTool })
+    row.addTool:SetActive(true)
+    row.addTool:SetShown(not not FactionPicker(row) or open)
+    row:Layout()
     for _, t in ipairs(row.tools) do
-        if t.klhHover and t.rowTip then UI.ShowLinesTooltip(t, t.rowTip(row)) end
+        if t.klhHover and not t:IsShown() then
+            t.klhHover = false
+            UI.HideTooltip()
+        elseif t.klhHover and t.rowTip then
+            UI.ShowLinesTooltip(t, t.rowTip(row))
+        end
     end
     return row
 end
@@ -237,7 +235,7 @@ end
 
 function Sources.Fill(panel, ctx)
     assert(ctx.redraw, "ctx.redraw")
-    panel:SetTitle(ctx.active and "Add to route" or "Sources")
+    panel:SetTitle("Add to route")
     panel:SetCount(CountText(ctx))
     local rows = {}
     for i, line in ipairs(ctx.lines) do rows[i] = Draw(panel, i, line, ctx) end

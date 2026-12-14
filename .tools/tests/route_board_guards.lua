@@ -21,9 +21,7 @@ local function Lists(W)
         blanks = W.Allow({}),
         meaning = W.Allow({
             { "done:routeStopRow.doneIcon", "a done leg's number slot on the Stops panel" },
-            { "done:twoLineRow.icon", "an Add row whose stops are all in the route" },
             { "done:panel.icon", "a passed travel step in the Next stop panel's Getting there column" },
-            { "done:iconButton.icon", "the Add row's source switch: an on/off check, drawn with the same file as the done check when no atlas exists" },
         }),
     }
 end
@@ -83,9 +81,12 @@ function G.Tooltips(ctx)
     local plain = W.Allow(HUB.Join(HUB.plain, {
         { "titleHit", "cut panel header text, shown in full" },
         { "summaryHit", "cut band text, shown in full" },
-        { "rows[]", "the Next stop head's cut name or lines, shown in full" },
+        { "head", "the Next stop and Start head's cut name or lines, shown in full" },
+        { "lines[]", "a cut step, quest or item line without an item id, shown in full" },
+        { "factPool[]", "a Start fact whose label or value is cut, shown in full" },
     }))
-    local item, titleOnly = W.Allow({}), W.Allow({})
+    local item = W.Allow({ { "lines[]", "an item line of the Next stop card shows the game's tooltip of its item" } })
+    local titleOnly = W.Allow({})
     for _, run in ipairs({ { name = "plain" }, { name = "skinned", skinned = true } }) do
         local fx = Run(run, "typical")
         local UI = fx.ns.UI
@@ -123,7 +124,7 @@ function G.Tooltips(ctx)
 end
 
 local MAX_BLANK = 80
-local BLANK_EXEMPT = {}
+local BLANK_EXEMPT = { { "one: stops", "a route of one stop lists one row in a panel made for many" } }
 
 local function Blanks(page)
     local out = {}
@@ -232,11 +233,11 @@ local function LayoutSeeds(fx, ctx, rhythm)
     ok(found:find("row 4", 1, true) ~= nil, "seeded: a stop row 3 px down is flagged: " .. found)
     rp[5] = rp[5] + 3
     local cur = fx.page.byName.current
-    local items = cur.items
-    items:Hide()
+    local cols = cur.cols
+    cols:Hide()
     local blank = table.concat(TooBlank(fx.page, "typical"), "; ")
-    ok(blank:find("current", 1, true) ~= nil, "seeded: a Next stop panel with a hole under it is flagged: " .. blank)
-    items:Show()
+    ok(blank:find("current", 1, true) ~= nil, "seeded: a Next stop panel without its columns is flagged: " .. blank)
+    cols:Show()
     eq(#TooBlank(fx.page, "typical"), 0, "restored: no blank")
     local stale = W.Allow({ { "typical: stops", "seed: never needed" } })
     TooBlank(fx.page, "typical", stale)
@@ -255,17 +256,14 @@ local function LayoutSeeds(fx, ctx, rhythm)
     ok(bad:find("band action gap -4", 1, true) ~= nil, "seeded: Plan route 4 px in from the band edge is flagged: " .. bad)
     pp[4] = 0
     eq(#BandOf(fx, ctx), 0, "restored: Plan route on the band edge")
-    local help = fx.page.band.help.points[1]
-    help[5] = -10
-    ok(table.concat(GRID.Band(fx.page, fx.ns.UI), "; "):find("help outside the band", 1, true), "seeded: help below the band is flagged")
-    help[5] = 0
+    eq(fx.page.band.help, nil, "no line under the band title")
 end
 
 function G.Layout(ctx)
     local W = ctx.W
     local rhythm = W.Allow({})
     local blankAllow = W.Allow(BLANK_EXEMPT)
-    local cutAllow = W.Allow({})
+    local cutAllow = W.Allow({ { "note", "the Start head's third line wraps inside its column; past four lines its tooltip gives it in full" } })
     local runs = { { name = "plain" }, { name = "skinned", skinned = true }, { name = "real widths", realWidths = true },
         { name = "skinned real widths", skinned = true, realWidths = true } }
     local seed = Run({ realWidths = true }, "typical")
@@ -280,9 +278,8 @@ function G.Layout(ctx)
         local f = GRID.Judge("route", fx.page, UI, nil, rhythm)
         ok(#f == 0, what .. ": the grid guard: " .. table.concat(f, "; "))
         for _, panel in ipairs(fx.page.panels) do
-            local shown = panel.gridName ~= "current" or fx.page.view.state == "active"
-            eq(panel:IsShown(), shown, what .. ": " .. panel.gridName .. " visibility")
-            if shown and LAYOUT[state] then
+            eq(panel:IsShown(), true, what .. ": " .. panel.gridName .. " visibility")
+            if LAYOUT[state] then
                 local bad = Checks.PanelProblems(panel, ctx, L, UI)
                 ok(#bad == 0, what .. ", " .. panel.gridName .. ": " .. table.concat(bad, "; "))
             end
@@ -290,7 +287,7 @@ function G.Layout(ctx)
         local band = BandOf(fx, ctx)
         ok(#band == 0, what .. ": band: " .. table.concat(band, "; "))
         eq(fx.page.band.plan:IsShown(), fx.page.view.state ~= "active", what .. ": Plan route shows only without a route")
-        if state == "typical" or state == "full" then
+        if LAYOUT[state] then
             local blank = TooBlank(fx.page, state, blankAllow)
             ok(#blank == 0, what .. ": no panel over " .. MAX_BLANK .. " px blank: " .. table.concat(blank, "; "))
         end

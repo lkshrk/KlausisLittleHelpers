@@ -26,10 +26,10 @@ fx.env.Fire(Line("quests").addTool, "OnClick"); fx.env.RunTimers()
 eq(RP.LegCount(), 3, "Add plans the source into a real route"); eq(#page.stopRows, 3, "and the page draws its stops")
 ok(Said():find("^Route to 3 turn%-ins"), "the plan message is printed: " .. tostring(Said()))
 eq(Line("quests").value:GetText(), "", "routed stops no longer count: the row says they are held")
-eq(Line("quests").addTool:IsEnabled(), false, "so Add is inactive")
+eq(Line("quests").addTool:IsShown(), false, "so Add is hidden"); eq(Line("quests").note:GetText(), "3 in route")
 eq(list.count:GetText(), "3", "the Stops panel counts the route")
 ok(Summary():find("^Stop 1 of 3"), "the band names the stop: " .. Summary())
-eq(list.footerText:GetText(), "1 min in all", "the planned times sum in the footer")
+eq(list.footerText:GetText(), "Right-click a stop to skip it.", "the footer leaves the time to the band")
 
 do
     local count, tally = Mix.Count, {}
@@ -54,19 +54,17 @@ for _, leg in ipairs(ns.RouteState.legs) do for _, id in ipairs(leg.stop.questId
 table.sort(ids)
 eq(table.concat(ids, ","), "1,3,4,10", "Refresh replans every source from scratch"); eq(#page.stopRows, 4)
 
-fx.Ctrl(true)
-fx.env.Fire(page.stopRows[1], "OnClick")
-fx.Ctrl(false)
-eq(RP.LegCount(), 3, "Ctrl+click skips a stop through the real planner")
+fx.env.Fire(page.stopRows[1], "OnClick", "RightButton")
+eq(RP.LegCount(), 3, "a right-click skips a stop through the real planner")
 
 for _ = 1, 3 do
     local open
     for _, row in ipairs(page.stopRows) do if not row.done then open = open or row end end
-    fx.Ctrl(true); fx.env.Fire(open, "OnClick"); fx.Ctrl(false)
+    fx.env.Fire(open, "OnClick", "RightButton")
 end
 eq(RP.LegCount(), 0, "skipping every stop ends the route")
 ok(Summary():find("Route complete", 1, true) == 1, "the band says the route is complete")
-ok(not page.byName.current:IsShown(), "the current stop panel hides after finishing")
+eq(page.byName.current.title:GetText(), "Start", "the card turns into the Start card after finishing")
 ok(Summary():find("Refresh routes", 1, true), "the band keeps the finished text")
 
 stops.quests = {}

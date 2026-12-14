@@ -67,6 +67,7 @@ function St.Save()
                 steps[i] = {
                     kind = step.kind, spellID = step.spellID, from = SavedPoint(step.from), to = SavedPoint(step.to),
                     hops = step.hops and CopyTable(step.hops), passed = step.passed, passedBy = step.passedBy, taken = step.taken,
+                    path = step.path and CopyTable(step.path),
                 }
             end
             saved.legs[#saved.legs + 1] = { number = leg.number, stop = stop, steps = steps, time = leg.time }

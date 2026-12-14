@@ -1,12 +1,15 @@
 """Writes Data/Terrain.lua: per continent the coarse region grid, portals, links and distances."""
 import numpy as np
 
+import fine
 from maps import CONTINENTS
 
 from adt import CELL
+from paths import FIELD_BLOCK, FIELD_UNIT
 
 BLOCK = 8
 MIN_SHARE = 8
+WET_SHARE = 32
 
 
 def coarse(lab):
@@ -21,9 +24,44 @@ def coarse(lab):
     return out.reshape(rows, cols)
 
 
+def wet_rows(swim):
+    rows, cols = swim.shape[0] // BLOCK, swim.shape[1] // BLOCK
+    share = swim[:rows * BLOCK, :cols * BLOCK].reshape(rows, BLOCK, cols, BLOCK).sum((1, 3))
+    return run_rows(share >= WET_SHARE)
+
+
+def road_rows(road, grid):
+    per = fine.PER
+    rows, cols = grid.shape
+    return run_rows(road[:rows * per, :cols * per].reshape(rows, per, cols, per).any((1, 3)) & (grid > 0))
+
+
+def run_rows(mask):
+    out = []
+    for row in mask:
+        counts = [n for _, n in runs(row)]
+        if row[0]:
+            counts = [0] + counts
+        if len(counts) % 2:
+            counts.pop()
+        out.append(counts)
+    return out
+
+
 def runs(row):
     cut = np.flatnonzero(np.r_[True, row[1:] != row[:-1], True])
     return [(int(row[s]), int(e - s)) for s, e in zip(cut[:-1], cut[1:])]
+
+
+def spans_of(columns):
+    """(first column, length) of each run of consecutive columns."""
+    out = []
+    for c in columns:
+        if out and out[-1][0] + out[-1][1] == c:
+            out[-1][1] += 1
+        else:
+            out.append([c, 1])
+    return out
 
 
 def num(v):
@@ -55,10 +93,26 @@ def continent(ui, spec, data):
         out.append(f"            {{ {link['a']}, {link['b']}, {num(x1)}, {num(y1)}, {num(x2)}, {num(y2)},"
                    f" {link['cost']}, \"{link['name']}\" }},")
     out.append("        },")
+    out.append("        fixed = { " + ", ".join(f"{{ {x}, {y}, {i} }}" for x, y, i in data["fixed"]) + " },")
     out.append("        dist = {")
     for region, (refs, values) in data["dist"].items():
         out.append(f"            [{region}] = {{ {{ {', '.join(map(str, refs))} }}, {{ {', '.join(map(str, values))} }} }},")
     out.append("        },")
+    out.append(f"        field = {{ block = {FIELD_BLOCK}, unit = {FIELD_UNIT},")
+    for region, (r0, c0, refs, rows, texts) in data["field"].items():
+        spans = ", ".join("{" + ",".join(f"{c},{n}" for c, n in spans_of(row)) + "}" for row in rows)
+        out.append(f"            [{region}] = {{ {r0}, {c0}, {{ {', '.join(map(str, refs))} }}, {{ {spans} }},")
+        out += [f"                [=[{text}]=]," for text in texts]
+        out.append("            },")
+    out.append("        },")
+    mask = fine.rows(data["lab"], grid)
+    out.append(f"        fine = {{ per = {fine.PER},")
+    out.append("            runs = { " + ", ".join(f"[=[{runs}]=]" for runs, _ in mask) + " },")
+    out.append("            bits = { " + ", ".join(f"[=[{bits}]=]" for _, bits in mask) + " },")
+    out.append("        },")
+    out.append("        wet = { " + ", ".join("{" + ",".join(map(str, row)) + "}" for row in wet_rows(data["wet"])) + " },")
+    out.append("        road = { " + ", ".join("{" + ",".join(map(str, row)) + "}" for row in road_rows(data["road"], grid)) + " },")
+    out.append("        swim = { " + ", ".join(f"[{i}] = {{ {a}, {b} }}" for i, (a, b) in data["swim"].items()) + " },")
     out.append("    },")
     return out
 

@@ -37,10 +37,8 @@ eq(roles[win.blocks[1].hint], 'small', 'route hint uses the small role')
 eq(win.blocks[1].hl.alpha, 0.8); eq(win.blocks[2].hl.shown, false)
 eq(win.blocks[1].mark.text, '>'); eq(win.refresh.width, 72); eq(win.stop.width, 56)
 win:Show(); win.frame.close:GetScript('OnClick')(win.frame.close); eq(win:IsShown(), false)
-_G.IsControlKeyDown = function() return false end
-win.blocks[2]:GetScript('OnClick')(win.blocks[2]); eq(calls.arrow, b)
-_G.IsControlKeyDown = function() return true end
-win.blocks[2]:GetScript('OnClick')(win.blocks[2]); eq(calls.skip, b)
+win.blocks[2]:GetScript('OnClick')(win.blocks[2], 'LeftButton'); eq(calls.arrow, b)
+win.blocks[2]:GetScript('OnClick')(win.blocks[2], 'RightButton'); eq(calls.skip, b)
 win:Render(ns.RouteRows.View({}, { finished = true }), {})
 eq(win.stop.shown, false); eq(win.refresh.shown, true); eq(win.count.shown, false); eq(win.message.title.text, 'Route complete.')
 win:Render(ns.RouteRows.View({ a }, { paused = true }), {})
@@ -213,7 +211,14 @@ end
 do
     local l1, l2, l3 = leg(1), leg(2), leg(3)
     win:Render(ns.RouteRows.View({ l1, l2, l3 }, { arrowLeg = l2, strip = true, leftOut = 1 }), {})
-    eq(win.blocks[1]:IsShown(), true); eq(win.blocks[2] == nil or not win.blocks[2]:IsShown(), true, 'the strip draws one block')
+    eq(win.blocks[1]:IsShown(), true); eq(win.blocks[2]:IsShown(), true, 'the strip draws the current stop and the next')
+    eq(win.blocks[3] == nil or not win.blocks[3]:IsShown(), true, 'and nothing before the current one while none is finished')
+    l1.done = true
+    win:Render(ns.RouteRows.View({ l1, l2, l3 }, { strip = true, stripStops = 4 }), {})
+    eq(win.blocks[1].done, true, 'the last finished stop leads'); eq(win.blocks[1]:GetAlpha(), ns.UI.IDLE_ALPHA, 'greyed out')
+    eq(win.blocks[2].current, true); eq(win.blocks[2]:GetAlpha(), 1); eq(win.blocks[3]:IsShown(), true)
+    l1.done = nil
+    win:Render(ns.RouteRows.View({ l1, l2, l3 }, { arrowLeg = l2, strip = true, leftOut = 1 }), {})
     eq(win.count.text, '3 left - 1 left out', 'a cut count shortens before it drops the stop count')
 end
 

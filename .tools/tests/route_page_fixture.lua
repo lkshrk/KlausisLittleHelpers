@@ -132,9 +132,9 @@ return function(opts)
         for _, f in ipairs({ "RouteSources", "RouteMix", "RouteRows", "RouteStopRow", "RouteSourcesPanel", "RouteStopItems", "RouteStopColumns", "RouteCurrentStop", "RouteStart", "RouteStopsPanel", "RoutePage" }) do addon("Features/TurnInRoute/" .. f .. ".lua") end
         local Src = ns.RouteSources
         Src.Register("quests", { title = "Quests", order = 1, count = Count("quests"), preview = Preview("quests", "Quest giver"), collect = function() return {} end })
-        Src.Register("writs", { title = "Writs", order = 2, count = Count("writs"), preview = Preview("writs", "Writ clerk"), collect = function() return {} end })
-        Src.Register("repgivers", { title = "Rep givers", order = 3, count = Count("repgivers"), preview = Preview("repgivers", "Rep giver"), hint = function() return counts.repgiversHint end, collect = function() return {} end })
-        Src.Register("repitems", { title = "Rep hand-ins", order = 4, verb = "Hand in", count = Count("repitems"), preview = Preview("repitems", "Quartermaster"), collect = function() return {} end })
+        Src.Register("writs", { title = "Writs", order = 2, rowIcon = "hubWrits", count = Count("writs"), preview = Preview("writs", "Writ clerk"), collect = function() return {} end })
+        Src.Register("repgivers", { title = "Rep givers", order = 3, stopIcon = "questAvailable", count = Count("repgivers"), preview = Preview("repgivers", "Rep giver"), hint = function() return counts.repgiversHint end, collect = function() return {} end })
+        Src.Register("repitems", { title = "Rep hand-ins", order = 4, verb = "Hand in", rowIcon = "hubReputation", count = Count("repitems"), preview = Preview("repitems", "Quartermaster"), collect = function() return {} end })
         for _, b in ipairs({ { "books-here", "Books on this continent" }, { "books-all", "Books on all continents" } }) do
             Src.Register(b[1], { title = b[2], order = 0, hidden = true, dedup = "books", count = Count(b[1]), preview = Preview(b[1], "Book"), collect = function() return {} end, verb = "Pick up", stopIcon = "loreBook" })
         end

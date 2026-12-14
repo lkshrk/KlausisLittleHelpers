@@ -239,7 +239,7 @@ local function Docks(continentMaps)
 end
 
 local function Edges(graph)
-    local edges = G.GroundEdges(graph.vertices, graph.speed, GROUND_DETOUR, graph.gated)
+    local edges = G.GroundEdges(graph.vertices, graph.speed, GROUND_DETOUR, graph.gated, graph.walk)
     local function Edge(a, b, time, step)
         edges[a][#edges[a] + 1] = { to = b, time = time, step = step }
     end
@@ -307,8 +307,8 @@ local function TravelGraph(start, stops, opts)
         vertices[#vertices + 1] = landing
         jumps[#jumps + 1] = { vertex = #vertices, time = shortcut.time, kind = shortcut.kind }
     end
-    ns.RouteZones.AddGates(vertices, startMapID, continentMaps, function(m, x, y) return HBD:GetWorldCoordinatesFromZone(x, y, m) end)
     local graph = { vertices = vertices, flights = flights, docks = docks, dockVertex = dockVertex, jumps = jumps }
+    graph.walk = ns.RouteZones.AddGates(vertices, startMapID, continentMaps, function(m, x, y) return HBD:GetWorldCoordinatesFromZone(x, y, m) end)
     graph.speed, graph.gated = GroundSpeed(), ns.RouteZones.Gated()
     return vertices, Edges(graph), keys, function() return Edges(graph) end
 end

@@ -222,15 +222,13 @@ ns.RegisterFeature({
         },
         running = HubRunning,
     },
-    tab = "helpers",
+    pageTitle = "Route", pageOrder = 1, uses = { "Guidance" },
     description = "Adds a world map button that draws the fastest route to every quest and writ ready to turn in, with flights, ships and zeppelins, optionally your hearthstone and mage teleports, numbered map markers and waypoints.",
     help = "Plans the fastest route to every quest and writ ready to turn in. Click the checkmark on the world map (right-click to add one source, such as Rep givers or Books, or to stop the route); the Quest Route strip shows the current stop (click it to be guided there, Ctrl+click to skip it), and its title opens the Route page with every stop.",
-    defaults = { useHearth = false, useTeleports = false, waypoints = "add", autoFly = true },
+    defaults = { useHearth = false, useTeleports = false, waypoints = "add", autoFly = true, terrainPaths = true, stripStops = 4 },
     requires = { "Questie" },
-    optional = { "TomTom" },
-    optionalReason = "waypoints",
     alwaysOn = true,
-    onReset = function() RP.RestorePosition() end,
+    onReset = function() RP.RestorePosition(); RP.Redraw() end,
     enable = function()
         local loader = _G.QuestieLoader
         if not (loader and loader.ImportModule and _G.WorldMapFrame) then
@@ -247,7 +245,7 @@ ns.RegisterFeature({
             return
         end
         TS.Register(modules)
-        RP.Init({ hbd = HBD, onRefresh = T.Replan })
+        RP.Init({ hbd = HBD, onRefresh = T.Replan, stripStops = function() return ns.GetSettings(KEY).stripStops end })
         _G.WorldMapFrame:HookScript("OnShow", CreateMapButton)
         if _G.WorldMapFrame:IsShown() then CreateMapButton() end
         ready = true
@@ -268,19 +266,16 @@ ns.RegisterFeature({
                 "Let the route start with your hearthstone when it is bound, ready and faster."),
             useTeleports = Setting("useTeleports", 3, "Use Mage Teleports",
                 "Let the route start with a known mage city teleport when you carry the Rune of Teleportation."),
-            waypoints = {
-                type = "select", order = 4, name = "Route Waypoints",
-                desc = function()
-                    if not ns.Waypoints.Can("marks") then return ns.Waypoints.ManyMarksReason() end
-                    return "Add keeps the waypoints KLH already set. Replace clears KLH's own waypoints first; waypoints from other addons stay."
-                end,
-                disabled = function() return not ns.Waypoints.Can("marks") end,
-                values = { add = "Add to KLH's waypoints", replace = "Replace KLH's waypoints" }, sorting = { "add", "replace" },
-                get = function() return ns.GetSettings(KEY).waypoints or "add" end,
-                set = function(_, v) ns.GetSettings(KEY).waypoints = v end,
-            },
-            autoFly = Setting("autoFly", 5, "Fly to the next stop",
+            autoFly = Setting("autoFly", 4, "Fly to the next stop",
                 "With a route active, a flight master flies you to the route's next flight destination. Hold Shift to choose yourself."),
+            terrainPaths = Setting("terrainPaths", 5, "Follow walkable terrain",
+                "Walks follow the ground between zones. Off uses the older estimate from known zone crossings."),
+            stripStops = {
+                type = "range", order = 6, name = "Stops in the route window", min = 1, max = 8, step = 1,
+                desc = "How many stops the Quest Route window lists: the current one, the next ones and, from 3 up, the last one you finished.",
+                get = function() return ns.GetSettings(KEY).stripStops end,
+                set = function(_, v) ns.GetSettings(KEY).stripStops = v; RP.Redraw() end,
+            },
         }
     end,
 })

@@ -16,7 +16,7 @@ local function Build()
     }
     local good, result = pcall(ns.BuildOptionsTable, ns.features, { "TurnInRoute" }, ctx)
     ok(good, tostring(result))
-    return result.args.helpers.args.TurnInRoute
+    return result.args.TurnInRoute
 end
 ok(ns.features.TurnInRoute ~= nil, "feature registered")
 local routeSpec = ns.features.TurnInRoute
@@ -52,6 +52,12 @@ local plannedKeys, plannedSettings
 RP.PlanSources = function(keys, settings) plannedKeys, plannedSettings = keys, settings; return "planned", false end
 local routeOptions = routeSpec.options()
 eq(routeOptions.useShortestPath, nil, "no Use Shortest Path option")
+eq(routeOptions["way" .. "points"], nil, "the marks choice has one control, under General")
+if not ns.features.Guidance then addon("Features/Guidance/Guidance.lua") end
+local marks = ns.features.Guidance.options().routeMarks
+eq(marks.arg.feature, "TurnInRoute"); eq(marks.arg.key, "waypoints", "it still stores in the Turn-in Route settings")
+eq(ns.OptionsPageId("Guidance"), "general"); eq(ns.OptionsPageId("TurnInRoute"), "TurnInRoute")
+eq(routeSpec.pageTitle, "Route"); eq(routeSpec.optional, nil, "no addon line stands in for the waypoint choice")
 eq(routeSpec.defaults.useShortestPath, nil, "nor its default")
 local marksOn = true
 local realCan = ns.Waypoints.Can
@@ -67,11 +73,11 @@ for _, key in ipairs({ "useHearth", "useTeleports" }) do
     eq(routeOptions[key].disabled, nil, key .. " is never disabled")
     eq(routeOptions[key].desc, descriptions[key], key .. " description has no Shortest Path hint")
 end
-eq(routeOptions.waypoints.disabled(), false, "waypoints enabled with a marks provider")
-eq(routeOptions.waypoints.desc(), descriptions.waypoints)
-eq(routeOptions.waypoints.name, "Route Waypoints", "the option names no addon")
-eq(routeOptions.waypoints.values.add, "Add to KLH's waypoints")
-eq(routeOptions.waypoints.values.replace, "Replace KLH's waypoints")
+eq(marks.disabled(), false, "waypoints enabled with a marks provider")
+eq(marks.desc(), descriptions.waypoints)
+eq(marks.name, "Route Waypoints", "the option names no addon")
+eq(marks.values.add, "Add to KLH's waypoints")
+eq(marks.values.replace, "Replace KLH's waypoints")
 ok(not routeSpec.description:find("TomTom", 1, true), "the description names no addon")
 ok(not routeSpec.help:find("TomTom", 1, true), "the help names no addon")
 ns.ShortestPath = nil
@@ -82,13 +88,13 @@ eq(restores, 1, "a profile switch or reset moves the route window to the profile
 RP.RestorePosition = originalRestore
 eq(routeOptions.useHearth.get(), true, "hearth choice preserved")
 eq(routeOptions.useTeleports.get(), false, "teleport choice preserved")
-eq(routeOptions.waypoints.get(), "replace", "waypoint choice preserved")
+eq(marks.get(), "replace", "waypoint choice preserved")
 routeOptions.useHearth.set(nil, false)
 eq(profile.useHearth, false, "hearth option writes the profile")
 marksOn = false
-eq(routeOptions.waypoints.disabled(), true, "a provider without marks disables waypoints")
-eq(routeOptions.waypoints.desc(), ns.Waypoints.ManyMarksReason(), "and gives the provider's reason")
-ok(routeOptions.waypoints.desc():find("TomTom", 1, true), routeOptions.waypoints.desc())
+eq(marks.disabled(), true, "a provider without marks disables waypoints")
+eq(marks.desc(), ns.Waypoints.ManyMarksReason(), "and gives the provider's reason")
+ok(marks.desc():find("TomTom", 1, true), marks.desc())
 do
     local fly = assert(routeOptions.autoFly, "auto-fly option")
     eq(fly.type, "toggle", "auto-fly is a toggle")
@@ -109,6 +115,24 @@ do
     eq(fly.get(), true, "a profile reset turns auto-fly back on")
     profile = saved
 end
+do
+    local terrain = assert(routeOptions.terrainPaths, "terrain option")
+    eq(terrain.type, "toggle"); eq(terrain.name, "Follow walkable terrain")
+    ok(terrain.desc:find("older estimate", 1, true), "the description says what off does")
+    eq(routeSpec.defaults.terrainPaths, true, "terrain paths on by default")
+    local strip = assert(routeOptions.stripStops, "strip stops option")
+    eq(strip.type, "range"); eq(strip.min, 1); eq(strip.max, 8); eq(strip.step, 1)
+    eq(routeSpec.defaults.stripStops, 4, "four stops by default")
+    local saved = profile
+    profile = setmetatable({}, { __index = routeSpec.defaults })
+    eq(terrain.get(), true, "terrain paths read the default")
+    terrain.set(nil, false)
+    eq(profile.terrainPaths, false, "terrain paths write the profile")
+    eq(terrain.get(), false)
+    profile = setmetatable({}, { __index = routeSpec.defaults })
+    eq(terrain.get(), true, "a profile reset turns terrain paths back on")
+    profile = saved
+end
 routeSpec.launcher.onClick()
 eq(plannedSettings, profile, "the launcher plans with the current profile")
 profile = { useHearth = false }
@@ -124,12 +148,14 @@ ok(group.desc:find("^Requires:"), group.desc)
 ok(group.desc:find("Questie", 1, true))
 eq(group.args.requires.type, "description")
 for key, arg in pairs(group.args) do
-    if key ~= "requires" and key ~= "help" and key ~= "optional" then eq(arg.disabled, true, key .. " disabled") end
+    if key ~= "requires" and key ~= "help" and key ~= "optional" and key ~= "uses_Guidance" then eq(arg.disabled, true, key .. " disabled") end
 end
-local desc = group.args.waypoints.desc
-eq(type(desc), "function")
-local text = desc()
-eq(type(text), "string"); ok(text:find("^Requires: Questie"), text); ok(text:find("TomTom", 1, true))
+eq(group.args.waypoints, nil, "the Route page has no second waypoint control")
+local uses = group.args.uses_Guidance
+eq(uses.type, "description"); eq(uses.disabled, nil)
+local text = uses.name()
+ok(text:find("Waypoints: ", 1, true) and text:find(". Change it under General.", 1, true), text)
+ok(text:find("^|cff808080"), "the line is grey")
 eq(type(group.args.useHearth.desc), "string"); ok(group.args.useHearth.desc:find("^Requires:"))
 
 loaded.Questie = true
@@ -141,17 +167,18 @@ do
     if type(d) == "function" then d = d() end
     ok(not d, "useHearth is never disabled once Questie loads")
 end
-local waypoints = group.args.waypoints
-eq(type(waypoints.desc), "function")
-text = waypoints.desc()
+eq(group.name, "Route", "the page is named by what the user calls it")
+text = marks.desc()
 eq(text, ns.Waypoints.ManyMarksReason(), "without a marks provider the reason shows")
-eq(waypoints.disabled(), true, "waypoint select greyed without a marks provider")
+eq(marks.disabled(), true, "waypoint select greyed without a marks provider")
 
 marksOn = true
-group = Build()
-text = group.args.waypoints.desc()
+text = marks.desc()
 eq(type(text), "string"); ok(text:find("^Add keeps"), text)
-eq(group.args.waypoints.disabled(), false)
+eq(marks.disabled(), false)
+profile = {}
+marks.set(nil, "replace"); eq(profile.waypoints, "replace", "the General control writes the Turn-in Route setting")
+eq(marks.get(), "replace"); profile = {}; eq(marks.get(), "add", "a profile reset reads add again")
 ns.GetSettings = originalSettings
 ns.Waypoints.Can = realCan
 

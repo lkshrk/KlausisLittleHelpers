@@ -6,10 +6,10 @@ do
     local fx = Build({ state = "typical" })
     local k, page = Kit(fx), fx.page
     local stops, add = page.byName.stops, page.byName.add
-    ok(k.Row(3).selected and Kit(fx).Colour(k.Row(3).number, "white"), "the arrowed stop is selected, its number white")
+    ok(k.Row(3).arrowed and Kit(fx).Colour(k.Row(3).number, "white"), "the arrowed stop is selected, its number white")
     ok(k.Colour(k.Row(4).number, "grey"), "the others grey")
     fx.Arrow(5); ns.RoutePage.Update()
-    ok(k.Row(5).selected and not k.Row(3).selected, "the selection follows the arrow")
+    ok(k.Row(5).arrowed and not k.Row(3).arrowed, "the selection follows the arrow")
     ok(k.Colour(k.Row(5).number, "white") and k.Colour(k.Row(3).number, "grey"))
 
     fx.SetState("one")
@@ -44,7 +44,7 @@ do
     ns.RouteSourcesPanel.Fill = function() error("add broke") end
     fx.Arrow(4); ns.Hub.Refresh(); fx.Flush()
     eq(#fx.errors, 1, "a throwing panel is reported once"); fx.errors[1] = nil
-    ok(k.Row(4).selected, "the Stops panel is still drawn")
+    ok(k.Row(4).arrowed, "the Stops panel is still drawn")
     eq(page.byName.current.head.name:GetText(), "Salfa", "and so is Next stop")
     ns.RouteSourcesPanel.Fill = fill
 
@@ -54,7 +54,7 @@ do
     fx.Flush()
     local d = Diff(before, Calls(fx))
     for key, c in pairs(d.count) do eq(c, 1, key .. ": a route event and a click in one frame count once") end
-    eq(add.rows[1].value:GetText(), "off", "the click shows at once")
+    eq(add.rows[1].note:GetText(), "off", "the click shows at once")
     fx.calls.add = {}
     fx.env.Fire(add.rows[1].switchTool, "OnClick")
     fx.env.Fire(add.rows[1].addTool, "OnClick")
@@ -75,7 +75,7 @@ do
     eq(stops.count:GetText(), "9", "the count stays the total")
     eq(stops.note:GetText(), "2 done", "the note counts the done stops even when their rows are gone")
     eq(#page.stopRows, 7); eq(k.Row(1).number:GetText(), "3")
-    eq(cur.head.line3:GetText(), "2 of 9 stops done")
+    eq(cur.head.name:GetText(), "Grazle"); eq(cur.head.note:IsShown(), false, "the card repeats no progress")
     fx.Done()
 end
 
@@ -98,9 +98,9 @@ do
     local failure = "Couldn't start the route."
     ns.RouteMix.SetMessage(failure)
     fx.calls.add[#fx.calls.add].done(failure, false)
-    eq(page.band.help:GetText(), "Last plan: " .. failure)
+    eq(page.byName.current.head.note:GetText(), failure, "the Start card shows the last plan")
     fx.hubFx.Open("other"); fx.Open()
-    eq(page.band.help:GetText(), "Last plan: " .. failure, "a failed plan remains visible when reopening Route")
+    eq(page.byName.current.head.note:GetText(), failure, "a failed plan remains visible when reopening Route")
     k.Hover(page.band.summaryHit); eq(k.TipTitle(), "Last plan"); eq(k.TipLine(1), failure); k.Leave(page.band.summaryHit)
     ns.RouteMix.SetMessage(nil)
     fx.counts["books-here"] = 3
@@ -145,10 +145,10 @@ do
     fx.counts.repgivers, fx.counts.repgiversHint = 4, nil
     ns.RoutePage.Update()
     k.Hover(add.rows[1].switchTool); eq(k.TipTitle(), "Switch off Quests", "the switch names the source"); k.Leave(add.rows[1].switchTool)
-    k.Hover(page.byName.stops.stopTool); eq(k.TipGrey(1), ns.RouteRows.STOP_TIP, "Stop says what the strip's Stop says")
+    k.Hover(page.byName.stops.stopTool); ok(k.TipGrey(1):find("^Removes its %d+ stops%. Asks first%.$"), "Stop says what it removes and that it asks: " .. tostring(k.TipGrey(1)))
     k.Leave(page.byName.stops.stopTool)
 
     section.show(page, nil); section.show(page, nil)
-    eq(#page.stopRows, 9, "showing again keeps the view"); ok(k.Row(3).selected)
+    eq(#page.stopRows, 9, "showing again keeps the view"); ok(k.Row(3).arrowed)
     fx.Done()
 end

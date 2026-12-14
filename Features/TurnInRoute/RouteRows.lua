@@ -73,7 +73,7 @@ function RR.Tooltip(leg, opts)
         local click = guidance.arrow and ("Click: point the " .. guidance.arrowName .. " arrow here.") or "Click: set the map waypoint here."
         lines[#lines + 1] = { left = click, green = true }
     end
-    lines[#lines + 1] = { left = "Ctrl+click: skip this stop.", green = true }
+    lines[#lines + 1] = { left = "Right-click: skip this stop.", green = true }
     return lines
 end
 
@@ -83,11 +83,27 @@ function RR.ActionTip(verb, detail)
     return { { left = verb, gold = true }, { left = detail, grey = true } }
 end
 
+RR.STRIP_STOPS, RR.STRIP_MAX = 4, 8
+
+local function Compact(block)
+    return { leg = block.leg, stop = block.stop, steps = {}, quests = {}, compact = true }
+end
+
 function RR.Strip(view)
-    for _, block in ipairs(view.blocks) do
-        if block.current then return { block } end
+    local at
+    for i, block in ipairs(view.blocks) do
+        if block.current then at = i end
     end
-    return view.blocks
+    if not at then return view.blocks end
+    local count = math.max(1, math.min(RR.STRIP_MAX, math.floor(tonumber(view.stripStops) or RR.STRIP_STOPS)))
+    local list = {}
+    if count >= 3 and view.lastDone then list[1] = view.lastDone end
+    list[#list + 1] = view.blocks[at]
+    for i = at + 1, #view.blocks do
+        if #list >= count then break end
+        list[#list + 1] = Compact(view.blocks[i])
+    end
+    return list
 end
 
 function RR.View(legs, ctx)
@@ -130,7 +146,17 @@ function RR.View(legs, ctx)
             view.shortCount = #blocks .. " left - " .. view.leftOutText
             view.count = view.count .. " - " .. view.leftOutText
         end
-        view.strip = true
+        view.strip, view.stripStops = true, ctx.stripStops
+        local last
+        for _, leg in ipairs(legs) do
+            if leg == current then break end
+            if leg.done then last = leg end
+        end
+        if last then
+            local first = QuestSource(last.stop, 1, ctx.sourceOf)
+            view.lastDone = { leg = last, done = true, steps = {}, quests = {}, stop = { number = last.number, name = last.stop.name,
+                zone = last.stop.zone, icon = first and first.stopIcon or Word(ctx.words, "stopIcon") } }
+        end
     end
     if ctx.paused then view.banner = "Paused until you leave the instance" end
     for _, block in ipairs(blocks) do

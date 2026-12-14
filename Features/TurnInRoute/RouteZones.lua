@@ -57,7 +57,7 @@ function RZ.GateVertices(toWorld)
         if wx and wy then
             out[#out + 1] = {
                 kind = "gate", name = g.name, wx = wx, wy = wy, instance = instance,
-                mapID = g.mapID, x = g.x, y = g.y, zones = { g.a, g.b },
+                mapID = g.mapID, x = g.x, y = g.y, zones = { g.a, g.b }, river = g.river,
             }
         end
     end
@@ -70,22 +70,46 @@ local function ZoneMap(v, toWorld)
     return v.mapID
 end
 
+local function Terrains(continentMaps)
+    if not (ns.Terrain and ns.GetSettings("TurnInRoute").terrainPaths ~= false) then return nil end
+    local out = {}
+    for instance, continentMap in pairs(continentMaps) do
+        local c = ns.Terrain[continentMap]
+        if c and c.instance == instance then out[instance] = c end
+    end
+    return next(out) and out or nil
+end
+
+function RZ.Walk(va, vb)
+    local yards = ns.RouteTerrain.Walk(va, vb)
+    if yards == nil and ns.RouteCities then return ns.RouteCities.Walk(va, vb) end
+    return yards
+end
+
 function RZ.AddGates(vertices, startMapID, continentMaps, toWorld)
     for i, v in ipairs(vertices) do
         local zone = RZ.ZoneOf(i == 1 and startMapID or ZoneMap(v, toWorld))
-        v.zones = zone and { zone } or nil
+        v.zones, v.regions = zone and { zone } or nil, nil
     end
-    for _, gate in ipairs(RZ.GateVertices(toWorld)) do
-        if continentMaps[gate.instance] then vertices[#vertices + 1] = gate end
+    local RT, terrains = ns.RouteTerrain, Terrains(continentMaps)
+    local gates = RZ.GateVertices(toWorld)
+    local infos = terrains and RT.Bind(vertices, terrains, Data(), gates) or {}
+    for _, gate in ipairs(gates) do
+        local info = infos[gate.instance]
+        if continentMaps[gate.instance] and not (info and RT.Joins(info, gate.zones[1], gate.zones[2])) then
+            if info then RT.BindGate(gate, terrains[gate.instance], info) end
+            vertices[#vertices + 1] = gate
+        end
     end
+    return terrains and RZ.Walk or nil
 end
 
--- Gate data gaps never cut a stop off: a stop outside `kept` (or unreachable) is planned without zone rules.
+-- Data gaps never cut a stop off: a stop outside `kept` (or unreachable) is planned without zone or terrain rules.
 function RZ.Release(vertices, dist, keys, kept)
     local released = false
     for b = 2, keys do
         if (dist[b] == math.huge or (kept and not kept[b])) and vertices[b].zones then
-            vertices[b].zones, released = nil, true
+            vertices[b].zones, vertices[b].regions, released = nil, nil, true
         end
     end
     return released

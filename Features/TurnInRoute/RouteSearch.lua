@@ -82,6 +82,10 @@ function G.KeyCosts(vertices, edges, keys)
     return cost, searches
 end
 
+local function Point(v, link)
+    return { wx = v.wx, wy = v.wy, zones = v.zones, ground = v.regions and true or nil, link = link or nil }
+end
+
 function G.Steps(vertices, prev, via, source, target)
     local n = #vertices
     local function At(s) return vertices[s > n and s - n or s] end
@@ -98,8 +102,11 @@ function G.Steps(vertices, prev, via, source, target)
         if kind == "ground" and last and last.kind == "ground" then
             last.to = link.to
         else
-            steps[#steps + 1] = { kind = kind, from = link.from, to = link.to, hops = type(link.step) == "table" and link.step.hops or nil, spellID = kind == "teleport" and link.to.spellID or nil }
+            last = { kind = kind, from = link.from, to = link.to, hops = type(link.step) == "table" and link.step.hops or nil, spellID = kind == "teleport" and link.to.spellID or nil }
+            steps[#steps + 1] = last
+            if kind == "ground" then last.path = { Point(link.from) } end
         end
+        if kind == "ground" then last.path[#last.path + 1] = Point(link.to, link.from.other == link.to) end
     end
     return steps
 end

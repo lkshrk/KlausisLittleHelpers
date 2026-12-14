@@ -235,6 +235,32 @@ ok(withHub[2] < math.huge, "the stop in an ungated zone is reachable")
 eq(withHub[1], alone[1], "a free stop between Marshal's Refuge and the Needles is no walk hub")
 rects[9998] = nil
 
+do
+    addon("Data/Terrain.lua"); addon("Features/TurnInRoute/RouteTerrainGrid.lua")
+    addon("Features/TurnInRoute/RouteTerrainField.lua"); addon("Features/TurnInRoute/RouteTerrainNear.lua"); addon("Features/TurnInRoute/RouteTerrain.lua")
+    local settings = { terrainPaths = true }
+    ns.GetSettings = function() return settings end
+    ns.Data.ZoneGates = realData
+    local stop = { mapID = 1441, x = 0.344, y = 0.401, zone = "Stop", quests = { "Book" }, questIds = { 1 } }
+    local onTerrain = TV.Plan({ stop }, {})
+    eq(onTerrain.routed, 1, "terrain: the Needles stop is planned")
+    ok(stop.regions ~= nil, "terrain: the stop stands on a region and is not released")
+    for _, node in ipairs(Flights(onTerrain)) do ok(node ~= 79, "terrain: no flight to Marshal's Refuge") end
+    NoGates(onTerrain, "terrain")
+    local nodes = 0
+    for _, v in ipairs(seen) do
+        ok(v.kind ~= "gate", "terrain: no Kalimdor gate is a vertex")
+        if v.kind == "portal" or v.kind == "link" then nodes = nodes + 1 end
+    end
+    ok(nodes > 50, "terrain: portals and links are vertices")
+    settings.terrainPaths = false
+    local onGates = TV.Plan({ stop }, {})
+    eq(stop.regions, nil, "switched off: the gate model plans the same stop")
+    eq(onGates.routed, 1)
+    ok(onGates.total ~= onTerrain.total, "the two models cost the walk differently")
+    ns.Terrain, ns.GetSettings = nil, nil
+end
+
 G.GroundEdges = GroundEdges
 
 local function Vertex() return { wx = 0, wy = 0, instance = 1, zones = { 1 } } end

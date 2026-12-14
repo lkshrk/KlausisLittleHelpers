@@ -133,5 +133,5 @@ function TS.Register(modules)
     QuestieDB, ZoneDB, DistanceUtils = modules.QuestieDB, modules.ZoneDB, modules.DistanceUtils
     local RP = ns.RoutePlanner
     RP.RegisterSource("quests", { title = "Quests", order = 1, refresh = true, collect = CollectTurnIns, done = QuestDone, count = QuestCount, preview = QuestPreview })
-    RP.RegisterSource("writs", { title = "Writs", order = 2, refresh = true, collect = CollectWrits, done = WritDone, count = WritCount, preview = WritPreview, questLog = false })
+    RP.RegisterSource("writs", { title = "Writs", order = 2, refresh = true, collect = CollectWrits, done = WritDone, count = WritCount, preview = WritPreview, questLog = false, rowIcon = "hubWrits" })
 end

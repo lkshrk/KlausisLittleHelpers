@@ -5,78 +5,12 @@ local Plain = ns.Plain
 local Cur = {}
 ns.RouteCurrentStop = Cur
 
-local BANNER_H, HEAD_H = 20, 58
-local HEAD_ICON, HEAD_X, BAR_X, BAR_H = 20, 30, 160, 6
-local TOOL = 16
+local BANNER_H, TOOL, ITEM_MIN = 20, 16, 3
 
 local function NoWrap(fs)
     fs:SetWordWrap(false)
     fs:SetJustifyH("LEFT")
     return fs
-end
-
-local function HeadTip(head)
-    local parts = {}
-    for _, fs in ipairs({ head.name, head.line2, head.line3 }) do
-        if UI.IsCut(fs) then parts[#parts + 1] = fs:GetText() end
-    end
-    if #parts > 0 then UI.ShowTooltip(head, table.concat(parts, "\n")) else UI.HideTooltip() end
-end
-
-local function Head(parent)
-    local head = CreateFrame("Frame", nil, parent)
-    head:SetHeight(HEAD_H)
-    head:EnableMouse(true)
-    head:SetScript("OnEnter", function(self) self.hover = true; HeadTip(self) end)
-    head:SetScript("OnLeave", function(self) self.hover = false; UI.HideTooltip() end)
-    head:SetScript("OnHide", function(self)
-        if not self.hover then return end
-        self.hover = false
-        UI.HideTooltip()
-    end)
-    head.icon = head:CreateTexture(nil, "ARTWORK")
-    head.icon:SetPoint("CENTER", head, "TOPLEFT", 4 + HEAD_ICON / 2, -(4 + HEAD_ICON / 2))
-    head.name = NoWrap(UI.Style.Text(head, "heading", "gold"))
-    head.name:SetPoint("TOPLEFT", head, "TOPLEFT", HEAD_X, 0)
-    head.note = NoWrap(UI.Style.Text(head, "small", "grey"))
-    head.note:SetPoint("BOTTOMLEFT", head.name, "BOTTOMRIGHT", UI.Layout.ROW_GAP * 2, 0)
-    head.line2 = NoWrap(UI.Style.Text(head, "body", "white"))
-    head.line2:SetPoint("TOPLEFT", head, "TOPLEFT", HEAD_X, -24)
-    head.line3 = NoWrap(UI.Style.Text(head, "small", "grey"))
-    head.line3:SetPoint("TOPLEFT", head, "TOPLEFT", HEAD_X, -42)
-    head.bar = UI.ProgressBar(head, { height = BAR_H })
-    head.bar:SetPoint("TOPLEFT", head, "TOPLEFT", BAR_X, -46)
-    head.rule = head:CreateTexture(nil, "ARTWORK")
-    head.rule:SetHeight(1)
-    head.rule:SetPoint("BOTTOMLEFT", head, "BOTTOMLEFT", 0, 0)
-    head.rule:SetPoint("BOTTOMRIGHT", head, "BOTTOMRIGHT", 0, 0)
-    function head:OnLooksChanged() UI.PaintRule(self.rule) end
-    head:OnLooksChanged()
-    UI.OnLooksChanged(head)
-    function head:SetRowWidth(w)
-        self:SetWidth(w)
-        local textW = math.max(1, w - HEAD_X)
-        local noteW = self.note:IsShown() and (UI.TextWidth(self.note) + UI.Layout.ROW_GAP * 2) or 0
-        self.name:SetWidth(math.max(1, math.min(UI.TextWidth(self.name), textW - noteW)))
-        self.line2:SetWidth(textW)
-        self.line3:SetWidth(self.bar:IsShown() and (BAR_X - HEAD_X - UI.Layout.ROW_GAP * 2) or textW)
-        self.bar:SetBarWidth(math.max(1, w - BAR_X))
-    end
-    function head:Set(spec)
-        local ok = UI.Textures.ApplyOrDot(self.icon, spec.icon, HEAD_ICON)
-        self.iconName = ok and spec.icon or nil
-        self.icon:Show()
-        self.name:SetText(spec.name or "")
-        self.note:SetText(spec.note or "")
-        self.note:SetShown(spec.note ~= nil)
-        self.line2:SetText(spec.line2 or "")
-        self.line3:SetText(spec.line3 or "")
-        self.bar:SetShown(spec.cur ~= nil)
-        if spec.cur then self.bar:SetValue(spec.cur, spec.max) end
-        if self:GetWidth() > 0 then self:SetRowWidth(self:GetWidth()) end
-        if self.hover then HeadTip(self) end
-    end
-    return head
 end
 
 local function Banner(parent)
@@ -152,17 +86,48 @@ function Cur.Retip(panel)
     end
 end
 
+function Cur.Right(panel)
+    local block, Cols, Items = panel.currentBlock, ns.RouteStopColumns, ns.RouteStopItems
+    if not block then return end
+    local quests = {}
+    for _, q in ipairs(block.quests) do
+        local text = q.verb .. ": " .. q.title
+        quests[#quests + 1] = { text = text, long = text, icon = q.icon,
+            tip = { { left = text, gold = true }, { left = q.verb .. " at " .. block.stop.name } } }
+    end
+    local items, ids = Items.Lines(Items.Of(block.leg.stop))
+    panel.cols.itemIds = ids
+    local Lay = UI.Layout
+    local label = Cols.LABEL_H + Lay.ROW_GAP
+    local room = Cols.Room(panel.cols:GetHeight(), label + (#items > 0 and (Lay.GROUP_GAP + label) or 0))
+    local itemRoom = math.min(#items, math.max(ITEM_MIN, room - #quests), room - 1)
+    local sections = { { label = "At this stop", lines = Cols.Folded("At this stop", quests, room - itemRoom, 1) } }
+    if #items > 0 then sections[2] = { label = "Items", lines = Cols.Folded("Items", items, itemRoom, 1) } end
+    panel.cols.right:Fill(sections)
+end
+
 function Cur.Parts(panel)
-    if panel.head then return end
+    if panel.cols then return end
     local body = panel:Body()
     panel.banner = Banner(body)
-    panel.head = Head(body)
-    panel.head:Hide()
     panel.cols = ns.RouteStopColumns.Columns(body)
     panel.cols:Hide()
-    panel.items = ns.RouteStopItems.Frame(body)
+    panel.head = panel.cols.left.head
     panel.factPool, panel.facts = {}, {}
+    ns.RouteStopItems.Watch(panel.cols, function() Cur.Right(panel) end)
     Tools(panel)
+end
+
+function Cur.Stack(panel, banner)
+    local Lay = UI.Layout
+    local frames = {}
+    if banner then
+        panel.banner.text:SetText(banner)
+        frames[1] = panel.banner
+    end
+    panel.cols:SetHeight(panel:BodyHeight() - (banner and (BANNER_H + Lay.ROW_GAP) or 0))
+    frames[#frames + 1] = panel.cols
+    return frames
 end
 
 local function Current(view)
@@ -188,32 +153,27 @@ local function StepIcon(step)
 end
 
 local function HeadLine2(block)
-    local leg = block.leg
-    local parts = {}
-    if block.stop.zone then parts[#parts + 1] = block.stop.zone end
-    parts[#parts + 1] = UI.Plural(#block.quests, "1 quest", "%d quests")
-    local time = Plain.Number(leg.time)
-    if time and time >= 0 then parts[#parts + 1] = UI.Minutes(math.max(1, math.ceil(time / 60))) end
-    return table.concat(parts, UI.Style.SEP)
+    local parts = { UI.Plural(#block.quests, "1 quest", "%d quests") }
+    local time = Plain.Number(block.leg.time)
+    if time and time >= 0 then parts[2] = UI.Minutes(math.max(1, math.ceil(time / 60))) end
+    local zone = block.stop.zone
+    if zone and zone ~= "" then return zone, table.concat(parts, UI.Style.SEP) end
+    return parts[1], parts[2]
 end
 
-function Cur.Fill(panel, view, progress)
+function Cur.Fill(panel, view)
     local block = Current(view)
     if not block then return Cur.FillStart(panel, view) end
     Cur.Parts(panel)
+    local Cols, Lay = ns.RouteStopColumns, UI.Layout
     panel:SetTitle("Next stop")
     panel:SetCount("")
     panel:SetNote("")
-    panel.currentLeg, panel.guidance = block.leg, view.guidance
+    panel.currentLeg, panel.currentBlock, panel.guidance = block.leg, block, view.guidance
     panel:ShowTool("skip", true)
     panel:ShowTool("pin", view.guidance ~= nil and not view.paused)
-
-    local p = progress or {}
-    panel.head:Set({
-        icon = block.stop.icon, name = block.stop.name, line2 = HeadLine2(block),
-        line3 = p.total and (p.done .. " of " .. p.total .. " stops done") or nil,
-        cur = p.total and p.done, max = p.total,
-    })
+    panel.facts = {}
+    local frames = Cur.Stack(panel, view.paused and view.banner or nil)
 
     local steps, anchor = {}, nil
     for i, step in ipairs(block.steps) do
@@ -224,31 +184,20 @@ function Cur.Fill(panel, view, progress)
         if step.from and (step.kind == "flight" or step.kind == "boat") then
             tip = { { left = text, gold = true }, { left = "From " .. step.from } }
         end
-        steps[i] = { text = text, long = step.text, tip = tip, icon = StepIcon(step), grey = step.passed == true }
-        if not anchor and step.passed ~= true then anchor = i end
+        local passed = step.passed == true
+        steps[i] = { text = text, long = step.text, tip = tip, icon = StepIcon(step), grey = passed, dim = passed }
+        if not anchor and not passed then anchor = i end
     end
     local tail = {}
     if block.hint then tail[1] = { text = block.hint, icon = "info" } end
     tail[#tail + 1] = { text = "Go to " .. block.stop.name, icon = "mapPin" }
-    panel.cols.left:Fill("Getting there", steps, anchor or #steps + 1, tail)
-    local quests = {}
-    for _, q in ipairs(block.quests) do
-        quests[#quests + 1] = { text = q.title, icon = q.icon, long = q.verb .. ": " .. q.title,
-            tip = { { left = q.title, gold = true }, { left = q.verb .. " at " .. block.stop.name } } }
-    end
-    panel.cols.right:Fill("At this stop", quests, 1)
+    local room = Cols.Room(panel.cols:GetHeight(), Cols.HEAD_H + Lay.GROUP_GAP + Cols.LABEL_H + Lay.ROW_GAP)
+    local lines = Cols.Folded("Getting there", steps, math.max(1, room - #tail), anchor or #steps + 1)
+    for _, t in ipairs(tail) do lines[#lines + 1] = t end
+    local main, rest = HeadLine2(block)
+    panel.cols.left:Fill({ { head = { name = block.stop.name, main = main, rest = rest } }, { label = "Getting there", lines = lines } })
+    Cur.Right(panel)
 
-    panel.items:SetItems(ns.RouteStopItems.Of(block.leg.stop))
-
-    panel.facts = {}
-    local frames = {}
-    if view.paused then
-        panel.banner.text:SetText(view.banner)
-        frames[1] = panel.banner
-    end
-    frames[#frames + 1] = panel.head
-    frames[#frames + 1] = panel.cols
-    frames[#frames + 1] = panel.items
     local height = panel:Stack(frames)
     Cur.Retip(panel)
     return height
