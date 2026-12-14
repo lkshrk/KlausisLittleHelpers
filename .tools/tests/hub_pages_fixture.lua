@@ -1,5 +1,5 @@
 local CORE = { "Palette", "Textures", "Style", "Button", "IconButton", "ScrollArea", "ProgressBar", "ZoneHeader", "EmptyState", "Window",
-    "Grid", "TitleBand", "Panel", "TwoLineRow", "StatCell" }
+    "Grid", "TitleBand", "ColumnHeader", "Panel", "TwoLineRow", "StatCell" }
 
 local function Facade(accent, looks)
     local function Noop() end

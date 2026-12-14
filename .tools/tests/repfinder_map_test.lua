@@ -27,13 +27,22 @@ eq(R.MapNpc(hunt), scaldaron, "the map pin targets the drop NPC"); eq(R.MapNpc({
 eq(R.MapNpc({ startItem = head, dropFrom = { name = "Nowhere" } }), nil, "an unlocated drop NPC has no map target")
 eq(R.MapNpc({ giver = giver, dropFrom = scaldaron }), giver, "a giver comes before a drop"); eq(R.MapNpc(nil), nil)
 local opened, waypoint, user
+local function Record()
+    local show = ns.Waypoints.Show
+    ns.Waypoints.Show = function(point, title, opts)
+        show(point, title, opts)
+        ns.UI.Defer("record", function() opened = point.mapID end)
+    end
+end
+local Reload = FreshMaps
+FreshMaps = function() Reload(); Record() end
+Record()
 local defer = ns.UI.Defer
-local saved = { rawget(_G, "OpenWorldMap"), rawget(_G, "TomTom"), rawget(_G, "C_Map"), rawget(_G, "UiMapPoint"), rawget(_G, "C_SuperTrack") }
+local saved = { nil, rawget(_G, "TomTom"), rawget(_G, "C_Map"), rawget(_G, "UiMapPoint"), rawget(_G, "C_SuperTrack") }
 local good, problem = pcall(function()
     local known, removed, tracked = { [236] = true, [1444] = true }, {}, nil
     local marks, arrowEmpty, routeActive, added, uids = {}, true, false, 0, {}
     local function Key(m, x, y, t) return m .. ":" .. x .. ":" .. y .. ":" .. tostring(t) end
-    _G.OpenWorldMap = function(id) opened = id end
     _G.TomTom = TT({
         AddWaypoint = function(_, m, x, y, o)
             waypoint = { m, x, y, o.title, crazy = o.crazy, from = o.from, persistent = o.persistent }
@@ -54,7 +63,7 @@ local good, problem = pcall(function()
     eq(waypoint.crazy, true, "with no route and an empty arrow the arrow points at the new waypoint")
     opened, waypoint = nil, nil
     R.ShowOnMap(open)
-    eq(waypoint, nil); eq(added, 1); eq(opened, 236, "the map still opens"); eq(#removed, 0, "an existing waypoint is not added again, and none is removed")
+    eq(waypoint, nil); eq(added, 1); eq(opened, 236, "the point is still shown"); eq(#removed, 0, "an existing waypoint is not added again, and none is removed")
     known[236] = nil; arrowEmpty = false; FreshMaps()
     eq(R.CanShowOnMap(open), true, "a giver on a missing map with a known entrance can be shown")
     R.ShowOnMap(open)
@@ -73,7 +82,7 @@ local good, problem = pcall(function()
     opened, waypoint = nil, nil
     eq(R.CanShowOnMap({ id = 2, giver = giver }), false, "a giver on a missing map without an entrance cannot be shown")
     R.ShowOnMap({ id = 2, giver = giver })
-    eq(opened, nil, "no map and no entrance opens nothing"); eq(waypoint, nil); eq(#removed, 0)
+    eq(opened, nil, "no map and no entrance shows nothing"); eq(waypoint, nil); eq(#removed, 0)
     known[236] = true; FreshMaps()
     _G.TomTom = nil
     local canSet = true
@@ -87,9 +96,9 @@ local good, problem = pcall(function()
     _G.C_Map.SetUserWaypoint = nil; FreshMaps()
     eq(ns.Waypoints.Provider(), nil, "no TomTom and no game waypoint: no provider")
     user, opened = nil, nil
-    R.ShowOnMap(open); eq(opened, 236, "with no provider the pin still opens the map and errors on nothing"); eq(user, nil)
+    R.ShowOnMap(open); eq(opened, 236, "with no provider the pin errors on nothing"); eq(user, nil)
     _G.C_Map.SetUserWaypoint = function(p) user = p end; FreshMaps()
-    opened = nil; R.ShowOnMap({ id = 1 }); eq(opened, nil, "no giver, no map"); eq(R.CanShowOnMap({ id = 1 }), false); eq(R.CanShowOnMap(nil), false)
+    opened = nil; R.ShowOnMap({ id = 1 }); eq(opened, nil, "no giver, nothing shown"); eq(R.CanShowOnMap({ id = 1 }), false); eq(R.CanShowOnMap(nil), false)
     eq(R.CanShowOnMap({ id = 1, giver = { name = "Unplaced" } }), false, "a giver without a map id cannot be shown")
     local pointless = { name = "Pointless", mapID = 236 }
     eq(R.CanShowOnMap({ id = 4, giver = pointless }), false, "a giver on a known map without coordinates cannot be shown")
@@ -117,22 +126,21 @@ local good, problem = pcall(function()
     ns.UI.Defer = function(_, fn) queued = fn end
     opened = nil
     R.ShowOnMap(open)
-    eq(opened, nil, "in combat the map waits"); queued(); eq(opened, 236, "the queued map opens after combat")
+    eq(opened, nil, "in combat the waypoint waits"); queued(); eq(opened, 236, "the queued waypoint is set after combat")
 end)
 ns.UI.Defer = defer
-_G.OpenWorldMap, _G.TomTom, _G.C_Map, _G.UiMapPoint, _G.C_SuperTrack = saved[1], saved[2], saved[3], saved[4], saved[5]
+_G.TomTom, _G.C_Map, _G.UiMapPoint, _G.C_SuperTrack = saved[2], saved[3], saved[4], saved[5]
 if not good then error(problem, 0) end
 
-local saved2 = { rawget(_G, "OpenWorldMap"), rawget(_G, "TomTom"), rawget(_G, "C_Map") }
-local opened2, points = nil, {}
-_G.OpenWorldMap = function(id) opened2 = id end
+local saved2 = { nil, rawget(_G, "TomTom"), rawget(_G, "C_Map") }
+local points = {}
 _G.TomTom = TT({ AddWaypoint = function(_, m, x, y, o) points[#points + 1] = { m, x, y, o.title }; return {} end,
     WaypointExists = function() return false end, IsCrazyArrowEmpty = function() return true end })
 _G.C_Map = { GetMapInfo = function(m) return (m == 236 or m == 1444) and {} or nil end }; FreshMaps()
 R.HintFor = function(g) return g == giver and hint or nil end
 eq(R.CanShowPrereqOnMap({ questId = 151, need = "Of Friend and Fur", giver = giver, mappable = true }), true)
 eq(select("#", R.ShowPrereqOnMap({ questId = 151, need = "Of Friend and Fur", giver = giver, mappable = true })), 0)
-eq(#points, 1, "a prerequisite adds a waypoint for its giver"); eq(points[1][1], 236); eq(points[1][4], "Lorekeeper Lydros"); eq(opened2, 236)
+eq(#points, 1, "a prerequisite adds a waypoint for its giver"); eq(points[1][1], 236); eq(points[1][4], "Lorekeeper Lydros")
 local away = { name = "Away", mapID = 999, x = 0.2, y = 0.3, npcId = 1 }
 R.HintFor = function(g) return g == away and hint or nil end
 eq(R.CanShowPrereqOnMap({ questId = 152, need = "x", giver = away, mappable = true }), true, "a giver on a missing map shows its own entrance")
@@ -142,4 +150,4 @@ eq(R.CanShowPrereqOnMap({ questId = 151, need = "x" }), false); eq(R.CanShowPrer
 R.HintFor = function() return nil end
 eq(R.CanShowPrereqOnMap({ questId = 152, need = "x", giver = away, mappable = true }), false, "no map and no entrance: nothing to mark")
 R.ShowPrereqOnMap({ questId = 152, need = "x", giver = away, mappable = true }); eq(#points, 2)
-_G.OpenWorldMap, _G.TomTom, _G.C_Map = saved2[1], saved2[2], saved2[3]
+_G.TomTom, _G.C_Map = saved2[2], saved2[3]

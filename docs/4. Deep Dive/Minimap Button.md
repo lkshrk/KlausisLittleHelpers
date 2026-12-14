@@ -19,7 +19,7 @@ The button and the compartment entry share one click handler: `LeftButton` calls
 
 ## Options and settings
 
-The button has no settings and is always shown, like most addons' buttons; a `hide` flag left from an older version is cleared on load and on profile switches. LibDBIcon stores `minimapPos` in the feature's profile settings. On a profile switch, copy or reset, `onReset` refreshes the icon with the current settings.
+The button is shown by default. "Hide the minimap button" on the General settings page writes LibDBIcon's `hide` flag (default `false`) and refreshes the icon at once; `/klh`, the key binding and the addon compartment entry keep working while it is hidden. LibDBIcon stores `minimapPos` in the feature's profile settings. On a profile switch, copy or reset, `onReset` refreshes the icon with the current settings.
 
 ## Testing in game
 

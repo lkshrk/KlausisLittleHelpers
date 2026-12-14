@@ -36,6 +36,9 @@ function W.Visible(o, root)
 end
 
 local KINDS = {
+    { "columnHeader", function(o) return o.columnHeader end },
+    { "cellHit", function(o) return o.cellHit end },
+    { "tableRow", function(o) return o.ShowColumn and o.SetRowWidth end },
     { "twoLineRow", function(o) return o.SetTools and o.SetDim end },
     { "statCell", function(o) return o.SetCell end },
     { "panel", function(o) return o.AddTool and o.Body end },

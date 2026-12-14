@@ -11,7 +11,7 @@ local function Join(...)
     return out
 end
 
-local ROWS = { factionRow = true, questRow = true, stepRow = true, rewardRow = true, zoneHeader = true, bookRow = true, routeStopRow = true, optionRow = true, twoLineRow = true, statCell = true, railRunning = true, railMore = true }
+local ROWS = { factionRow = true, questRow = true, stepRow = true, rewardRow = true, zoneHeader = true, bookRow = true, routeStopRow = true, optionRow = true, twoLineRow = true, tableRow = true, lineRow = true, statCell = true, railRunning = true, railMore = true }
 local PLAIN = W.Allow(Join({
     { "upcomingHit", "overflow: the faction page's cut upcoming text" },
     { "factionNameHit", "overflow: the cut faction title" },
@@ -31,13 +31,15 @@ local TITLE_ONLY = W.Allow({
 
 local function Recorder(UI)
     local calls = {}
-    local saved = { UI.ShowTooltip, UI.ShowLinesTooltip, UI.ShowItemTooltip, UI.ShowCurrencyTooltip }
+    local saved = { UI.ShowTooltip, UI.ShowLinesTooltip, UI.ShowItemTooltip, UI.ShowCurrencyTooltip, UI.ShowQuestTooltip }
     UI.ShowTooltip = function(owner, text) calls[#calls + 1] = { kind = "plain", owner = owner, text = text } end
     UI.ShowLinesTooltip = function(owner, lines) calls[#calls + 1] = { kind = "lines", owner = owner, lines = lines } end
     UI.ShowItemTooltip = function(owner) calls[#calls + 1] = { kind = "item", owner = owner } end
     UI.ShowCurrencyTooltip = function(owner) calls[#calls + 1] = { kind = "item", owner = owner } end
+    UI.ShowQuestTooltip = function(owner) calls[#calls + 1] = { kind = "item", quest = true, owner = owner }; return true end
     return calls, function()
         UI.ShowTooltip, UI.ShowLinesTooltip, UI.ShowItemTooltip, UI.ShowCurrencyTooltip = saved[1], saved[2], saved[3], saved[4]
+        UI.ShowQuestTooltip = saved[5]
     end
 end
 

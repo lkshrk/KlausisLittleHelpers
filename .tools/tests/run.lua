@@ -40,8 +40,19 @@ local function NewEnv()
         if not env.ns.Plain and path ~= "Core/Plain.lua" then
             assert(loadfile("Core/Plain.lua"))("KlausisLittleHelpers", env.ns)
         end
+        if not env.ns.Tsm and path ~= "Core/Tsm.lua" then
+            assert(loadfile("Core/Tsm.lua"))("KlausisLittleHelpers", env.ns)
+        end
+        if not env.ns.Prices and path:sub(1, 11) ~= "Core/Prices" and path ~= "Core/Tsm.lua" and path ~= "Core/Plain.lua" then
+            for _, core in ipairs({ "Core/Prices.lua", "Core/Prices/Auctionator.lua", "Core/Prices/Tsm.lua" }) do
+                assert(loadfile(core))("KlausisLittleHelpers", env.ns)
+            end
+        end
         if not env.ns.QuestieReady and path ~= "Core/Questie.lua" then
             assert(loadfile("Core/Questie.lua"))("KlausisLittleHelpers", env.ns)
+        end
+        if not env.ns.ItemSources and path ~= "Core/ItemSources.lua" and path ~= "Core/Questie.lua" and path ~= "Core/Plain.lua" then
+            assert(loadfile("Core/ItemSources.lua"))("KlausisLittleHelpers", env.ns)
         end
         chunk("KlausisLittleHelpers", env.ns)
     end

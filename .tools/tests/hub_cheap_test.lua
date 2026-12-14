@@ -1,7 +1,7 @@
 local S = setfenv(assert(loadfile(".tools/tests/repfinder_setup.lua")), getfenv(1))()()
 local R, env, h, HF = S.R, S.env, S.h, S.HF
 
-local counts = { readiness = 0, questie = 0, ensure = 0, index = 0, turnIns = 0, build = 0 }
+local counts = { readiness = 0, questie = 0, ensure = 0, index = 0, turnIns = 0, build = 0, tsm = 0 }
 local function Count(key) return function() counts[key] = counts[key] + 1 end end
 
 ns.Data.Books = {
@@ -52,15 +52,23 @@ end
 _G.Auctionator = { API = { v1 = { GetAuctionPriceByItemID = function() end } }, Database = { GetPriceHistory = function() return {} end } }
 addon("Data/Writs.lua"); addon("Data/WaylaidCrates.lua")
 for _, f in ipairs({ "WritCrateSearch", "WritCrateState", "WritCrateDepth", "WritCrateHistory", "WritPlanCore", "WritPlanOptions", "WritPlanPrice",
-    "WritPlanRows", "WritPlanText", "WritPlanRun", "WritPlanDepth", "WritPlanList", "WritPlanEvents", "UI/AHButton", "UI/Layout", "UI/OptionRow",
+    "WritPlanRows", "WritPlanText", "WritPlanRun", "WritPlanDepth", "WritPlanList", "WritPlanEvents", "UI/AHHost", "UI/AHButton", "UI/Layout", "UI/OptionRow",
     "UI/LineRow", "UI/Controls", "UI/PlanPane", "UI/Page", "WritCrateUse", "WritCratePlanner" }) do
     addon("Features/WritCrate/" .. f .. ".lua")
 end
 HF.SetLoaded("Auctionator", true)
+_G.TSM_API = setmetatable({}, { __index = function() counts.tsm = counts.tsm + 1; return function() end end })
+ns.Data.Recipes = { professions = {}, list = {}, byItem = {} }
+for _, f in ipairs({ "DemandConfig", "DemandStrings", "DemandCooldown", "DemandFormat", "DemandRemaining", "DemandLogic", "DemandState", "DemandTsm", "DemandCatalog", "DemandStore", "DemandScan", "DemandTooltip",
+    "DemandView", "UI/TeachTool", "UI/SearchHead", "UI/Page", "CraftDemand" }) do
+    addon("Features/CraftDemand/" .. f .. ".lua")
+end
+HF.SetLoaded("TradeSkillMaster", true)
 local entries = ns.Hub.Entries()
 local seen = {}
 for _, e in ipairs(entries) do seen[e.key] = true end
 ok(seen.RepFinder and seen.Books and seen.TurnInRoute, "the Rep Finder, Books and the Turn-in Route are registered")
+ok(seen.CraftDemand, "Craft Demand is registered, with TradeSkillMaster poisoned")
 
 for _, e in ipairs(entries) do
     if e.key == "Books" then ok(e.hub.section and e.hub.section.count, "the Books section and its count are walked") end
@@ -125,7 +133,7 @@ local function DrawRoutePage()
     if not good then error(err, 0) end
     if #reported > 0 then error(table.concat(reported, "; "), 0) end
 end
-local NAMES = { build = "R.BuildModel", questie = "QuestieDB or Questie readiness", ensure = "RepQuests.Ensure", index = "R.StartIndex", turnIns = "I.EnsureTurnIns" }
+local NAMES = { tsm = "TradeSkillMaster", build = "R.BuildModel", questie = "QuestieDB or Questie readiness", ensure = "RepQuests.Ensure", index = "R.StartIndex", turnIns = "I.EnsureTurnIns" }
 
 local lastQueued
 local function Walk()
@@ -212,6 +220,7 @@ local EXPECT = {
     Books = { count = "0/1", state = "Every book is found.", lines = 1, first = "Library Books", progress = "table" },
     TurnInRoute = { count = "2 stops", state = "2 stops", lines = 1, first = "Quest turn-ins", progress = "table", running = "table", helperRunning = true },
     WritCratePlanner = { count = nil, lines = 0 },
+    CraftDemand = { count = nil, state = "Open Crafting to evaluate recipes", lines = 0 },
     FarmTracker = { state = "Farming", running = "table", helperRunning = true },
     RepTracker = { state = "Tracking", lines = 1, first = "Rep hand-ins", running = "table", helperRunning = true },
 }
@@ -236,6 +245,7 @@ local seeds = {
     ensure = function() ns.RepQuests.Ensure(576) end,
     index = function() R.StartIndex() end,
     turnIns = function() ns.RepTrackerItems.EnsureTurnIns(576) end,
+    tsm = function() local _ = _G.TSM_API.GetCustomPriceValue end,
     error = function() error("boom") end,
 }
 local repHub

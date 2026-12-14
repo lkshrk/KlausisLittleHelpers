@@ -116,7 +116,7 @@ end
 Boot()
 local spec = ns.features.RepTracker
 ok(spec ~= nil, "registers on Forever")
-eq(spec.tab, "helpers"); ok(spec.alwaysOn, "always on"); eq(spec.commands[1], "repfarm")
+eq(spec.page, nil); eq(spec.pageOrder, 3); ok(spec.alwaysOn, "always on"); eq(spec.commands[1], "repfarm")
 eq(spec.defaults.idleMinutes, 5); eq(spec.defaults.recentMinutes, 10)
 eq(ns.FEATURE_CLIENTS.RepTracker, "forever")
 eq(spec.title, "Rep Tracker"); eq(spec.launcher.text, "Toggle rep tracking")

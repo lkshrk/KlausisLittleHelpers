@@ -64,6 +64,8 @@ classDiagram
 - **`Core/Core.lua`**: everything described here.
 - **`Core/Schema.lua`**: the storage schema engine (see below).
 - **`Core/Questie.lua`**: `ns.QuestieLoaded()`, `ns.QuestieReady()` (`Questie.started`) and `ns.OnQuestieReady(key, fn, keepWaiting)`, one shared one-second wait for Questie to start; a key is dropped when `keepWaiting()` returns false.
+- **`Core/Tsm.lua`**: `ns.Tsm`, the one reader of TradeSkillMaster's public API, used by Craft Demand and the Writ & Crate Planner: `Available()` (`TSM_API`, else `TSMAPI_FOUR`, has `GetCustomPriceValue`), `Value(source, itemID)` (the price of `"i:<id>"` through `ns.Plain.Number`, nil on an error), `Valid(source)` (`IsCustomPriceValid`), `Texts()` (TSM's saved custom source texts, read only) and `Call(fn, ...)`, its `pcall` wrapper. Listed after `Core/Plain.lua`; the test runner preloads it too. `AuctionVisible()` tells whether TradeSkillMaster's auction window is in front (`IsUIVisible("AUCTION")`).
+- **`Core/Prices.lua`**, **`Core/Prices/Auctionator.lua`**, **`Core/Prices/Tsm.lua`**: `ns.Prices`, the price provider registry and its two providers, chosen in the Prices feature; see [Prices](<Prices.md>). Listed after `Core/Tsm.lua`; the test runner preloads them.
 - **`Core/Plain.lua`**: `ns.Plain`, the one secret-value guard: `IsSecret`, `Value`, `Number`, `Text` and `Flag`. Each returns nil (or false) for a secret value and always exactly one value.
 - **`Core/Bindings.lua`**, **`Bindings.xml`**: key binding names and bindings.
 - **`Core/Waypoints.lua`**: `ns.Waypoints`, the waypoint provider registry and the facade every feature marks through (see below).
@@ -118,7 +120,7 @@ Features register their commands from `enable`: `writs` (Writ & Crate Planner), 
 
 ### Key bindings
 
-`Bindings.xml` (loaded by the game by name, not listed in the TOC) declares the bindings in the game's Key Bindings settings, section `BINDING_HEADER_KLH`. Each binding runs `KLH.RunCommand("<subcommand>")`. `Core/Bindings.lua` sets the header and binding names; today there are three, `KLH_TOGGLE_REPFINDER` ("Toggle Rep Finder"), `KLH_TOGGLE_BOOKS` ("Toggle Library Books") and `KLH_TOGGLE_HUB` ("Toggle Klausi's Little Helpers", `KLH.RunCommand("")`, the same path as bare `/klh`). The first two features are Forever only, but the bindings show on retail too: a nil binding name would show the raw action name rather than hide the entry. A subcommand whose feature belongs to the other client prints "Not available on this client." instead of the unknown-command line. `bindings_test.lua` covers them on both clients.
+`Bindings.xml` (loaded by the game by name, not listed in the TOC) declares the bindings in the game's Key Bindings settings, section `BINDING_HEADER_KLH`. Each binding runs `KLH.RunCommand("<subcommand>")`. `Core/Bindings.lua` sets the header and binding names; today there are three, `KLH_TOGGLE_REPFINDER` ("Toggle Rep Finder"), `KLH_TOGGLE_BOOKS` ("Toggle Library Books") and `KLH_TOGGLE_HUB` ("Toggle KLH Window", `KLH.RunCommand("")`, the same path as bare `/klh`). It reopens the page that was open when the hub closed less than `Hub.REMEMBER` (300) seconds ago in this session (`Hub.Toggle` with no id; the close time is a Lua local, so a login or reload starts at Dashboard), else Dashboard; a page that is no longer listed also falls back to Dashboard. The first two features are Forever only, but the bindings show on retail too: a nil binding name would show the raw action name rather than hide the entry. A subcommand whose feature belongs to the other client prints "Not available on this client." instead of the unknown-command line. `bindings_test.lua` covers them on both clients.
 
 ### Guards for testing
 
@@ -153,7 +155,11 @@ Future versions require consecutive registered steps and synthetic fixtures with
 
 These are not part of the registry, but several features use them. `ns.UI` and the components in `Core/UI/` are described in [UI](<UI.md>).
 
-### `ns.Waypoints` (`Core/Waypoints.lua`)
+### `ns.ItemSources`
+
+`Core/ItemSources.lua` says where an item comes from, using data KLH already has. `IS.Catalog(itemId)` reads the Rep Finder's reward tables (`ns.Data.RepRewards`, `RepRewardVendors`, `RepRewardSources`) without building its model. `IS.Questie(itemId)` reads the item's `vendors`, `npcDrops`, `objectDrops` and `questRewards` from QuestieDB, only once Questie has started, with every call type-checked and under `pcall`. `IS.Lines(itemId)` turns both into tooltip lines for `UI.ShowItemTooltip`; the Crafting page shows them under a teaching item. `IS.Points(itemId)` gives the located sources (catalog vendors of the player's side, Questie vendors, the picked drop NPC or object) as `{ mapID, x, y, name, text }`, from QuestieDB spawns on a map the client knows, else the NPC's known entrance; nil until Questie has started. `IS.PickDrop` and `IS.ItemDrop` pick the drop source with the most spawns, for the Rep Finder too.
+
+## `ns.Waypoints` (`Core/Waypoints.lua`)
 
 Loaded after `Core/UI/` and before `Features/`; the providers in `Core/Guidance/` load right after it, in the TOC order TomTom, Game, EllesmereUI, Shortest Path (EllesmereUI reuses the game provider, so Game loads first). The Rep Finder, Library Books and the Turn-in Route mark through it and never touch a waypoint addon themselves. Every mark KLH adds is `from = "KlausisLittleHelpers"`, `persistent = false`; KLH never removes a waypoint it did not add.
 
@@ -172,12 +178,12 @@ A provider registers with `Wp.Register(spec)`: `key`, `label`, `order`, `caps = 
 | `Wp.Provider()` | The chosen provider (Waypoints option `provider`) when available, else the first available in order (Automatic), else nil. |
 | `Wp.Chosen()` | The setting and whether `Provider()` had to fall back. |
 | `Wp.Can(cap)`, `Wp.Reason(key)` | A capability of the resolved provider; why a provider is unavailable. |
-| `Wp.ManyMarksReason()` | Nil while the resolved provider has `marks`; else "<label> shows one waypoint at a time. Choose TomTom in the Waypoints options.", the TomTom update reason, or "Install TomTom to mark many places.". |
+| `Wp.ManyMarksReason()` | Nil while the resolved provider has `marks`; else "<label> shows one waypoint at a time. Choose TomTom in the General settings.", the TomTom update reason, or "Install TomTom to mark many places.". |
 | `Wp.OnProviderChanged(owner, fn)`, `Wp.ProviderChanged()` | `fn(old, new)` runs once per change of the resolved provider (the first resolution is silent). The Waypoints feature calls `ProviderChanged` on its option, a profile change and every `ADDON_LOADED`. |
 | `Wp.MapKnown(mapID)` | Whether `C_Map.GetMapInfo` has the map; memoised per map for the session. False for a secret or missing id or a missing info; a secret info counts as known for that call and is not memoised. |
 | `Wp.Unmarked(targets)` | The targets (`{ mapID, x, y, title }`) the provider's `exists` does not know; all of them without a `marks` provider. |
 | `Wp.AddAll(targets, deferKey, onDone)` | Marks the unmarked targets in one `ns.UI.Defer` batch under the required `deferKey` through a `marks` provider; nothing without one. `onDone` runs only when the batch ran deferred (in combat). |
-| `Wp.Show(point, title, opts)` | The provider's `show`, with the arrow unless a route is active or the provider's arrow is busy; then opens the world map, also with no provider. Deferred under the required `opts.deferKey`. On a single-target provider this replaces the route's target (see the Route Planner). |
+| `Wp.Show(point, title, opts)` | The provider's `show`, with the arrow unless a route is active or the provider's arrow is busy; then prints what it marked and with which provider (or that none is available). It never opens the world map: `OpenWorldMap` from addon code taints the map, and the next map opening in combat fails with `ADDON_ACTION_BLOCKED` on `SetPassThroughButtons`. Deferred under the required `opts.deferKey`. On a single-target provider this replaces the route's target (see the Route Planner). |
 | `Wp.OnChanged(owner, fn)` | `fn` runs after a provider `added` or `removed` event, at most once per frame per owner (`C_Timer.After(0)`). |
 | `Wp.Listen(owner, handlers)`, `Wp.Watch()` | Sink events fanned out to each owner under `pcall`. A provider keeps one sink, so owners listen here and never call `watch`; watching is retried on every use because a provider's addon may load later. |
 
@@ -185,11 +191,11 @@ The game provider waits one frame on a `USER_WAYPOINT_UPDATED` that leaves no us
 
 ### The hub (`Core/Hub/`)
 
-`KLHHubWindow` is a 950x496 window with a 150px rail and 800x470 page host. Dashboard is the default page. Settings is a section of the same window, with horizontal tabs and three columns of controls. The Active block sits above Settings.
+`KLHHubWindow` is a 950x496 window with a 150px rail and 800x470 page host. Dashboard is the default page. Settings is a section of the same window, with a page sidebar and three columns of controls. The Active block sits above Settings.
 
 - **Contract.lua** (`ns.HubContract`): validates section and provider contracts and cleans counts, ready lines and running entries, dropping secret and malformed values.
 - **Hub.lua** (`ns.Hub`): registers sections and feature providers, builds pages once, opens and refreshes them. `Pass` and `Memo` cache provider results within a draw; `Call` isolates provider failures. `Drawn` avoids a duplicate queued refresh.
-- **Rail.lua**: flat icon-and-title section list, counts and current-page accent, plus up to two Active entries and overflow. Settings is fixed at the bottom.
+- **Rail.lua**: flat icon-and-title section list, counts and current-page accent, plus up to two Active entries and overflow (`Hub.RailRunning` leaves out an entry whose text is the title of its own listed section, since that line already shows it). Settings is fixed at the bottom.
 - **Window.lua** and **Settings.lua**: shared shell and the embedded options page.
 - **Today.lua** (`ns.HubToday`, section `today`, title Dashboard): `Ready` and `Collect` read cached ready and running providers. Two full-width panels resize through `Panel:Place` as counts change, retaining their row pools. The visible Active panel updates once per second; daily reset updates once a minute. `TodayReady.lua` and `TodayRunning.lua` build reusable rows and actions.
 - **Helpers.lua** (`ns.HubHelpers`, section `helpers`, title Tracking): two tracker tiles, with faction selection on Reputation Start. Live elapsed clocks belong to Dashboard and the watcher, not the Tracking tiles.

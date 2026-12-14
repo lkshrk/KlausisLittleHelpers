@@ -61,7 +61,7 @@ eq(Wp.Can("marks"), true)
 eq(Wp.ManyMarksReason(), nil, "no reason while marks work")
 setting = "game"
 eq(Wp.Can("marks"), false)
-eq(Wp.ManyMarksReason(), "Game waypoint shows one waypoint at a time. Choose TomTom in the Waypoints options.")
+eq(Wp.ManyMarksReason(), "Game waypoint shows one waypoint at a time. Choose TomTom in the General settings.")
 avail.tomtom = false
 eq(Wp.ManyMarksReason(), "Install TomTom to mark many places.")
 avail.tomtom, outdated.tomtom = false, true
@@ -132,7 +132,7 @@ local shown = 0
 Wp.Register({ key = "noarrow", label = "No arrow", order = 0, caps = { marks = false, arrow = false, arrival = false },
     available = function() return true end, show = function() shown = shown + 1 end })
 setting = "noarrow"
-_G.OpenWorldMap = Noop
+ns.Print = Noop
 ns.UI = { Defer = function(_, fn) fn() end }
 Wp.Show({ mapID = 1, x = 0.1, y = 0.1 }, "T", { deferKey = "k" })
 eq(shown, 1, "Show works for a provider without an arrow")

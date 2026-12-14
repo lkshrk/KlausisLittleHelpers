@@ -214,9 +214,9 @@ local function SetSection(line, section, current, count)
         else
             line.count:SetText(text)
             line.count:SetTextColor(UI.Style.Color(ns.HubContract.CountColor(count.style)))
-            line.count:SetWidth(UI.TextWidth(line.count))
+            line.count:SetWidth(0)
             line.count:Show()
-            room = room - line.count:GetWidth() - L.ROW_GAP
+            room = room - UI.TextWidth(line.count) - L.ROW_GAP
         end
     end
     line.title:SetWidth(math.max(0, room))

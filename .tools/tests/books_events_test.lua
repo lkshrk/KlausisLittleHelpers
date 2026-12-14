@@ -88,7 +88,7 @@ addon("Features/Books/Books.lua")
 local B = ns.Books
 eq(#specs, 1, "one feature")
 local spec = specs[1]
-eq(spec.key, "Books"); eq(spec.title, "Library Books"); eq(spec.tab, "helpers"); eq(spec.alwaysOn, true)
+eq(spec.key, "Books"); eq(spec.title, "Library Books"); eq(spec.page, nil); eq(spec.pageOrder, 4); eq(spec.uses[1], "Guidance"); eq(spec.alwaysOn, true)
 eq(spec.description, "Lists the 40 library books of WoW Forever with what you have found and handed in, marks the rest on the map and routes to them.")
 eq(spec.help, "Open with /klh books, a key binding or Open on the Helpers page. The pin on a book marks it; the pin above the list marks every book you still need. Route plans the fastest way to them on this continent or on all.")
 eq(spec.launcher.text, "Library Books"); eq(spec.launcher.onClick, B.Toggle)

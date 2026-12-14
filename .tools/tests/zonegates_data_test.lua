@@ -17,6 +17,7 @@ for i, g in ipairs(G.list) do
     end
     ok(type(g.name) == "string" and g.name ~= "", "name " .. tag)
     ok(not g.name:find("[\128-\255]"), "ascii " .. tag)
+    ok(g.river == nil or g.river == true, "river flag " .. tag)
     ok(g.a ~= g.b, "two zones " .. tag)
     ok(g.mapID == g.a or g.mapID == g.b, "mapID is a or b " .. tag)
     ok(g.x > 0 and g.x < 1 and g.y > 0 and g.y < 1, "range " .. tag)
@@ -128,3 +129,7 @@ ok(Pair(1449, 1446), "Un'Goro - Tanaris")
 ok(Pair(1446, 1441), "Tanaris - Thousand Needles")
 ok(Pair(1444, 1441), "Feralas - Thousand Needles")
 ok(not Pair(1449, 1441), "no Un'Goro - Thousand Needles")
+local rivers = {}
+for _, g in ipairs(G.list) do if g.river then rivers[#rivers + 1] = g.name end end
+table.sort(rivers)
+eq(table.concat(rivers, ", "), "Duskwood river swim, Southfury River bridge", "the borders that are a river all along")

@@ -393,4 +393,22 @@ do
     eq(r3.hover, false, "the old owner lets go"); eq(r4.hover, true, "the new owner takes over the hover"); eq(r4.toolHover, true); ok(r4.hl:IsShown())
     env.Fire(tc, "OnLeave"); eq(r4.hover, false); eq(r4.hl:IsShown(), false)
 end
+do
+    local gap = UI.Layout.ROW_GAP
+    local slotted = UI.TwoLineRow(page, { height = 26, toolSlots = 2 }); slotted:SetRowWidth(300)
+    local a, b = Tool("add"), Tool("skip")
+    slotted:Set({ title = "Quests", value = "+3" })
+    eq(slotted.value.points[1][2], slotted); eq(slotted.value.points[1][4], -(6 + 2 * (16 + gap)), "the value clears both slots without tools")
+    slotted:SetTools({ a, b })
+    eq(a.points[1][4], -6); eq(b.points[1][4], -(6 + 16 + gap), "each tool has its own slot")
+    b:Hide(); slotted:Layout()
+    eq(a.points[1][4], -6); eq(slotted.value.points[1][4], -(6 + 2 * (16 + gap)), "a hidden tool keeps its slot")
+    a:Hide(); b:Show(); slotted:Layout()
+    eq(b.points[1][4], -(6 + 16 + gap), "a tool does not close up over a hidden one")
+    local titleEnd = slotted.title.points[1][4] + slotted.title:GetWidth()
+    ok(titleEnd <= 300 - (6 + 2 * (16 + gap)), "the title ends before the value column")
+    ok(not pcall(slotted.SetTools, slotted, { a, b, Tool("reset") }), "more tools than slots asserts")
+    ok(not pcall(UI.TwoLineRow, page, { height = 26, toolSlots = 4 }), "at most three slots")
+    ok(not pcall(UI.TwoLineRow, page, { height = 26, toolSlots = 0 }), "at least one slot")
+end
 env.Restore()

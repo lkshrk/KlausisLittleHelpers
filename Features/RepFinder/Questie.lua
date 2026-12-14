@@ -174,7 +174,7 @@ function R.State(id)
         return "open"
     end
     local states = QuestieDB.DoableStates
-    local text, unavailable, state = QuestieDB.IsDoableVerbose(id, false, true, true)
+    local text, unavailable, state = QuestieDB.IsDoableVerbose(id, true, true)
     if type(state) ~= "number" then return unavailable == true and "dropped" or "open", text end
     if StateIn(states, DROPPED, state) then return "dropped", text end
     if state == states.WRONG_RACE then

@@ -1,4 +1,6 @@
 local deferred
+local printed = {}
+ns.Print = function(m) printed[#printed + 1] = m end
 ns.UI = { Defer = function(key, fn)
     if deferred then deferred[#deferred + 1] = { key = key, fn = fn } else fn() end
 end }
@@ -61,11 +63,12 @@ Wp.AddAll(targets, "k"); eq(#added, 0, "without TomTom nothing is added")
 Wp.Show(a, "A", { deferKey = "show" })
 eq(userPoint and userPoint.m, 1, "without TomTom the user waypoint is set")
 eq(superTracked, true, "and super-tracked")
-eq(opened[#opened], 1, "the world map opens on the point")
+eq(#opened, 0, "Show never opens the world map, which would taint it")
+ok(printed[#printed]:find("A: marked with", 1, true), "it says what it marked")
 userPoint = nil
 Wp.Show({ mapID = 999, x = 0.5, y = 0.5 }, "X", { deferKey = "show" })
 eq(userPoint, nil, "no user waypoint where the map does not allow one")
-eq(opened[#opened], 999, "the map still opens")
+eq(#opened, 0)
 
 _G.TomTom = tomtom
 existing[Key(1, 0.1, 0.2, "A")] = true
@@ -100,7 +103,7 @@ eq(added[3].opts.crazy, false, "Show leaves a busy TomTom arrow alone")
 arrowEmpty = true
 existing[Key(2, 0.3, 0.4, "B")] = true
 Wp.Show(b, "B", { deferKey = "show" })
-eq(#added, 3, "Show adds no duplicate"); eq(opened[#opened], 2, "but still opens the map")
+eq(#added, 3, "Show adds no duplicate"); eq(#opened, 0)
 deferred = {}
 Wp.Show(a, "A", { deferKey = "mykey" })
 eq(deferred[1].key, "mykey", "Show defers under its key"); deferred = nil

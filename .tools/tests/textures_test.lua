@@ -27,8 +27,8 @@ for key, entry in pairs(T.NAMES) do
     end
 end
 
-local ICONS = { hubBooks = "hub-books", hubSettings = "hub-settings", hubActions = "hub-actions", hubToday = "hub-today", hubRoute = "hub-route", hubReputation = "hub-reputation", hubWrits = "hub-writs",
-    add = "add", refresh = "refresh", skip = "skip", reset = "reset" }
+local ICONS = { hubBooks = "hub-books", hubSettings = "hub-settings", hubActions = "hub-actions", hubToday = "hub-today", hubRoute = "hub-route", hubCrafting = "hub-crafting", hubReputation = "hub-reputation", hubWrits = "hub-writs",
+    add = "add", refresh = "refresh", skip = "skip", reset = "reset", toggleOn = "toggle-on", toggleOff = "toggle-off", stopSquare = "stop-square" }
 for name, file in pairs(ICONS) do
     eq(T.Resolve(name).file, "Interface\\AddOns\\KlausisLittleHelpers\\Media\\" .. file .. ".png", name .. " is our media")
     eq(T.NAMES[name].atlas, nil, name .. " has no atlas"); eq(T.NAMES[name].eui, nil, name .. " has no EUI media")
@@ -172,7 +172,7 @@ eq(Hits('t:SetAtlas("foo")'), "atlas"); eq(Hits('b:SetNormalAtlas("foo")'), "atl
 eq(Hits('t:SetAtlas(name)'), "", "an atlas from a variable is fine"); eq(Hits('UI.SkinMedia("icons\\x")'), "media"); eq(Hits("t:SetTexture(134400)"), "fileid")
 eq(Hits('local c = UI.Hex("#687282"); local x = 0.1234567'), "", "hex colours and decimals are no file ids")
 local function InScope(path)
-    local rep = (path:find("^Features/RepFinder/") or path:find("^Features/Books/") or path:find("^Features/WritCrate/UI/%a+%.lua$") or path == "Features/TurnInRoute/RoutePage.lua" or path == "Features/TurnInRoute/RouteStopRow.lua" or path == "Features/TurnInRoute/RouteSourcesPanel.lua" or path == "Features/TurnInRoute/RouteStopItems.lua" or path == "Features/TurnInRoute/RouteCurrentStop.lua" or path == "Features/TurnInRoute/RouteStopColumns.lua" or path == "Features/TurnInRoute/RouteStart.lua" or path == "Features/TurnInRoute/RouteStopsPanel.lua") and not path:find("^Features/[^/]+/Data/")
+    local rep = (path:find("^Features/RepFinder/") or path:find("^Features/Books/") or path:find("^Features/WritCrate/UI/%a+%.lua$") or path:find("^Features/CraftDemand/UI/%a+%.lua$") or path == "Features/TurnInRoute/RoutePage.lua" or path == "Features/TurnInRoute/RouteStopRow.lua" or path == "Features/TurnInRoute/RouteSourcesPanel.lua" or path == "Features/TurnInRoute/RouteStopItems.lua" or path == "Features/TurnInRoute/RouteCurrentStop.lua" or path == "Features/TurnInRoute/RouteStopColumns.lua" or path == "Features/TurnInRoute/RouteStart.lua" or path == "Features/TurnInRoute/RouteStopsPanel.lua") and not path:find("^Features/[^/]+/Data/")
     local core = (path:find("^Core/Hub/") or path:find("^Core/UI/[^/]+%.lua$") and path ~= "Core/UI/Textures.lua") or path == "Core/UI.lua"
     return rep or core
 end

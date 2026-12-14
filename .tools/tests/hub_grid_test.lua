@@ -157,6 +157,24 @@ Fresh(nil, function(_, page, UI)
     local tabbed = G.Band(page, UI)
     eq(#tabbed, 0, "a bandTab button is allowed: " .. Clean(tabbed))
     extra.bandTab = nil
+    extra.bandDropdown = true
+    local dropped = G.Band(page, UI)
+    eq(#dropped, 0, "a dropdown button is allowed beside the one labelled button: " .. Clean(dropped))
+    local more = {}
+    for i = 1, 3 do
+        more[i] = UI.Style.Button(page.band, { text = "Drop " .. i, width = 60, template = "UIMenuButtonStretchTemplate" })
+        more[i]:SetPoint("LEFT", page.band, "LEFT", 300 + i * 68, 0)
+        more[i].bandDropdown = true
+    end
+    more[3]:Hide()
+    eq(#G.Band(page, UI), 0, "three dropdowns are allowed: " .. Clean(G.Band(page, UI)))
+    more[3]:Show()
+    ok(Has(G.Band(page, UI), "4 dropdown buttons, at most 3"), "a fourth dropdown: " .. Clean(G.Band(page, UI)))
+    more[3].bandDropdown = nil
+    ok(Has(G.Band(page, UI), "2 labelled buttons without bandTab or bandDropdown"),
+        "an unmarked second labelled button: " .. Clean(G.Band(page, UI)))
+    for i = 1, 3 do more[i]:Hide() end
+    extra.bandDropdown = nil
     extra:Hide()
     eq(#G.Band(page, UI), 0, "a hidden button does not count")
 end)
@@ -180,6 +198,23 @@ Fresh(nil, function(_, page, UI)
     ok(Has(f, "unresolved"), "Inside: " .. Clean(f))
     fs:Hide()
     eq(#G.Inside(page, UI), 0, "a hidden unresolved frame is skipped")
+end)
+
+Fresh(nil, function(_, page, UI)
+    local ready = Panel(page, "ready")
+    local box = CreateFrame("EditBox", nil, ready.header, "SearchBoxTemplate")
+    box:SetSize(120, 22)
+    box:SetPoint("LEFT", ready.header, "LEFT", 6, 0)
+    eq(Clean(G.Inside(page, UI)), "", "the game's search box art is not judged")
+    box:ClearAllPoints()
+    box:SetPoint("LEFT", ready.header, "LEFT", 6, 40)
+    ok(Has(G.Inside(page, UI), "outside"), "but the box itself is")
+    local plain = CreateFrame("Frame", nil, ready.header)
+    plain:SetSize(20, 20)
+    plain:SetPoint("LEFT", ready.header, "LEFT", 6, 0)
+    box:Hide()
+    plain:CreateTexture(nil, "ARTWORK")
+    ok(Has(G.Inside(page, UI), "unresolved"), "any other frame's unplaced art still fails")
 end)
 
 Fresh(nil, function(_, page, UI)

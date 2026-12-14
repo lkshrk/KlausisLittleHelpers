@@ -125,12 +125,27 @@ function S.ButtonFace(button, repaint)
     return face
 end
 
+-- A font string's own font is lost on every button state change; an owned font object keeps EUI's font.
+local function ButtonFont(name, source)
+    local base, make = _G[source], _G.CreateFont
+    if type(base) ~= "table" or type(make) ~= "function" then return base end
+    local font = _G[name]
+    if type(font) ~= "table" then
+        font = make(name)
+        font:CopyFontObject(base)
+        UI.SkinFont(font)
+    end
+    return font
+end
+
 function S.Button(parent, opts)
     local b = CreateFrame("Button", nil, parent, opts.template or "UIPanelButtonTemplate")
     b:SetSize(opts.width or 110, opts.height or 22)
-    local normal, highlight, disable = _G.GameFontNormal, _G.GameFontHighlight, _G.GameFontDisable
-    if normal then b:SetNormalFontObject(normal) end
-    if highlight then b:SetHighlightFontObject(highlight) end
+    local normal, disable = ButtonFont("KLHButtonFont", "GameFontHighlight"), ButtonFont("KLHButtonDisabledFont", "GameFontDisable")
+    if normal then
+        b:SetNormalFontObject(normal)
+        b:SetHighlightFontObject(normal)
+    end
     if disable then b:SetDisabledFontObject(disable) end
     b:SetText(opts.text or "")
     b:SetMotionScriptsWhileDisabled(true)

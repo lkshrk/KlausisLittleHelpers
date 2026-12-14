@@ -200,7 +200,7 @@ end
 ns.RegisterFeature({
     key = KEY,
     title = "RestedXP Quest Sync",
-    tab = "thirdparty",
+    page = "qol", pageOrder = 5,
     description = "Your quest tracker (Questie's, or the default one without Questie) shows the quests of your current RestedXP guide and untracks every other quest, on a guide switch, on each accepted quest and when the guide window opens. Changes nothing while the guide window is closed.",
     help = "Tracks the quests of your current RestedXP guide and untracks the rest, in Questie's tracker or the default one (up to 25 quests). Turning it on or off needs a reload.",
     requires = { "RXPGuides" },

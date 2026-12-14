@@ -1,6 +1,6 @@
 # Deep Dive: Waypoints
 
-The Waypoints feature (`Features/Guidance/Guidance.lua`, key `Guidance`, WoW Forever, helpers tab, `alwaysOn`) chooses what shows KLH's waypoints and arrow for the Turn-in Route, the Rep Finder and Library Books. The providers themselves and `ns.Waypoints` are described in [Core](<Core.md>).
+The Waypoints feature (`Features/Guidance/Guidance.lua`, key `Guidance`, WoW Forever, a group on the General settings page, `alwaysOn`) chooses what shows KLH's waypoints and arrow for the Turn-in Route, the Rep Finder and Library Books. The providers themselves and `ns.Waypoints` are described in [Core](<Core.md>).
 
 ## Option
 
@@ -22,7 +22,7 @@ The Waypoints feature (`Features/Guidance/Guidance.lua`, key `Guidance`, WoW For
 | EllesmereUI arrow | no, one game waypoint | EllesmereUI's Waypoint Arrow | `NAVIGATION_DESTINATION_REACHED` |
 | Game waypoint | no, one game waypoint | none (the super-tracked waypoint) | `NAVIGATION_DESTINATION_REACHED` |
 
-Without a provider that holds many marks, "Mark all" in the Rep Finder and Library Books and the Turn-in Route's "Route Waypoints" option are off, with `Wp.ManyMarksReason()` as the reason. The single map pins still work: they show the one waypoint, and with no provider at all they open the map without a marker.
+Without a provider that holds many marks, "Mark all" in the Rep Finder and Library Books and the "Route Waypoints" option (General, under Waypoints; it stores `features.TurnInRoute.waypoints`) are off, with `Wp.ManyMarksReason()` as the reason. The single map pins still work: they show the one waypoint, and with no provider at all they only print that nothing can mark the place. KLH never opens the world map itself, because doing so from addon code taints it.
 
 ## Own marks only
 

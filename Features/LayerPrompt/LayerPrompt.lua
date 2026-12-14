@@ -138,8 +138,7 @@ end
 ns.RegisterFeature({
     key = KEY,
     title = "Layer Change Prompt",
-    tab = "qol",
-    section = "Interface",
+    page = "qol", pageOrder = 2,
     description = "Moves Blizzard's layer change prompt and keeps it above other frames.",
     help = "Puts Blizzard's \"moving you to another layer\" prompt (click it to change layer now) where you want it, above other frames.",
     alwaysOn = true,

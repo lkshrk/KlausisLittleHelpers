@@ -2,7 +2,7 @@ Small helpers for questing, routes and professions. Runs on **retail** and **WoW
 
 ## The window
 
-`/klh`, the minimap button (left-click) or the key binding "Toggle Klausi's Little Helpers" opens Dashboard in a shared window. Each page has a monochrome icon on the rail, with an accent bar on the current page. Settings is at the bottom; `/klh settings` and right-clicking the minimap button open it directly. Settings pages use tabs and three equally sized columns of controls.
+`/klh`, the minimap button (left-click) or the key binding "Toggle KLH Window" opens Dashboard in a shared window. Each page has a monochrome icon on the rail, with an accent bar on the current page. Settings is at the bottom; `/klh settings` and right-clicking the minimap button open it directly. Settings pages use tabs and three equally sized columns of controls.
 
 The rail shows counts where available. Active lists up to two ongoing sessions or routes above Settings; hover for details or click to open the relevant page. Additional entries appear under "+N more", which opens Dashboard.
 
@@ -10,8 +10,9 @@ The rail shows counts where available. Active lists up to two ongoing sessions o
 - **Tracking** starts and stops the Reputation and Farm Trackers. Starting reputation tracking opens a faction selection menu; fishing starts automatically.
 - **Route** previews ready stops and lets you choose sources or plan a route. When active, it shows the current stop, available sources and ordered stops.
 - **Reputation** is the Rep Finder, below.
+- **Crafting** (Forever, needs TradeSkillMaster) ranks every profession recipe by the gold it should earn a day; see TradeSkillMaster Craft Demand below.
 - **Books** shows the book collection, selected book details and milestone rewards.
-- **Settings** contains configuration, feature options and profiles.
+- **Settings** has a sidebar with General (what shows waypoints, where prices come from, the minimap button), one page per tool, QoL for the small helpers, Profiles and About. Each shared choice is set once, on General.
 
 ## Rep Finder (WoW Forever)
 
@@ -47,13 +48,14 @@ All 40 library books on one page of the KLH window, so you can see what is left 
 
 ## Writ & Crate Planner (WoW Forever)
 
-Plans the cheapest Craftsman's Writs, Waylaid Crates and Forged Delivery Receipts that reach a trade camp reputation or Merchant's Favor target, from your Auctionator prices. It needs Auctionator.
+Plans the cheapest Craftsman's Writs, Waylaid Crates and Forged Delivery Receipts that reach a trade camp reputation or Merchant's Favor target, from your Auctionator or TradeSkillMaster prices. It needs one of the two; with only one installed KLH uses that one, and with both it uses Auctionator unless you pick TradeSkillMaster under **Prices** in the KLH options.
 
-- Open it with `/klh writs`, or the "Writ Planner" button beside the auction house. The button shows while the auction house is open and the planner is not visible, and carries a chevron and the change against the usual price for writs and for crates. "Plan writs" on a Merchant's Favor faction page of the Reputation page opens it too.
+- Open it with `/klh writs`, or the "Writ Planner" button beside the auction house. The button shows while the auction house is open and the planner is not visible (with TradeSkillMaster's auction window in front it sits above that window's top right corner, and the planner opens beside it, or over its right part when the window fills the screen), and carries a chevron and the change against the usual price for writs and for crates. "Plan writs" on a Merchant's Favor faction page of the Reputation page opens it too.
 - The top of the page shows your standing and Favor (click it to open that faction in Reputation), the Rep and Favor buttons, the amount to gain with an arrow that fills in the rep to reach a standing, Search and the settings gear.
 - Search plans at the auction house: type an amount and press Search or Enter. It adds up live listings for the items you buy in bulk, and Cancel stops it. Away from the auction house you can browse the last result of the session.
 - The left column lists every option, cheapest first, with its cost and zones and a chevron when it is cheap, high or not worth buying against the usual price. Hover an option to see its cost breakdown. Click one to pick it: its groups (fold them by their header) and what to buy follow.
-- The right column shows the summary and the plan of the picked option. **Reset** clears the amount and the plan; **Create Auctionator list** makes a shopping list of what you still need to buy and opens it at the auction house.
+- The right column shows the summary and the plan of the picked option. **Reset** clears the amount and the plan; **Create Auctionator list** makes a shopping list of what you still need to buy and opens it at the auction house. Without Auctionator the button reads **Copy TSM search** and shows the plan as a search you copy into TradeSkillMaster's Shopping tab.
+- With TradeSkillMaster as the price source, prices come from the price source you name under Prices on the General settings page (default `dbminbuyout`) and the price check compares against a second one (default `dbmarket`) instead of a price history.
 - `/klh writs macros`, or Create macros in the planner's settings, makes the macros "KLH Receipt" and "KLH Fill Crate": one press per item puts a receipt on an empty crate or fills a crate.
 - The planner learns real reputation values from your turn-ins.
 
@@ -71,27 +73,30 @@ Follows a reputation farm while you play. Open it with `/klh repfarm` (optionall
 
 ## Other helpers
 
-- **Turn-in Route** (Forever): plans the fastest route to your stops, with flights, ships and zeppelins, guided by the waypoint provider you choose (see Waypoints below). At a flight master it flies you to the route's next flight destination (hold Shift to choose yourself).
+- **Turn-in Route** (Forever): plans the fastest route to your stops, with flights, ships and zeppelins and walks measured along the walkable ground (around cliffs and lakes, over bridges, through tunnels, and on the cities' own floors), guided by the waypoint provider you choose (see Waypoints below). At a flight master it flies you to the route's next flight destination (hold Shift to choose yourself).
   - **One route, several sources.** Quests ready to turn in, writs, library books, Rep Finder quest givers and Rep Tracker hand-ins can all be in the same route. Each stop shows the verb of its source ("Turn in", "Pick up", "Hand in") and its icon.
   - **Adding.** The checkmark on the world map adds every ready quest and writ (right-click to add one source, such as Rep givers or Books, or to stop the route); Choose Rep givers on the Route page. Route in Library Books and the Add buttons on the Route page add sources. Every add goes into the route you already have and plans again from where you stand. Only Refresh starts over from the sources.
-  - **The Route page** has three panels: Next stop shows directions, quests and needed items; Add to route lists sources with switches, counts of new stops and Add buttons; Stops lists the route in order, with travel estimates where known. Click a stop to aim the arrow, or Ctrl+click to skip it. With no route, Plan route orders ready stops from your position and the list previews what is available. A switched-off source is skipped in later plans; its stops stay until Refresh. Stopping asks for confirmation, and the Rep givers selections are forgotten when the route ends. The Route page reports the last plan message.
-  - **The Quest Route window** is a strip with the current stop and a count like "4 stops left - 2 left out". Click its title to open the Route page.
+  - **The Route page** has three panels: Next stop shows the directions on the left and the quests and needed items (with how many you hold) on the right; Add to route lists sources with switches, counts of new stops and Add buttons; Stops lists the route in order, with travel estimates where known. Click a stop to aim the arrow, or right-click to skip it. With no route, Plan route orders ready stops from your position and the list previews what is available. A switched-off source is skipped in later plans; its stops stay until Refresh. Stopping asks for confirmation, and the Rep givers selections are forgotten when the route ends. The Route page reports the last plan message.
+  - **The Quest Route window** lists the last stop you finished, the current stop and the next two, with a count like "4 stops left - 2 left out". "Stops in the route window" in the Route settings sets how many (1 to 8). Click its title to open the Route page.
+  - **On the world map** each walk is drawn along the ground it uses, and along the road where the game paints one.
   - **Limit.** A route holds 25 stops. The rest is reported as "N stops left out" in the message, on the strip and on the Route page, and an add looks at them again.
   - **Finished stops leave by themselves**: a turned-in quest, a handed-in or found book, a picked-up quest or a hand-in whose items are gone. A source whose data is not loaded yet keeps its stops and says so ("their stops stay") instead of failing.
+- **Prices** (Forever): chooses where KLH takes item prices from, Auctionator or TradeSkillMaster. Automatic uses the one that is installed, and Auctionator when both are. For TradeSkillMaster you can name the price source for today's price and the one the price check compares against. The Writ & Crate Planner uses it.
 - **Waypoints** (Forever): chooses what shows KLH's waypoints and arrow for the Turn-in Route, the Rep Finder and Library Books: Automatic (the first available), TomTom, Shortest Path Forever, the game waypoint or EllesmereUI's arrow. TomTom shows many waypoints at once; the others show one at a time. Unavailable choices say why and are greyed.
-- **Writ & Crate Planner** (Forever): a separate planner window beside the auction house. It plans the cheapest writs, crates and receipts for a reputation or Merchant's Favor target from your Auctionator prices, with a buy-or-wait price check (see Writ & Crate Planner above).
+- **Writ & Crate Planner** (Forever): a separate planner window beside the auction house. It plans the cheapest writs, crates and receipts for a reputation or Merchant's Favor target from your Auctionator or TradeSkillMaster prices, with a buy-or-wait price check (see Writ & Crate Planner above).
 - **RestedXP Quest Sync** (Forever): keeps your quest tracker on the current RestedXP guide.
 - **Soulstone Reminder** (Forever): warns when a soulstone is ready and no healer has one.
 - **Layer Change Prompt** (Forever): moves the layer change prompt where you want it (Shift-drag).
 - **Farm Tracker** (retail and Forever): tracks fishing and farming sessions with loot and per-area history. A click on its watcher title opens Dashboard.
 - **Rep Tracker** and **Library Books** (Forever): see their sections above.
 - **TustUI Enhanced XP Bar** (retail and Forever): session XP and XP/hour on TustUI's XP bar.
-- **Minimap Button** (retail and Forever): left-click opens the window, right-click the settings, also in the addon compartment.
+- **Minimap Button** (retail and Forever): left-click opens the window, right-click the settings, also in the addon compartment. It can be hidden on the General settings page.
+- **TradeSkillMaster Craft Demand** (Forever): a Crafting page in the KLH window that lists every profession recipe as a table (sale rate, sales a day, profit, gold a day) in the sections Pass, Fails a gate, No profit and No data, kept between sessions with its scan time, searchable by name, sortable by column and ranked by the gold it should earn a day (profiles High volume, Regular, Premium; your professions, all or one; all, learned or not learned recipes, with the item that teaches an unlearned one), and a "KLH Demand" block with the same figures on the tooltip of every item a profession makes. TradeSkillMaster holds the formula: you create six custom sources there once (checks on sale rate, daily sales, return and profit, lost deposits, gold a day), KLH reads their values, and your TradeSkillMaster operations can use the same sources. `/klh demand` opens the page; `/klh demand setup` checks the sources.
 - **Icon Search** (retail and Forever): search the game's icon pickers by item or ability name, texture filename or appearance, such as "green potion" or "purple skull". Works even for items and spells you do not own.
 
 ## Optional addons
 
-Questie (Rep Finder quest lists, Library Books hand-ins and routes), TomTom (waypoints and Mark all, 4.4.0 or newer), BtWQuests (chain names), Auctionator (writ prices), Shortest Path Forever (guidance), RestedXP (quest sync), TustUI (XP bar). EllesmereUI is supported: KLH windows take on its look and colours, and its Waypoint Arrow shows the game waypoint.
+Questie (Rep Finder quest lists, Library Books hand-ins and routes), TomTom (waypoints and Mark all, 4.4.0 or newer), BtWQuests (chain names), Auctionator or TradeSkillMaster (writ prices), Shortest Path Forever (guidance), RestedXP (quest sync), TustUI (XP bar). EllesmereUI is supported: KLH windows take on its look and colours, and its Waypoint Arrow shows the game waypoint.
 
 ## License
 
@@ -106,7 +111,7 @@ Bundled data:
 - [CMaNGOS classic-db](https://github.com/cmangos/classic-db) (GPL-3.0): the landing points of the six mage city teleports in `Data/Teleports.lua`.
 - [Carbonite-Forever](https://github.com/Alexsir-Wolf/Carbonite-Forever) (GPL-3.0): the walkable zone crossings in `Data/ZoneGates.lua` come from its WoW Forever zone connections; [docs/zone-gates.md](https://github.com/lkshrk/KlausisLittleHelpers/blob/main/docs/zone-gates.md) lists each one.
 - [wago.tools](https://wago.tools): WoW Forever client tables: taxi paths and spell names behind `Data/TaxiPaths.lua` and `Data/Teleports.lua`, `Faction` (faction identity) behind the Rep Finder factions and `ItemSparse` (reward standings) behind its reward catalog. That game data belongs to Blizzard Entertainment.
-- WoW Forever client terrain: `Data/Terrain.lua` (walkable regions and walking distances, not used by the route planner yet) is derived from the installed client's terrain tiles, read with [CascLib](https://github.com/ladislav-zezula/CascLib) (MIT, not bundled) by `scripts/terrain/`, with zones from the wago.tools `AreaTable`, `UiMap` and `UiMapAssignment` tables; [docs/terrain-routing.md](https://github.com/lkshrk/KlausisLittleHelpers/blob/main/docs/terrain-routing.md) describes it. That game data belongs to Blizzard Entertainment.
+- WoW Forever client terrain: `Data/Terrain.lua` (walkable regions and walking distances, which the route planner walks by) is derived from the installed client's terrain tiles, read with [CascLib](https://github.com/ladislav-zezula/CascLib) (MIT, not bundled) by `scripts/terrain/`, with zones from the wago.tools `AreaTable`, `UiMap` and `UiMapAssignment` tables; [docs/terrain-routing.md](https://github.com/lkshrk/KlausisLittleHelpers/blob/main/docs/terrain-routing.md) describes it. That game data belongs to Blizzard Entertainment.
 - [Forever Knowledge Base](https://github.com/gBlaku/wow-forever-kb): its item and item source exports, read by the Rep Finder rewards updater, corroborate the reward standings in `Features/RepFinder/Data/Rewards.lua`.
 - [Wowhead Forever](https://www.wowhead.com/forever): item tooltips behind `Data/WaylaidCrates.lua`.
 - Library Books placement: the Wowhead Forever, [method.gg](https://www.method.gg/wow-forever/wow-forever-all-library-books-locations-and-rewards) and [mmonster.co](https://mmonster.co/wow-forever/guides/library-books) library book guides, compared for each book in [docs/books.md](https://github.com/lkshrk/KlausisLittleHelpers/blob/main/docs/books.md). The hint texts are our own wording.

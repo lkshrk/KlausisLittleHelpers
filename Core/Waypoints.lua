@@ -78,7 +78,7 @@ function Wp.ManyMarksReason()
         if other.caps.marks then
             local ok, reason, missing = other.available()
             if ok then
-                return (spec and spec.label or "No waypoint addon") .. " shows one waypoint at a time. Choose TomTom in the Waypoints options."
+                return (spec and spec.label or "No waypoint addon") .. " shows one waypoint at a time. Choose TomTom in the General settings."
             end
             if not missing then update = update or reason end
         end
@@ -219,7 +219,11 @@ function Wp.Show(point, title, opts)
     ns.UI.Defer(opts.deferKey, function()
         WatchAll()
         local spec = Wp.Provider()
-        if spec then spec.show(point, title, { arrow = not ArrowBusy(spec) }) end
-        OpenWorldMap(point.mapID)
+        if spec then
+            spec.show(point, title, { arrow = not ArrowBusy(spec) })
+            ns.Print((title or "Waypoint") .. ": marked with " .. spec.label .. ".")
+        else
+            ns.Print("No waypoint addon or game waypoint available to mark " .. (title or "this place") .. ".")
+        end
     end)
 end

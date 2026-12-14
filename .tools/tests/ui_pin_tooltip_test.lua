@@ -22,4 +22,4 @@ lines = UI.PinTooltip("NPC", nil, 120)
 eq(#lines, 2); eq(lines[2].left, "No map location known.")
 ns.Waypoints.Provider = function() return nil end
 lines = UI.PinTooltip("NPC", { x = 0.5, y = 0.5 })
-eq(lines[3].left, "Click to open the map without a marker."); eq(lines[4].left, "Runs after combat.")
+eq(lines[3].left, "No waypoint addon or game waypoint to mark with."); eq(lines[4].left, "Runs after combat.")

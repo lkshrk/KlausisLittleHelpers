@@ -20,6 +20,34 @@ local function TitleTip(panel)
     if #parts > 0 then UI.ShowTooltip(hit, table.concat(parts, "\n")) else UI.HideTooltip() end
 end
 
+local function PlaceColumns(panel)
+    local edge, left = UI.Grid.INSET + panel:BodyWidth(), nil
+    local kept = {}
+    for i, fs in ipairs(panel.columnLabels) do
+        local spec, head = panel.columnSpecs[i], fs.columnHead
+        local frame = spec and spec.frame
+        head:SetShown(spec ~= nil and not frame)
+        local x
+        if frame then
+            x = UI.Grid.INSET + (spec.left or 0)
+            if frame:GetParent() ~= panel.header then frame:SetParent(panel.header) end
+            frame:ClearAllPoints()
+            frame:SetPoint("LEFT", panel.header, "LEFT", x, 0)
+            frame:SetWidth(spec.width)
+            frame:Show()
+            kept[frame] = true
+        elseif spec then
+            x = head:SetColumn(spec, UI.Grid.INSET, edge)
+        end
+        if x then left = left and math.min(left, x) or x end
+    end
+    for frame in pairs(panel.columnFrames) do
+        if not kept[frame] then frame:Hide() end
+    end
+    panel.columnFrames = kept
+    return left
+end
+
 local function Layout(panel)
     local L = UI.Layout
     local prev, toolsW = nil, 0
@@ -42,6 +70,8 @@ local function Layout(panel)
 
     local limit = panel:GetWidth() - L.LABEL_X
     if prev then limit = limit - toolsW - L.ROW_GAP end
+    local columnsLeft = PlaceColumns(panel)
+    if columnsLeft then limit = math.min(limit, columnsLeft - NOTE_GAP) end
     local room = limit - L.LABEL_X
 
     local hasCount = HasText(panel.count)
@@ -100,6 +130,14 @@ local function Methods(panel)
 
     function panel:SetNote(text)
         self.note:SetText(text or "")
+        Layout(self)
+    end
+
+    function panel:SetColumns(list)
+        self.columnSpecs = list or {}
+        for i = #self.columnLabels + 1, #self.columnSpecs do
+            self.columnLabels[i] = UI.ColumnHeader(self.header).label
+        end
         Layout(self)
     end
 
@@ -257,7 +295,7 @@ function UI.Panel(page, opts)
     assert(slot, "panel needs a grid slot")
     G.Place(panel, page, slot[1], slot[2], slot[3], slot[4])
     local w = panel:GetWidth()
-    panel.tools, panel.rows = {}, {}
+    panel.tools, panel.rows, panel.columnLabels, panel.columnSpecs, panel.columnFrames = {}, {}, {}, {}, {}
     Methods(panel)
 
     panel.fill = UI.PanelFill(panel, "BACKGROUND", UI.Palette.raise, UI.TILE_ALPHA)

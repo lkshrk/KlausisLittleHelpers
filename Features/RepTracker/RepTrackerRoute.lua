@@ -192,7 +192,7 @@ function RR.Register()
     local RP = ns.RoutePlanner
     if not RP then return end
     RP.RegisterSource(KEY, {
-        title = "Rep hand-ins", order = 40, refresh = true, questLog = false, verb = "Hand in", stopIcon = "questActive",
+        title = "Rep hand-ins", order = 40, refresh = true, questLog = false, verb = "Hand in", stopIcon = "questActive", rowIcon = "hubReputation",
         noun = { "hand-in", "hand-ins" }, windowTitle = "Rep Route", empty = "No rep hand-ins to route.",
         refreshTip = "Route your rep hand-ins again.", finishedText = "Refresh routes the rep hand-ins you can make.",
         collect = Collect, count = Count, preview = Preview, done = Done,

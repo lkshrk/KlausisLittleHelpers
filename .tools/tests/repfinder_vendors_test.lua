@@ -101,7 +101,7 @@ local good, problem = pcall(function()
     eq(Tip(pin), "gold:Lightspark|?:40.0, 50.0|grey:Click to mark on the map.")
     eq(Tip(page.vendors[3].pin), "gold:Lost|grey:No map location known.")
     ns.Waypoints.Provider = function() return nil end
-    eq(Tip(pin), "gold:Lightspark|?:40.0, 50.0|grey:Click to open the map without a marker.",
+    eq(Tip(pin), "gold:Lightspark|?:40.0, 50.0|grey:No waypoint addon or game waypoint to mark with.",
         "without a waypoint addon the pin stays active and says so")
     ok(pin.enabled ~= false, "no provider keeps the pin active")
     ns.Waypoints.Provider = function() return { key = "x" } end

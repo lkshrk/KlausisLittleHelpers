@@ -17,9 +17,25 @@ eq(btn.template, "UIPanelButtonTemplate"); eq(btn.width, 72); eq(btn.height, 22)
 local normalFont, highlightFont, disableFont = {}, {}, {}
 _G.GameFontNormal, _G.GameFontHighlight, _G.GameFontDisable = normalFont, highlightFont, disableFont
 local stretch = S.Button(UIParent, { text = "Factions", template = "UIMenuButtonStretchTemplate" })
-eq(stretch.fontObject, normalFont, "every button template uses the shared label font")
-eq(stretch.highlightFontObject, highlightFont, "every button template uses the shared pressed font")
+eq(stretch.fontObject, highlightFont, "a button label is body white, not the gold label font")
+eq(stretch.highlightFontObject, highlightFont, "and keeps that font while hovered")
 eq(stretch.disabledFontObject, disableFont, "every button template uses the shared disabled font")
+local made = {}
+_G.CreateFont = function(name)
+    local font = { name = name, CopyFontObject = function(self, from) self.from = from end,
+        GetFont = function() return "Fonts\\FRIZQT__.TTF", 12, "" end, SetFont = function(self, path) self.path = path end }
+    made[#made + 1] = font
+    _G[name] = font
+    return font
+end
+local owned = S.Button(UIParent, { text = "Owned", template = "UIMenuButtonStretchTemplate" })
+eq(#made, 2, "the client's CreateFont gives the buttons two font objects of their own")
+eq(owned.fontObject, _G.KLHButtonFont, "the label uses the owned font object"); eq(owned.fontObject.from, highlightFont, "copied from body white")
+eq(owned.highlightFontObject, _G.KLHButtonFont); eq(owned.disabledFontObject.from, disableFont)
+S.Button(UIParent, { text = "Again", template = "UIMenuButtonStretchTemplate" })
+eq(#made, 2, "made once, shared by every button")
+local buttonFont = _G.KLHButtonFont
+_G.CreateFont, _G.KLHButtonFont, _G.KLHButtonDisabledFont = nil, nil, nil
 _G.GameFontNormal, _G.GameFontHighlight, _G.GameFontDisable = nil, nil, nil
 eq(ns.RepFinder.UI.Style.Text, S.Text); eq(ns.RepFinder.UI.Style.SEP, " \194\183 ")
 eq(S.Font, nil, "no public font object entry point"); eq(S.SetFont, nil); eq(S.SetTextStyle, nil)
@@ -59,7 +75,8 @@ _G.ITEM_QUALITY_COLORS = nil
 local accent = S.Text(UIParent, "body", "accent")
 local restyled = S.Text(UIParent, "body", "accent")
 S.SetText(restyled, "body", "red")
-register({ GetAccentColor = function() return 0.21, 0.43, 0.65 end })
+register({ GetAccentColor = function() return 0.21, 0.43, 0.65 end, GetFont = function() return "Fonts\\EUI.TTF" end })
+eq(buttonFont.path, "Fonts\\EUI.TTF", "the owned button font takes EUI's font, so a state change keeps it")
 eq(accent.textColor[1], 0.21, "existing accent text follows late skin")
 eq(accent.textColor[2], 0.43, "existing accent text updates all channels")
 eq(restyled.textColor[1], 1, "restyled text keeps its non-accent color")

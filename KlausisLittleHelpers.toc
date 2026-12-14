@@ -3,7 +3,7 @@
 ## Notes: Small helpers for questing, routes and professions.
 ## Author: lkshrk
 ## Version: @project-version@
-## OptionalDeps: Questie, RXPGuides, Tust_EUI, EllesmereUI, TomTom, Auctionator, ShortestPathForever, EllesmereUIQoL
+## OptionalDeps: Questie, RXPGuides, Tust_EUI, EllesmereUI, TomTom, Auctionator, TradeSkillMaster, ShortestPathForever, EllesmereUIQoL
 ## X-Curse-Project-ID: 1829176
 ## X-Wago-ID: mNwwB2No
 ## IconTexture: Interface\Icons\INV_Pet_MechanicalSquirrel
@@ -18,7 +18,12 @@ Core\Core.lua
 Core\Bindings.lua
 Core\Schema.lua
 Core\Plain.lua
+Core\Tsm.lua
+Core\Prices.lua
+Core\Prices\Auctionator.lua
+Core\Prices\Tsm.lua
 Core\Questie.lua
+Core\ItemSources.lua
 Core\Reputation.lua
 Core\GlobalPatterns.lua
 Core\QuestItemCounts.lua
@@ -38,17 +43,21 @@ Core\UI\ListRow.lua
 Core\UI\GroupHeader.lua
 Core\UI\ZoneHeader.lua
 Core\UI\HideToggle.lua
+Core\UI\FilterButton.lua
 Core\UI\EmptyState.lua
 Core\UI\MarkButton.lua
 Core\UI\Section.lua
 Core\UI\RequirementLine.lua
 Core\UI\Grid.lua
 Core\UI\TitleBand.lua
+Core\UI\ColumnHeader.lua
 Core\UI\Panel.lua
 Core\UI\TwoLineRow.lua
+Core\UI\TableRow.lua
 Core\UI\StatCell.lua
 Core\UI\FactLine.lua
 Core\UI\Confirm.lua
+Core\UI\CopyText.lua
 Core\UI\Window.lua
 Core\UI\WatcherParts.lua
 Core\UI\Watcher.lua
@@ -58,6 +67,11 @@ Core\Guidance\Game.lua
 Core\Guidance\EllesmereUI.lua
 Core\Guidance\ShortestPath.lua
 Core\Widgets.lua
+Core\Widgets\Checkbox.lua
+Core\Widgets\Dropdown.lua
+Core\Widgets\Slider.lua
+Core\Widgets\Action.lua
+Core\Widgets\Input.lua
 Core\OptionsModel.lua
 Core\Options.lua
 Core\OptionsWindow.lua
@@ -74,6 +88,7 @@ Data\TaxiPaths.lua
 Data\Teleports.lua
 Data\ZoneGates.lua
 Data\Terrain.lua
+Data\Cities.lua
 Data\IconNames.lua
 Data\IconVisualTags.lua
 Data\IconSearchLower.lua
@@ -81,18 +96,44 @@ Data\IconDisplayNamesRetail.lua [AllowLoadGameType standard]
 Data\IconDisplayNamesForever.lua [AllowLoadGameType camelot]
 Data\Writs.lua
 Data\WaylaidCrates.lua
+Data\Recipes.lua [AllowLoadGameType camelot]
 Features\WritCrate\WritCrateSearch.lua
 Features\WritCrate\WritCrateQuests.lua
 Features\WritCrate\WritCrateState.lua
 Features\TustUIXPBar\TustUIXPBar.lua
 Features\QuestSync\QuestieRXPSync.lua
+Features\CraftDemand\DemandConfig.lua
+Features\CraftDemand\DemandStrings.lua
+Features\CraftDemand\DemandCooldown.lua
+Features\CraftDemand\DemandFormat.lua
+Features\CraftDemand\DemandRemaining.lua
+Features\CraftDemand\DemandLogic.lua
+Features\CraftDemand\DemandState.lua
+Features\CraftDemand\DemandTsm.lua
+Features\CraftDemand\DemandCatalog.lua
+Features\CraftDemand\DemandStore.lua
+Features\CraftDemand\DemandScan.lua
+Features\CraftDemand\DemandTooltip.lua
+Features\CraftDemand\DemandView.lua
+Features\CraftDemand\UI\TeachTool.lua
+Features\CraftDemand\UI\SearchHead.lua
+Features\CraftDemand\UI\Page.lua
+Features\CraftDemand\CraftDemand.lua
 Features\Guidance\Guidance.lua
+Features\Prices\Prices.lua
 Features\TurnInRoute\TurnInRouteGraph.lua
 Features\TurnInRoute\RouteSearch.lua
 Features\TurnInRoute\RouteDraw.lua
 Features\TurnInRoute\RouteGuide.lua
 Features\TurnInRoute\RouteWaypoints.lua
 Features\TurnInRoute\RoutePause.lua
+Features\TurnInRoute\RouteTerrainGrid.lua
+Features\TurnInRoute\RouteTerrainField.lua
+Features\TurnInRoute\RouteTerrainNear.lua
+Features\TurnInRoute\RouteTerrain.lua
+Features\TurnInRoute\RouteCities.lua
+Features\TurnInRoute\RoutePath.lua
+Features\TurnInRoute\RoutePathCity.lua
 Features\TurnInRoute\RouteZones.lua
 Features\TurnInRoute\RouteTravel.lua
 Features\TurnInRoute\RouteState.lua
@@ -193,6 +234,7 @@ Features\WritCrate\WritPlanRun.lua
 Features\WritCrate\WritPlanDepth.lua
 Features\WritCrate\WritPlanList.lua
 Features\WritCrate\WritPlanEvents.lua
+Features\WritCrate\UI\AHHost.lua
 Features\WritCrate\UI\AHButton.lua
 Features\WritCrate\UI\Layout.lua
 Features\WritCrate\UI\OptionRow.lua

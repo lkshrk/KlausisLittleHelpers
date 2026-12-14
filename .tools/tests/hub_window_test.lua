@@ -90,8 +90,20 @@ Hub.Toggle("b")
 eq(Hub.Current(), "b", "Toggle on another section switches"); eq(Hub.IsShown(), true)
 Hub.Toggle("b")
 eq(Hub.IsShown(), false, "Toggle on the current section hides"); eq(Hub.Current(), nil)
+local clock, oldTime = 1000, _G.GetTime
+_G.GetTime = function() return clock end
+win:Show(); win:Hide()
 Hub.Toggle()
-eq(Hub.Current(), "today", "Toggle with no id opens Dashboard")
+eq(Hub.Current(), "b", "Toggle with no id reopens the page closed a moment ago")
+Hub.Toggle()
+clock = clock + Hub.REMEMBER + 1
+Hub.Toggle()
+eq(Hub.Current(), "today", "after five minutes closed it opens Dashboard")
+Hub.Toggle("b"); Hub.Toggle("b")
+_G.GetTime = nil
+Hub.Toggle()
+eq(Hub.Current(), "today", "without a clock it opens Dashboard")
+_G.GetTime = oldTime
 local bShows = b.onShows
 win:Hide(); fx.Open("b")
 eq(b.onShows, bShows + 1, "a reopen fires OnShow once")
@@ -279,6 +291,16 @@ eq(Hub.Current(), "today", "a running entry with no section opens Today")
 env.Fire(ran[2], "OnClick")
 eq(Hub.Current(), "b", "a running entry opens its section")
 eq(b.shows[#b.shows].target.faction, 7, "with its target")
+do
+    local title
+    for _, sec in ipairs(Hub.Sections()) do if sec.id == "b" then title = sec.title end end
+    Hub.AddFeature({ key = "RunSame", title = "RunSame", hub = { helper = false, running = function() return { text = title, section = "b" } end } })
+    fx.Open("a")
+    eq(#Hub.Running(), 3, "the entry still runs, for Today")
+    local shown = 0
+    for _, line in ipairs(win.rail.runLines) do if line:IsShown() then shown = shown + 1 end end
+    eq(shown, 2, "the rail leaves out a running entry that only repeats its own section line")
+end
 fx.SetRunning("Probe", true)
 
 ns.GetSettings("Hub").windowPoint = { "TOPLEFT", "TOPLEFT", 40, -60 }

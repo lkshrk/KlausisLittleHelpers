@@ -29,7 +29,8 @@ function M.Install(db, states, frameEnv)
             for i, f in ipairs(fields) do out[i] = rec[f] end
             return out
         end,
-        IsDoableVerbose = function(id)
+        IsDoableVerbose = function(id, returnText)
+            if not returnText then return "", false, 0 end
             local s = states[id]
             if s == nil then s = 0 end
             if s == false then return "Available", false end

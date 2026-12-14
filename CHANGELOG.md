@@ -1,5 +1,44 @@
 # What's new
 
+## Settings in one place, and a tidier window
+
+- The settings have a sidebar: General, one page per tool, QoL for the small helpers, Profiles and About.
+- General holds what several tools share, each set once: what shows waypoints, how a route treats waypoints already set, where prices come from, and the new "Hide the minimap button". Your "Route Waypoints" choice moved there and is kept.
+- The settings pages look like the rest of the window. Each helper is a block of its own with clear space before the next, controls sit on compact rows, and a block's buttons come last. A helper that can be switched off has its switch on its title line.
+- `/klh`, the minimap button and the key binding (now "Toggle KLH Window") reopen the page you closed within the last five minutes. After that, or after a login or reload, they open the Dashboard.
+- In every list you can drag the scroll bar or click above or below it.
+- Ctrl+click marks a place on the map everywhere. To skip a route stop, right-click it.
+- Button labels are white in every window, also with EllesmereUI.
+- Fixed: with the current Questie, the Reputation page showed quests for the other faction, completed quests and locked quests as available.
+- Fixed: marking a place no longer opens the world map, which could cause an "action blocked" error the next time you opened the map in combat. A chat line says what was marked.
+- Powderfuse: quests for Booty Bay, Gadgetzan, Ratchet and Everlook count toward it, and its page says so.
+
+## Find the crafts worth making
+
+- New page "Crafting" in the KLH window (`/klh demand`). It ranks every profession recipe by the gold it should earn a day, for three profiles: High volume, Regular and Premium. Filter by profession and by learned or not, search by name, and click a column head to sort.
+- Each recipe shows sale rate, sales a day, profit and gold a day, in sections: "Pass", "Fails a gate" (with the failing figure in orange and what it would earn if it passed), "No profit" (the loss in red) and "No data".
+- The same figures are on the tooltip of every item a profession makes. "Show on item tooltips" switches that off.
+- The last evaluation is kept per character, so the page opens at once. It says when it was scanned and marks a scan older than a day as outdated; the Refresh icon scans again.
+- Cooldown recipes (Mooncloth, transmutes) show what one character can make a day. Hover the clock for the cooldown and when you can craft again.
+- An unlearned recipe shows the item that teaches it; hover it to see where it comes from, and Ctrl+click to mark that place on the map.
+- It needs TradeSkillMaster, which holds the whole formula: you create six custom sources there once and KLH only reads them. The strings to paste are in `docs/4. Deep Dive/Craft Demand.md`, section "TSM setup"; `/klh demand setup` checks them.
+- The numbers are estimates. Sale rate and daily sales are TradeSkillMaster's regional averages, not your auction house's.
+- New setting "Take prices from" on General: Auctionator or TradeSkillMaster. With only one installed KLH uses that one.
+- The Writ & Crate Planner works with either. With TradeSkillMaster its button sits on TradeSkillMaster's auction window, and without Auctionator the list button copies a search for TradeSkillMaster's Shopping tab.
+- Writ plans show "You're Hired!" and "Special Deliveries" as quest links, remind you to open sealed writs first, and the Dashboard no longer reports cheap writs to a character who has done them all.
+- Not yet tried against other TradeSkillMaster versions than 4.15.12.
+
+## Routes that follow the ground
+
+- Walks between stops are measured along real walkable ground in Kalimdor and the Eastern Kingdoms: around cliffs, lakes and mountains, over bridges, through tunnels and caves, and across zones only at a known road, pass, bridge, tunnel or lift. The route picks a flight or another order more often where the straight line was misleading.
+- Swims count as slower than walking, and the open sea is never crossed on foot.
+- Stormwind, Ironforge and Undercity are walked on their own floors, through their gates, lifts and Undercity's sewer. Lift rides count the wait and the ride.
+- Mount Hyjal is reached through the tunnel at the end of Darkwhisper Gorge, and Thunder Bluff's rises over their rope bridges.
+- The route line on the world map follows the ground instead of a bow between two ends, and runs along the road where the game paints one. Desolace, Stonetalon Mountains, Tanaris, Thousand Needles, Badlands, Searing Gorge and Deadwind Pass have no road the addon can read. Routes planned before this update keep the bow until refreshed.
+- The Route page is rebuilt around the next stop: the way there, the quests at the stop and the items they need with how many you hold. Every source you can add has its own switch.
+- The Quest Route window lists the last stop you finished, the current one and the next two. "Stops in the route window" in the Route settings sets how many.
+- New option "Follow walkable terrain", on by default. Switch it off to plan with the older estimate.
+
 ## Ready for the first raids
 
 - The Watchers and Guardians of Hyjal: the raid quests, the quartermaster Nelanna Keeneye, the Gray Warden Saber Mount and the new prices are listed, and both pages say where their reputation comes from.

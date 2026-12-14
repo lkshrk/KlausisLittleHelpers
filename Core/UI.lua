@@ -213,6 +213,37 @@ function UI.ShowItemTooltip(owner, itemID, extra)
     GameTooltip:Show()
 end
 
+--- Shows the game's quest tooltip plus extra { text, colorName } lines; false when the client shows none.
+function UI.ShowQuestTooltip(owner, questID, extra)
+    if type(GameTooltip.SetHyperlink) ~= "function" or type(GameTooltip.NumLines) ~= "function" then return false end
+    RestoreTooltipScale()
+    GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
+    local ok = pcall(GameTooltip.SetHyperlink, GameTooltip, "quest:" .. questID)
+    if not ok or (ns.Plain.Number(GameTooltip:NumLines()) or 0) == 0 then
+        GameTooltip:Hide()
+        return false
+    end
+    if extra and #extra > 0 then
+        GameTooltip:AddLine(" ")
+        for _, line in ipairs(extra) do
+            local r, g, b = UI.Style.Color(line[2] or "white")
+            GameTooltip:AddLine(line[1], r, g, b, true)
+        end
+    end
+    GameTooltip:Show()
+    return true
+end
+
+--- Puts the quest's link into the open chat box on a chat-link click; true when it did.
+function UI.LinkQuest(questID)
+    if not (_G.IsModifiedClick and _G.IsModifiedClick("CHATLINK")) then return false end
+    local ok, link = pcall(function() return _G.GetQuestLink and ns.Plain.Text(_G.GetQuestLink(questID)) end)
+    if not (ok and link) then return false end
+    local util = _G.ChatFrameUtil
+    local insert = util and util.InsertLink or _G.ChatEdit_InsertLink
+    return type(insert) == "function" and insert(link) and true or false
+end
+
 function UI.ShowCurrencyTooltip(owner, currencyID)
     RestoreTooltipScale()
     GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
@@ -251,7 +282,7 @@ function UI.PinTooltip(name, point, seconds, instruction, extra)
     elseif ns.Waypoints.Provider() then
         lines[#lines + 1] = { left = "Click to mark on the map.", grey = true }
     else
-        lines[#lines + 1] = { left = "Click to open the map without a marker.", grey = true }
+        lines[#lines + 1] = { left = "No waypoint addon or game waypoint to mark with.", grey = true }
     end
     if extra then lines[#lines + 1] = { left = extra, grey = true } end
     if InCombatLockdown() then lines[#lines + 1] = { left = "Runs after combat.", grey = true } end

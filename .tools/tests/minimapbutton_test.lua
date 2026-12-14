@@ -4,7 +4,7 @@ for _, name in ipairs(names) do saved[name] = rawget(_G, name) end
 local oldNS = ns
 local good, problem = pcall(function()
     local spec, object, db, menuItems, shownTooltip, hiddenTooltip
-    local calls, settings, opened, hubToggles = {}, { hide = true }, 0, 0
+    local calls, settings, opened, hubToggles = {}, { hide = false }, 0, 0
     local running = false
     local ldb = { NewDataObject = function(_, name, obj) eq(name, "KlausisLittleHelpers"); object = obj; return obj end }
     local icon = {}
@@ -29,7 +29,7 @@ local good, problem = pcall(function()
         },
     }
     addon("Features/MinimapButton/MinimapButton.lua")
-    eq(spec.tab, "qol"); ok(spec.alwaysOn); eq(spec.options, nil, "no settings: the button is always shown")
+    eq(spec.page, "general"); eq(spec.pageOrder, 3); ok(spec.alwaysOn); eq(spec.defaults.hide, false, "shown by default")
     _G.KLH_OnAddonCompartmentEnter(nil, {})
     _G.KLH_OnAddonCompartmentClick(nil, "LeftButton")
     _G.KLH_OnAddonCompartmentClick(nil, "RightButton")
@@ -39,15 +39,21 @@ local good, problem = pcall(function()
     running = true
     spec.enable()
     eq(calls.Register[1], "KlausisLittleHelpers")
-    eq(object.type, "launcher"); eq(object.icon, "Interface\\Icons\\INV_Pet_MechanicalSquirrel"); eq(db, settings); eq(settings.hide, nil, "registering clears an old hide flag")
+    eq(object.type, "launcher"); eq(object.icon, "Interface\\Icons\\INV_Pet_MechanicalSquirrel"); eq(db, settings); eq(settings.hide, false)
     local frame = {}
     object.OnClick(frame, "LeftButton"); eq(hubToggles, 1); eq(opened, 0)
     object.OnClick(frame, "RightButton"); eq(opened, 1); eq(hubToggles, 1); eq(menuItems, nil, "no menu")
     local lines = {}
     object.OnTooltipShow({ AddLine = function(_, text) lines[#lines + 1] = text end })
     eq(table.concat(lines, "|"), "Klausi's Little Helpers|Left-click: open|Right-click: settings|Drag: move")
+    local hide = spec.options().hide
+    eq(hide.type, "toggle"); eq(hide.name, "Hide the minimap button"); eq(hide.get(), false)
+    hide.set(nil, true); eq(settings.hide, true, "the toggle writes LibDBIcon's hide flag"); eq(hide.get(), true)
+    eq(calls.Refresh[2], settings, "and LibDBIcon applies it at once")
+    hide.set(nil, false); eq(settings.hide, false); eq(calls.Refresh[2].hide, false)
     settings = { hide = true, minimapPos = 90 }; spec.onReset()
-    eq(calls.Refresh[2], settings); eq(settings.hide, nil, "a button hidden before comes back"); eq(settings.minimapPos, 90)
+    eq(calls.Refresh[2], settings, "a profile switch applies the profile's flag"); eq(settings.hide, true); eq(settings.minimapPos, 90); eq(hide.get(), true)
+    settings = { minimapPos = 90 }; spec.onReset(); eq(calls.Refresh[2], settings); eq(hide.get(), false, "a reset shows it again")
     _G.KLH_OnAddonCompartmentEnter(nil, frame); eq(shownTooltip[1], frame); eq(#shownTooltip[2], 4)
     _G.KLH_OnAddonCompartmentClick("KlausisLittleHelpers", "LeftButton"); eq(hubToggles, 2)
     _G.KLH_OnAddonCompartmentClick("KlausisLittleHelpers", "RightButton"); eq(opened, 2)

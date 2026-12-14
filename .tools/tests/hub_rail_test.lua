@@ -58,7 +58,7 @@ eq(Size(lines[2].count), 10, "count is small"); ok(Grey(lines[2].count), "count 
 eq(lines[2].count.justifyH, "RIGHT")
 eq((At(lines[2].count)), -L.LABEL_X, "count LABEL_X from the line edge")
 eq(lines[1].count:IsShown(), false, "no count for a nil count")
-eq(lines[2].title:GetWidth(), 149 - 32 - L.LABEL_X - lines[2].count:GetWidth() - L.ROW_GAP, "title and count share the line exactly")
+eq(lines[2].title:GetWidth(), 149 - 32 - L.LABEL_X - UI.TextWidth(lines[2].count) - L.ROW_GAP, "title and count share the line exactly")
 eq(lines[1].title:GetWidth(), 149 - 32 - 10, "a title without a count takes the room up to the edge")
 
 eq(lines[1].icon.file, ns.UI.Textures.Resolve("hubToday").file); eq(lines[1].icon.width, 16); eq(lines[1].icon:IsShown(), true)

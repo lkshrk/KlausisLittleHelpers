@@ -67,8 +67,8 @@ local good, problem = pcall(function()
 
     ns.RegisterOptions()
     local t = ns.BuildOptionsTable(ns.features, ns.featureOrder, { isForever = true, isLoaded = function() return true end })
-    local liveToggle = t.args.helpers.args.Live.args.enabled
-    local oldToggle = t.args.helpers.args.Old.args.enabled
+    local liveToggle = t.args.Live.args.enabled
+    local oldToggle = t.args.Old.args.enabled
     ok(not tostring(liveToggle.desc or ""):lower():find("reload"), "live toggle does not mention a reload")
     local before = notified
     liveToggle.set(nil, true)

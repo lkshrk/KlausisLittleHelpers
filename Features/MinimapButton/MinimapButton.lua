@@ -6,9 +6,7 @@ local tooltipLines = { "Klausi's Little Helpers", "Left-click: open", "Right-cli
 local icon
 
 local function Settings()
-    local settings = ns.GetSettings("MinimapButton")
-    settings.hide = nil
-    return settings
+    return ns.GetSettings("MinimapButton")
 end
 
 local function OnClick(_, button)
@@ -41,8 +39,10 @@ ns.RegisterFeature({
     title = "Minimap Button",
     description = "Adds a minimap button that opens Klausi's Little Helpers and its settings.",
     help = "Left-click opens Klausi's Little Helpers, right-click these settings. Drag it along the minimap edge to move it.",
-    tab = "qol",
+    page = "general",
+    pageOrder = 3,
     alwaysOn = true,
+    defaults = { hide = false },
     enable = function()
         local ldb = _G.LibStub("LibDataBroker-1.1", true)
         local dbIcon = _G.LibStub("LibDBIcon-1.0", true)
@@ -60,5 +60,18 @@ ns.RegisterFeature({
     end,
     onReset = function()
         if icon then icon:Refresh(name, Settings()) end
+    end,
+    options = function()
+        return {
+            hide = {
+                type = "toggle", order = 1, name = "Hide the minimap button",
+                desc = "/klh, the key binding and the addon compartment entry still open Klausi's Little Helpers.",
+                get = function() return Settings().hide == true end,
+                set = function(_, v)
+                    Settings().hide = v == true
+                    if icon then icon:Refresh(name, Settings()) end
+                end,
+            },
+        }
     end,
 })

@@ -71,7 +71,9 @@ function Hub.Call(fn, ...)
     return xpcall(function() return fn(unpack(args, 1, n)) end, geterrorhandler())
 end
 
-local win, ready, currentId, refreshQueued, drawnId
+local win, ready, currentId, refreshQueued, drawnId, closedAt
+
+Hub.REMEMBER = 300
 local pages = {}
 local passDepth, memo = 0, {}
 
@@ -130,9 +132,19 @@ function Hub.Running()
     end)
 end
 
+local function RailRunning(list)
+    local titles, out = {}, {}
+    for _, s in ipairs(list) do titles[s.id] = s.title end
+    for _, entry in ipairs(Hub.Running()) do
+        if not (entry.section and titles[entry.section] == entry.text) then out[#out + 1] = entry end
+    end
+    return out
+end
+Hub.RailRunning = RailRunning
+
 local function DrawRail(list)
     list = list or Hub.Sections()
-    win.rail:Update(list, currentId, Counts(list), Hub.Running())
+    win.rail:Update(list, currentId, Counts(list), RailRunning(list))
 end
 
 local function Escape()
@@ -158,6 +170,7 @@ local function Window()
     if not win then
         -- Deferred: showing the page inside the window's OnShow would fire the page's OnShow twice.
         win = Hub.UI.CreateWindow({ onEscape = Escape, onShow = function() C_Timer.After(0, Reshow) end })
+        win:HookScript("OnHide", function() closedAt = _G.GetTime and _G.GetTime() or nil end)
     end
     return win
 end
@@ -228,11 +241,17 @@ function Hub.Current()
     return Hub.IsShown() and currentId or nil
 end
 
+local function Remembered()
+    if not (currentId and closedAt and _G.GetTime) then return nil end
+    if _G.GetTime() - closedAt > Hub.REMEMBER or not Hub.HasSection(currentId) then return nil end
+    return currentId
+end
+
 function Hub.Toggle(sectionId)
     if Hub.IsShown() and (sectionId == nil or sectionId == currentId) then
         win:Hide()
     else
-        Hub.Open(sectionId)
+        Hub.Open(sectionId or Remembered())
     end
 end
 

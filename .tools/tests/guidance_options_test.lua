@@ -53,10 +53,17 @@ local function Profile(values)
 end
 
 ok(spec ~= nil, "registers on Forever")
-eq(spec.key, "Guidance"); eq(spec.title, "Waypoints"); eq(spec.tab, "helpers"); ok(spec.alwaysOn, "always on")
+eq(spec.key, "Guidance"); eq(spec.title, "Waypoints"); eq(spec.page, "general"); eq(spec.pageOrder, 1); ok(spec.alwaysOn, "always on")
 eq(spec.defaults.provider, "auto")
+do
+    local using = ns.Waypoints.Provider()
+    eq(spec.current(), using and using.label, "feature pages name the provider in use")
+    local marks = spec.options().routeMarks
+    eq(marks.type, "select"); eq(marks.name, "Route Waypoints"); eq(marks.arg.feature, "TurnInRoute"); eq(marks.arg.key, "waypoints")
+    ok(spec.options().provider.order < marks.order, "the tool choice comes first")
+end
 eq(spec.optional[1], "TomTom"); eq(spec.optional[2], "ShortestPathForever"); eq(spec.optional[3], "EllesmereUIQoL")
-eq(spec.help, "Chooses what shows KLH's waypoints and arrow: the Turn-in Route, the Rep Finder and Library Books.")
+eq(spec.help, "What shows KLH's waypoints and arrow for the Route, Reputation and Library Books, and how a route treats the waypoints already set.")
 eq(ns.FEATURE_CLIENTS.Guidance, "forever", "Core.lua lists it for Forever only")
 eq(ns.ClientAllows("Guidance", false), false, "retail hides it")
 

@@ -336,7 +336,7 @@ ns.RegisterFeature({
     key = KEY,
     title = "Farm Tracker",
     icon = "hubFarming",
-    tab = "helpers",
+    pageOrder = 7,
     description = "A small text watcher for fishing and farming: clocks, totals and what each spot yields.",
     help = "Casting Fishing starts a fishing session; it ends on a subzone change or when idle. /klh farm or Start on the Helpers"
         .. " page (/klh) starts and stops farming. One session runs at a time; the stop button on the watcher ends it."

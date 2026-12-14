@@ -6,7 +6,7 @@ addon("Core/UI.lua"); addon("Core/Skin.lua")
 for _, f in ipairs({ "Palette", "Textures", "Style", "Button", "IconButton", "ScrollArea", "ListRow", "Window", "WindowButton" }) do
     addon("Core/UI/" .. f .. ".lua")
 end
-addon("Core/UI/Confirm.lua"); addon("Core/Widgets.lua")
+for _, f in ipairs({ "UI/Textures", "UI/IconButton", "UI/FilterButton", "UI/Confirm", "Widgets", "Widgets/Checkbox", "Widgets/Dropdown", "Widgets/Slider", "Widgets/Action", "Widgets/Input" }) do addon("Core/" .. f .. ".lua") end
 ns.GetSettings = function() return {} end
 local UI, P, W = ns.UI, ns.UI.Palette, ns.Widgets
 local createButton = UI.Style.Button
@@ -45,7 +45,8 @@ eq(select(4, UI.PanelColor()), 1, "with alpha 1")
 
 local window = UI.Window({ title = "Demo" })
 local input = W.Input(UIParent, { name = "Name", get = function() return "" end })
-local dropdown = W.Dropdown(UIParent, { name = "Pick", values = { a = "A" }, get = function() return "a" end })
+local slider = W.Slider(UIParent, { label = "Size", range = { min = 0, max = 10 }, get = function() return 1 end })
+local checkbox = W.Checkbox(UIParent, { label = "Flag", get = function() return true end })
 local row = UI.ListRow(UIParent, { width = 200 })
 local overlay = UI.PanelFill(UIParent, "BACKGROUND", P.bg, 0.7)
 local orphan = CreateFrame("Frame")
@@ -64,7 +65,9 @@ UI.SkinPanel(twice)
 
 bordered(window, true, "an unskinned window keeps its border")
 bordered(input.editBox, true, "an unskinned input keeps its border")
-bordered(dropdown.button, true, "an unskinned dropdown keeps its border")
+bordered(slider.valueText, true, "an unskinned value box keeps its border")
+bordered(checkbox.box, true, "a checkbox box draws its own edge")
+color(fill(input.editBox), P.raise[1], P.raise[2], P.raise[3], UI.TILE_ALPHA, "an input is the raise colour at the tile alpha")
 color(fill(window.titleBar), P.panel[1], P.panel[2], P.panel[3], 1, "unskinned title bar")
 color(fill(row), P.raise[1], P.raise[2], P.raise[3], 1, "unskinned list row")
 color(overlay, P.bg[1], P.bg[2], P.bg[3], 0.7, "an unskinned overlay fill keeps its colour and alpha")
@@ -85,7 +88,8 @@ eq(skinned[window], "Shell")
 bordered(window, false, "a shell window hides its own border")
 eq(fill(window).shown, false, "and its own backdrop")
 bordered(input.editBox, false, "a skinned input hides its own border")
-bordered(dropdown.button, false, "a skinned dropdown hides its own border")
+bordered(slider.valueText, false, "a skinned value box hides its own border")
+bordered(checkbox.box, true, "no EUI skin borders the checkbox box, so it keeps its own")
 bordered(orphan, true, "KLH does not hide the border of a panel skinned with noBorder (EUI's FadeRegions still fades it in game)")
 bordered(broken, true, "a bordering skin that errors keeps the frame's own border")
 eq(brokenFill.shown, true, "and its own fill")

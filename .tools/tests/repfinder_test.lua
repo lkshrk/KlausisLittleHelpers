@@ -33,7 +33,7 @@ eq(R.RouteChanged, nil)
 ns.RouteState = nil
 clock.After = originalAfter
 ok(spec ~= nil, "feature registered")
-eq(ns.FEATURE_CLIENTS.RepFinder, "forever"); eq(spec.alwaysOn, true); eq(spec.tab, "helpers"); eq(spec.title, "Rep Finder")
+eq(ns.FEATURE_CLIENTS.RepFinder, "forever"); eq(spec.alwaysOn, true); eq(spec.page, nil); eq(spec.pageTitle, "Reputation"); eq(spec.pageOrder, 2); eq(spec.uses[1], "Guidance"); eq(spec.title, "Rep Finder")
 eq(spec.launcher.text, "Rep Finder"); eq(spec.requires, nil); eq(spec.optional[1], "Questie"); eq(spec.optional[2], "BtWQuests"); eq(spec.optional[3], nil)
 eq(spec.commands[1], "rep"); eq(spec.options, nil, "no options page"); eq(spec.disable, nil)
 eq(spec.description, "Lists the reputation quests you can still do for the WoW Forever, Classic, battleground and Merchant's Favor factions, with what each one needs, marks their NPCs on the map and shows each faction's rewards.")

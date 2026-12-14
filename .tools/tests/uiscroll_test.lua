@@ -69,4 +69,42 @@ eq(rebuild.scroll:GetVerticalScroll(), 350, "scroll frame retains offset")
 rebuild:SetContentHeight(250)
 eq(rebuild:GetScroll(), 50, "shorter rebuild clamps offset")
 eq(rebuild.scroll:GetVerticalScroll(), 50, "scroll frame matches clamped offset")
+do
+    local cursor, scrolled = 0, 0
+    local old = _G.GetCursorPosition
+    _G.GetCursorPosition = function() return 0, cursor end
+    local d = ns.UI.ScrollArea(UIParent, { onWheel = function() scrolled = scrolled + 1 end })
+    d:SetSize(300, 200)
+    d.track.GetTop = function() return 500 end
+    d.track.GetEffectiveScale = function() return 2 end
+    local function At(y) cursor = (500 - y) * 2 end
+    local function Tick() local f = d.track:GetScript("OnUpdate"); if f then f(d.track, 0.01) end end
+    eq(d.track.shown, false, "no track without overflow"); eq(d.track.mouse, true); eq(d.track.width, 8, "the track fills the gutter")
+    d:SetContentHeight(150)
+    At(10); env.Fire(d.track, "OnMouseDown", "LeftButton"); At(150); Tick()
+    eq(d:GetScroll(), 0, "content shorter than the view ignores drags"); eq(d.drag, nil); eq(d.track.shown, false)
+    env.Fire(d.track, "OnMouseUp", "LeftButton")
+    d:SetContentHeight(1000)
+    eq(d.track.shown, true); eq(d.thumb.height, 40)
+    At(10); env.Fire(d.track, "OnMouseDown", "RightButton"); eq(d.drag, nil, "only the left button drags")
+    env.Fire(d.track, "OnMouseDown", "LeftButton"); ok(d.drag, "a press on the thumb starts a drag"); eq(d:GetScroll(), 0)
+    At(90); Tick(); eq(d:GetScroll(), 400, "80 of 160 px of travel is half the range"); eq(scrolled, 1)
+    Tick(); eq(scrolled, 1, "no callback without movement")
+    At(400); Tick(); eq(d:GetScroll(), 800, "clamped at the end")
+    At(-50); Tick(); eq(d:GetScroll(), 0, "clamped at the start")
+    At(50); Tick(); eq(d:GetScroll(), 200)
+    env.Fire(d.track, "OnMouseUp", "LeftButton"); eq(d.drag, nil); eq(d.track:GetScript("OnUpdate"), nil, "release ends the drag")
+    At(150); Tick(); eq(d:GetScroll(), 200, "no scrolling after release")
+    env.Fire(d.track, "OnMouseDown", "LeftButton"); eq(d:GetScroll(), 400, "a press below the thumb pages down by one view"); eq(d.drag, nil)
+    At(5); env.Fire(d.track, "OnMouseDown", "LeftButton"); eq(d:GetScroll(), 200, "a press above the thumb pages up")
+    env.Fire(d.track, "OnMouseDown", "LeftButton"); eq(d:GetScroll(), 0)
+    At(20); env.Fire(d.track, "OnMouseDown", "LeftButton"); ok(d.drag); At(60); Tick(); eq(d:GetScroll(), 200)
+    env.Fire(d.track, "OnHide"); eq(d.drag, nil, "hiding ends the drag")
+    env.Fire(d.track, "OnMouseDown", "LeftButton"); ok(d.drag); d:SetContentHeight(100); eq(d.drag, nil, "content that fits ends the drag")
+    env.Fire(d.scroll, "OnMouseWheel", -1); eq(d:GetScroll(), 0)
+    d:SetContentHeight(1000); env.Fire(d.scroll, "OnMouseWheel", -1); eq(d:GetScroll(), 40, "the wheel is unchanged")
+    _G.GetCursorPosition = nil
+    env.Fire(d.track, "OnMouseDown", "LeftButton"); eq(d.drag, nil, "no cursor, no drag")
+    _G.GetCursorPosition = old
+end
 env.Restore()

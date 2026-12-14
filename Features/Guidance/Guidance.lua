@@ -1,6 +1,6 @@
 local _, ns = ...
 
-local KEY = "Guidance"
+local KEY, ROUTE = "Guidance", "TurnInRoute"
 local Wp = ns.Waypoints
 
 local function Settings()
@@ -56,8 +56,13 @@ ns.RegisterFeature({
     key = KEY,
     title = "Waypoints",
     description = "Chooses what shows the waypoints and the arrow.",
-    help = "Chooses what shows KLH's waypoints and arrow: the Turn-in Route, the Rep Finder and Library Books.",
-    tab = "helpers",
+    help = "What shows KLH's waypoints and arrow for the Route, Reputation and Library Books, and how a route treats the waypoints already set.",
+    page = "general",
+    pageOrder = 1,
+    current = function()
+        local using = Wp.Provider()
+        return using and using.label
+    end,
     alwaysOn = true,
     optional = { "TomTom", "ShortestPathForever", "EllesmereUIQoL" },
     defaults = { provider = "auto" },
@@ -80,6 +85,17 @@ ns.RegisterFeature({
                     Wp.ProviderChanged()
                     if ns.NotifyOptionsChanged then ns.NotifyOptionsChanged() end
                 end,
+            },
+            routeMarks = {
+                type = "select", order = 2, name = "Route Waypoints", arg = { feature = ROUTE, key = "waypoints" },
+                desc = function()
+                    if not Wp.Can("marks") then return Wp.ManyMarksReason() end
+                    return "Add keeps the waypoints KLH already set. Replace clears KLH's own waypoints first; waypoints from other addons stay."
+                end,
+                disabled = function() return not Wp.Can("marks") end,
+                values = { add = "Add to KLH's waypoints", replace = "Replace KLH's waypoints" }, sorting = { "add", "replace" },
+                get = function() return ns.GetSettings(ROUTE).waypoints or "add" end,
+                set = function(_, v) ns.GetSettings(ROUTE).waypoints = v end,
             },
         }
     end,

@@ -587,8 +587,7 @@ end
 ns.RegisterFeature({
     key = KEY,
     title = "Soulstone Reminder",
-    tab = "qol",
-    section = "Dungeons & Raids",
+    page = "qol", pageOrder = 1,
     description = "Reminder for Soulstone recovery in instances and raids.",
     help = "Warns in dungeons and raids when a warlock's soulstone is ready and no healer has one. /klh soulstone explains why it shows or not right now.",
     commands = { "soulstone" },
@@ -642,17 +641,14 @@ ns.RegisterFeature({
                     if running then QueueRefresh() end
                 end,
             },
-            br1 = { type = "description", order = 1.5, name = "", width = "full" },
             banner = Toggle("banner", 2, "Show banner", "Show the reminder banner."),
-            announce = Toggle("announce", 3, "Announce to group", "Post one line in instance chat after combat and on a ready check."),
-            whisper = Toggle("whisper", 4, "Whisper warlock", "Whisper each warlock whose stone is ready; never yourself."),
-            br2 = { type = "description", order = 4.5, name = "", width = "full" },
+            announce = Toggle("announce", 4, "Announce to group", "Post one line in instance chat after combat and on a ready check."),
+            whisper = Toggle("whisper", 5, "Whisper warlock", "Whisper each warlock whose stone is ready; never yourself."),
             sound = {
-                type = "toggle", order = 5, name = "Play a sound", desc = "Play the raid warning sound with the reminder.",
+                type = "toggle", order = 3, name = "Play a sound", desc = "Play the raid warning sound with the reminder.",
                 get = function() return Settings().sound end,
                 set = function(_, v) Settings().sound = v end,
             },
-            br3 = { type = "description", order = 5.5, name = "", width = "full" },
             test = {
                 type = "execute", order = 6,
                 name = function() return testing and "Hide test banner" or "Show test banner" end,

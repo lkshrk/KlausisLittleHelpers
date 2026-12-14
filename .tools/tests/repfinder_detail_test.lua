@@ -189,7 +189,7 @@ eq(MapTip(page), "Ekkal|50.0, 50.0" .. ns.UI.Style.SEP .. "2 min away|Click to m
 do
     local provider = ns.Waypoints.Provider
     ns.Waypoints.Provider = function() return nil end
-    eq(MapTip(page), "Ekkal|50.0, 50.0" .. ns.UI.Style.SEP .. "2 min away|Click to open the map without a marker.", "no provider: the tooltip says what the pin does")
+    eq(MapTip(page), "Ekkal|50.0, 50.0" .. ns.UI.Style.SEP .. "2 min away|No waypoint addon or game waypoint to mark with.", "no provider: the tooltip says what the pin does")
     ns.Waypoints.Provider = provider
 end
 env.Fire(page.mapButton, "OnClick"); eq(hit.map, 1)

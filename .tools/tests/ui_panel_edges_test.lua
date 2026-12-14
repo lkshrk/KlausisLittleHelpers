@@ -4,7 +4,7 @@ local register
 _G.EllesmereUI = { RegisterSkin = function(_, fn) register = fn end }
 addon("Core/UI.lua"); addon("Core/Skin.lua")
 for _, f in ipairs({ "Palette", "Textures", "Style", "Grid", "ScrollArea", "EmptyState", "Button", "IconButton",
-    "ZoneHeader", "ProgressBar", "StatCell", "TwoLineRow", "Panel" }) do addon("Core/UI/" .. f .. ".lua") end
+    "ZoneHeader", "ProgressBar", "StatCell", "TwoLineRow", "ColumnHeader", "Panel" }) do addon("Core/UI/" .. f .. ".lua") end
 local UI = ns.UI
 local L = UI.Layout
 

@@ -177,6 +177,9 @@ local function PanelPart(panel, c)
     return c == panel.header or c == panel.footer or c == panel.fill or c == panel.rule or c == panel.empty or c == panel.body
 end
 
+-- The game's search box template places its own art; only the box itself is judged.
+local GAME_TEMPLATE = "SearchBoxTemplate"
+
 local function Inside(out, panel, page, memo, node, bound, path)
     for i, c in ipairs(node.children) do
         if c.shown ~= false then
@@ -208,7 +211,7 @@ local function Inside(out, panel, page, memo, node, bound, path)
                 local bx, by, bw, bh = Resolve(panel.body, page, memo, {})
                 nextBound = bx and { x = bx, y = by, w = bw, h = bh } or here
             end
-            Inside(out, panel, page, memo, c, nextBound, label)
+            if c.template ~= GAME_TEMPLATE then Inside(out, panel, page, memo, c, nextBound, label) end
         end
     end
 end
@@ -237,6 +240,8 @@ local function BandParts(band)
     return list
 end
 
+local MAX_DROPDOWNS = 3
+
 function G.Band(page, UI)
     local band = page.band
     local out = {}
@@ -244,7 +249,7 @@ function G.Band(page, UI)
     local GR = UI.Grid
     local x1, x2 = UI.Layout.PAD, UI.Layout.PAD + GR.Width(GR.COLS)
     local y1, y2 = GR.BAND_TOP, GR.BAND_TOP + GR.BAND_H
-    local labelled, boxes = {}, {}
+    local labelled, dropdowns, boxes = {}, {}, {}
     for _, f in ipairs(BandParts(band)) do
         local name = Label(f)
         if name == "" then name = W.Label(f) end
@@ -261,7 +266,8 @@ function G.Band(page, UI)
             end
         end
         if (f.kind == "Button" or f.kind == "CheckButton") and Label(f) ~= "" and not f.bandTab then
-            labelled[#labelled + 1] = name
+            local list = f.bandDropdown and dropdowns or labelled
+            list[#list + 1] = name
         end
     end
     for i = 1, #boxes do
@@ -286,7 +292,10 @@ function G.Band(page, UI)
         end
     end
     if #labelled > 1 then
-        out[#out + 1] = #labelled .. " labelled buttons without bandTab (" .. table.concat(labelled, ", ") .. ")"
+        out[#out + 1] = #labelled .. " labelled buttons without bandTab or bandDropdown (" .. table.concat(labelled, ", ") .. ")"
+    end
+    if #dropdowns > MAX_DROPDOWNS then
+        out[#out + 1] = #dropdowns .. " dropdown buttons, at most " .. MAX_DROPDOWNS .. " (" .. table.concat(dropdowns, ", ") .. ")"
     end
     return out
 end

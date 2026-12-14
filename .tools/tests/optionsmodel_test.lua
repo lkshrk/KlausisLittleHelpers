@@ -19,58 +19,68 @@ local good, problem = pcall(function()
     local M = ns.OptionsModel
     ok(M ~= nil, "model loaded")
 
-    for _, k in ipairs({ "A", "B", "C", "D", "E" }) do ns.FEATURE_CLIENTS[k] = "all" end
+    for _, k in ipairs({ "A", "B", "C", "D", "E", "G" }) do ns.FEATURE_CLIENTS[k] = "all" end
     local features = {
-        A = { key = "A", title = "Quest Sync", tab = "qol", alwaysOn = true,
+        A = { key = "A", title = "Quest Sync", page = "qol", pageOrder = 3, alwaysOn = true,
               options = function() return { x = { type = "toggle", order = 1, name = "X" } } end },
-        B = { key = "B", title = "Bee", tab = "helpers", section = "Dungeons & Raids", alwaysOn = true,
+        B = { key = "B", title = "Bee", page = "qol", pageOrder = 1, alwaysOn = true,
               options = function() return { b1 = { type = "toggle", order = 1, name = "B1" } } end },
-        C = { key = "C", title = "Cee", tab = "helpers", section = "Dungeons & Raids", alwaysOn = true,
+        C = { key = "C", title = "Cee", page = "qol", pageOrder = 2, alwaysOn = true,
               options = function() return { c1 = { type = "range", order = 1, name = "C1" } } end },
-        D = { key = "D", title = "Dee", tab = "helpers", alwaysOn = true },
-        E = { key = "E", title = "Eee", tab = "thirdparty", alwaysOn = true, requires = { "Nope" }, help = "Helps.",
+        D = { key = "D", title = "Dee", pageOrder = 2, alwaysOn = true, uses = { "G" } },
+        E = { key = "E", title = "Eee", pageTitle = "Ease", pageOrder = 1, alwaysOn = true, requires = { "Nope" }, help = "Helps.",
               options = function()
                   return { more = { type = "group", inline = true, order = 1, name = "More",
                                     args = { q = { type = "toggle", order = 1, name = "Q" } } } }
               end },
+        G = { key = "G", title = "Shared", page = "general", alwaysOn = true, current = function() return "Tool" end,
+              options = function() return { g1 = { type = "select", order = 1, name = "G1" } } end },
     }
     local ctx = { isForever = true, isLoaded = function(n) return n ~= "Nope" end,
                   profiles = { type = "group", name = "Profiles", args = { p = { type = "description", name = "P" } } } }
-    local root = ns.BuildOptionsTable(features, { "A", "B", "C", "D", "E" }, ctx)
+    local root = ns.BuildOptionsTable(features, { "A", "B", "C", "D", "E", "G" }, ctx)
 
     local entries = M.Entries(root)
-    local ids, levels, heads = {}, {}, {}
+    local ids = {}
     for i, e in ipairs(entries) do
-        ids[i], levels[i], heads[i] = e.id, tostring(e.level), e.heading and "h" or "-"
+        ids[i] = e.id
+        eq(e.level, nil, "the sidebar is flat: no levels"); eq(e.heading, nil, "and no headings")
     end
-    eq(table.concat(ids, ","),
-        "general,qol,qol.A,helpers,helpers.section_DungeonsRaids,helpers.D,thirdparty,thirdparty.E,profiles", "sidebar entries")
-    eq(table.concat(levels), "112122121", "sidebar levels")
-    eq(table.concat(heads), "-h-h--h--", "tabs are headings")
-    eq(entries[5].label, "Dungeons & Raids", "section entry named by its section")
-    eq(entries[4].label, "Helpers")
+    eq(table.concat(ids, ","), "general,E,D,qol,profiles,about", "General, one page per tool in page order, QoL, Profiles")
+    eq(entries[2].label, "|cff808080Ease|r", "a gated tool page is named by its page title, greyed")
+    eq(entries[3].label, "Dee"); eq(entries[4].label, "QoL")
+    for _, e in ipairs(entries) do ok(M.Page(root, e.id) ~= nil, e.id .. " renders") end
 
     local general = M.Page(root, "general")
     eq(general.title, "General")
-    eq(general.controls[1].kind, "header"); eq(general.controls[1].label, "About", "inline group becomes a header")
-    eq(general.controls[2].kind, "description")
-    eq(general.controls[2].fontSize, "medium")
-    eq(general.controls[1].span, 3); eq(general.controls[2].span, 3)
-    ok(general.controls[3].label:find("Eee: Requires", 1, true), "General lists the gated feature")
+    eq(general.controls[1].kind, "header"); eq(general.controls[1].label, "Shared", "a shared choice is a group on General")
+    eq(general.controls[1].span, 3)
+    eq(general.controls[2].label, "G1")
+    ok(general.controls[3].label:find("Eee: Requires", 1, true), "General lists the gated feature last")
+    eq(#general.controls, 3)
+    local about = M.Page(root, "about")
+    eq(about.title, "About"); eq(about.controls[1].kind, "description"); eq(about.controls[1].fontSize, "medium"); eq(about.controls[1].span, 3)
 
-    local section = M.Page(root, "helpers.section_DungeonsRaids")
-    eq(section.title, "Dungeons & Raids")
-    eq(Labels(section.controls), "Bee,B1,Cee,C1", "section: a header per feature, then its controls")
+    local section = M.Page(root, "qol")
+    eq(section.title, "QoL")
+    eq(Labels(section.controls), "Bee,B1,Cee,C1,Quest Sync,X", "QoL: a header per feature in page order, then its controls")
     eq(section.controls[1].kind, "header"); eq(section.controls[4].kind, "range")
 
-    local e = M.Page(root, "thirdparty.E")
-    eq(e.controls[1].kind, "description"); ok(e.controls[1].label:find("Requires", 1, true), "requires line first")
-    eq(e.controls[2].label, "Helps.", "help line next")
+    local dee = M.Page(root, "D")
+    eq(#dee.controls, 1, "a tool without options still has its page")
+    eq(dee.controls[1].kind, "description")
+    eq(dee.controls[1].label, "|cff808080Shared: Tool. Change it under General.|r", "one grey line names the shared choice in use")
+
+    local e = M.Page(root, "E")
+    eq(e.controls[1].label, "Helps.", "help line first")
+    eq(e.controls[2].kind, "description"); ok(e.controls[2].label:find("Requires", 1, true), "then the requires line, kept on a page of its own")
+    eq(e.controls[1].fontSize, "medium"); eq(e.controls[2].fontSize, nil, "requires is a small line")
+    eq(entries[2].gated, true, "a gated page is flagged for the sidebar"); eq(entries[3].gated, false)
     eq(e.controls[3].kind, "header"); eq(e.controls[3].label, "More")
     eq(e.controls[4].label, "Q")
     eq(e.controls[4].disabled(), true, "gated group's disabled inherited by its controls")
     eq(M.Page(root, "nope"), nil, "unknown page")
-    eq(M.Page(root, "general.about.text"), nil, "a control is no page")
+    eq(M.Page(root, "about.text"), nil, "a control is no page")
 
     local hiddenFlag = false
     local log = {}
@@ -110,7 +120,6 @@ local good, problem = pcall(function()
 
     local se = M.Entries(semantic)
     eq(#se, 2, "hidden group left out"); eq(se[1].id, "page"); eq(se[2].id, "later")
-    eq(se[1].level, 1); eq(se[1].heading, false)
 
     local page = M.Page(semantic, "page")
     eq(Labels(page.controls), "A-first,b-second,Sub,C,E,dyn 5,F,H,Hidden,R,S,T,X,Y,Z,Neg",
@@ -214,7 +223,7 @@ local good, problem = pcall(function()
     ctx.profiles = _G.LibStub("AceDBOptions-3.0"):GetOptionsTable(db)
     local real = ns.BuildOptionsTable(features, { "A", "B", "C", "D", "E" }, ctx)
     local last = M.Entries(real)
-    eq(last[#last].id, "profiles"); eq(last[#last].label, "Profiles")
+    eq(last[#last - 1].id, "profiles"); eq(last[#last - 1].label, "Profiles"); eq(last[#last].id, "about", "About is the last page")
     local profiles = M.Page(real, "profiles")
     local choose, new, reset = ByKey(profiles, "choose"), ByKey(profiles, "new"), ByKey(profiles, "reset")
     local copy, delete, current = ByKey(profiles, "copyfrom"), ByKey(profiles, "delete"), ByKey(profiles, "current")
@@ -238,6 +247,69 @@ local good, problem = pcall(function()
     delete.set("Alt"); delete.set("Default")
     eq(db.profiles.Alt, nil)
     eq(copy.disabled(), true, "method-name disabled with info.arg")
+
+    for _, k in ipairs({ "S", "N" }) do ns.FEATURE_CLIENTS[k] = "all" end
+    local blocks = {
+        S = { key = "S", title = "Switchy", description = "Does it.", page = "qol", pageOrder = 1, options = function()
+            return {
+                run = { type = "execute", order = 1, name = "Run" },
+                flag = { type = "toggle", order = 2, name = "Flag" },
+                size = { type = "range", order = 3, name = "Size" },
+                pick = { type = "select", order = 4, name = "Pick" },
+                name = { type = "input", order = 5, name = "Name" },
+                go = { type = "execute", order = 6, name = "Go" },
+            }
+        end },
+        N = { key = "N", title = "Needy", page = "qol", pageOrder = 2, alwaysOn = true, requires = { "Nope" }, help = "Helps.",
+              options = function() return { n1 = { type = "toggle", order = 1, name = "N1" } } end },
+    }
+    local qol = M.Page(ns.BuildOptionsTable(blocks, { "S", "N" }, ctx), "qol")
+    eq(Labels(qol.controls), "Switchy,Flag,Size,Pick,Name,Run,Go,|cff808080Needy|r,Helps.,N1",
+        "a block ends with its actions, its Enable toggle leaves the grid and a header's note replaces the requires line")
+    local head, needy = qol.controls[1], qol.controls[8]
+    ok(head.toggle and head.toggle.kind == "toggle", "the Enable toggle rides on its header"); eq(head.toggle.key, "S_enabled")
+    eq(head.note, nil); eq(needy.note, "Requires: Nope", "a gated block's header carries the note"); eq(needy.toggle, nil)
+    local classes = {}
+    for i, control in ipairs(qol.controls) do classes[i] = control.class or "-" end
+    eq(table.concat(classes, ","), "-,toggle,field,field,input,action,action,-,-,toggle", "controls carry their row class")
+
+    local G = ns.OptionsGrid
+    local function Rows(items)
+        local out = {}
+        for i, cell in ipairs(G(items, 3)) do out[i] = cell.row .. "." .. cell.col end
+        return table.concat(out, " ")
+    end
+    local function Of(...)
+        local items = {}
+        for i, class in ipairs({ ... }) do items[i] = { span = 1, class = class } end
+        return items
+    end
+    eq(Rows(Of("toggle", "toggle", "field", "field", "input", "action", "action")), "1.1 1.2 2.1 2.2 3.1 4.1 4.2",
+        "a new row starts whenever the class changes")
+    eq(Rows(Of("toggle", "toggle", "toggle", "toggle")), "1.1 1.2 1.3 2.1", "one class still wraps at three columns")
+    eq(Rows({ { span = 3 }, { span = 1, class = "toggle" }, { span = 3 }, { span = 1, class = "toggle" } }), "1.1 2.1 3.1 4.1",
+        "full-width rows break the grid")
+    eq(Rows({ 1, 1, 2 }), "1.1 1.2 2.1", "plain numbers keep the old span rule")
+
+    local function Gap(prev, kind) return M.RowGap(prev, kind) end
+    eq(Gap(nil, "text"), 0, "the first row follows the title")
+    eq(Gap("header", "text"), 8); eq(Gap("header", "control"), 8); eq(Gap("header", "action"), 8, "header rule to first content: 8")
+    eq(Gap("text", "text"), 0, "text to text: 0"); eq(Gap("text", "control"), 8); eq(Gap("text", "action"), 8)
+    eq(Gap("control", "control"), 4, "control row to control row: 4")
+    eq(Gap("control", "action"), 10, "anything to the action row: 10"); eq(Gap("action", "action"), 10)
+    eq(Gap("control", "text"), 8)
+    for _, prev in ipairs({ "header", "text", "control", "action" }) do eq(Gap(prev, "header"), 24, "last row to the next header: 24") end
+    eq(M.RowKind({ kind = "description", label = "" }), nil, "an empty description is a zero-height break")
+    eq(M.RowKind({ kind = "description", label = "x" }), "text"); eq(M.RowKind({ kind = "execute" }), "action")
+    eq(M.RowKind({ kind = "header" }), "header"); eq(M.RowKind({ kind = "toggle" }), "control"); eq(M.RowKind({ kind = "input" }), "control")
+    local rows = { { kind = "header", height = 26 }, { kind = "text", height = 16 }, { height = 0 }, { kind = "control", height = 24 },
+        { kind = "control", height = 24 }, { kind = "action", height = 24 }, { kind = "header", height = 26 }, { kind = "control", height = 24 } }
+    local bottom = M.Stack(rows, 28)
+    local tops = {}
+    for i, row in ipairs(rows) do tops[i] = row.top end
+    eq(table.concat(tops, ","), "28,62,78,86,114,148,196,230", "row tops follow the gap table; a break row takes no gap")
+    eq(bottom, 264, "the content ends 10 px under the last row")
+    eq(M.Stack({}, 28), 28, "an empty page ends at its title")
 end)
 
 for _, k in ipairs(names) do _G[k] = saved[k] end

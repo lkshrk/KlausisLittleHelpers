@@ -41,7 +41,7 @@ A frame that uses the mixin without `BorderBox.IconTypeDropdown` or `IconSelecto
 
 ## Options and settings
 
-None. The feature is always on, on the QoL tab, and saves nothing.
+None. The feature is always on, on the QoL settings page, and saves nothing.
 
 ## Limits
 

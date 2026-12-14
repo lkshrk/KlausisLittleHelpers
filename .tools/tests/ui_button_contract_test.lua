@@ -1,7 +1,7 @@
 local SHARED = "^Core/UI/"
 local RAW_BUTTONS = {
     ["Core/Options.lua"] = { 1, "Blizzard AddOns panel entry, native settings look" },
-    ["Core/Widgets.lua"] = { 3, "checkbox cell, check box and dropdown field" },
+    ["Core/Widgets/Checkbox.lua"] = { 1, "the checkbox hit area over box and label" },
     ["Core/OptionsWindow.lua"] = { 1, "settings category rows" },
     ["Features/RepFinder/UI/Style.lua"] = { 1, "page arrows, skinned as buttons" },
     ["Features/RepFinder/UI/QuestRow.lua"] = { 3, "quest rows, rep hover box, loss icon hover" },
@@ -139,11 +139,12 @@ eq(seed, "template UIPanelButtonTemplate; height 24; tab = true; icon button siz
     "seeded: a panel template, a tall button, a tab, an odd icon button size and an oversized icon are flagged")
 
 local function InContractScope(path)
-    return path:find("^Features/RepFinder/") or path:find("^Features/Books/") or path:find("^Features/WritCrate/UI/%a+%.lua$") or path:find("^Core/Hub/") or path == "Features/TurnInRoute/RoutePage.lua" or path == "Features/TurnInRoute/RouteStopRow.lua" or path == "Features/TurnInRoute/RouteSourcesPanel.lua" or path == "Features/TurnInRoute/RouteStopItems.lua" or path == "Features/TurnInRoute/RouteCurrentStop.lua" or path == "Features/TurnInRoute/RouteStopColumns.lua" or path == "Features/TurnInRoute/RouteStart.lua" or path == "Features/TurnInRoute/RouteStopsPanel.lua" or path == "Core/UI/HideToggle.lua" or path == "Core/UI/MarkButton.lua"
-        or path:find("^Core/UI/Grid%.lua$") or path:find("^Core/UI/TitleBand%.lua$") or path:find("^Core/UI/Panel%.lua$") or path:find("^Core/UI/TwoLineRow%.lua$") or path:find("^Core/UI/StatCell%.lua$") or path:find("^Core/UI/FactLine%.lua$")
+    return path:find("^Features/RepFinder/") or path:find("^Features/Books/") or path:find("^Features/WritCrate/UI/%a+%.lua$") or path:find("^Features/CraftDemand/UI/%a+%.lua$") or path:find("^Core/Hub/") or path == "Features/TurnInRoute/RoutePage.lua" or path == "Features/TurnInRoute/RouteStopRow.lua" or path == "Features/TurnInRoute/RouteSourcesPanel.lua" or path == "Features/TurnInRoute/RouteStopItems.lua" or path == "Features/TurnInRoute/RouteCurrentStop.lua" or path == "Features/TurnInRoute/RouteStopColumns.lua" or path == "Features/TurnInRoute/RouteStart.lua" or path == "Features/TurnInRoute/RouteStopsPanel.lua" or path == "Core/UI/HideToggle.lua" or path == "Core/UI/MarkButton.lua" or path == "Core/Widgets.lua" or path:find("^Core/Widgets/[^/]+%.lua$") or path == "Core/OptionsWindow.lua"
+        or path:find("^Core/UI/Grid%.lua$") or path:find("^Core/UI/TitleBand%.lua$") or path:find("^Core/UI/Panel%.lua$") or path:find("^Core/UI/TwoLineRow%.lua$") or path:find("^Core/UI/TableRow%.lua$") or path:find("^Core/UI/ColumnHeader%.lua$") or path:find("^Core/UI/FilterButton%.lua$") or path:find("^Core/UI/StatCell%.lua$") or path:find("^Core/UI/FactLine%.lua$")
 end
 ok(InContractScope("Core/UI/Panel.lua"), "the board parts are in the contract scan")
 ok(InContractScope("Core/Hub/Seed.lua"), "seeded: a Core/Hub file is in the contract scan")
+ok(InContractScope("Core/Widgets/Seed.lua") and InContractScope("Core/Widgets.lua") and InContractScope("Core/OptionsWindow.lua"), "the settings widgets and page are in the contract scan")
 ok(InContractScope("Features/WritCrate/UI/Controls.lua") and InContractScope("Features/WritCrate/UI/AHButton.lua"), "the Writ page files and the AH button are in the contract scan")
 ok(#Contract('local b = UI.IconButton(p, { icon = "gear", size = 24 })') > 0, "seeded: a Hub icon button of 24 px is flagged")
 local scanned, books, hubFiles = 0, 0, {}

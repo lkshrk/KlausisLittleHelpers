@@ -2,7 +2,7 @@ local _, ns = ...
 local UI = ns.UI
 
 local ICON_X, VALUE_GAP, NOTE_GAP, BAR_W, MAX_TOOLS = 6, 8, 8, 2, 3
-local EDGE, BAR_Y, PROGRESS_H = 6, -32, 4
+local EDGE, BAR_Y, PROGRESS_H, TOOL_W = 6, -32, 4, 16
 
 local function HasText(fs)
     return (fs:GetText() or "") ~= ""
@@ -42,9 +42,21 @@ local function Layout(row)
         end
     end
     if prev then right = right + gap end
+    if row.toolSlots then
+        local slot = TOOL_W + gap
+        for i, t in ipairs(row.tools) do
+            if t.klhRow == row then
+                t:ClearAllPoints()
+                t:SetPoint("RIGHT", row, "RIGHT", -(EDGE + (i - 1) * slot), 0)
+            end
+        end
+        right, prev = EDGE + row.toolSlots * slot, nil
+    end
 
     row.value:ClearAllPoints()
-    if prev then
+    if row.toolSlots then
+        row.value:SetPoint("RIGHT", row, "RIGHT", -right, 0)
+    elseif prev then
         row.value:SetPoint("RIGHT", prev, "LEFT", -gap, 0)
     else
         row.value:SetPoint("RIGHT", row, "RIGHT", -EDGE, 0)
@@ -175,7 +187,8 @@ function UI.TwoLineRow(parent, opts)
     local row = CreateFrame("Button", nil, parent)
     row:SetHeight(height)
     row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-    row.rowWidth, row.iconSize, row.tools = 0, size, {}
+    assert(opts.toolSlots == nil or (type(opts.toolSlots) == "number" and opts.toolSlots >= 1 and opts.toolSlots <= MAX_TOOLS), "a row reserves 1 to 3 tool slots")
+    row.rowWidth, row.iconSize, row.tools, row.toolSlots = 0, size, {}, opts.toolSlots
     row.textX = ICON_X + size + ICON_X
 
     row.hl = UI.HoverWash(row, { manual = true })
@@ -267,7 +280,7 @@ function UI.TwoLineRow(parent, opts)
 
     function row:SetTools(list)
         list = list or {}
-        assert(#list <= MAX_TOOLS, "a row holds at most 3 tools")
+        assert(#list <= (self.toolSlots or MAX_TOOLS), "a row holds at most 3 tools, or its reserved slots")
         local keep = {}
         for _, t in ipairs(list) do
             keep[t] = true

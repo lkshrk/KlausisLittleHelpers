@@ -37,6 +37,7 @@ local B = { text = "B", paused = true, pause = function() calls[#calls + 1] = "p
 T.FillRunning(running, { A }, {})
 local row = running.rows[1]
 eq(row.tools[1], row.stopTool); eq(row.tools[2], row.pauseTool); ok(row.progress:IsShown())
+eq(row.stopTool.iconName, "stopSquare", "stop is the square beside pause")
 eq(row.title:GetText(), "A"); eq(row.detail:GetText(), "Honored" .. UI.Style.SEP .. "1,780/h", "line 2 is the entry's detail, not text + detail"); eq(row.value:GetText(), "00:00:05")
 T.FillRunning(running, { B }, {})
 eq(row.progress:IsShown(), false, "a pooled row drops the old bar"); eq(row.pauseTool.iconName, "play")

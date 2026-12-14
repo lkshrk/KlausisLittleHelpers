@@ -214,7 +214,7 @@ do
     _G.TomTom = TT({ AddWaypoint = function() end })
     page:Update(fm, view)
     eq(page.markAll:IsEnabled(), false, "TomTom available but the game provider chosen: no marks")
-    eq(Tip(page.markAll), "Mark all on the map|Game waypoint shows one waypoint at a time. Choose TomTom in the Waypoints options.")
+    eq(Tip(page.markAll), "Mark all on the map|Game waypoint shows one waypoint at a time. Choose TomTom in the General settings.")
     h.onMarkAll = nil; env.Fire(page.markAll, "OnClick"); eq(h.onMarkAll, nil, "and a click does nothing")
     ns.GetSettings, _G.C_Map, _G.UiMapPoint, _G.C_SuperTrack = savedGet, savedC, savedPt, savedTr
     _G.TomTom = nil

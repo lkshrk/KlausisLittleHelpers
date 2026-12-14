@@ -169,7 +169,7 @@ _G.C_Map.CanSetUserWaypointOnMap = function() return true end
 local savedPoint, savedTrack = rawget(_G, "UiMapPoint"), rawget(_G, "C_SuperTrack")
 _G.UiMapPoint = { CreateFromCoordinates = function() return {} end }
 _G.C_SuperTrack = { SetSuperTrackedUserWaypoint = function() end }
-local GAME_TIP = "Game waypoint shows one waypoint at a time. Choose TomTom in the Waypoints options."
+local GAME_TIP = "Game waypoint shows one waypoint at a time. Choose TomTom in the General settings."
 added = {}
 eq(ns.Waypoints.Provider().key, "game", "without TomTom the game provider resolves")
 eq(ns.Waypoints.ManyMarksReason(), "Install TomTom to mark many places.", "TomTom missing")

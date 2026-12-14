@@ -2,7 +2,7 @@ local F = assert(loadfile(".tools/tests/frames.lua"))()
 local env = F.Install()
 addon("Core/UI.lua"); addon("Core/Skin.lua")
 for _, f in ipairs({ "Palette", "Textures", "Style", "Grid", "ScrollArea", "EmptyState", "Button", "IconButton",
-    "ZoneHeader", "ProgressBar", "StatCell", "Panel" }) do addon("Core/UI/" .. f .. ".lua") end
+    "ZoneHeader", "ProgressBar", "StatCell", "ColumnHeader", "Panel" }) do addon("Core/UI/" .. f .. ".lua") end
 local UI = ns.UI
 local L = UI.Layout
 
@@ -127,5 +127,87 @@ do
     eq(cells[1]:IsShown(), false, "a dropped cell hides")
     eq(cells[2].rule:IsShown(), false, "the new first cell drops its rule")
     eq(cells[2]:GetWidth(), math.floor((370 - 8) / 2))
+end
+do
+    local t = UI.Panel(page, { slot = { 0, 12, 0, 6 }, title = "Recipe", scroll = true })
+    eq(#t.columnLabels, 0, "no column labels unless asked")
+    local free = t.title:GetWidth()
+    t:SetTitle(("A long title "):rep(60))
+    local wide = t.title:GetWidth()
+    t:SetColumns({ { text = "Sale rate", right = 268 }, { text = "Gold/day", right = 6 } })
+    local rate, gold = t.columnLabels[1], t.columnLabels[2]
+    local rateHead, goldHead = rate.columnHead, gold.columnHead
+    eq(rate:GetText(), "Sale rate"); eq(gold:GetText(), "Gold/day"); ok(Grey(rate) and Grey(gold), "small grey labels"); eq(Size(rate), 10)
+    eq(rateHead:GetParent(), t.header, "in the fixed header, above the scrolling rows"); eq(rateHead:GetHeight(), L.HEADER_H)
+    local edge = UI.Grid.INSET + t:BodyWidth()
+    local function Point(o) local pt = o.points[1]; return pt[1], pt[2], pt[3], pt[4] end
+    local point, rel, relPoint, x = Point(goldHead)
+    eq(point, "RIGHT"); eq(rel, t.header); eq(relPoint, "LEFT"); eq(x, edge - 6, "right-aligned on the column's right edge of a body-wide row")
+    eq(select(4, Point(rateHead)), edge - 268)
+    point, rel, relPoint, x = Point(gold)
+    eq(point, "RIGHT"); eq(rel, goldHead); eq(relPoint, "RIGHT"); eq(x, 0, "the label is anchored by its own right edge, not by justification")
+    eq(gold:GetWidth(), UI.TextWidth(gold), "and is as wide as its text"); eq(goldHead:GetWidth(), UI.TextWidth(gold), "a plain label reserves no arrow")
+    eq(goldHead.mouse, false, "a plain label takes no mouse"); eq(goldHead.arrow:IsShown(), false)
+    ok(t.title:GetWidth() < wide, "the title ends before the leftmost label")
+    ok(L.LABEL_X + t.title:GetWidth() <= edge - 268 - UI.TextWidth(rate), "and never runs under it")
+    t:SetTitle("Recipe")
+    eq(t.title:GetWidth(), free, "a short title keeps its width")
+
+    local clicks = {}
+    local function Click(key) clicks[#clicks + 1] = key end
+    t:SetTitle("")
+    t:SetColumns({ { key = "name", text = "Recipe", left = 4, onClick = Click, sort = "asc" }, { key = "rate", text = "Sale rate", right = 268, onClick = Click },
+        { key = "gold", text = "Gold/day", right = 6, onClick = Click, sort = "desc" } })
+    local name = t.columnLabels[1]
+    local nameHead = name.columnHead
+    local room = L.SMALL_ICON + 2
+    eq(nameHead, rateHead, "heads are reused in order"); eq(name:GetText(), "Recipe")
+    point, rel, relPoint, x = Point(nameHead)
+    eq(point, "LEFT"); eq(rel, t.header); eq(relPoint, "LEFT"); eq(x, UI.Grid.INSET + 4, "a left column starts at its distance from the body's left edge")
+    eq((Point(name)), "LEFT"); eq((Point(nameHead.arrow)), "LEFT"); eq(select(2, Point(nameHead.arrow)), name, "its arrow follows the label")
+    eq(nameHead:GetWidth(), UI.TextWidth(name) + room, "a sortable head reserves its arrow")
+    ok(nameHead.arrow:IsShown(), "the sorted column shows its arrow"); eq(nameHead.arrow.iconName, "sortAsc", "up for ascending")
+    ok(not Grey(name), "and its label is white")
+    local sold = t.columnLabels[2]
+    eq(sold.columnHead.arrow:IsShown(), false, "an unsorted column has no arrow"); ok(Grey(sold), "and stays grey")
+    eq(sold.columnHead:GetWidth(), UI.TextWidth(sold) + room, "but keeps the arrow room, so its hit never moves")
+    local last = t.columnLabels[3]
+    local lastHead = last.columnHead
+    eq(lastHead.arrow.iconName, "sortDesc", "down for descending"); eq((Point(lastHead.arrow)), "RIGHT")
+    eq(select(2, Point(lastHead.arrow)), last, "left of a right-aligned label, whose right edge stays on the column edge")
+    eq(select(4, Point(lastHead)), edge - 6); eq((Point(last)), "RIGHT")
+    local w, h = lastHead.arrow:GetSize()
+    eq(w, L.SMALL_ICON); eq(h, L.SMALL_ICON)
+    ok(lastHead.mouse, "a sortable head takes the mouse")
+    lastHead.scripts.OnClick(lastHead, "LeftButton"); nameHead.scripts.OnClick(nameHead, "LeftButton")
+    eq(table.concat(clicks, ","), "gold,name", "a click hands the column key to its handler")
+    eq(lastHead.wash:IsShown(), false)
+    lastHead.scripts.OnEnter(lastHead)
+    ok(lastHead.wash:IsShown(), "hover shows the shared wash")
+    eq(env.tooltip.shown, true); eq(env.tooltip.lines[1].left or env.tooltip.lines[1], "Sort by Gold/day")
+    t:SetColumns({ { key = "gold", text = "Gold/day", right = 6, onClick = Click } })
+    lastHead.scripts.OnLeave(lastHead)
+    eq(lastHead.wash:IsShown(), false, "leaving clears the wash"); eq(env.tooltip.shown, false)
+    eq(name:GetText(), "Gold/day"); eq(sold.columnHead:IsShown(), false, "a dropped label hides")
+    nameHead.scripts.OnEnter(nameHead)
+    t:SetColumns(nil)
+    eq(nameHead:IsShown(), false, "nil removes them"); eq(nameHead.wash:IsShown(), false, "a head hidden under the mouse drops its hover")
+    local box = CreateFrame("Frame", nil, UIParent)
+    box:SetSize(300, 22)
+    t:SetColumns({ { key = "name", frame = box, left = 4, width = 180 }, { key = "gold", text = "Gold/day", right = 6, onClick = Click } })
+    eq(nameHead:IsShown(), false, "a frame takes the place of its column's head"); ok(t.columnLabels[2].columnHead:IsShown())
+    eq(t.columnLabels[2]:GetText(), "Gold/day", "the other heads keep their slots")
+    eq(box:GetParent(), t.header); ok(box:IsShown()); eq(box:GetWidth(), 180); eq(box:GetHeight(), 22, "its height is its own")
+    eq(#box.points, 1); point, rel, relPoint, x = Point(box)
+    eq(point, "LEFT"); eq(rel, t.header); eq(relPoint, "LEFT"); eq(x, UI.Grid.INSET + 4, "at its distance from the body's left edge, centred on the header")
+    t:SetColumns({ { key = "name", frame = box, left = 0, width = 120 }, { key = "gold", text = "Gold/day", right = 6, onClick = Click } })
+    eq(#box.points, 1); eq(select(4, Point(box)), UI.Grid.INSET); eq(box:GetWidth(), 120, "a new list places it again")
+    t:SetColumns({ { key = "gold", text = "Gold/day", right = 6, onClick = Click } })
+    eq(box:IsShown(), false, "a frame the list drops hides"); eq(nameHead:IsShown(), true)
+    t:SetColumns({ { key = "name", frame = box, left = 0, width = 120 } })
+    ok(box:IsShown())
+    t:SetColumns(nil)
+    eq(box:IsShown(), false, "and nil hides it too")
+    t:Hide()
 end
 env.Restore()

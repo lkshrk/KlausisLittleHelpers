@@ -83,14 +83,16 @@ end
 eq(WritPage("Features\\WritCrate\\UI\\AHButton.lua"), "Features\\WritCrate\\UI\\AHButton.lua", "the AH button is in the scan")
 eq(WritPage("Features\\WritCrate\\UI\\Page.lua"), "Features\\WritCrate\\UI\\Page.lua", "a new Writ UI file is scanned without a list entry")
 local function TocPath(line)
-    return line:match("^(Core\\UI\\[^\\]+%.lua)") or line:match("^(Features\\RepFinder\\UI\\[^\\]+%.lua)")
-        or line:match("^(Features\\Books\\UI\\[^\\]+%.lua)") or WritPage(line) or line:match("^(Core\\Hub\\[^\\]+%.lua)") or line:match("^(Features\\RepTracker\\[^\\]+%.lua)")
+    return line:match("^(Core\\UI\\[^\\]+%.lua)") or line:match("^(Core\\Widgets%.lua)") or line:match("^(Core\\Widgets\\[^\\]+%.lua)") or line:match("^(Core\\OptionsWindow%.lua)") or line:match("^(Features\\RepFinder\\UI\\[^\\]+%.lua)")
+        or line:match("^(Features\\Books\\UI\\[^\\]+%.lua)") or WritPage(line) or line:match("^(Core\\Hub\\[^\\]+%.lua)") or line:match("^(Features\\RepTracker\\[^\\]+%.lua)") or line:match("^(Features\\CraftDemand\\UI\\[^\\]+%.lua)")
         or line:match("^(Features\\TurnInRoute\\RoutePage%.lua)") or line:match("^(Features\\TurnInRoute\\RouteStopRow%.lua)") or line:match("^(Features\\TurnInRoute\\RouteSourcesPanel%.lua)") or line:match("^(Features\\TurnInRoute\\RouteStopItems%.lua)") or line:match("^(Features\\TurnInRoute\\RouteCurrentStop%.lua)") or line:match("^(Features\\TurnInRoute\\RouteStopColumns%.lua)") or line:match("^(Features\\TurnInRoute\\RouteStart%.lua)") or line:match("^(Features\\TurnInRoute\\RouteStopsPanel%.lua)")
 end
 local seededPage = table.concat(Scan("row.icon:SetAlpha(0.7)"), "; ")
 eq(seededPage, "SetAlpha 0.7", "seeded: a Writ page file with a literal alpha is flagged")
 eq(TocPath("Features\\WritCrate\\UI\\Controls.lua"), "Features\\WritCrate\\UI\\Controls.lua", "a Writ page file is in scope")
 eq(TocPath("Core\\Hub\\Seed.lua"), "Core\\Hub\\Seed.lua", "seeded: a Core/Hub file is in scope")
+eq(TocPath("Core\\Widgets\\Seed.lua"), "Core\\Widgets\\Seed.lua", "seeded: a settings widget file is in scope")
+ok(TocPath("Core\\Widgets.lua") and TocPath("Core\\OptionsWindow.lua"), "the widget kit and the settings page are in scope")
 eq(table.concat(Scan("rail:SetAlpha(0.4)"), "; "), "SetAlpha 0.4", "seeded: a Hub file with a literal alpha is flagged")
 eq(ALLOW.Match("Core/Hub/Seed.lua: SetAlpha 0.4"), false, "and no allowlist entry covers it")
 local paths = { "Core/UI.lua" }
@@ -116,7 +118,7 @@ ok(repTrackerPaths >= 7, "the scan covers the Rep Tracker: " .. repTrackerPaths)
 
 local inPaths = {}
 for _, path in ipairs(paths) do inPaths[path] = true end
-for _, name in ipairs({ "Grid", "TitleBand", "Panel", "TwoLineRow", "StatCell", "FactLine" }) do
+for _, name in ipairs({ "Grid", "TitleBand", "Panel", "ColumnHeader", "TwoLineRow", "TableRow", "FilterButton", "StatCell", "FactLine" }) do
     ok(inPaths["Core/UI/" .. name .. ".lua"], "the scan covers Core/UI/" .. name .. ".lua")
 end
 

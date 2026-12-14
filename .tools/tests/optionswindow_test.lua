@@ -10,7 +10,7 @@ local frames = {}
 local function Obj(kind, parent)
     local o = { kind = kind, parent = parent, scripts = {}, points = {}, enabled = true, alpha = 1, text = "", shown = true }
     return setmetatable(o, { __index = function(_, k)
-        if k == "iconName" then return nil end
+        if k == "iconName" or k == "ring" then return nil end
         return Methods[k] or NOOP
     end })
 end
@@ -24,7 +24,7 @@ function Methods:SetPoint(...) self.points[#self.points + 1] = { ... } end
 function Methods:ClearAllPoints() self.points = {} end
 function Methods:SetWidth(w) self.width = w end
 function Methods:GetWidth() return rawget(self, "width") or 0 end
-function Methods:GetUnboundedStringWidth() return 0 end
+function Methods:GetUnboundedStringWidth() return 5 * #tostring(rawget(self, "text") or "") end
 function Methods:GetFrameLevel() return rawget(self, "level") or 0 end
 function Methods:SetFrameLevel(level) self.level = level end
 function Methods:SetHeight(h) self.height = h end
@@ -135,7 +135,7 @@ local ran, err = pcall(function()
     addon("Core/UI/Style.lua")
     addon("Core/UI/Menu.lua")
     addon("Core/UI/ScrollArea.lua")
-    addon("Core/UI/Confirm.lua"); addon("Core/Widgets.lua")
+    for _, f in ipairs({ "UI/Textures", "UI/IconButton", "UI/FilterButton", "UI/Confirm", "Widgets", "Widgets/Checkbox", "Widgets/Dropdown", "Widgets/Slider", "Widgets/Action", "Widgets/Input" }) do addon("Core/" .. f .. ".lua") end
     addon("Core/OptionsModel.lua")
     addon("Core/Options.lua")
     addon("Core/UI/WindowButton.lua")
@@ -158,7 +158,7 @@ local ran, err = pcall(function()
     local function S() return ns.GetSettings("WinA") end
     ns.FEATURE_CLIENTS.WinA, ns.FEATURE_CLIENTS.WinB = "all", "all"
     ns.RegisterFeature({
-        key = "WinA", title = "Window A", description = "A useful feature.", help = "Help for A.", alwaysOn = true, tab = "helpers",
+        key = "WinA", title = "Window A", description = "A useful feature.", help = "Help for A.", alwaysOn = true,
         defaults = { flag = false, size = 1, mode = "x" },
         enable = NOOP,
         options = function()
@@ -180,7 +180,7 @@ local ran, err = pcall(function()
         end,
     })
     ns.RegisterFeature({
-        key = "WinB", title = "Window B", alwaysOn = true, tab = "qol", enable = NOOP,
+        key = "WinB", title = "Window B", alwaysOn = true, enable = NOOP,
         options = function() return { b = { type = "toggle", order = 1, name = "B", get = NOOP, set = NOOP } } end,
     })
     local reveal = false
@@ -193,7 +193,6 @@ local ran, err = pcall(function()
     ns.RegisterOptions()
 
     local Win = ns.OptionsWindow
-    ns.UI.Textures = { Resolve = function() return false end, Apply = function() return false end, DrawSize = function(_, size) return size end }
     local host = CreateFrame("Frame", nil, UIParent)
     local frame = Win.Build(host, 800, 470)
     ns.Hub = {
@@ -211,44 +210,54 @@ local ran, err = pcall(function()
     eq(frame.width, 800, "settings page width")
     eq(frame.height, 470, "settings page height")
     ok(Win.sidebarArea and Win.contentArea, "settings uses two scroll areas")
-    local P = ns.UI.Palette
     local labels = {}
     for i, b in ipairs(Win.entries) do labels[i] = b.entry.label end
-    eq(table.concat(labels, ","), "Window B,Window A,Info only,Profiles", "horizontal tabs list editable pages")
-    eq(Win.pageId, "qol.WinB", "first page has settings")
-    eq(Win.entries[2].entry.description, "A useful feature.", "category lists its description")
+    eq(table.concat(labels, ","), "General,Window A,Window B,Info only,Hidden only,Profiles,About", "one flat sidebar list: General, every feature page, Profiles, About")
+    eq(Win.pageId, "general", "General is the first page")
+    eq(Win.title.text, "General")
+    eq(Win.entries[2].entry.description, "A useful feature.", "an entry carries its description")
     local function Entry(label)
         for _, b in ipairs(Win.entries) do if b.entry.label == label then return b end end
     end
     ok(Entry("Info only"), "execute-only configuration page is included")
-    eq(Entry("Hidden only"), nil, "page with only hidden settings is excluded")
-    ns.OpenOptions("helpers.InfoOnly")
-    eq(Win.pageId, "helpers.InfoOnly", "configuration action deep link works")
-    ns.OpenOptions("qol.WinB")
+    ok(Entry("Hidden only"), "a page whose settings are all hidden still has its tab")
+    ns.OpenOptions("InfoOnly")
+    eq(Win.pageId, "InfoOnly", "configuration action deep link works")
+    ns.OpenOptions("HiddenOnly")
+    eq(Win.pageId, "HiddenOnly"); eq(#Win.placed, 0, "its hidden control is not drawn")
     reveal = true
     ns.NotifyOptionsChanged(); RunTimers()
-    ok(Entry("Hidden only"), "refresh adds a newly visible settings page")
+    eq(#Win.placed, 1, "refresh draws a newly visible setting")
     reveal = false
     ns.NotifyOptionsChanged(); RunTimers()
-    eq(Entry("Hidden only"), nil, "refresh removes a newly hidden settings page")
-    eq(Entry("Window A").label.color[1], P.text2[1], "inactive sidebar entries use muted palette text")
-    eq(Entry("Window B").bg.color[4], ns.UI.SELECTED_ALPHA, "selected tab uses accent wash")
+    eq(#Win.placed, 0, "refresh removes a newly hidden setting")
+    ns.OpenOptions("WinB")
+    eq(Entry("Window A").label.color[1], 0.5, "idle sidebar entries are grey"); eq(Entry("Window B").label.color[1], 1, "the current one is white")
+    eq(Entry("Window A").label.alpha, 1, "a page that is not gated keeps its full alpha")
+    ok(Entry("Window B").bar.shown ~= false and not Entry("Window A").bar.shown, "only the current page shows the accent bar")
+    eq(Entry("Window B").bar.width, 2, "the bar is 2 px wide")
+    eq(Entry("Window B").height, ns.UI.Layout.HEADER_H, "sidebar lines are HEADER_H high")
+    eq(Entry("Window B").points[1][5], -(2 * ns.UI.Layout.HEADER_H + 9), "lines stack with no gap after the divider's 9 px under General")
+    eq(#Win.dividers, 2, "two sidebar dividers")
+    eq(Win.dividers[1].height, 1); eq(Win.dividers[1].points[1][5], -(ns.UI.Layout.HEADER_H + 4), "the first sits under General")
+    eq(Win.dividers[2].points[1][5], Entry("Profiles").points[1][5] + 5, "the second sits above Profiles")
+    eq(Entry("About").points[1][5], Entry("Profiles").points[1][5] - ns.UI.Layout.HEADER_H, "About follows Profiles with no rule")
+    eq(Entry("Window B").width, 154, "a line spans the sidebar")
     local skinAccent, looksChanged = { 0.3, 0.4, 0.5 }, {}
     local skinPanel = { 0.2, 0.3, 0.4, 0.9 }
     registerSkin({ GetAccentColor = function() return skinAccent[1], skinAccent[2], skinAccent[3] end,
         GetPanelColor = function() return skinPanel[1], skinPanel[2], skinPanel[3], skinPanel[4] end,
         Shell = NOOP, OnLooksChanged = function(fn) looksChanged[#looksChanged + 1] = fn end })
     for i, value in ipairs({ 0.3, 0.4, 0.5 }) do
-        eq(Win.title.color[i], value, "late skin repaints page title accent")
-        eq(Entry("Window B").rule.color[i], value, "late skin repaints tab accent")
+        eq(Entry("Window B").bar.color[i], value, "late skin repaints tab accent")
     end
     skinAccent = { 0.8, 0.1, 0.6 }
     for _, fn in ipairs(looksChanged) do fn() end
     for i, value in ipairs({ 0.8, 0.1, 0.6 }) do
-        eq(Win.title.color[i], value, "a looks change repaints page title accent")
-        eq(Entry("Window B").rule.color[i], value, "a looks change repaints tab accent")
+        eq(Entry("Window B").bar.color[i], value, "a looks change repaints tab accent")
     end
-    eq(Entry("Window A").label.color[1], P.text2[1], "a looks change keeps inactive entries muted")
+    eq(Entry("Window A").label.color[1], 0.5, "a looks change keeps idle entries grey")
+    eq(Win.title.color[1], 1); eq(Win.title.color[2], 0.82, "the page title is a gold heading, not the accent")
     local reads, liveAccent = 0, ns.UI.Accent
     ns.UI.Accent = function() reads = reads + 1; return liveAccent() end
     local function ReadsPerChange()
@@ -264,17 +273,22 @@ local ran, err = pcall(function()
     for _ = 1, 3 do Visit() end
     eq(ReadsPerChange(), before, "once the widget pool is filled, re-rendering pages adds no looks listeners")
     ns.UI.Accent = liveAccent
-    eq(Entry("Helpers"), nil, "category headings are not tabs")
-    eq(Entry("Window A").points[1][5], Entry("Window B").points[1][5], "first tabs share a row")
-    ok(Entry("Window A").points[1][4] >= Entry("Window B").width, "tabs do not overlap")
+    eq(Entry("Helpers"), nil, "no category level"); eq(Entry("QoL"), nil, "no QoL page without a QoL feature")
+    eq(Entry("Window A").points[1][4], 0, "every line starts at the sidebar's left edge")
+    eq(Entry("Window A").points[1][5], -(ns.UI.Layout.HEADER_H + 9), "the second line sits under the first and its divider")
+    eq(Win.sidebar.width, 160)
+    eq(Win.divider.width, 1, "a 1 px rule separates sidebar and page")
+    eq(Win.contentArea.points[1][4], 176, "the page starts one pad right of the sidebar")
 
     Fire(Entry("Window A"), "OnClick")
-    eq(Win.pageId, "helpers.WinA", "clicking an entry opens its page")
+    eq(Win.pageId, "WinA", "clicking an entry opens its page")
     eq(Win.title.text, "Window A", "page title")
     ns.OpenOptions()
-    eq(Win.pageId, "helpers.WinA", "opening with no page shows the last page viewed")
+    eq(Win.pageId, "WinA", "opening with no page shows the last page viewed")
     ns.OpenOptions("general")
-    eq(Win.pageId, "qol.WinB", "general deep link falls back to first settings page")
+    eq(Win.pageId, "general", "the General deep link opens General")
+    ns.OpenOptions("nope.page")
+    eq(Win.pageId, "general", "an unknown page falls back to the first")
     Fire(Entry("Window A"), "OnClick")
     local function Placed(label)
         for _, p in ipairs(Win.placed) do if p.control.label == label then return p end end
@@ -284,22 +298,31 @@ local ran, err = pcall(function()
     ok(Placed("Flag off") and Placed("Size") and Placed("Mode") and Placed("Dependent"), "controls render")
     eq(Placed("Extra"), nil, "hidden control left out")
     eq(Placed("Dependent").widget.enabled, false, "dependent starts disabled")
-    local size, dep0, mode = Placed("Size"), Placed("Dependent"), Placed("Mode")
-    eq(size.cell.row, dep0.cell.row, "three controls share a row")
-    eq(size.cell.col, 3, "third column")
-    eq(mode.cell.row, size.cell.row + 1, "a fourth control wraps")
+    local size, dep0, mode, flag0 = Placed("Size"), Placed("Dependent"), Placed("Mode"), Placed("Flag off")
+    eq(flag0.cell.row, dep0.cell.row, "two checkboxes share a row"); eq(dep0.cell.col, 2)
+    eq(size.cell.row, dep0.cell.row + 1, "a slider after checkboxes starts a new row"); eq(size.cell.col, 1)
+    eq(mode.cell.row, size.cell.row, "a dropdown shares the slider's row"); eq(mode.cell.col, 2)
     eq(size.widget.frame.width, mode.widget.frame.width, "cells keep equal widths")
     eq(size.widget.frame.width, dep0.widget.frame.width, "checkbox and slider cells equal")
     ok(Placed("Help for A.").widget.frame.width > size.widget.frame.width, "help line spans the row")
     local function Top(p) return -p.widget.frame.points[1][5] end
-    eq(Top(size), Top(dep0), "controls in a row align")
-    local gap = size.widget.frame.points[1][4] - dep0.widget.frame.points[1][4] - dep0.widget.frame.width
+    eq(Top(flag0), Top(dep0), "controls in a row align")
+    local gap = dep0.widget.frame.points[1][4] - flag0.widget.frame.points[1][4] - flag0.widget.frame.width
     eq(gap, 16, "equal column gutter")
-    eq(dep0.widget:Height(), size.widget:Height(), "a checkbox is as tall as a slider")
+    eq(dep0.widget:Height(), 24, "a checkbox row is 24 px"); eq(size.widget:Height(), 24, "and so is a slider row")
+    local help, input0, action = Placed("Help for A."), Placed("New name"), Placed("Feature action")
+    eq(Top(help), 28, "the first row follows the page title with no gap")
+    eq(Top(flag0), Top(help) + help.widget:Height() + 8, "text to the first control row: 8")
+    eq(Top(size), Top(dep0) + 24 + 4, "control row to control row: 4")
+    eq(Top(input0), Top(size) + 24 + 4, "an input row follows by 4"); eq(input0.widget:Height(), 42, "and keeps its label above")
+    eq(Top(action), Top(input0) + 42 + 10, "anything to the action row: 10")
+    eq(Win.content.height, Top(action) + 24 + 10, "the last row ends 10 px above the content bottom")
+    eq(action.widget.frame.points[1][4], flag0.widget.frame.points[1][4], "the action row starts at the left edge")
+    eq(action.widget.button.width, 96, "a short action takes the minimum button width")
 
     local renders = Win.renders
     local dep = Placed("Dependent")
-    Fire(Placed("Flag off").widget.frame, "OnClick")
+    Fire(Placed("Flag off").widget.hit, "OnClick")
     eq(S().flag, true, "checkbox sets")
     eq(dep.widget.enabled, true, "dependent enabled in place right after the set")
     eq(Win.renders, renders, "no rebuild in the same frame")
@@ -325,16 +348,16 @@ local ran, err = pcall(function()
     ns.CloseOptions()
     eq(frame.shown, false, "CloseOptions hides the window")
     ns.OpenOptions()
-    eq(Win.pageId, "helpers.WinA", "reopening shows the last page")
+    eq(Win.pageId, "WinA", "reopening shows the last page")
     ns.OpenOptions("profiles")
     eq(Win.pageId, "profiles", "OpenOptions opens a given page")
     eq(Placed("Current: Default") ~= nil, true, "profiles page renders")
-    ns.OpenOptions("helpers.WinA")
+    ns.OpenOptions("WinA")
 
-    eq(Placed("Flag on").widget.box:GetChecked(), true)
+    eq(Placed("Flag on").widget.checked, true)
     fakeDB.profile = { features = { WinA = { flag = false } } }
     fakeDB.callbacks.OnProfileChanged()
-    eq(Placed("Flag on").widget.box:GetChecked(), false, "profile swap refreshes values in place")
+    eq(Placed("Flag on").widget.checked, false, "profile swap refreshes values in place")
     RunTimers()
     ok(Placed("Flag off") and not Placed("Extra"), "profile swap re-renders the page")
 
@@ -432,15 +455,15 @@ local ran, err = pcall(function()
 
     local short = false
     local many = {}
-    for i = 1, 60 do
+    for i = 1, 90 do
         many["t" .. i] = { type = "toggle", order = i, name = "T" .. i, get = NOOP, set = NOOP,
             hidden = function() return short and i > 3 end }
     end
     ns.FEATURE_CLIENTS.WinC = "all"
     ns.RegisterFeature({ key = "WinC", title = "Window C", alwaysOn = true, enable = NOOP,
         options = function() return many end })
-    ns.OpenOptions("helpers.WinC")
-    eq(Win.pageId, "helpers.WinC")
+    ns.OpenOptions("WinC")
+    eq(Win.pageId, "WinC")
     ok(Win.content.height > 700, "a long page")
     local lastCol = 0
     for _, p in ipairs(Win.placed) do
@@ -451,7 +474,7 @@ local ran, err = pcall(function()
         ok(x + cell.width <= Win.content.width - 1, "a settings cell ends inside the content clip")
     end
     eq(lastCol, 3, "all three columns fit")
-    eq(Win.contentArea.points[1][4] + Win.placed[1].widget.frame.points[1][4], 18,
+    eq(Win.contentArea.points[1][4] + Win.placed[1].widget.frame.points[1][4], 178,
         "controls align to the content inset")
     Win.contentArea.height = 500
     Win.contentArea:SetScroll(150)
@@ -466,12 +489,12 @@ local ran, err = pcall(function()
     Fire(Win.sidebarScroll, "OnMouseWheel", 1)
     eq(Win.contentArea:GetScroll(), 190, "sidebar wheel preserves content offset")
     Fire(Entry("Window A"), "OnClick")
-    eq(Win.pageId, "helpers.WinA", "sidebar click changes page while scrolled")
+    eq(Win.pageId, "WinA", "sidebar click changes page while scrolled")
     eq(Win.contentArea:GetScroll(), 0, "switching pages resets the content offset")
     ok(Win.sidebarArea:GetScroll() <= Entry("Window A").points[1][5] * -1, "switching tabs reveals the selected tab")
     _G.InCombatLockdown = function() return true end
-    ns.OpenOptions("helpers.WinC")
-    eq(Win.pageId, "helpers.WinC", "options remain accessible in combat")
+    ns.OpenOptions("WinC")
+    eq(Win.pageId, "WinC", "options remain accessible in combat")
     Win.contentArea:SetScroll(150)
     _G.InCombatLockdown = nil
     short = true
@@ -482,7 +505,9 @@ local ran, err = pcall(function()
     local optionsRoot = ns.OptionsRoot
     ns.OptionsRoot = function()
         local root = optionsRoot()
-        root.args.helpers = nil
+        for key in pairs(root.args) do
+            if key ~= "general" and key ~= "profiles" then root.args[key] = nil end
+        end
         return root
     end
     ns.NotifyOptionsChanged()
@@ -490,6 +515,108 @@ local ran, err = pcall(function()
     eq(Win.sidebarArea:GetScroll(), 0, "sidebar offset clamps when entries shrink")
     ns.OptionsRoot = optionsRoot
 
+    local LONG = "A setting whose label is far too long for one column"
+    ns.FEATURE_CLIENTS.WinG, ns.FEATURE_CLIENTS.WinQ, ns.FEATURE_CLIENTS.WinR = "all", "all", "all"
+    ns.RegisterFeature({ key = "WinG", title = "Shared G", alwaysOn = true, enable = NOOP, page = "general", pageOrder = 1,
+        options = function() return { g = { type = "toggle", order = 1, name = "G", get = NOOP, set = NOOP } } end })
+    local function Filler(prefix)
+        local t = {}
+        for i = 1, 30 do t[prefix .. i] = { type = "toggle", order = i, name = prefix .. i, get = NOOP, set = NOOP } end
+        return t
+    end
+    ns.RegisterFeature({ key = "WinQ", title = "Small Q", alwaysOn = true, enable = NOOP, page = "qol", pageOrder = 1,
+        options = function()
+            local t = Filler("q")
+            t.long = { type = "toggle", order = 40, name = LONG, get = NOOP, set = NOOP }
+            return t
+        end })
+    ns.RegisterFeature({ key = "WinR", title = "A helper with a very long name", alwaysOn = true, enable = NOOP,
+        page = "qol", pageOrder = 2, options = function() return Filler("r") end })
+    local tip
+    local showTip, hideTip = ns.UI.ShowTooltip, ns.UI.HideTooltip
+    ns.UI.ShowTooltip = function(_, text) tip = text end
+    ns.UI.HideTooltip = function() tip = nil end
+    local function ByKey(key)
+        for _, p in ipairs(Win.placed) do if p.control.key == key then return p end end
+    end
+    Win.contentArea.height = 300
+    ns.OpenFeatureOptions("WinR")
+    eq(Win.pageId, "qol", "a QoL feature opens the QoL page")
+    local head = ByKey("WinR_header")
+    ok(head and head.cell.row > 10, "its block is far down the page")
+    eq(Win.contentArea:GetScroll(), -head.widget.frame.points[1][5], "the page scrolls its header to the top")
+    ok(Win.mark.shown == true, "the header is marked")
+    eq(Win.mark.color[4], ns.UI.SELECTED_ALPHA, "the mark is the selection tint")
+    local long = ByKey("WinQ_long")
+    eq(long.cell.span, 2, "a label too long for one column takes two")
+    ok(not long.widget:LabelCut(), "and is not cut there")
+    eq(ByKey("WinQ_q1").cell.span, 1, "a short label keeps one column")
+    RunTimers()
+    ok(not Win.mark.shown, "the mark goes after a moment")
+    ns.OpenFeatureOptions("WinG")
+    eq(Win.pageId, "general", "a general feature opens General")
+    ok(Win.mark.shown ~= false and ByKey("WinG") ~= nil, "its group header is marked")
+    Fire(Entry("Window A"), "OnClick")
+    ok(not Win.mark.shown, "another page drops the mark")
+    ns.OpenFeatureOptions("WinA")
+    ok(not Win.mark.shown, "a page of its own has nothing to mark")
+    local q = Entry("QoL")
+    Fire(q, "OnEnter")
+    eq(tip, nil, "a line that fits shows no tooltip")
+    Fire(q, "OnLeave")
+    q.entry.label = "A page name that cannot fit the sidebar at all"
+    q.label:SetText(q.entry.label)
+    Fire(q, "OnEnter")
+    eq(tip, q.entry.label, "a cut line shows its name in full")
+    Fire(q, "OnLeave")
+    ns.UI.ShowTooltip, ns.UI.HideTooltip = showTip, hideTip
+
+    Win.Show(nil, { page = "qol", feature = "WinR" })
+    eq(ByKey("WinR_header").top, -ByKey("WinR_header").widget.frame.points[1][5])
+    ok(ByKey("WinR_header").top >= Win.contentArea:GetScroll(), "after Win.Show with a focus the header's top is not above the viewport")
+    eq(Win.contentArea:GetScroll(), ByKey("WinR_header").top, "it sits at viewport y 0")
+    Win.Show(nil, { page = "qol", feature = "WinQ" })
+    eq(ByKey("WinQ_header").cell.row, 1); eq(Win.contentArea:GetScroll(), 0, "a focus on the page's first row keeps the title in view")
+    Win.contentArea.height = 2000
+    Win.Show(nil, { page = "qol", feature = "WinR" })
+    eq(Win.contentArea:GetScroll(), 0, "the focus scroll is clamped to the page")
+    Win.contentArea.height = 300
+    Win.contentArea:SetScroll(120)
+    Fire(Entry("QoL"), "OnClick")
+    Fire(Entry("Window A"), "OnClick"); Fire(Entry("QoL"), "OnClick")
+    eq(Win.contentArea:GetScroll(), 0, "a page opened from the sidebar starts at the top")
+
+    local ran2 = 0
+    local swSettings = {}
+    local getSettings = ns.GetSettings
+    ns.GetSettings = function(key) if key == "WinS" then return swSettings end return getSettings(key) end
+    ns.FEATURE_CLIENTS.WinS = "all"
+    ns.RegisterFeature({ key = "WinS", title = "Switchable S", description = "Switches.", enable = NOOP, disable = NOOP,
+        page = "qol", pageOrder = 0, options = function()
+            return {
+                go = { type = "execute", order = 1, name = "Go", func = function() ran2 = ran2 + 1 end },
+                s1 = { type = "toggle", order = 2, name = "S1", get = NOOP, set = NOOP },
+                again = { type = "execute", order = 3, name = "Again", func = NOOP },
+            }
+        end })
+    ns.OpenFeatureOptions("WinS")
+    local sHead, s1, go, again = ByKey("WinS_header"), ByKey("WinS_s1"), ByKey("WinS_go"), ByKey("WinS_again")
+    eq(ByKey("WinS_enabled"), nil, "the Enable toggle is not a grid cell")
+    eq(sHead.widget.switch.shown, true, "it is the switch in the block's header")
+    eq(sHead.widget.on, false, "a switchable feature starts off"); eq(s1.widget.frame.alpha, ns.UI.DISABLED_ALPHA, "and its controls are dimmed")
+    eq(go.widget.frame.alpha, ns.UI.DISABLED_ALPHA, "actions too")
+    eq(ByKey("WinQ_q1").widget.frame.alpha, 1, "the next block is not dimmed")
+    eq(go.cell.row, again.cell.row, "both actions share the block's last row"); ok(go.cell.row > s1.cell.row)
+    eq(again.widget.frame.points[1][4] - go.widget.frame.points[1][4], go.widget:Width() + 8, "actions sit 8 px apart")
+    eq(-go.widget.frame.points[1][5], -s1.widget.frame.points[1][5] + 24 + 10, "10 px above the action row")
+    eq(-ByKey("WinQ_header").widget.frame.points[1][5], -go.widget.frame.points[1][5] + 24 + 24, "24 px to the next header")
+    eq(-s1.widget.frame.points[1][5], -sHead.widget.frame.points[1][5] + 26 + 8, "8 px under the header rule")
+    Fire(sHead.widget.switch, "OnClick")
+    RunTimers()
+    eq(swSettings.enabled, true, "the header switch sets the feature's Enable")
+    sHead, s1 = ByKey("WinS_header"), ByKey("WinS_s1")
+    eq(sHead.widget.on, true); eq(s1.widget.frame.alpha, 1, "switched on, the block is at full alpha")
+    ns.GetSettings = getSettings
 
 end)
 

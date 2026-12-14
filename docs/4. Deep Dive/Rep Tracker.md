@@ -82,7 +82,7 @@ Bag counts update on `BAG_UPDATE_DELAYED`. The bank count is read while the bank
 
 ## Options
 
-The Helpers tab has the rate window (5-60 minutes), the idle minutes (0-60), "Reset this faction's history" and "Reset all rep history". Both resets confirm and clear this character only.
+Its settings page has the rate window (5-60 minutes), the idle minutes (0-60), "Reset this faction's history" and "Reset all rep history". Both resets confirm and clear this character only.
 
 ## Verified in game
 

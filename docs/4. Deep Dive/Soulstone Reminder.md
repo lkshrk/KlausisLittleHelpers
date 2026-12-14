@@ -2,7 +2,7 @@
 
 ## Overview
 
-Soulstone Reminder (feature key `SoulstoneReminder`, Forever only, QoL tab, section "Dungeons & Raids") warns in a dungeon or raid when a warlock's soulstone is ready and no Priest, Paladin, Shaman or Druid has the Soulstone Resurrection buff. It is switchable live: an Enable toggle, off by default, that takes effect without a reload (the spec has `disable`). `enable` creates the event frame, banner, tracker, throttle and peers once and reuses them, and registers the `KLH` prefix once. `disable` unregisters every event, hides the banner, ends test mode and clears held triggers, queued refreshes and HELLO state; a `running` flag makes timers that fire afterwards do nothing.
+Soulstone Reminder (feature key `SoulstoneReminder`, Forever only, QoL settings page) warns in a dungeon or raid when a warlock's soulstone is ready and no Priest, Paladin, Shaman or Druid has the Soulstone Resurrection buff. It is switchable live: an Enable toggle, off by default, that takes effect without a reload (the spec has `disable`). `enable` creates the event frame, banner, tracker, throttle and peers once and reuses them, and registers the `KLH` prefix once. `disable` unregisters every event, hides the banner, ends test mode and clears held triggers, queued refreshes and HELLO state; a `running` flag makes timers that fire afterwards do nothing.
 
 ## Files
 

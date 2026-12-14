@@ -36,7 +36,7 @@ return function()
 
     addon("Core/Reputation.lua"); addon("Core/Core.lua"); addon("Core/UI.lua"); addon("Core/Skin.lua")
     ns.IS_FOREVER = true
-    for _, f in ipairs({ "Palette", "Textures", "Style", "SearchBox", "Menu", "Button", "IconButton", "ScrollArea", "ProgressBar", "ListRow", "GroupHeader", "ZoneHeader", "HideToggle", "EmptyState", "MarkButton",
+    for _, f in ipairs({ "Palette", "Textures", "Style", "FilterButton", "SearchBox", "Menu", "Button", "IconButton", "ScrollArea", "ProgressBar", "ListRow", "GroupHeader", "ZoneHeader", "HideToggle", "EmptyState", "MarkButton",
         "Section", "RequirementLine", "Window" }) do
         addon("Core/UI/" .. f .. ".lua")
     end

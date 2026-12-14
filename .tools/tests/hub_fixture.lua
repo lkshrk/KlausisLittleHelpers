@@ -52,7 +52,7 @@ function fx.Install(opts)
     end
     if not ns.AddonTitle then ns.AddonTitle = function() return nil end end
     local SKIP = { Today = opts.noToday, TodayReady = opts.noToday, TodayRunning = opts.noToday, Helpers = opts.noHelpers }
-    for _, f in ipairs({ "Grid", "ProgressBar", "TitleBand", "Panel", "TwoLineRow", "StatCell" }) do
+    for _, f in ipairs({ "Grid", "ProgressBar", "TitleBand", "ColumnHeader", "Panel", "TwoLineRow", "StatCell" }) do
         if not UI[f] then addon("Core/UI/" .. f .. ".lua") end
     end
     for _, f in ipairs({ "Contract", "Hub", "Rail", "Window", "Today", "TodayReady", "TodayRunning", "Helpers" }) do

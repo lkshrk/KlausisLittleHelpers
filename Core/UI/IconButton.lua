@@ -68,6 +68,14 @@ function UI.IconButton(parent, opts)
         SetTexture(self, name)
         Repaint(self)
     end
+    function b:SetIconFile(file)
+        self.iconName, self.dotted = nil, false
+        self.icon:SetTexture(file)
+        UI.Textures.CropIcon(self.icon)
+        self.icon:Show()
+        PlaceIcon(self)
+        Repaint(self)
+    end
     function b:SetActive(on)
         self:SetEnabled(on)
         Repaint(self)
@@ -80,6 +88,11 @@ function UI.IconButton(parent, opts)
         self.iconSize = px
         PlaceIcon(self)
     end
+    function b:SetIdle(color, alpha)
+        self.idleColor, self.idleAlpha = color, alpha
+        Repaint(self)
+    end
+
     function b:SetColor(r, g, bl)
         self.color = { r, g, bl }
         Repaint(self)

@@ -1,5 +1,5 @@
 local CORE = { "Palette", "Textures", "Style", "Button", "IconButton", "ScrollArea", "ProgressBar", "ZoneHeader", "EmptyState",
-    "HideToggle", "Window", "Grid", "TitleBand", "Panel", "TwoLineRow", "StatCell", "FactLine" }
+    "HideToggle", "Window", "Grid", "TitleBand", "ColumnHeader", "Panel", "TwoLineRow", "StatCell", "FactLine" }
 local STRETCH = "UIMenuButtonStretchTemplate"
 local READY = { typical = 4, sparse = 0, full = 12, variant = 4 }
 local FACTIONS = { typical = 6, sparse = 1, full = 15, variant = 8 }

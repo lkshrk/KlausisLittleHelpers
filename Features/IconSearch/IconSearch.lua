@@ -1,7 +1,6 @@
 local _, ns = ...
 local S = ns.IconSearch
 local states = setmetatable({}, { __mode = "k" })
-local DEBOUNCE = 0.15
 
 local function QuestionMark()
     return (ns.UI.Textures.Asset("itemUnknown"))
@@ -85,7 +84,7 @@ local function Attach(frame)
         state.wanted = query
         if query == state.query then return end
         if query == "" then return Apply(frame, state, query) end
-        C_Timer.After(DEBOUNCE, function()
+        C_Timer.After(ns.UI.SEARCH_DELAY, function()
             if state.active and state.wanted == query and state.query ~= query then Apply(frame, state, query) end
         end)
     end)
@@ -149,7 +148,7 @@ ns.RegisterFeature({
     title = "Icon Search",
     description = "Search Blizzard's icon pickers by name or appearance.",
     help = "Search by item or spell name, icon filename, or visual tags such as green potion or purple skull. Clear the search to see the full list again.",
-    tab = "qol",
+    page = "qol", pageOrder = 3,
     alwaysOn = true,
     enable = Enable,
 })

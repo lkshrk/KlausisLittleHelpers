@@ -21,6 +21,8 @@ return {
     targetHost = function(o) return o.height == 22 end,
     standingArrow = function(o) return o.width == 22 and o.height == 22 end,
     statusHit = function(o) return o.parent ~= nil and o.parent.statusHit == o end,
+    tableRow = function(o, L) return o.height == L.HEADER_H end,
+    columnHeader = function(o, L) return o.height == L.HEADER_H and o.parent ~= nil and o.parent.height == L.HEADER_H end,
     twoLineRow = function(o, L) return o.height == 36 or o.height == L.HEADER_H end,
     statCell = function(o, L) return o.height == ns.UI.Grid.Height(2) - L.HEADER_H end,
 }

@@ -5,32 +5,29 @@ local W = {}
 ns.Widgets = W
 
 local CONFIRM_POPUP = "KLH_OPTIONS_CONFIRM"
-local WHITE = "Interface\\Buttons\\WHITE8X8"
 local DEFAULT_WIDTH = 200
-local ROW_H = 24
-local LABEL_H = 18
-local CELL_H = LABEL_H + ROW_H
-local HEADER_H = 26
 local TEXT_PAD = 4
-local BOX = 26
-local BOX_INSET = 4
-local CHECK_INSET = 8
-local GAP = 6
-local VALUE_W = 48
-local OK_W = 36
-local LABEL_SIZE = 12
-local GREY = 0.5
-local FONT_SIZES = { small = 10, medium = 12, large = 16 }
+local NOTE_GAP = 8
+local SWITCH_GAP = 8
+local PLAIN = { 1, 1, 1 }
 
-local function Resolve(v)
+local K = { ROW_H = 24, LABEL_H = 18 }
+W.Kit = K
+
+function K.Resolve(v)
     if type(v) == "function" then return v() end
     return v
 end
 
-local function Label(opts)
-    local label = Resolve(opts.label)
+function K.Label(opts)
+    local label = K.Resolve(opts.label)
     if label == nil then return "" end
     return tostring(label)
+end
+
+function K.Desc(opts)
+    local desc = K.Resolve(opts.desc)
+    return type(desc) == "string" and desc ~= "" and desc or nil
 end
 
 local function ConfirmText(opts, pending)
@@ -38,10 +35,11 @@ local function ConfirmText(opts, pending)
     local confirm = opts.confirm
     if type(confirm) == "function" then confirm = confirm(pending) end
     if type(confirm) == "string" then return confirm end
-    if confirm then return Label(opts) end
+    if confirm then return K.Label(opts) end
 end
 
-local function Confirm(text, accept, cancel)
+function K.Ask(opts, pending, accept, cancel)
+    local text = ConfirmText(opts, pending)
     if not text then
         accept()
         return
@@ -52,7 +50,7 @@ end
 local Widget = {}
 Widget.__index = Widget
 
-local function New(opts, frame, height)
+function K.New(opts, frame, height)
     return setmetatable({ opts = opts or {}, frame = frame, height = height, enabled = true }, Widget)
 end
 
@@ -62,16 +60,38 @@ function Widget:SetWidth(width)
     if self.Layout then self:Layout(width) end
 end
 
+function Widget:Width()
+    return self.shownWidth or self.width
+end
+
 function Widget:Height()
     return self.height
 end
 
 function Widget:SetEnabled(on)
     self.enabled = on and true or false
-    if self.Paint then self:Paint() end
+    self:Paint()
 end
 
+function Widget:SetDim(on)
+    self.dim = on and true or false
+    self:Paint()
+end
+
+function Widget:Alpha()
+    return (self.enabled and not self.dim) and 1 or UI.DISABLED_ALPHA
+end
+
+function Widget:Paint()
+    self.frame:SetAlpha(self:Alpha())
+end
+K.Paint = Widget.Paint
+
 function Widget:Refresh() end
+
+function Widget:LabelCut()
+    return false
+end
 
 function Widget:OnLooksChanged()
     self:Paint()
@@ -83,442 +103,146 @@ end
 
 function Widget:Commit(value, opts)
     opts = opts or self.opts
-    Confirm(ConfirmText(opts, value), function()
+    K.Ask(opts, value, function()
         if opts.set then opts.set(value) end
         self:Refresh()
     end, function() self:Refresh() end)
 end
 
-local function ShowTip(owner, widget)
-    local lines = { { left = Label(widget.opts), header = true } }
-    local desc = Resolve(widget.opts.desc)
-    if type(desc) == "string" and desc ~= "" then lines[2] = { left = desc } end
-    UI.ShowLinesTooltip(owner, lines)
+function K.TipLines(opts)
+    local lines = { { left = K.Label(opts), gold = true } }
+    local desc = K.Desc(opts)
+    if desc then lines[2] = { left = desc } end
+    return lines
 end
 
-local function AddTooltip(widget, ...)
+function K.AddTooltip(widget, ...)
     for i = 1, select("#", ...) do
         local region = select(i, ...)
-        region:HookScript("OnEnter", function(self) ShowTip(self, widget) end)
+        region:HookScript("OnEnter", function(self) UI.ShowLinesTooltip(self, K.TipLines(widget.opts)) end)
         region:HookScript("OnLeave", function() UI.HideTooltip() end)
     end
 end
 
-local function LabelColor(fs, enabled)
-    local color = enabled and UI.Palette.text or UI.Palette.text3
-    fs:SetTextColor(color[1], color[2], color[3])
-end
-
-local function TopLabel(frame)
-    local fs = UI.Font(frame, LABEL_SIZE)
-    fs:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, 0)
-    fs:SetPoint("TOPRIGHT", frame, "TOPRIGHT", 0, 0)
-    fs:SetHeight(LABEL_H)
-    fs:SetJustifyH("LEFT")
-    fs:SetWordWrap(false)
-    return fs
-end
-
-local function Container(parent, height)
-    local frame = CreateFrame("Frame", nil, parent)
-    frame:SetHeight(height)
-    frame:EnableMouse(true)
-    return frame
-end
-
-local function Finish(widget)
+function K.Finish(widget)
     widget:SetWidth(DEFAULT_WIDTH)
     widget:Refresh()
     widget:Paint()
     return widget
 end
 
-local function Boxed(frame)
-    local fill = UI.Solid(frame, "BACKGROUND", 0, 0, 0, 0.5)
+function K.Surface(frame)
+    local fill = UI.PanelFill(frame, "BACKGROUND", UI.Palette.raise, UI.TILE_ALPHA)
     fill:SetAllPoints()
-    UI.SkinReplaces(frame, fill, UI.Border(frame, 1, 1, 1, 0.25))
+    local edge = UI.Border(frame, UI.RuleColor())
+    frame.surfaceEdge = { OnLooksChanged = function() edge:SetColor(UI.RuleColor()) end }
+    UI.OnLooksChanged(frame.surfaceEdge)
+    UI.SkinReplaces(frame, fill, edge)
 end
 
-local function EditBox(parent)
+function K.EditBox(parent)
     local box = CreateFrame("EditBox", nil, parent)
-    box:SetHeight(ROW_H)
+    box:SetHeight(K.ROW_H)
     box:SetAutoFocus(false)
-    local font = UI.FontObject(LABEL_SIZE)
-    if font then box:SetFontObject(font) else box:SetFont(UI.FontPath(), LABEL_SIZE, "") end
-    box:SetTextColor(1, 1, 1, 1)
+    UI.Style.SetText(box, "body")
     box:SetTextInsets(6, 6, 0, 0)
-    Boxed(box)
+    K.Surface(box)
     UI.SkinEditBox(box)
     return box
 end
 
-function W.Checkbox(parent, opts)
-    local frame = CreateFrame("Button", nil, parent)
-    frame:SetHeight(CELL_H)
-    if frame.SetMotionScriptsWhileDisabled then frame:SetMotionScriptsWhileDisabled(true) end
-    local w = New(opts, frame, CELL_H)
-    local label = UI.Font(frame, LABEL_SIZE)
-    label:SetPoint("LEFT", frame, "TOPLEFT", BOX - BOX_INSET + GAP, -(LABEL_H + ROW_H / 2))
-    label:SetPoint("RIGHT", frame, "RIGHT", 0, -LABEL_H / 2)
-    label:SetJustifyH("LEFT")
-    label:SetWordWrap(false)
-
-    local box = CreateFrame("CheckButton", nil, frame)
-    box:SetSize(BOX, BOX)
-    box:SetPoint("LEFT", frame, "TOPLEFT", -BOX_INSET, -(LABEL_H + ROW_H / 2))
-    box:EnableMouse(false)
-    local edge = UI.Solid(box, "BACKGROUND", 1, 1, 1, 0.25)
-    edge:SetPoint("TOPLEFT", box, "TOPLEFT", BOX_INSET - 1, -(BOX_INSET - 1))
-    edge:SetPoint("BOTTOMRIGHT", box, "BOTTOMRIGHT", -(BOX_INSET - 1), BOX_INSET - 1)
-    local fill = UI.Solid(box, "BORDER", 0.02, 0.02, 0.02, 1)
-    fill:SetPoint("TOPLEFT", box, "TOPLEFT", BOX_INSET, -BOX_INSET)
-    fill:SetPoint("BOTTOMRIGHT", box, "BOTTOMRIGHT", -BOX_INSET, BOX_INSET)
-    box:SetCheckedTexture(WHITE)
-    local check = box:GetCheckedTexture()
-    if check then
-        check:ClearAllPoints()
-        check:SetPoint("TOPLEFT", box, "TOPLEFT", CHECK_INSET, -CHECK_INSET)
-        check:SetPoint("BOTTOMRIGHT", box, "BOTTOMRIGHT", -CHECK_INSET, CHECK_INSET)
-    end
-    w.label, w.box, w.check = label, box, check
-
-    function w:Refresh()
-        label:SetText(Label(self.opts))
-        box:SetChecked(self.opts.get and self.opts.get() and true or false)
-    end
-
-    function w:Paint()
-        frame:SetEnabled(self.enabled)
-        LabelColor(label, self.enabled)
-        box:SetAlpha(self.enabled and 1 or GREY)
-        if check then check:SetVertexColor(UI.Accent()) end
-    end
-    box.OnSkinned = function() w:Paint() end
-    UI.SkinCheckbox(box, { borderInset = BOX_INSET })
-    UI.OnLooksChanged(w)
-
-    frame:SetScript("OnClick", function()
-        if w.enabled then w:Commit(not (w.opts.get and w.opts.get())) end
-    end)
-    AddTooltip(w, frame)
-    return Finish(w)
+local function Plain(text)
+    return ns.StripColors and ns.StripColors(text) or text
 end
 
-local function KeyOrder(a, b)
-    local na, nb = tonumber(a), tonumber(b)
-    if na and nb then return na < nb end
-    return tostring(a) < tostring(b)
-end
-
-local function Choices(opts)
-    local values = Resolve(opts.values) or {}
-    local order = Resolve(opts.sorting)
-    if type(order) ~= "table" then
-        order = {}
-        for key in pairs(values) do order[#order + 1] = key end
-        table.sort(order, KeyOrder)
-    end
-    return values, order
-end
-
-function W.Dropdown(parent, opts)
-    local frame = Container(parent, CELL_H)
-    local w = New(opts, frame, CELL_H)
-    local label = TopLabel(frame)
-
-    local button = CreateFrame("Button", nil, frame)
-    button:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, -LABEL_H)
-    button:SetPoint("TOPRIGHT", frame, "TOPRIGHT", 0, -LABEL_H)
-    button:SetHeight(ROW_H)
-    if button.SetMotionScriptsWhileDisabled then button:SetMotionScriptsWhileDisabled(true) end
-    Boxed(button)
-    UI.Solid(button, "HIGHLIGHT", 1, 1, 1, 0.05):SetAllPoints()
-    local arrow = button:CreateTexture(nil, "ARTWORK")
-    arrow:SetSize(12, 12)
-    arrow:SetPoint("RIGHT", button, "RIGHT", -6, 0)
-    UI.SetArrowTexture(arrow)
-    local text = UI.Font(button, LABEL_SIZE)
-    text:SetPoint("LEFT", button, "LEFT", 8, 0)
-    text:SetPoint("RIGHT", arrow, "LEFT", -4, 0)
-    text:SetJustifyH("LEFT")
-    text:SetWordWrap(false)
-    button.Text = text
-    UI.SkinDropdown(button)
-    w.label, w.button, w.text, w.arrow = label, button, text, arrow
-
-    function w:Refresh()
-        label:SetText(Label(self.opts))
-        local values = Choices(self.opts)
-        local current = self.opts.get and self.opts.get()
-        local shown = current ~= nil and values[current]
-        text:SetText(shown and tostring(shown) or "")
-    end
-
-    function w:Paint()
-        button:SetEnabled(self.enabled)
-        LabelColor(label, self.enabled)
-        LabelColor(text, self.enabled)
-        arrow:SetAlpha(self.enabled and 1 or GREY)
-    end
-
-    button:SetScript("OnClick", function()
-        if not w.enabled then return end
-        local menuOpts = w.opts
-        local values, order = Choices(menuOpts)
-        local current = menuOpts.get and menuOpts.get()
-        local items = {}
-        for _, key in ipairs(order) do
-            if values[key] ~= nil then
-                items[#items + 1] = {
-                    text = tostring(values[key]), isActive = key == current,
-                    onClick = function() w:Commit(key, menuOpts) end,
-                }
-            end
-        end
-        if #items > 0 or UI.IsMenuOpen(button) then UI.DropdownMenu(button, items) end
-    end)
-    AddTooltip(w, frame, button)
-    return Finish(w)
-end
-
-local function Trim(n)
-    local s = ("%.2f"):format(n):gsub("0+$", ""):gsub("%.$", "")
-    return s
-end
-
-local function FormatValue(value, isPercent)
-    if isPercent then return Trim(value * 100) .. "%" end
-    return Trim(value)
-end
-
-function W.Slider(parent, opts)
-    local frame = Container(parent, CELL_H)
-    local w = New(opts, frame, CELL_H)
-    local label = TopLabel(frame)
-
-    local slider = CreateFrame("Slider", nil, frame)
-    slider:SetOrientation("HORIZONTAL")
-    slider:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, -LABEL_H)
-    slider:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -(VALUE_W + GAP), -LABEL_H)
-    slider:SetHeight(ROW_H)
-    if slider.SetMotionScriptsWhileDisabled then slider:SetMotionScriptsWhileDisabled(true) end
-    slider:EnableMouseWheel(true)
-    local track = UI.Solid(slider, "BACKGROUND", 1, 1, 1, 0.15)
-    track:SetPoint("LEFT", slider, "LEFT", 0, 0)
-    track:SetPoint("RIGHT", slider, "RIGHT", 0, 0)
-    track:SetHeight(4)
-    slider:SetThumbTexture(WHITE)
-    local thumb = slider:GetThumbTexture()
-    if thumb then thumb:SetSize(8, 16) end
-
-    local valueText = EditBox(frame)
-    valueText:SetPoint("TOPRIGHT", frame, "TOPRIGHT", 0, -LABEL_H)
-    valueText:SetWidth(VALUE_W)
-    valueText:SetTextInsets(4, 4, 0, 0)
-    valueText:SetJustifyH("CENTER")
-    w.label, w.slider, w.valueText, w.thumb, w.editBox = label, slider, valueText, thumb, valueText
-
-    local function Value()
-        local range = w.opts.range or {}
-        return tonumber(w.opts.get and w.opts.get()) or range.min or 0
-    end
-
-    function w:Refresh()
-        local range = self.opts.range or {}
-        local min, max, step = range.min or 0, range.max or 100, range.step or 0
-        local value = Value()
-        label:SetText(Label(self.opts))
-        self.refreshing = true
-        slider:SetMinMaxValues(min, max)
-        slider:SetValueStep(step > 0 and step or 0)
-        if slider.SetObeyStepOnDrag then slider:SetObeyStepOnDrag(step > 0) end
-        slider:SetValue(value)
-        self.refreshing = false
-        valueText:SetText(FormatValue(value, range.isPercent))
-    end
-
-    function w:Paint()
-        slider:SetEnabled(self.enabled)
-        valueText:SetEnabled(self.enabled)
-        if not self.enabled then valueText:ClearFocus() end
-        LabelColor(label, self.enabled)
-        LabelColor(valueText, self.enabled)
-        if thumb then
-            local r, g, b = UI.Accent()
-            if self.enabled then thumb:SetVertexColor(r, g, b) else thumb:SetVertexColor(GREY, GREY, GREY) end
-        end
-    end
-
-    UI.OnLooksChanged(w)
-
-    slider:SetScript("OnValueChanged", function(_, value)
-        if not w.refreshing then w:Commit(value) end
-    end)
-    slider:SetScript("OnMouseWheel", function(_, delta)
-        if not w.enabled then return end
-        local range = w.opts.range or {}
-        local step = range.bigStep or range.step or 0
-        if step <= 0 then step = ((range.max or 100) - (range.min or 0)) / 100 end
-        w:Commit(Value() + delta * step)
-    end)
-    valueText:SetScript("OnEnterPressed", function(self)
-        local text = self:GetText():gsub("%%", "")
-        local typed = tonumber(text)
-        w:Refresh()
-        self:ClearFocus()
-        if not typed then return end
-        if (w.opts.range or {}).isPercent then typed = typed / 100 end
-        w:Commit(typed)
-    end)
-    valueText:SetScript("OnEscapePressed", function(self)
-        w:Refresh()
-        self:ClearFocus()
-    end)
-    valueText:SetScript("OnEditFocusLost", function() w:Refresh() end)
-    AddTooltip(w, frame, slider, valueText)
-    return Finish(w)
-end
-
-function W.Button(parent, opts)
-    local frame = Container(parent, CELL_H)
-    local w = New(opts, frame, CELL_H)
-    local button = ns.CreateWindowButton(frame, DEFAULT_WIDTH, "", function()
-        if not w.enabled then return end
-        local run = w.opts.run
-        Confirm(ConfirmText(w.opts), function() if run then run() end end)
-    end)
-    button:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, -LABEL_H)
-    button:SetPoint("TOPRIGHT", frame, "TOPRIGHT", 0, -LABEL_H)
-    button:SetHeight(ROW_H)
-    button.label:SetWordWrap(false)
-    w.button, w.label = button, button.label
-
-    function w:Layout(width)
-        button.label:SetWidth(math.max(1, width - 8))
-    end
-
-    function w:Refresh()
-        button.label:SetText(Label(self.opts))
-    end
-
-    function w:Paint()
-        button:SetActive(self.enabled)
-    end
-
-    AddTooltip(w, frame, button)
-    return Finish(w)
-end
-
-function W.Input(parent, opts)
-    local frame = Container(parent, CELL_H)
-    local w = New(opts, frame, CELL_H)
-    local label = TopLabel(frame)
-
-    local box = EditBox(frame)
-    box:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, -LABEL_H)
-    box:SetPoint("TOPRIGHT", frame, "TOPRIGHT", 0, -LABEL_H)
-    local okButton = ns.CreateWindowButton(box, OK_W, "OK", function()
-        local text = box:GetText()
-        w:Refresh()
-        box:ClearFocus()
-        w:Commit(text)
-    end)
-    okButton:SetHeight(ROW_H - 4)
-    okButton:SetPoint("RIGHT", box, "RIGHT", -2, 0)
-    okButton:Hide()
-    w.label, w.box, w.okButton, w.editBox = label, box, okButton, box
-
-    local function Current()
-        local value = w.opts.get and w.opts.get()
-        if value == nil or value == false then return "" end
-        return tostring(value)
-    end
-
-    local lastDirty
-    local function UpdateOk()
-        local dirty = w.enabled and box:GetText() ~= Current()
-        if dirty == lastDirty then return end
-        lastDirty = dirty
-        okButton:SetShown(dirty)
-        box:SetTextInsets(6, dirty and (OK_W + 6) or 6, 0, 0)
-    end
-
-    function w:Refresh()
-        label:SetText(Label(self.opts))
-        box:SetText(Current())
-        UpdateOk()
-    end
-
-    function w:Paint()
-        box:SetEnabled(self.enabled)
-        if not self.enabled then box:ClearFocus() end
-        LabelColor(label, self.enabled)
-        LabelColor(box, self.enabled)
-        UpdateOk()
-    end
-
-    box:SetScript("OnTextChanged", UpdateOk)
-
-    box:SetScript("OnEnterPressed", function(self)
-        local text = self:GetText()
-        w:Refresh()
-        self:ClearFocus()
-        w:Commit(text)
-    end)
-    box:SetScript("OnEscapePressed", function(self)
-        w:Refresh()
-        self:ClearFocus()
-    end)
-    box:SetScript("OnEditFocusLost", function()
-        if not okButton:IsMouseOver() then w:Refresh() end
-    end)
-    AddTooltip(w, frame, box)
-    return Finish(w)
+local function SwitchLines(w)
+    local toggle = w.opts.toggle
+    local lines = { { left = (w.on and "Switch off " or "Switch on ") .. Plain(K.Label(w.opts)), gold = true },
+        { left = w.on and "It is on." or "It is off.", grey = true } }
+    local desc = toggle and K.Desc(toggle)
+    if desc then lines[#lines + 1] = { left = desc, grey = true } end
+    return lines
 end
 
 function W.Header(parent, opts)
-    local frame = Container(parent, HEADER_H)
-    local w = New(opts, frame, HEADER_H)
-    local label = UI.Font(frame, LABEL_SIZE)
-    label:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 0, GAP)
-    label:SetJustifyH("LEFT")
+    local L = UI.Layout
+    local frame = CreateFrame("Frame", nil, parent)
+    frame:SetHeight(L.HEADER_H)
+    frame:EnableMouse(true)
+    local w = K.New(opts, frame, L.HEADER_H)
+    local label = UI.Style.Text(frame, "body", "gold")
+    label:SetPoint("LEFT", frame, "LEFT", L.LABEL_X, 0)
     label:SetWordWrap(false)
-    local line = UI.Solid(frame, "ARTWORK", 1, 1, 1, 0.15)
-    line:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 0, 0)
-    line:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", 0, 0)
-    line:SetHeight(1)
-    w.label, w.line = label, line
+    local note = UI.Style.Text(frame, "small", "grey")
+    note:SetPoint("LEFT", label, "RIGHT", NOTE_GAP, 0)
+    note:SetWordWrap(false)
+    local rule = frame:CreateTexture(nil, "ARTWORK")
+    rule:SetHeight(1)
+    rule:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 0, 0)
+    rule:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", 0, 0)
+    local switch = UI.IconButton(frame, {
+        icon = "toggleOn", size = 16, iconSize = 14, dot = true, color = PLAIN,
+        tooltip = function() return SwitchLines(w) end,
+        onClick = function()
+            local toggle = w.opts.toggle
+            if toggle and not toggle.disabled() then w:Commit(not w.on, toggle) end
+        end,
+    })
+    switch:SetPoint("RIGHT", frame, "RIGHT", -L.ROW_GAP, 0)
+    w.label, w.note, w.rule, w.switch, w.on = label, note, rule, switch, true
 
     function w:Layout(width)
-        label:SetWidth(math.max(1, width))
+        local room = width - L.LABEL_X - L.ROW_GAP - (switch:IsShown() and switch:GetWidth() + SWITCH_GAP or 0)
+        local used = math.min(UI.TextWidth(label), math.max(1, room))
+        label:SetWidth(used)
+        local left = room - used - NOTE_GAP
+        self.noteCut = left < UI.TextWidth(note)
+        note:SetWidth(math.max(1, left))
+        note:SetShown(left > 0 and (self.opts.note or "") ~= "")
     end
 
     function w:Refresh()
-        label:SetText(Label(self.opts))
+        local toggle = self.opts.toggle
+        label:SetText(K.Label(self.opts))
+        note:SetText(self.opts.note or "")
+        self.on = toggle == nil or (toggle.get() and true or false)
+        switch:SetShown(toggle ~= nil)
+        if toggle then
+            switch:SetIcon(self.on and "toggleOn" or "toggleOff")
+            switch:SetIdle(PLAIN, self.on and 1 or UI.IDLE_ALPHA)
+            switch:SetActive(not toggle.disabled())
+        end
+        self:Layout(self.width)
+        self:Paint()
     end
 
     function w:Paint()
-        local r, g, b = UI.Accent()
-        if self.enabled then label:SetTextColor(r, g, b) else label:SetTextColor(GREY, GREY, GREY) end
+        UI.Style.SetColor(label, (self.opts.note or not self.on) and "grey" or "gold")
+        UI.PaintRule(rule)
     end
 
-    if w.opts.desc then AddTooltip(w, frame) end
+    frame:SetScript("OnEnter", function(self)
+        local lines = K.TipLines(w.opts)
+        if w.noteCut and w.opts.note then lines[#lines + 1] = { left = w.opts.note, grey = true } end
+        if #lines > 1 or UI.IsCut(label) then UI.ShowLinesTooltip(self, lines) end
+    end)
+    frame:SetScript("OnLeave", function() UI.HideTooltip() end)
     UI.OnLooksChanged(w)
-    return Finish(w)
+    return K.Finish(w)
 end
 
-function W.Text(parent, opts)
+function W.Paragraph(parent, opts)
     local frame = CreateFrame("Frame", nil, parent)
-    local w = New(opts, frame, TEXT_PAD)
-    local text = UI.Font(frame, FONT_SIZES[(opts or {}).fontSize] or FONT_SIZES.small)
+    local w = K.New(opts, frame, 0)
+    local text = UI.Style.Text(frame, "body", "grey")
     text:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, 0)
-    text:SetJustifyH("LEFT")
     text:SetWordWrap(true)
     w.text = text
 
     local function Measure()
-        w.height = math.ceil(text:GetStringHeight() or 0) + TEXT_PAD
-        frame:SetHeight(w.height)
+        local shown = K.Label(w.opts) ~= ""
+        w.height = shown and math.ceil(text:GetStringHeight() or 0) + TEXT_PAD or 0
+        frame:SetHeight(math.max(1, w.height))
     end
 
     function w:Layout(width)
@@ -527,14 +251,15 @@ function W.Text(parent, opts)
     end
 
     function w:Refresh()
-        text:SetText(Label(self.opts))
+        local size = self.opts.fontSize
+        if size == "medium" or size == "large" then
+            UI.Style.SetText(text, "body", "grey")
+        else
+            UI.Style.SetText(text, "small", "grey")
+        end
+        text:SetText(K.Label(self.opts))
         Measure()
     end
 
-    function w:Paint()
-        local c = self.enabled and 0.85 or GREY
-        text:SetTextColor(c, c, c)
-    end
-
-    return Finish(w)
+    return K.Finish(w)
 end

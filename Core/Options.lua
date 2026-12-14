@@ -81,7 +81,16 @@ local function OptionalText(spec, ctx)
     return table.concat(lines, " ")
 end
 
-local function FeatureGroup(spec, index, ctx)
+local GREY = "|cff808080"
+
+local function UsesLine(target)
+    return function()
+        local current = target.current()
+        return GREY .. target.title .. ": " .. (current or "none available") .. ". Change it under General.|r"
+    end
+end
+
+local function FeatureGroup(spec, index, ctx, features)
     local key = spec.key
     local args = spec.options and spec.options(ctx.settings and ctx.settings(key)) or {}
     if not spec.alwaysOn then
@@ -103,18 +112,25 @@ local function FeatureGroup(spec, index, ctx)
             arg.desc = Prefix(requires, arg.desc)
             arg.disabled = true
         end
-        args.requires = { type = "description", order = 0, fontSize = "medium", name = requires }
+        args.requires = { type = "description", order = 0.25, name = requires }
     end
     if spec.help then
         args.help = { type = "description", order = 0.2, fontSize = "medium", name = spec.help }
     end
     local optional = OptionalText(spec, ctx)
     if optional then
-        args.optional = { type = "description", order = 0.3, fontSize = "medium", name = optional }
+        args.optional = { type = "description", order = 0.3, name = optional }
     end
+    for i, used in ipairs(spec.uses or {}) do
+        local target = features and features[used]
+        if target and type(target.current) == "function" and ns.ClientAllows(used, ctx.isForever) then
+            args["uses_" .. used] = { type = "description", order = 0.4 + i / 100, name = UsesLine(target) }
+        end
+    end
+    local title = spec.page == nil and spec.pageTitle or spec.title
     return {
-        type = "group", order = index, inline = true,
-        name = requires and ("|cff808080" .. spec.title .. "|r") or spec.title,
+        type = "group", order = index, inline = true, feature = true, note = requires,
+        name = requires and (GREY .. title .. "|r") or title,
         desc = Prefix(requires, spec.description),
         args = args,
     }, requires
@@ -122,18 +138,13 @@ end
 
 local function AddToSection(holder, key, index, group)
     local base = index * 1000
-    holder.args[key .. "_header"] = { type = "header", order = base, name = group.name }
+    holder.args[key .. "_header"] = { type = "header", order = base, name = group.name, desc = group.desc,
+        feature = true, note = group.note }
     for argKey, arg in pairs(group.args) do
         arg.order = base + 1 + (type(arg.order) == "number" and arg.order or 0) * 10
         holder.args[key .. "_" .. argKey] = arg
     end
 end
-
-local TABS = {
-    { key = "qol", name = "QoL" },
-    { key = "helpers", name = "Helpers" },
-    { key = "thirdparty", name = "3rd Party" },
-}
 
 local function AddonVersion()
     local meta = (_G.C_AddOns and _G.C_AddOns.GetAddOnMetadata) or _G.GetAddOnMetadata
@@ -156,71 +167,60 @@ local function AboutText(ctx)
     return table.concat(lines, "\n")
 end
 
-local TAB_KEYS = {}
-for _, tab in ipairs(TABS) do TAB_KEYS[tab.key] = true end
-
-local function SectionName(spec)
-    return type(spec.section) == "string" and spec.section ~= "" and spec.section or nil
-end
-
-local function PagePath(spec)
-    local tab = TAB_KEYS[spec.tab] and spec.tab or "helpers"
-    local name = SectionName(spec)
-    return tab, name and ("section_" .. name:gsub("[^%w]", "")) or spec.key
+local function PageKind(spec)
+    if spec.page == "general" or spec.page == "qol" then return spec.page end
+    return "own"
 end
 
 function ns.OptionsPageId(key, features)
     local spec = (features or ns.features)[key]
     if not spec then return nil end
-    local tab, page = PagePath(spec)
-    return tab .. "." .. page
+    local kind = PageKind(spec)
+    return kind == "own" and key or kind
 end
 
 function ns.OpenFeatureOptions(key)
-    ns.OpenOptions(ns.OptionsPageId(key))
+    local id = ns.OptionsPageId(key)
+    ns.OpenOptions(id, id ~= key and key or nil)
 end
 
+local UNLISTED, QOL_ORDER, LAST = 100, 900, 9000
+
 function ns.BuildOptionsTable(features, order, ctx)
-    local sections, gated = {}, {}
-    for _, tab in ipairs(TABS) do sections[tab.key] = {} end
+    local gated = {}
+    local general = {}
+    local qol = { type = "group", order = QOL_ORDER, name = "QoL", args = {} }
+    local args = { general = { type = "group", order = 1, name = "General", args = general } }
     for index, key in ipairs(order) do
         local spec = features[key]
-        if spec and spec.key ~= "MinimapButton" and ns.ClientAllows(spec.key, ctx.isForever) then
-            local group, requires = FeatureGroup(spec, index, ctx)
-            local tab, sectionKey = PagePath(spec)
-            local name = SectionName(spec)
-            if name then
-                local holder = sections[tab][sectionKey]
-                if not holder then
-                    holder = { type = "group", inline = true, order = index, name = name, args = {} }
-                    sections[tab][sectionKey] = holder
-                end
-                AddToSection(holder, key, index, group)
+        if spec and ns.ClientAllows(spec.key, ctx.isForever) then
+            local group, requires = FeatureGroup(spec, index, ctx, features)
+            local kind = PageKind(spec)
+            local rank = type(spec.pageOrder) == "number" and spec.pageOrder or UNLISTED + index
+            if kind == "general" then
+                group.order = 1 + rank
+                general[key] = group
+            elseif kind == "qol" then
+                AddToSection(qol, key, rank, group)
             else
-                sections[tab][key] = group
+                group.order, group.inline = 1 + rank, nil
+                args[key] = group
             end
             if requires then gated[#gated + 1] = spec.title .. ": " .. requires end
         end
     end
-    local general = {
-        about = {
-            type = "group", order = 1, inline = true, name = "About",
-            args = { text = { type = "description", order = 1, fontSize = "medium", name = AboutText(ctx) } },
-        },
-    }
     if #gated > 0 then
-        general.unavailable = { type = "description", order = 2, fontSize = "medium", name = table.concat(gated, "\n") }
+        general.unavailable = { type = "description", order = LAST, fontSize = "medium", name = table.concat(gated, "\n") }
     end
-    local args = { general = { type = "group", order = 1, name = "General", args = general } }
-    for position, tab in ipairs(TABS) do
-        if next(sections[tab.key]) then
-            args[tab.key] = { type = "group", order = position + 1, name = tab.name, childGroups = "tree", args = sections[tab.key] }
-        end
-    end
+    if next(qol.args) then args.qol = qol end
     if ctx.profiles then
-        ctx.profiles.order = 1000
+        ctx.profiles.order = LAST
         args.profiles = ctx.profiles
     end
+    args.about = {
+        type = "group", order = LAST + 1, name = "About",
+        args = { text = { type = "description", order = 1, fontSize = "medium", name = AboutText(ctx) } },
+    }
     return { type = "group", name = ns.LABEL, childGroups = "tab", args = args }
 end
 

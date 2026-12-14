@@ -61,7 +61,7 @@ local good, problem = pcall(function()
     addon("Features/LayerPrompt/LayerPrompt.lua")
     local spec = ns.features.LayerPrompt
     ok(spec ~= nil, "registers on Forever")
-    eq(spec.tab, "qol"); eq(spec.section, "Interface"); ok(spec.alwaysOn, "always on")
+    eq(spec.page, "qol"); eq(spec.pageOrder, 2); ok(spec.alwaysOn, "always on")
 
     local loader = frames[1]
     loader.scripts.OnEvent(loader, "PLAYER_LOGIN")

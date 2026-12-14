@@ -37,7 +37,7 @@ eq(_G["BINDING_NAME_" .. books.name], "Toggle Library Books", "books binding lab
 local hubBinding = bindings[3]
 eq(hubBinding.name, "KLH_TOGGLE_HUB")
 eq(hubBinding.category, "BINDING_HEADER_KLH", "the hub binding shares the section")
-eq(_G["BINDING_NAME_" .. hubBinding.name], "Toggle Klausi's Little Helpers", "hub binding label")
+eq(_G["BINDING_NAME_" .. hubBinding.name], "Toggle KLH Window", "hub binding label")
 local hubBody = xml:match('<Binding name="KLH_TOGGLE_HUB"[^>]*>(.-)</Binding>')
 ok(hubBody ~= nil, "hub binding has a run line")
 eq(hubBody and hubBody:match("^%s*(.-)%s*$"), 'KLH.RunCommand("")')

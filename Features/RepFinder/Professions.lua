@@ -43,7 +43,7 @@ end
 local function FromState(DB, id, q)
     local states = DB.DoableStates
     if type(DB.IsDoableVerbose) ~= "function" or type(states) ~= "table" then return nil end
-    local _, _, state = DB.IsDoableVerbose(id, false, true, true)
+    local _, _, state = DB.IsDoableVerbose(id, true, true)
     if type(state) ~= "number" then return nil end
     local skill = type(q.requiredSkill) == "table" and q.requiredSkill or {}
     local rank = type(q.requiredRanks) == "table" and type(q.requiredRanks[1]) == "table" and q.requiredRanks[1] or {}

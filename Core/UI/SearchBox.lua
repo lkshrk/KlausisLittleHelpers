@@ -1,6 +1,8 @@
 local _, ns = ...
 local UI = ns.UI
 
+UI.SEARCH_DELAY = 0.15
+
 function UI.SearchBox(parent, width, height, placeholder)
     local host = CreateFrame("Button", nil, parent)
     host:SetSize(width, height)

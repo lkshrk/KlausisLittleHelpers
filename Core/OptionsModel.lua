@@ -7,6 +7,7 @@ local DEFAULT_ORDER = 100
 local SEPARATOR = "."
 local KIND_SPAN = { toggle = 1, select = 1, range = 1, execute = 1, input = 1, description = 3, header = 3 }
 local WIDTH_SPAN = { double = 2, full = 3 }
+local CLASS = { toggle = "toggle", select = "field", range = "field", input = "input", execute = "action" }
 local INHERITED = { get = true, set = true, func = true, confirm = true, disabled = true, hidden = true }
 local LITERAL_STRING = { name = true, desc = true, fontSize = true, width = true }
 
@@ -118,13 +119,8 @@ end
 function M.Entries(root)
     local entries = {}
     for _, group in ipairs(VisibleGroups(Node(root, {}, { root }))) do
-        local tree = group.option.childGroups == "tree"
-        entries[#entries + 1] = { id = Id(group.path), label = Label(group), level = 1, heading = tree }
-        if tree then
-            for _, child in ipairs(VisibleGroups(group)) do
-                entries[#entries + 1] = { id = Id(child.path), label = Label(child), description = Value(child, "desc"), level = 2, heading = false }
-            end
-        end
+        entries[#entries + 1] = { id = Id(group.path), label = Label(group), description = Value(group, "desc"),
+            gated = group.option.note ~= nil }
     end
     return entries
 end
@@ -172,7 +168,8 @@ end
 local function Control(node, kind)
     local option = node.option
     local control = {
-        kind = kind, id = Id(node.path), key = node.path[#node.path],
+        kind = kind, class = CLASS[kind], id = Id(node.path), key = node.path[#node.path],
+        note = option.note, feature = option.feature,
         span = KIND_SPAN[kind] == 3 and 3 or WIDTH_SPAN[option.width] or 1,
         label = Label(node), desc = Value(node, "desc"), fontSize = option.fontSize, style = option.style,
         disabled = function() return Disabled(node) end,
@@ -218,6 +215,36 @@ local function Collect(node, controls)
     end
 end
 
+local function IsSwitch(header, control)
+    if control.kind ~= "toggle" then return false end
+    local owner = header.key:match("^(.*)_header$")
+    return control.id == header.id .. SEPARATOR .. "enabled" or (owner ~= nil and control.key == owner .. "_enabled")
+end
+
+local function Arrange(controls, feature)
+    local out, actions, header = {}, {}, nil
+    local function Close()
+        for _, control in ipairs(actions) do out[#out + 1] = control end
+        actions = {}
+    end
+    for _, control in ipairs(controls) do
+        local block = header and header.feature
+        if control.kind == "header" then
+            Close()
+            header = control
+            out[#out + 1] = control
+        elseif control.kind == "execute" and (block or (not header and feature)) then
+            actions[#actions + 1] = control
+        elseif block and IsSwitch(header, control) then
+            header.toggle = control
+        elseif not (block and header.note and control.kind == "description" and control.label == header.note) then
+            out[#out + 1] = control
+        end
+    end
+    Close()
+    return out
+end
+
 local function Find(root, id)
     local node = Node(root, {}, { root })
     for key in id:gmatch("[^" .. SEPARATOR .. "]+") do
@@ -234,5 +261,52 @@ function M.Page(root, id)
     if not node then return nil end
     local controls = {}
     Collect(node, controls)
-    return { id = id, title = Label(node), controls = controls }
+    return { id = id, title = Label(node), controls = Arrange(controls, node.option.feature) }
+end
+
+local GAPS = { header = 8, text = 8, control = 4, action = 10, section = 24, bottom = 10 }
+local ROW_KIND = { header = "header", description = "text", execute = "action" }
+
+function ns.OptionsGrid(items, columns)
+    local cells, row, col, class = {}, 1, 1, nil
+    for i, item in ipairs(items) do
+        local span, kind = item, nil
+        if type(item) == "table" then span, kind = item.span, item.class end
+        span = math.max(1, math.min(span, columns))
+        if col > 1 and (col + span - 1 > columns or kind ~= class) then
+            row, col = row + 1, 1
+        end
+        cells[i] = { row = row, col = col, span = span }
+        col, class = col + span, kind
+    end
+    return cells
+end
+
+function M.RowGap(prev, kind)
+    if not prev then return 0 end
+    if kind == "header" then return GAPS.section end
+    if prev == "header" then return GAPS.header end
+    if prev == "text" then return kind == "text" and 0 or GAPS.text end
+    if kind == "action" then return GAPS.action end
+    if kind == "text" then return GAPS.text end
+    return GAPS.control
+end
+
+function M.RowKind(control)
+    if control.kind == "description" and (control.label or "") == "" then return nil end
+    return ROW_KIND[control.kind] or "control"
+end
+
+function M.Stack(rows, top)
+    local y, prev = top, nil
+    for _, row in ipairs(rows) do
+        if row.kind then
+            y = y + M.RowGap(prev, row.kind)
+            row.top, prev = y, row.kind
+            y = y + row.height
+        else
+            row.top = y
+        end
+    end
+    return y + (prev and GAPS.bottom or 0)
 end

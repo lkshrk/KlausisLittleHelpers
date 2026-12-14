@@ -30,7 +30,7 @@ local function Draw(panel, i, entry, titles)
         tooltip = click and Today.Tip(text, detail, value, click, sectionTitle) or nil,
     })
     local tools = {}
-    if entry.stop then tools[#tools + 1] = Today.Tool(row, "stopTool", "stop", StopTip, function(r) Act(r, "stop") end) end
+    if entry.stop then tools[#tools + 1] = Today.Tool(row, "stopTool", "stopSquare", StopTip, function(r) Act(r, "stop") end) end
     if entry.pause then
         tools[#tools + 1] = Today.Tool(row, "pauseTool", entry.paused and "play" or "pause", PauseTip, function(r) Act(r, "pause") end)
     end

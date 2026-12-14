@@ -148,7 +148,7 @@ local good, problem = pcall(function()
     addon("Features/FarmTracker/FarmTrackerHub.lua")
     local spec = ns.features.FarmTracker
     ok(spec ~= nil, "registers")
-    eq(spec.tab, "helpers"); ok(spec.alwaysOn, "always on"); eq(spec.title, "Farm Tracker")
+    eq(spec.page, nil); eq(spec.pageOrder, 7); ok(spec.alwaysOn, "always on"); eq(spec.title, "Farm Tracker")
     eq(spec.launcher.text, "Toggle farming")
     eq(ns.GetSettings("FarmTracker").fishIdleMinutes, 10)
 

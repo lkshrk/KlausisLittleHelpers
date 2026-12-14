@@ -2,7 +2,7 @@
 
 ## Overview
 
-Layer Change Prompt (feature key `LayerPrompt`, Forever only, QoL tab, section "Interface", `alwaysOn`) moves Blizzard's layer change prompt to a spot the player chooses and keeps it above other frames. The prompt is `ShardTransferImminentFrame` from `Blizzard_SocialToast`: it shows on `SHARD_TRANSFER_IMMINENT` with a countdown, and clicking it opens a popup whose button calls `C_PlayerInteractionManager.ShardTransferConfirm()` to change layer at once. Retail has no such frame.
+Layer Change Prompt (feature key `LayerPrompt`, Forever only, QoL settings page, `alwaysOn`) moves Blizzard's layer change prompt to a spot the player chooses and keeps it above other frames. The prompt is `ShardTransferImminentFrame` from `Blizzard_SocialToast`: it shows on `SHARD_TRANSFER_IMMINENT` with a countdown, and clicking it opens a popup whose button calls `C_PlayerInteractionManager.ShardTransferConfirm()` to change layer at once. Retail has no such frame.
 
 ## Why it exists
 
