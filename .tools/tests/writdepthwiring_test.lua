@@ -68,7 +68,7 @@ eq(P.LastResult(), nil, "and no result of the other mode comes back")
 eq(w.Rows(), 0, "Favor view stays idle")
 w.Click(c.rep)
 fx.Type("125")
-local today = ns.WritHistory.Today()
+local today = ns.Prices.Get("auctionator").today()
 local rows = {}
 for d = 1, 6 do rows[#rows + 1] = { rawDay = tostring(today - d), minSeen = 40 } end
 w.history = function(key)

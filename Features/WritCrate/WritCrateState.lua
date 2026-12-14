@@ -7,7 +7,6 @@ W.FAVOR_CURRENCY = 3402
 W.CALLER = "KlausisLittleHelpers"
 
 local REP_STEP = ns.WritSearch.REP_STEP
-local CALLER = W.CALLER
 local WRIT_LEVEL = 10
 local TIER_LEVEL = { expert = 20, artisan = 35 }
 local CHAR_KEY = "WritCratePlanner"
@@ -222,11 +221,6 @@ function W.ScanBank()
     CharData().bank = bank
 end
 
-function W.Api()
-    local A = _G.Auctionator
-    return type(A) == "table" and type(A.API) == "table" and A.API.v1 or nil
-end
-
 function W.Snapshot(settings)
     local input = {
         data = ns.Data, prices = {}, owned = {}, done = {}, onQuest = {}, faction = nil,
@@ -251,18 +245,16 @@ function W.Snapshot(settings)
         end
     end
 
-    local auc = W.Api()
+    local provider = ns.Prices.Provider()
     local ages, newest = {}, nil
     local function price(itemID)
-        if input.prices[itemID] ~= nil or not auc or not auc.GetAuctionPriceByItemID then return end
-        local p = auc.GetAuctionPriceByItemID(CALLER, itemID)
-        if p and p > 0 then
-            input.prices[itemID] = p
-            local age = auc.GetAuctionAgeByItemID and auc.GetAuctionAgeByItemID(CALLER, itemID)
-            if type(age) == "number" then
-                ages[itemID] = age
-                if not newest or age < newest then newest = age end
-            end
+        if input.prices[itemID] ~= nil or not provider then return end
+        local p, age = provider.price(itemID)
+        if not p then return end
+        input.prices[itemID] = p
+        if type(age) == "number" then
+            ages[itemID] = age
+            if not newest or age < newest then newest = age end
         end
     end
 

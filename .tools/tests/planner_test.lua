@@ -1,6 +1,6 @@
 addon("Core/UI.lua")
 ns.RegisterFeature = function() end
-addon("Features/WritCrate/WritPlanCore.lua"); addon("Features/WritCrate/WritPlanOptions.lua"); addon("Features/WritCrate/WritPlanPrice.lua"); addon("Features/WritCrate/WritPlanRows.lua"); addon("Features/WritCrate/WritPlanText.lua"); addon("Features/WritCrate/WritPlanRun.lua"); addon("Features/WritCrate/WritPlanDepth.lua"); addon("Features/WritCrate/WritPlanList.lua"); addon("Features/WritCrate/WritPlanEvents.lua"); addon("Features/WritCrate/UI/AHButton.lua"); addon("Features/WritCrate/UI/Layout.lua"); addon("Features/WritCrate/UI/Page.lua"); addon("Features/WritCrate/WritCratePlanner.lua")
+addon("Features/WritCrate/WritPlanCore.lua"); addon("Features/WritCrate/WritPlanOptions.lua"); addon("Features/WritCrate/WritPlanPrice.lua"); addon("Features/WritCrate/WritPlanRows.lua"); addon("Features/WritCrate/WritPlanText.lua"); addon("Features/WritCrate/WritPlanRun.lua"); addon("Features/WritCrate/WritPlanDepth.lua"); addon("Features/WritCrate/WritPlanList.lua"); addon("Features/WritCrate/WritPlanEvents.lua"); addon("Features/WritCrate/UI/AHHost.lua"); addon("Features/WritCrate/UI/AHButton.lua"); addon("Features/WritCrate/UI/Layout.lua"); addon("Features/WritCrate/UI/Page.lua"); addon("Features/WritCrate/WritCratePlanner.lua")
 local P = ns.WritPlanner
 
 eq(P.GainTo({ standingID = 4, current = 1000, max = 3000 }, 5), 2000)
@@ -302,7 +302,18 @@ do
     eq(allDone, "Every writ is done. A writ can be fulfilled only once.", "empty plan: every writ done, no reset text")
     eq(reason({ allDone = true, cands = { needLevel = 35 } }), "Every writ for your level is done. More writs need level 35.",
         "empty plan: the rest is level-gated")
-    ok(reason({ cands = { unpriced = { "A" } } }):find("Scan the AH", 1, true), "empty plan: missing prices")
+    local savedAuc, savedTsm = _G.Auctionator, _G.TSM_API
+    _G.Auctionator, _G.TSM_API = nil, nil
+    eq(reason({ cands = { unpriced = { "A" } } }), "Nothing priced to plan with. Needs Auctionator or TradeSkillMaster.",
+        "empty plan: missing prices, no price addon")
+    _G.TSM_API = { GetCustomPriceValue = function() end }
+    eq(reason({ cands = { unpriced = { "A" } } }),
+        "Nothing priced to plan with. TradeSkillMaster has no prices yet: open the TSM desktop app or scan.",
+        "empty plan: missing prices with TradeSkillMaster")
+    _G.Auctionator = { API = { v1 = { GetAuctionPriceByItemID = function() end } } }
+    eq(reason({ cands = { unpriced = { "A" } } }), "Nothing priced to plan with. Scan the AH with Auctionator first.",
+        "empty plan: missing prices with Auctionator")
+    _G.Auctionator, _G.TSM_API = savedAuc, savedTsm
     ok(reason({}):find("Nothing to plan", 1, true), "empty plan: generic")
 end
 

@@ -207,14 +207,9 @@ end
 
 function D.ScanAvailable(needs)
     local out = {}
-    local A = _G.Auctionator
-    local db = type(A) == "table" and A.Database
-    if type(db) ~= "table" or type(db.GetPriceHistory) ~= "function" then return out end
-    for itemID in pairs(needs) do
-        local good, history = pcall(db.GetPriceHistory, db, tostring(itemID))
-        local latest = good and type(history) == "table" and history[1]
-        if type(latest) == "table" and type(latest.available) == "number" then out[itemID] = latest.available end
-    end
+    local provider = ns.Prices.Provider()
+    if not (provider and provider.listed) then return out end
+    for itemID in pairs(needs) do out[itemID] = provider.listed(itemID) end
     return out
 end
 
@@ -226,8 +221,7 @@ local function ScanFrame()
 end
 
 function D.AuctionatorScanning()
-    local ref = ScanFrame()
-    return ref ~= nil and ref.doingFullScan == true
+    return ns.Prices.Get("auctionator").busy()
 end
 
 function D.ScanOutdated()

@@ -103,7 +103,7 @@ local good, problem = pcall(function()
     ns.RegisterSlashCommand = function(_, fn) slash = fn end
     addon("Features/WritCrate/WritCrateHistory.lua")
     _G.UISpecialFrames = {}
-    addon("Features/WritCrate/WritPlanCore.lua"); addon("Features/WritCrate/WritPlanOptions.lua"); addon("Features/WritCrate/WritPlanPrice.lua"); addon("Features/WritCrate/WritPlanRows.lua"); addon("Features/WritCrate/WritPlanText.lua"); addon("Features/WritCrate/WritPlanRun.lua"); addon("Features/WritCrate/WritPlanDepth.lua"); addon("Features/WritCrate/WritPlanList.lua"); addon("Features/WritCrate/WritPlanEvents.lua"); addon("Features/WritCrate/UI/AHButton.lua"); addon("Features/WritCrate/WritCratePlanner.lua")
+    addon("Features/WritCrate/WritPlanCore.lua"); addon("Features/WritCrate/WritPlanOptions.lua"); addon("Features/WritCrate/WritPlanPrice.lua"); addon("Features/WritCrate/WritPlanRows.lua"); addon("Features/WritCrate/WritPlanText.lua"); addon("Features/WritCrate/WritPlanRun.lua"); addon("Features/WritCrate/WritPlanDepth.lua"); addon("Features/WritCrate/WritPlanList.lua"); addon("Features/WritCrate/WritPlanEvents.lua"); addon("Features/WritCrate/UI/AHHost.lua"); addon("Features/WritCrate/UI/AHButton.lua"); addon("Features/WritCrate/WritCratePlanner.lua")
 
     P = ns.WritPlanner
     local targetText, drawn, draws = "125", nil, 0
@@ -123,7 +123,7 @@ local good, problem = pcall(function()
     _G.Auctionator = { API = { v1 = {} } }
     spec.enable()
     slash("")
-    ok(printed[#printed]:find("Auctionator API changed", 1, true), "API change named: " .. tostring(printed[#printed]))
+    ok(printed[#printed]:find("Auctionator's API changed", 1, true), "API change named: " .. tostring(printed[#printed]))
     eq(#hubCalls, 0, "an unusable API opens nothing")
     frames = {}
 

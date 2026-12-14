@@ -84,13 +84,17 @@ function P.DrawState(r)
         local text = "Calculated: " .. _G.date("%Y-%m-%d %H:%M", r.calculatedAt)
         if r.pricesStale then text = text .. "\n|cffffd100Prices may have changed - search again to refresh.|r" end
         if Stale(r) then text = text .. "\nProgress changed - search again before shopping." end
-        summary = { text = (summary and summary.text and summary.text .. "\n" or "") .. text }
+        summary = summary or {}
+        summary.text = (summary.text and summary.text .. "\n" or "") .. text
+        if summary.quests then summary.tail = (summary.tail ~= "" and summary.tail .. "\n" or "") .. text end
     end
     local busy = r.progress ~= nil or r.waiting == true
+    local list, noList = P.ListTexts()
     return {
+        createLabel = list.label, createHint = list.tip,
         summary = summary, mode = state.mode, status = StatusLine(r.standing),
-        createOn = r.selected ~= nil and not r.progress and not Stale(r),
-        createTip = (r.progress and CALC_TIP) or (r.selected and Stale(r) and STALE_TIP) or PICK_TIP,
+        createOn = not noList and r.selected ~= nil and not r.progress and not Stale(r),
+        createTip = noList or (r.progress and CALC_TIP) or (r.selected and Stale(r) and STALE_TIP) or PICK_TIP,
         searchText = busy and "Cancel" or "Search",
         searchActive = busy or (depth.ahOpen and not scanning),
         searchTip = (not depth.ahOpen and "Search at the auction house.") or ((not busy and scanning) and SCAN_TIP or nil),
@@ -203,7 +207,8 @@ Render = function()
     local savedPlan = { mode = state.mode, target = text,
         goal = target and type(cur) == "number" and cur + target or nil }
     local refreshing = false
-    if depth.ahOpen and not Scanning() and ns.WritDepth.ScanOutdated() then
+    local provider = ns.Prices.Provider()
+    if depth.ahOpen and provider and provider.history and not Scanning() and ns.WritDepth.ScanOutdated() then
         refreshing = ns.WritDepth.StartScan() and Scanning()
     end
     if Scanning() then
@@ -245,10 +250,13 @@ function P.StandingItems()
     local standing = ns.WritState.Standing()
     for _, id in ipairs(TARGET_STANDINGS) do
         local gain = P.GainTo(standing, id)
+        local open = gain and gain > 0
         items[#items + 1] = {
-            text = P.StandingName(id), right = gain and P.FormatNumber(gain) or nil,
+            text = P.StandingName(id), right = open and P.FormatNumber(gain) or gain and "reached" or "-",
+            disabled = not open,
             onClick = function()
-                if gain then SetTarget(tostring(gain)) end
+                SetTarget(tostring(gain))
+                if depth.ahOpen then P.Search() else Render() end
             end,
         }
     end

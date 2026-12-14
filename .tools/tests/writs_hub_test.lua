@@ -64,6 +64,20 @@ do
     ok(type(line.action.detail) == "string" and #line.action.detail > 0, "the action has its own grey detail")
     market = { rep = { tier = "ok", pct = 0 }, favor = { tier = "cheap", pct = -0.3 } }
     eq(P.HubToday()[1].detail, "Favor crates 30% below usual")
+    local realQuests, doneAll = _G.C_QuestLog, false
+    local asked = 0
+    _G.C_QuestLog = { IsQuestFlaggedCompleted = function(id)
+        asked = asked + 1
+        return doneAll or id ~= ns.Data.Writs[#ns.Data.Writs].questID
+    end }
+    market = { rep = { tier = "cheap", pct = -0.12 } }
+    eq(P.HubToday()[1].detail, "Rep writs 12% below usual", "one writ left: the rep line shows")
+    ok(asked > 0)
+    doneAll = true
+    eq(P.HubToday(), nil, "every writ done: no rep line")
+    market = { rep = { tier = "cheap", pct = -0.12 }, favor = { tier = "cheap", pct = -0.3 } }
+    eq(P.HubToday()[1].detail, "Favor crates 30% below usual", "the crates line still shows then")
+    _G.C_QuestLog = realQuests
     market = { rep = { tier = "high", pct = 0.2 }, favor = { tier = "ok", pct = 0 } }
     eq(P.HubToday(), nil, "no cheap market, no line")
     market = { rep = { tier = "cheap" } }

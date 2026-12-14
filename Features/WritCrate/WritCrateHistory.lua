@@ -12,45 +12,12 @@ H.TIER_COLOR = {
 H.TIER_ICON = { cheap = "writCheap", high = "writHigh", dontbuy = "writDontBuy" }
 H.TIER_LABEL = { cheap = "Cheap", ok = "OK", high = "High", dontbuy = "Don't buy" }
 
-local SECONDS_PER_DAY = 86400
-
 local function Finite(n)
     return type(n) == "number" and n == n and n ~= math.huge and n ~= -math.huge
 end
 
 local function ValidPrice(n)
     return Finite(n) and n > 0
-end
-
-local function Day0()
-    local A = _G.Auctionator
-    local constants = type(A) == "table" and A.Constants
-    local day0 = type(constants) == "table" and tonumber(constants.SCAN_DAY_0)
-    return day0 or time({ year = 2020, month = 1, day = 1, hour = 0 })
-end
-
-function H.Today(now)
-    return math.floor(((now or time()) - Day0()) / SECONDS_PER_DAY)
-end
-
-function H.ReadHistory(itemIDs)
-    local out = {}
-    local A = _G.Auctionator
-    local db = type(A) == "table" and A.Database
-    if type(db) ~= "table" or type(db.GetPriceHistory) ~= "function" then return out end
-    for _, id in ipairs(itemIDs) do
-        local good, rows = pcall(db.GetPriceHistory, db, tostring(id))
-        if good and type(rows) == "table" then
-            local days = {}
-            for _, row in ipairs(rows) do
-                local day = type(row) == "table" and tonumber(row.rawDay)
-                local low = day and tonumber(row.minSeen)
-                if Finite(day) and ValidPrice(low) then days[day] = low end
-            end
-            if next(days) then out[id] = days end
-        end
-    end
-    return out
 end
 
 function H.Median(list)

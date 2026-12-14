@@ -19,14 +19,59 @@ local function ColorCode(rgb)
     return "|cff" .. ns.UI.HexCode(rgb[1], rgb[2], rgb[3])
 end
 
+local QUEST_LINK = "|cffffff00[%s]|r"
+
+local function QuestTodo(q)
+    if q.need <= 0 then return "ready to hand in" end
+    return q.kind == "crate" and ("hand in %s"):format(Plural(q.need, "stocked crate")) or ("fulfill %s"):format(Plural(q.need, "writ"))
+end
+
+local function QuestGain(q, mode)
+    return ("+%s %s"):format(P.FormatNumber(mode == "favor" and q.favor or q.rep), mode == "favor" and "Favor" or "rep")
+end
+
 function P.QuestLine(q, mode)
-    local amount = mode == "favor" and q.favor or q.rep
-    local todo = "ready to hand in"
-    if q.need > 0 then
-        todo = q.kind == "crate" and ("hand in %s"):format(Plural(q.need, "stocked crate"))
-            or ("fulfill %s"):format(Plural(q.need, "writ"))
+    return ("%s: %s (%s)"):format(ns.WritQuests.Title(q), QuestGain(q, mode), QuestTodo(q))
+end
+
+function P.QuestRef(q, mode)
+    local title = ns.WritQuests.Title(q)
+    local gain = ("+%s %s"):format(P.FormatNumber(mode == "favor" and q.favor or q.rep), mode == "favor" and "Favor" or "reputation")
+    local lines = { { left = title, gold = true }, { left = gain }, { left = (QuestTodo(q):gsub("^%l", string.upper)) } }
+    if q.inLog == false and q.need > 0 then
+        lines[#lines + 1] = { left = "Accept it first: only hand-ins made while it is in your log are sure to count.", grey = true }
     end
-    return ("%s: +%s %s (%s)"):format(q.name, P.FormatNumber(amount), mode == "favor" and "Favor" or "rep", todo)
+    return { id = q.questID, name = title, lines = lines }
+end
+
+function P.QuestEntry(q, mode, prefix)
+    local ref = P.QuestRef(q, mode)
+    local color = prefix and GREY or "|cffffffff"
+    local rest = (": %s (%s)"):format(QuestGain(q, mode), QuestTodo(q))
+    return {
+        text = (prefix and (GREY .. prefix .. "|r") or "") .. QUEST_LINK:format(ref.name) .. color .. rest .. "|r",
+        plain = prefix and (GREY .. prefix .. P.QuestLine(q, mode) .. "|r") or P.QuestLine(q, mode),
+        quest = ref,
+    }
+end
+
+local function Pack(out)
+    if #out == 0 then return nil end
+    local all, head, tail, quests = {}, {}, {}, nil
+    for _, item in ipairs(out) do
+        if type(item) == "table" then
+            quests = quests or {}
+            quests[#quests + 1] = item
+            all[#all + 1] = item.plain
+        else
+            all[#all + 1] = item
+            local into = quests and tail or head
+            into[#into + 1] = item
+        end
+    end
+    local summary = { text = table.concat(all, "\n") }
+    if quests then summary.head, summary.quests, summary.tail = table.concat(head, "\n"), quests, table.concat(tail, "\n") end
+    return summary
 end
 
 local YOUNG_DAYS = 10
@@ -47,11 +92,23 @@ local PRICE_REASON = {
     none = "No price history",
     empty = "No usual price for this target",
     short = "No usual price for this target",
+    nosource = "No usual price from TradeSkillMaster",
 }
 
 local function PriceReason(pc)
     if pc.reason == "few" then return ("Not enough price history (%d days)"):format(pc.days or 0) end
     return PRICE_REASON[pc.reason]
+end
+
+function P.SealedText(plan, input)
+    local held = ns.WritQuests and ns.WritQuests.SealedHeld(input and input.owned) or 0
+    if held < 1 then return nil end
+    for _, line in ipairs(plan.lines or {}) do
+        if line.kind == "writ" then
+            return ("Open your %d sealed writ%s first: each holds a writ you then need not buy."):format(held,
+                held == 1 and "" or "s")
+        end
+    end
 end
 
 function P.Summary(r)
@@ -89,8 +146,10 @@ function P.Summary(r)
         local v = r.view or r
         local bank = P.BankText(plan, v.bundleOf, v.input and v.input.onQuest)
         if bank then add(ORANGE .. "Get from your bank first: " .. bank .. P.BankAge(r.input and r.input.bankAt) .. "|r") end
+        local sealed = P.SealedText(plan, v.input)
+        if sealed then add(ORANGE .. sealed .. "|r") end
         if (plan.ownValue or 0) > 0 then add(GREY .. P.CostSplit(plan) .. "|r") end
-        for _, q in ipairs(plan.quests or {}) do add(GREY .. "Includes " .. P.QuestLine(q, r.mode) .. "|r") end
+        for _, q in ipairs(plan.quests or {}) do add(P.QuestEntry(q, r.mode, "Includes ")) end
         if plan.short > 0 then
             add(ORANGE .. ("Reaches +%s of +%s; nothing available covers the other %s %s."):format(P.FormatNumber(plan.gain),
                 P.FormatNumber(r.target), P.FormatNumber(plan.short), unit) .. "|r")
@@ -102,7 +161,7 @@ function P.Summary(r)
             add("Already reached.")
         elseif r.plan and r.plan.quests and r.plan.short == 0 then
             add("Quests cover it, nothing to buy:")
-            for _, q in ipairs(r.plan.quests) do add(P.QuestLine(q, r.mode)) end
+            for _, q in ipairs(r.plan.quests) do add(P.QuestEntry(q, r.mode)) end
         else
             local cands = r.cands or {}
             if cands.lowLevel and r.mode == "rep" then
@@ -111,14 +170,14 @@ function P.Summary(r)
                 add(cands.needLevel and ("Every writ for your level is done. More writs need level %d."):format(cands.needLevel)
                     or "Every writ is done. A writ can be fulfilled only once.")
             elseif cands.unpriced and #cands.unpriced > 0 then
-                add("Nothing priced to plan with. Scan the AH with Auctionator first.")
+                local provider = ns.Prices.Provider()
+                add("Nothing priced to plan with. " .. (provider and provider.empty or ns.Prices.NONE))
             else
                 add("Nothing to plan with: no writs or crates are available.")
             end
         end
     end
-    if #lines == 0 then return nil end
-    return { text = table.concat(lines, "\n") }
+    return Pack(lines)
 end
 
 function P.OptionLabel(r, i)
@@ -147,7 +206,8 @@ function P.PlanLines(r, o, title)
     end
     stat("Gain", ("+%s %s"):format(P.FormatNumber(plan.gain or 0), unit))
     for _, q in ipairs(plan.quests or {}) do
-        stat("  " .. q.name, ("+%s"):format(P.FormatNumber(r.mode == "favor" and q.favor or q.rep)))
+        stat("  " .. ns.WritQuests.Title(q), ("+%s"):format(P.FormatNumber(r.mode == "favor" and q.favor or q.rep)))
+        lines[#lines].quest = P.QuestRef(q, r.mode)
     end
     local pc = r.priceCheck
     if pc then
@@ -158,7 +218,7 @@ function P.PlanLines(r, o, title)
         if v then
             stat("  Per " .. unit, P.FormatMoney(v.unit))
             stat("  Usual", P.FormatMoney(pc.usualUnit))
-            stat("  Trend estimate", TrendText(pc.trend))
+            if pc.method ~= "source" then stat("  Trend estimate", TrendText(pc.trend)) end
         end
     end
     if plan.zones and r.mode ~= "favor" then stat("Zones", tostring(plan.zones)) end
@@ -231,7 +291,9 @@ function P.MarketLines(mi)
                 lines[#lines + 1] = { left = "  Verdict", right = ns.WritHistory.TIER_LABEL[m.tier], label = true }
                 lines[#lines + 1] = { left = "  Per " .. unit, right = P.FormatMoney(m.unit), label = true }
                 lines[#lines + 1] = { left = "  Usual", right = P.FormatMoney(m.usualUnit), label = true }
-                lines[#lines + 1] = { left = "  Trend estimate", right = TrendText(m.trend), label = true }
+                if m.method ~= "source" then
+                    lines[#lines + 1] = { left = "  Trend estimate", right = TrendText(m.trend), label = true }
+                end
                 if m.low and m.high then
                     lines[#lines + 1] = { left = ("  Last %d days"):format(m.window or 14),
                         right = P.FormatMoney(m.low) .. " - " .. P.FormatMoney(m.high), label = true }
@@ -250,7 +312,9 @@ function P.MarketLines(mi)
         end
     end
     lines[#lines + 1] = { left = " " }
-    lines[#lines + 1] = { left = "Today's cheapest writs and crates against their usual price from your Auctionator history, "
+    local provider = ns.Prices.Provider()
+    lines[#lines + 1] = { left = ("Today's cheapest writs and crates against their usual price from %s, "):format(
+            provider and provider.usualFrom or "your price history")
         .. "for everyone on this auction house (your own items and done writs do not count). Updated after each scan. Click to plan.",
         grey = true }
     return lines

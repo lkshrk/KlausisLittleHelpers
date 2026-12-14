@@ -6,16 +6,43 @@ local P = ns.WritPlanner
 local LIST_REP, LIST_FAVOR = "KLH Writs", "KLH Crates"
 
 local function Api()
-    return ns.WritState.Api()
+    local A = _G.Auctionator
+    return type(A) == "table" and type(A.API) == "table" and A.API.v1 or nil
 end
 
-local NO_API = "Writ & Crate Planner: Auctionator API changed; update Auctionator or Klausi's Little Helpers."
-local NO_AUCTIONATOR = "Writ & Crate Planner needs Auctionator."
+local LIST = {
+    auctionator = { label = "Create Auctionator list", tip = "Makes an Auctionator shopping list of the plan." },
+    tsm = { label = "Copy TSM search", tip = "Shows the plan as a TradeSkillMaster Shopping search to copy." },
+}
+local NO_LIST = "Auctionator's shopping list API changed; update Auctionator or Klausi's Little Helpers."
 
 function P.Usable()
+    return ns.Prices.Usable()
+end
+
+--- What the list button makes: an Auctionator shopping list while Auctionator offers one, else a TSM search.
+function P.ListKind()
     local auc = Api()
-    if auc and auc.GetAuctionPriceByItemID and auc.CreateShoppingList and auc.ConvertToSearchString then return true end
-    return false, _G.Auctionator and NO_API or NO_AUCTIONATOR
+    if auc and auc.CreateShoppingList and auc.ConvertToSearchString then return "auctionator" end
+    return ns.Tsm.Available() and "tsm" or nil
+end
+
+function P.ListTexts()
+    local kind = P.ListKind()
+    return LIST[kind or "auctionator"], not kind and NO_LIST or nil
+end
+
+function P.SearchString(terms)
+    local parts = {}
+    for _, t in ipairs(terms) do
+        local name = type(t.name) == "string" and t.name:match("^%s*(.-)%s*$") or ""
+        local count = type(t.count) == "number" and math.floor(t.count) or 0
+        if name:find("[;/]") then name = type(t.itemID) == "number" and ("i:%d"):format(t.itemID) or "" end
+        if name ~= "" and count >= 1 then
+            parts[#parts + 1] = name:find("^i:") and ("%s/x%d"):format(name, count) or ("%s/exact/x%d"):format(name, count)
+        end
+    end
+    return table.concat(parts, ";")
 end
 
 function P.MissingNames(terms)
@@ -75,7 +102,7 @@ local function WaitForNames(missing, result, view)
     if _G.C_Timer and _G.C_Timer.After then
         _G.C_Timer.After(NAME_WAIT, function() if nameWait == missing then FinishNames() end end)
     else
-        ns.Print("Loading item names: click Create Auctionator list again.")
+        ns.Print(("Loading item names: click %s again."):format((P.ListTexts()).label))
     end
 end
 
@@ -86,9 +113,13 @@ function P.CreateList(retried)
         if last then P.Show(last) end
         return
     end
-    local auc = Api()
+    local kind = P.ListKind()
     local r = last and (last.view or last)
-    if not (auc and r and r.plan and #r.plan.lines > 0) then
+    if not kind then
+        ns.Print(NO_LIST)
+        return
+    end
+    if not (r and r.plan and #r.plan.lines > 0) then
         ns.Print("No plan to shop for.")
         return
     end
@@ -105,13 +136,24 @@ function P.CreateList(retried)
             return
         end
     end
-    local caller = ns.WritState.CALLER
+    if kind == "tsm" then
+        ns.UI.CopyText("KLH_WRIT_TSM_SEARCH", {
+            text = "Copy this into the search box of TradeSkillMaster's Shopping tab.",
+            value = P.SearchString(shopping),
+        })
+        return
+    end
+    local auc, caller = Api(), ns.WritState.CALLER
     local terms = {}
     for _, t in ipairs(shopping) do
         terms[#terms + 1] = auc.ConvertToSearchString(caller, { searchString = t.name, isExact = true, quantity = t.count })
     end
     local name = r.mode == "favor" and LIST_FAVOR or LIST_REP
     auc.CreateShoppingList(caller, name, terms)
+    if P.TsmFront() then
+        ns.Print(("Auctionator list %s: %s. Switch to the default auction house window to open it."):format(name, P.Plural(#terms, "item")))
+        return
+    end
     ns.Print(("Auctionator list %s: %s."):format(name, P.Plural(#terms, "item")))
     P.OpenShoppingList(name)
 end

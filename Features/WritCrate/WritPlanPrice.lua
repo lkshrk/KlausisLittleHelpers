@@ -46,14 +46,33 @@ local function JudgeLevels(options, usualUnit, settings, unitOf)
     return byLevel
 end
 
+function P.Today()
+    local provider = ns.Prices.Provider()
+    return provider and provider.today and provider.today() or 0
+end
+
+local function SourceCheck(r, settings, provider)
+    local usual = ns.Prices.UsualPrices(r.input.prices, provider)
+    if not usual then return { reason = "nosource" } end
+    local found = P.CheapestAt(r, usual, settings)
+    if not found then return { reason = "empty" } end
+    if (found.short or 0) > (r.options[1].plan.short or 0) then return { reason = "short" } end
+    local usualUnit = Unit(found)
+    if not usualUnit then return { reason = "empty" } end
+    return { method = "source", usualUnit = usualUnit,
+        byLevel = JudgeLevels(r.options, usualUnit, settings, function(o) return Unit(o.plan) end) }
+end
+
 function P.PriceCheck(r, settings, history)
     local H = ns.WritHistory
     if not (r.options and r.options[1]) then return nil end
     local prices, ids = r.input.prices, {}
     for id in pairs(prices) do ids[#ids + 1] = id end
-    history = history or H.ReadHistory(ids)
+    local provider = ns.Prices.Provider()
+    if not history and not (provider and provider.history) then return SourceCheck(r, settings, provider) end
+    history = history or provider.history(ids)
     if not next(history) then return { reason = "none" } end
-    local today = H.Today()
+    local today = P.Today()
     local typical, anyDays = H.TypicalPrices(history, today, settings.historyDays, prices, HalfLife(settings))
     if anyDays == 0 then return { reason = "none" } end
     local first = r.options[1]
@@ -131,8 +150,11 @@ function P.MarketIndex(input, settings, history, today)
     local share = settings.marketShare or 25
     local ids = {}
     for id in pairs(neutral.prices) do ids[#ids + 1] = id end
-    history = history or H.ReadHistory(ids)
-    today = today or H.Today()
+    local provider = ns.Prices.Provider()
+    local noHistory = not history and not (provider and provider.history)
+    local usualPrices = noHistory and ns.Prices.UsualPrices(neutral.prices, provider) or nil
+    history = history or (noHistory and {}) or provider.history(ids)
+    today = today or P.Today()
     local dayPrices = next(history) and H.DayPrices(history, today, settings.historyDays, neutral.prices) or {}
     local out, cache = {}, {}
     local typical
@@ -141,6 +163,11 @@ function P.MarketIndex(input, settings, history, today)
         local result
         if not unit then
             result = { reason = "empty" }
+        elseif noHistory then
+            local usual = usualPrices and IndexAt(neutral, usualPrices, which, share, cache)
+            local v = usual and H.Verdict(unit, usual, settings)
+            result = v and { method = "source", unit = unit, usualUnit = usual, tier = v.tier, pct = v.pct }
+                or { reason = usualPrices and "empty" or "nosource" }
         elseif not next(history) then
             result = { reason = "none" }
         else

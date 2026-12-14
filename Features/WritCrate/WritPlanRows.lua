@@ -64,7 +64,7 @@ local function BaseEntry(line, r)
     return {
         text = ("%dx Forged Delivery Receipt"):format(line.count),
         right = P.FormatMoney(line.cost), extra = ("+%s"):format(P.FormatNumber(line.gain)),
-        tooltip = RECEIPT_TIP,
+        tooltip = RECEIPT_TIP, itemID = ns.Data.DeliveryReceipt,
     }
 end
 

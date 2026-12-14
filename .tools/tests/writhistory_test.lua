@@ -2,6 +2,7 @@ local saved = { Auctionator = rawget(_G, "Auctionator"), time = rawget(_G, "time
 
 local good, problem = pcall(function()
     addon("Features/WritCrate/WritCrateHistory.lua")
+    local Auc = ns.Prices.Get("auctionator")
     local H = ns.WritHistory
     eq(H.Median({ 3, 1, 2 }), 2); eq(H.Median({ 4, 1, 3, 2 }), 2.5); eq(H.Median({}), nil)
     local wm = H.WeightedMedian
@@ -88,12 +89,12 @@ local good, problem = pcall(function()
         if key == "8" then error("boom") end
         return {}
     end } }
-    eq(H.Today(100 * 86400 + 5), 100)
-    local hist = H.ReadHistory({ 7, 8, 9 })
+    eq(Auc.today(100 * 86400 + 5), 100)
+    local hist = Auc.history({ 7, 8, 9 })
     eq(hist[7][100], 50); eq(hist[7][99], 70); eq(hist[7][98], nil, "zero lows skipped")
     eq(hist[8], nil, "an erroring item is skipped"); eq(hist[9], nil, "an item with no usable rows is left out")
     _G.Auctionator = nil
-    eq(next(H.ReadHistory({ 7 })), nil, "no Auctionator, no history")
+    eq(next(Auc.history({ 7 })), nil, "no Auctionator, no history")
 
     local h = { [1] = { [10] = 100, [11] = 300, [12] = 200, [13] = 5 }, [2] = { [12] = 40, [13] = 1 } }
     local p, days = H.TypicalPrices(h, 13, 3, { [1] = 999, [2] = 50, [3] = 77 })
@@ -144,22 +145,22 @@ local good, problem = pcall(function()
         if t then asked = t; return 1000 end
         return 1000 + 7 * 86400 + 9
     end
-    eq(H.Today(1000 + 3 * 86400 + 5), 3, "fallback day 0 without Auctionator")
+    eq(Auc.today(1000 + 3 * 86400 + 5), 3, "fallback day 0 without Auctionator")
     eq(asked.year, 2020); eq(asked.month, 1); eq(asked.day, 1); eq(asked.hour, 0)
-    eq(H.Today(), 7, "time() default")
+    eq(Auc.today(), 7, "time() default")
     _G.Auctionator = { Database = {} }
-    eq(H.Today(1000 + 2 * 86400), 2, "Database without Constants uses the fallback")
-    eq(next(H.ReadHistory({ 7 })), nil)
+    eq(Auc.today(1000 + 2 * 86400), 2, "Database without Constants uses the fallback")
+    eq(next(Auc.history({ 7 })), nil)
     _G.Auctionator = "not a table"
-    eq(next(H.ReadHistory({ 7 })), nil, "a non-table Auctionator is ignored")
-    eq(H.Today(1000 + 2 * 86400), 2)
+    eq(next(Auc.history({ 7 })), nil, "a non-table Auctionator is ignored")
+    eq(Auc.today(1000 + 2 * 86400), 2)
     _G.Auctionator = { Constants = "x", Database = { GetPriceHistory = "no" } }
-    eq(next(H.ReadHistory({ 7 })), nil, "a non-function GetPriceHistory is ignored")
-    eq(H.Today(1000 + 2 * 86400), 2, "non-table Constants uses the fallback")
+    eq(next(Auc.history({ 7 })), nil, "a non-function GetPriceHistory is ignored")
+    eq(Auc.today(1000 + 2 * 86400), 2, "non-table Constants uses the fallback")
     _G.Auctionator = { Database = "x" }
-    eq(next(H.ReadHistory({ 7 })), nil)
+    eq(next(Auc.history({ 7 })), nil)
     _G.Auctionator = { Database = { GetPriceHistory = function() return { "junk", 5, { rawDay = "4", minSeen = 9 } } end } }
-    eq(H.ReadHistory({ 7 })[7][4], 9, "non-table rows are skipped")
+    eq(Auc.history({ 7 })[7][4], 9, "non-table rows are skipped")
     eq(H.TIER_LABEL.dontbuy, "Don't buy"); eq(#H.TIER_COLOR.cheap, 3)
 end)
 

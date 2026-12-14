@@ -76,15 +76,9 @@ local function Draw(page, r, ds)
     page.controls:Update(ds)
     local results = P.Planned(r) and r.options and #r.options > 0 and not r.progress
     page.controls:ClearAllPoints()
-    if results or r.progress then
-        page.controls:SetWidth(800 - 2 * UI.Layout.PAD)
-        page.controls.status:SetWidth(800 - 2 * UI.Layout.PAD)
-        page.controls:SetPoint("TOPLEFT", page, "TOPLEFT", UI.Layout.PAD, -UI.Layout.PAD)
-    else
-        page.controls:SetWidth(458)
-        page.controls.status:SetWidth(458)
-        page.controls:SetPoint("CENTER", page, "CENTER", 0, 0)
-    end
+    page.controls:SetWidth(800 - 2 * UI.Layout.PAD)
+    page.controls.status:SetWidth(800 - 2 * UI.Layout.PAD)
+    page.controls:SetPoint("TOPLEFT", page, "TOPLEFT", UI.Layout.PAD, -UI.Layout.PAD)
     page.idleHint:SetShown(not results and not r.progress)
     page.rule:SetShown(results or r.progress)
     page.left:SetShown(results and true or false)
@@ -218,6 +212,60 @@ end
 
 local window, page, attached
 local auctionVisit = 0
+local beside, raised = false, false
+local placed = setmetatable({}, { __mode = "v" })
+local OVER_X, OVER_Y = 8, 40
+local ABOVE = { BACKGROUND = "LOW", LOW = "MEDIUM", MEDIUM = "HIGH", HIGH = "DIALOG", DIALOG = "FULLSCREEN" }
+
+local function Side(host, strict)
+    local box = P.ScreenBox(host)
+    local need = window:GetWidth() + 4
+    local rightRoom = box.right and UIParent:GetWidth() - box.right
+    local leftRoom = box.left
+    if not rightRoom or rightRoom >= need then return "right" end
+    if strict then return leftRoom and leftRoom >= need and "left" or nil end
+    return leftRoom and leftRoom > rightRoom and "left" or "right"
+end
+
+local function Fits(host)
+    local box = P.ScreenBox(host)
+    if not (box.right and box.top) then return false end
+    local right, top = box.right - OVER_X, box.top - OVER_Y
+    return right <= UIParent:GetWidth() and right - window:GetWidth() >= 0
+        and top <= UIParent:GetHeight() and top - window:GetHeight() >= 0
+end
+
+local function Place(host)
+    local tsm = host ~= nil and host ~= P.AuctionHost()
+    local side = host and Side(host, tsm)
+    if host and not side and Fits(host) then side = "over" end
+    placed.host = host
+    attached = side ~= nil
+    local strata = tsm and P.FrameRead(host, "GetFrameStrata")
+    if type(strata) == "string" then
+        raised = true
+        window:SetFrameStrata(side == "over" and ABOVE[strata] or strata)
+    elseif raised then
+        raised = false
+        window:SetFrameStrata("MEDIUM")
+    end
+    if side then window:ClearAllPoints() end
+    if side == "left" then
+        window:SetPoint("TOPRIGHT", host, "TOPLEFT", -4, 0)
+    elseif side == "right" then
+        window:SetPoint("TOPLEFT", host, "TOPRIGHT", 4, 0)
+    elseif side == "over" then
+        window:SetPoint("TOPRIGHT", host, "TOPRIGHT", -OVER_X, -OVER_Y)
+    else
+        window:RestorePosition()
+    end
+end
+
+function P.SyncWindow()
+    if not beside or not window or not window:IsShown() or InCombatLockdown() then return end
+    local host = P.AttachHost()
+    if host ~= placed.host then Place(host) end
+end
 
 function P.Window()
     return window
@@ -226,8 +274,8 @@ end
 function P.OpenWindow(besideAH)
     local usable, reason = P.Usable()
     if not usable then ns.Print(reason); return end
-    local host = besideAH and P.AuctionHost()
-    local wantsAttached = host and host:IsShown()
+    local host = besideAH and P.AttachHost() or nil
+    local wantsAttached = besideAH and (host ~= nil or P.depth.ahOpen) and true or false
     if InCombatLockdown() then
         local visit = auctionVisit
         UI.Defer("KLH_WritPlannerOpen", function()
@@ -250,24 +298,8 @@ function P.OpenWindow(besideAH)
         end)
         page:Hide()
     end
-    attached = wantsAttached and true or false
-    if attached then
-        window:ClearAllPoints()
-        local left = host.GetLeft and host:GetLeft()
-        local right = host.GetRight and host:GetRight()
-        local screenW = UIParent:GetWidth()
-        local scale = host.GetEffectiveScale and host:GetEffectiveScale() / UIParent:GetEffectiveScale() or 1
-        local rightRoom = right and screenW - right * scale
-        local leftRoom = left and left * scale
-        if rightRoom and rightRoom < window:GetWidth() + 4
-            and leftRoom and leftRoom > rightRoom then
-            window:SetPoint("TOPRIGHT", host, "TOPLEFT", -4, 0)
-        else
-            window:SetPoint("TOPLEFT", host, "TOPRIGHT", 4, 0)
-        end
-    else
-        window:RestorePosition()
-    end
+    beside = wantsAttached
+    Place(host)
     if window:IsShown() then WP.Show(page) else window:Show() end
 end
 
@@ -277,5 +309,10 @@ end
 
 function P.CloseAttachedWindow()
     auctionVisit = auctionVisit + 1
+    beside = false
     if attached and window then window:Hide() end
+    if raised and window then
+        raised = false
+        window:SetFrameStrata("MEDIUM")
+    end
 end

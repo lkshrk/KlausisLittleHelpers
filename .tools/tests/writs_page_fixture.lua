@@ -1,7 +1,7 @@
 local CORE = { "Palette", "Textures", "Style", "Button", "IconButton", "Menu", "ScrollArea", "ZoneHeader", "EmptyState", "Window" }
 local PLAN = { "WritPlanCore", "WritPlanOptions", "WritPlanPrice", "WritPlanRows", "WritPlanText", "WritPlanRun", "WritPlanDepth",
     "WritPlanList", "WritPlanEvents" }
-local PAGE = { "AHButton", "Layout", "OptionRow", "LineRow", "Controls", "PlanPane", "Page" }
+local PAGE = { "AHHost", "AHButton", "Layout", "OptionRow", "LineRow", "Controls", "PlanPane", "Page" }
 local NOW = 1900000000
 
 local function Facade(accent, looks)
@@ -61,27 +61,38 @@ return function(opts)
     SetG("C_CurrencyInfo", { GetCurrencyInfo = function() return { quantity = 120 } end })
     SetG("UnitFactionGroup", function() return "Alliance" end)
     SetG("UnitLevel", function() return 60 end)
+    if opts.quests then
+        local titles = { [100360] = "You're Hired!", [100362] = "Special Deliveries" }
+        SetG("C_QuestLog", {
+            IsQuestFlaggedCompleted = function(id) return id == 98247 end,
+            IsOnQuest = function() return false end,
+            GetTitleForQuestID = function(id) return opts.quests == "titles" and titles[id] and titles[id] .. " (client)" or nil end,
+        })
+    end
     local usable = opts.usable ~= false
     local function Price(_, id) return 20000 + (id % 17) * 1500 end
-    local api = { GetAuctionPriceByItemID = Price }
-    if usable then
+    local api = {}
+    if usable then api.GetAuctionPriceByItemID = Price end
+    if usable and not opts.noList then
         api.ConvertToSearchString = function(_, t) return t.searchString end
         api.CreateShoppingList = function() end
     end
     local day0 = time({ year = 2020, month = 1, day = 1, hour = 0 })
     local today = math.floor((NOW - day0) / 86400)
-    SetG("Auctionator", {
+    SetG("TSM_API", opts.tsm or nil)
+    SetG("TSMAPI_FOUR", nil)
+    SetG("Auctionator", opts.auctionator ~= false and {
         API = { v1 = api },
         Database = { GetPriceHistory = function(_, key)
             local id, rows = tonumber(key), {}
             for d = 1, 10 do rows[d] = { rawDay = today - d, minSeen = math.floor(Price(nil, id) * (id % 2 == 0 and 0.7 or 1.25)) } end
             return rows
         end },
-    })
+    } or nil)
 
     ns.IS_FOREVER = true
     addon("Data/Writs.lua"); addon("Data/WaylaidCrates.lua")
-    for _, f in ipairs({ "WritCrateSearch", "WritCrateState", "WritCrateDepth", "WritCrateHistory" }) do addon("Features/WritCrate/" .. f .. ".lua") end
+    for _, f in ipairs({ "WritCrateSearch", "WritCrateQuests", "WritCrateState", "WritCrateDepth", "WritCrateHistory" }) do addon("Features/WritCrate/" .. f .. ".lua") end
     for _, f in ipairs(PLAN) do addon("Features/WritCrate/" .. f .. ".lua") end
     for _, f in ipairs(PAGE) do addon("Features/WritCrate/UI/" .. f .. ".lua") end
     local P = ns.WritPlanner

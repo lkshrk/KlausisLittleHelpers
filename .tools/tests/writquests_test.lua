@@ -102,3 +102,25 @@ local text = P.Summary({ mode = "rep", target = 4000, plan = Q.RepPlan(S, writs,
 ok(text:find("Quests cover it", 1, true) and text:find("Special Deliveries", 1, true), "a plan of quests alone says so")
 local fewest = P.FewestBuys(S, writs, 5000, nil, special, crates)
 eq(#fewest.quests, 1); ok(fewest.cost < 1e6, "the buy penalty is removed from padded writs too")
+
+do
+    eq(Q.SealedHeld(nil), 0)
+    eq(Q.SealedHeld({ [262888] = 2, [262890] = 1, [5] = 9 }), 3, "the three sealed writ items are counted")
+    local writPlan = { lines = { { kind = "crate" }, { kind = "writ" } } }
+    eq(P.SealedText(writPlan, { owned = { [262889] = 1 } }),
+        "Open your 1 sealed writ first: each holds a writ you then need not buy.")
+    ok(P.SealedText(writPlan, { owned = { [262888] = 2 } }):find("2 sealed writs", 1, true))
+    eq(P.SealedText(writPlan, { owned = {} }), nil, "none held: no note")
+    eq(P.SealedText({ lines = { { kind = "crate" } } }, { owned = { [262888] = 2 } }), nil, "a plan without writs: no note")
+end
+
+do
+    local open = Q.Pending("A", { done = { [98247] = true }, onQuest = {}, progress = {} })
+    eq(open[1].inLog, false)
+    local ref = P.QuestRef(open[1], "rep")
+    eq(ref.lines[#ref.lines].left, "Accept it first: only hand-ins made while it is in your log are sure to count.")
+    eq(ref.lines[#ref.lines].grey, true)
+    local taken = Q.Pending("A", { done = { [98247] = true }, onQuest = { [100360] = true }, progress = { [100360] = 1 } })
+    eq(taken[1].inLog, true)
+    eq(#P.QuestRef(taken[1], "rep").lines, 3, "a quest in the log has no such line")
+end

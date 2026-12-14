@@ -40,12 +40,13 @@ end
 ns.RegisterFeature({
     key = KEY,
     title = "Writ & Crate Planner",
-    tab = "helpers",
-    description = "Plans the cheapest Craftsman's Writs and Waylaid Crates for a trade camp reputation or Merchant's Favor target from Auctionator prices, and turns the plan into an Auctionator shopping list.",
-    help = "Finds the cheapest writs, crates and delivery receipts for a reputation or Merchant's Favor target from your saved Auctionator prices. Open the planner beside the auction house or with /klh writs. At the auction house, enter a target and click Search for live listings. Away from the auction house, browse the last completed result of this session. Create macros adds macros that apply receipts and fill crates.",
+    pageOrder = 5, uses = { "Prices" },
+    description = "Plans the cheapest Craftsman's Writs and Waylaid Crates for a trade camp reputation or Merchant's Favor target from Auctionator or TradeSkillMaster prices, and turns the plan into an Auctionator shopping list or a TradeSkillMaster search.",
+    help = "Finds the cheapest writs, crates and delivery receipts for a reputation or Merchant's Favor target from your saved Auctionator or TradeSkillMaster prices; Prices under General picks which. Open the planner beside the auction house or with /klh writs. At the auction house, enter a target and click Search for live listings. Away from the auction house, browse the last completed result of this session. Create macros adds macros that apply receipts and fill crates.",
     hub = { today = P.HubToday },
     launcher = { text = "Writ & Crate Planner", onClick = Open },
-    requires = { "Auctionator" },
+    optional = { "Auctionator", "TradeSkillMaster" },
+    optionalReason = { Auctionator = "prices and shopping lists", TradeSkillMaster = "prices without Auctionator" },
     alwaysOn = true,
     commands = { "writs" },
     defaults = {
@@ -55,7 +56,6 @@ ns.RegisterFeature({
     },
     enable = function()
         P.RegisterObservers()
-        local usable = P.Usable()
         if ns.WritUse then ns.WritUse.Init() end
         ns.RegisterSlashCommand("writs", function(rest)
             local sub = (rest or ""):lower()
@@ -65,9 +65,13 @@ ns.RegisterFeature({
                 Open()
             end
         end)
-        P.WatchEvents(usable)
+        P.WatchEvents()
+        ns.Prices.OnProviderChanged(P, function() P.SettingsChanged() end)
     end,
-    onReset = function() P.SettingsChanged() end,
+    onReset = function()
+        P.SettingsChanged()
+        P.PlaceAHButton()
+    end,
     options = function()
         return {
             countBank = OptionToggle(1, "Count bank items", "countBank",
@@ -77,13 +81,13 @@ ns.RegisterFeature({
             liveMinQty = {
                 type = "range", order = 3, name = "Add up listings from", min = 2, max = 100, step = 1, bigStep = 5,
                 desc = "For items you buy at least this many of, the planner looks up their auction house listings and adds up "
-                    .. "what buying that many really costs, cheapest first. Smaller buys use Auctionator's cheapest price.",
+                    .. "what buying that many really costs, cheapest first. Smaller buys use the cheapest price of your price source (Prices, under General).",
                 get = function() return Settings().liveMinQty or P.LIVE_MIN_QTY end,
                 set = function(_, v) Settings().liveMinQty = v; P.SettingsChanged() end,
             },
             priceHeader = { type = "header", order = 4, name = "Price check" },
             priceMethod = {
-                type = "select", order = 5, name = "Usual price from",
+                type = "select", order = 5, name = "Usual price method",
                 desc = "Typical prices uses each item's recency-weighted median daily low; Past days uses the recency-weighted median of daily plan costs. Past days carries the last known price forward; otherwise missing history falls back to the current scan price.",
                 values = { typical = "Typical prices", days = "Past days" },
                 get = function() return Settings().priceMethod end,

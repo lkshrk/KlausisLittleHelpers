@@ -14,6 +14,20 @@ local SPEC = {
     special = { name = "Special Deliveries", rep = 4000, favor = 30, kind = "writ" },
 }
 
+Q.SEALED_WRITS = { 262888, 262889, 262890 }
+
+function Q.SealedHeld(owned)
+    local n = 0
+    for _, itemID in ipairs(Q.SEALED_WRITS) do n = n + (owned and owned[itemID] or 0) end
+    return n
+end
+
+function Q.Title(q)
+    local quest = _G.C_QuestLog
+    local title = quest and quest.GetTitleForQuestID and ns.Plain.Text(quest.GetTitleForQuestID(q.questID))
+    return title and title ~= "" and title or q.name
+end
+
 function Q.Ids(faction)
     return CHAIN[faction]
 end
@@ -28,6 +42,7 @@ function Q.Pending(faction, state)
         out[#out + 1] = {
             key = key, questID = id, name = spec.name, rep = spec.rep, favor = spec.favor, kind = spec.kind,
             need = math.max(0, Q.NEED - (progress[id] or 0)),
+            inLog = onQuest[id] and true or false,
         }
     end
     if done[ids.special] then return out end

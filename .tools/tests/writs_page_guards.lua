@@ -56,6 +56,13 @@ function G.Design(ctx)
             Walk(fx, lists, run, state[1], L, Check)
         end
         fx.Done()
+        local quests = Build({ atlases = run.atlases, skinned = run.skinned, reputation = true, quests = true })
+        quests.Search("8000")
+        quests.Complete()
+        quests.Pick(1)
+        ok(#quests.win.side.area.pools.quest.all >= 3, run.name .. ": the camp quests show as rows in the plan pane")
+        Walk(quests, lists, run, "camp quests: ", L, Check)
+        quests.Done()
         local none = Build({ atlases = run.atlases, skinned = run.skinned, usable = false })
         ok(none.win.empty:IsShown(), run.name .. ": the empty state shows")
         Walk(none, lists, run, "no API: ", L, Check)
@@ -71,7 +78,7 @@ function G.Tooltips(ctx)
     local plain = W.Allow(HUB.Join({
         { "statusHit", "overflow: a cut standing line shown in full" },
     }))
-    local item, titleOnly = W.Allow({ { "lineRow", "the game's item tooltip for a writ or crate line, with its note added" } }), W.Allow({})
+    local item, titleOnly = W.Allow({ { "lineRow", "the game's item tooltip for a writ, crate or receipt line, with its note added, and the game's quest tooltip for a camp quest line" } }), W.Allow({})
     for _, run in ipairs({ { name = "plain" }, { name = "skinned", skinned = true } }) do
         local fx = Build({ skinned = run.skinned })
         local UI = fx.ns.UI
@@ -105,6 +112,13 @@ function G.Tooltips(ctx)
         fx.P.OnAHClosed()
         Pass("offline", 12)
         fx.Done()
+        local quests = Build({ skinned = run.skinned, quests = true })
+        quests.Search("8000")
+        quests.Complete()
+        quests.Pick(1)
+        local questBad, questSeen = Hover(quests.hub, quests.env.Fire, quests.ns.UI, plain, item, titleOnly)
+        ok(questSeen >= 15 and #questBad == 0, "writs page, " .. run.name .. ": camp quest tooltip shapes (" .. questSeen .. "): " .. table.concat(questBad, "; "))
+        quests.Done()
         local none = Build({ skinned = run.skinned, usable = false })
         local bad = Hover(none.hub, none.env.Fire, none.ns.UI, plain, item, titleOnly)
         ok(#bad == 0, "writs page, " .. run.name .. ": no API tooltip shapes: " .. table.concat(bad, "; "))
@@ -138,12 +152,8 @@ local function Problems(page, L, Rhythm)
         if not p or p[2] ~= rel or (relPoint and p[3] ~= relPoint) or p[4] ~= x or p[5] ~= y then bad[#bad + 1] = what end
     end
     local WL = ns.WritPage.UI.Layout
-    if page.left:IsShown() or page.rule:IsShown() then
-        At(page.controls, "TOPLEFT", page, "TOPLEFT", L.PAD, -L.PAD, "controls off PAD")
-        if page.controls:GetWidth() ~= 800 - 2 * L.PAD then bad[#bad + 1] = "controls width " .. tostring(page.controls:GetWidth()) end
-    else
-        At(page.controls, "CENTER", page, "CENTER", 0, 0, "idle controls off centre")
-    end
+    At(page.controls, "TOPLEFT", page, "TOPLEFT", L.PAD, -L.PAD, "controls off PAD")
+    if page.controls:GetWidth() ~= 800 - 2 * L.PAD then bad[#bad + 1] = "controls width " .. tostring(page.controls:GetWidth()) end
     if page.rule:GetHeight() ~= 1 then bad[#bad + 1] = "rule not 1 px" end
     At(page.rule, "TOPLEFT", page.controls, "BOTTOMLEFT", 0, -L.ROW_GAP, "rule under the controls")
     At(page.left, "TOPLEFT", page.rule, "BOTTOMLEFT", 0, -L.ROW_GAP, "left top")

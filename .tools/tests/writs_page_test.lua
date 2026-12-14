@@ -26,9 +26,9 @@ do
     eq(page:GetWidth(), 800); eq(page:GetHeight(), 470, "the page fills the hub's page host")
     eq(P.Window() ~= nil, true)
     eq(WP.HubSection, nil, "no hub section")
-    local c = Point(page.controls, "CENTER")
-    eq(c[2], page); eq(c[4], 0); eq(c[5], 0, "idle controls are centred")
-    eq(page.controls:GetWidth(), 458)
+    local c = Point(page.controls, "TOPLEFT")
+    eq(c[2], page); eq(c[4], L.PAD); eq(c[5], -L.PAD, "idle controls sit at the top left like the results view")
+    eq(page.controls:GetWidth(), 800 - 2 * L.PAD)
     eq(page.rule:GetHeight(), 1, "a 1 px rule under the controls")
     local r = Point(page.rule, "TOPLEFT")
     eq(r[2], page.controls); eq(r[3], "BOTTOMLEFT"); eq(r[5], -L.ROW_GAP)
@@ -167,7 +167,7 @@ do
     local fx = Build({ usable = false })
     local page = fx.win
     ok(page.empty.shown, "an unusable Auctionator API shows the empty state")
-    eq(page.empty.heading:GetText(), "Writ & Crate Planner: Auctionator API changed; update Auctionator or Klausi's Little Helpers.")
+    eq(page.empty.heading:GetText(), "Auctionator's API changed; update Auctionator or Klausi's Little Helpers.")
     eq(page.body.shown, false, "and hides the controls")
     fx.Done()
 end
@@ -260,7 +260,7 @@ do
     local no = Build({ usable = false })
     ok1, text = no.P.Usable()
     eq(ok1, false)
-    eq(text, "Writ & Crate Planner: Auctionator API changed; update Auctionator or Klausi's Little Helpers.")
+    eq(text, "Auctionator's API changed; update Auctionator or Klausi's Little Helpers.")
     no.Done()
 end
 
@@ -291,5 +291,25 @@ do
         ok(H.TIER_COLOR[tier] ~= nil, tier .. " has a colour")
     end
     eq(n, 3)
+    fx.Done()
+end
+
+do
+    local fx = Build({ atlases = "all" })
+    local P, c = fx.P, fx.win.controls
+    ok(c.arrow:GetFrameLevel() > c.box:GetFrameLevel(), "the standing arrow sits above the edit box")
+    local items = P.StandingItems()
+    local honored, reached
+    for _, item in ipairs(items) do
+        if item.text == "Honored" then honored = item end
+        if item.disabled and item.right == "reached" then reached = item end
+    end
+    ok(honored and not honored.disabled, "a standing not reached yet can be picked")
+    eq(honored.right, "5,000")
+    ok(reached, "a standing already reached is listed but disabled")
+    honored.onClick()
+    eq(c.box:GetText(), "5000", "picking a standing fills in the reputation needed")
+    local r = P.LastResult()
+    ok(r and (r.progress or r.waiting or r.options), "and starts the search at the auction house")
     fx.Done()
 end

@@ -75,8 +75,7 @@ function P.SettingsChanged()
     end
 end
 
-function P.WatchEvents(usable)
-    if not usable then return end
+function P.WatchEvents()
     local events = CreateFrame("Frame")
     local valid = _G.C_EventUtils and _G.C_EventUtils.IsEventValid
     for _, event in ipairs(EVENTS) do
@@ -87,6 +86,7 @@ function P.WatchEvents(usable)
     depth.queue = liveApi and ns.WritDepth.NewQueue(liveApi)
     events:SetScript("OnEvent", function(_, event, arg)
         if event == "AUCTION_HOUSE_SHOW" then
+            if not P.Usable() then return end
             P.OnAHOpened()
             if depth.queue then depth.queue:OnEvent(event) end
             P.ShowAHButton(false)

@@ -5,6 +5,7 @@ local WP = ns.WritPage
 local STRETCH = "UIMenuButtonStretchTemplate"
 local BUTTON_H, RESET_W, CREATE_W = 22, 78, 176
 local CREATE_LABEL = "Create Auctionator list"
+local CREATE_HINT = "Makes an Auctionator shopping list of the plan."
 
 local function Tip(title, detail)
     local lines = { { left = title, gold = true } }
@@ -74,20 +75,41 @@ local function Create(parent, width, height, handlers)
     p.summary:SetPoint("TOPLEFT", p.area.content, "TOPLEFT", 0, 0)
     p.summary:SetWidth(contentW)
     p.summary:SetWordWrap(true)
+    p.tail = S.Text(p.area.content, "body", "white")
+    p.tail:SetWidth(contentW)
+    p.tail:SetWordWrap(true)
+    local function QuestRow(area, entry, y)
+        local row = area:Acquire("quest", function(host) return WP.UI.LineRow(host, contentW) end)
+        row:SetPoint("TOPLEFT", area.content, "TOPLEFT", 0, -y)
+        return row:Set(entry)
+    end
 
     function p:Update(ds, planLines)
         local area, pad = self.area, WP.UI.Layout.LINE_PAD
         area:ReleaseAll()
-        local text = ds.summary and ds.summary.text or ""
+        local summary = ds.summary or {}
+        local text = summary.quests and summary.head or summary.text or ""
         self.summary:SetText(text)
-        local y = text ~= "" and self.summary:GetStringHeight() + Lay.GROUP_GAP or 0
+        local y = text ~= "" and self.summary:GetStringHeight() or 0
+        for _, entry in ipairs(summary.quests or {}) do y = y + QuestRow(area, entry, y) end
+        local tail = summary.quests and summary.tail or ""
+        self.tail:SetText(tail)
+        self.tail:SetPoint("TOPLEFT", area.content, "TOPLEFT", 0, -y)
+        if tail ~= "" then y = y + self.tail:GetStringHeight() end
+        if y > 0 then y = y + Lay.GROUP_GAP end
         for _, spec in ipairs(planLines or {}) do
-            local line = area:Acquire("line", NewLine)
-            y = y + PlaceLine(line, spec, contentW, y) + pad
+            if spec.quest then
+                y = y + QuestRow(area, { text = spec.left, grey = true, right = spec.right, quest = spec.quest }, y)
+            else
+                local line = area:Acquire("line", NewLine)
+                y = y + PlaceLine(line, spec, contentW, y) + pad
+            end
         end
         area:SetContentHeight(y)
         self.create:SetActive(ds.createOn and true or false)
-        self.create.tipLines = Tip(CREATE_LABEL, ds.createOn and "Makes an Auctionator shopping list of the plan." or ds.createTip)
+        local label = ds.createLabel or CREATE_LABEL
+        self.create:SetText(label)
+        self.create.tipLines = Tip(label, ds.createOn and (ds.createHint or CREATE_HINT) or ds.createTip)
     end
 
     return p

@@ -1,6 +1,5 @@
 local CAP = 400
 local EXCEPTIONS = {
-    ["Features/WritCrate/WritCrateState.lua"] = "pure state, not touched by the hub",
 }
 
 local function Count(text)
