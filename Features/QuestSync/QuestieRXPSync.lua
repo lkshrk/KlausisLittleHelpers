@@ -47,8 +47,16 @@ local function GuideQuests(g)
     return quests
 end
 
+-- With Questie's tracker off, the game's tracker (or one that restyles it) shows the watch list.
+local function QuestieTrackerOn()
+    local questie = _G.Questie
+    local db = type(questie) == "table" and questie.db
+    local profile = type(db) == "table" and db.profile
+    return type(profile) == "table" and profile.trackerEnabled == true
+end
+
 local function IsTracked(questId)
-    if questieTracker and questieTracker.IsTrackedByQuestie then
+    if questieTracker and questieTracker.IsTrackedByQuestie and QuestieTrackerOn() then
         return questieTracker.IsTrackedByQuestie(questId)
     end
     return C_QuestLog.GetQuestWatchType(questId) ~= nil
@@ -201,8 +209,8 @@ ns.RegisterFeature({
     key = KEY,
     title = "RestedXP Quest Sync",
     page = "qol", pageOrder = 5,
-    description = "Your quest tracker (Questie's, or the default one without Questie) shows the quests of your current RestedXP guide and untracks every other quest, on a guide switch, on each accepted quest and when the guide window opens. Changes nothing while the guide window is closed.",
-    help = "Tracks the quests of your current RestedXP guide and untracks the rest, in Questie's tracker or the default one (up to 25 quests). Turning it on or off needs a reload.",
+    description = "Your quest tracker (Questie's, or the game's own, also when restyled) shows the quests of your current RestedXP guide and untracks every other quest, on a guide switch, on each accepted quest and when the guide window opens. Changes nothing while the guide window is closed.",
+    help = "Tracks the quests of your current RestedXP guide and untracks the rest, in Questie's tracker or the game's own (up to 25 quests). Turning it on or off needs a reload.",
     requires = { "RXPGuides" },
     optional = { "Questie" },
     enable = function()

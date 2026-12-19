@@ -1,5 +1,5 @@
 local names = { "C_Timer", "C_QuestLog", "RXPV2GuideWindow", "RXPFrame", "wipe", "LibStub", "CreateFrame",
-    "securecallfunction", "print", "QuestieLoader" }
+    "securecallfunction", "print", "QuestieLoader", "Questie" }
 local saved = {}
 for _, k in ipairs(names) do saved[k] = rawget(_G, k) end
 local timers, watched, order, printed = {}, {}, {}, {}
@@ -99,6 +99,21 @@ local good, problem = pcall(function()
     _G.QuestieLoader = { ImportModule = function() return { IsTrackedByQuestie = function() return false end } end }
     spec.enable()
     eq(Count("tracker API changed"), 1, "no extra notice for a working tracker")
+
+    _G.Questie = { db = { profile = { trackerEnabled = false } } }
+    _G.QuestieLoader = { ImportModule = function() return { IsTrackedByQuestie = function() return true end } end }
+    spec.enable()
+    visible = true
+    for k in pairs(watched) do watched[k] = nil end
+    Send({ steps = { { elements = { { tag = "accept", questId = 1 } } } } })
+    Run(); Run(); Run()
+    eq(watched[1], 0, "Questie's tracker off: the game's watch list decides")
+    _G.Questie.db.profile.trackerEnabled = true
+    order = {}
+    Send({ steps = { { elements = { { tag = "accept", questId = 2 } } } } })
+    Run(); Run(); Run()
+    eq(watched[2], nil, "Questie's tracker on: Questie's state decides")
+    eq(watched[1], nil, "Questie's tracker on: a non-guide quest is untracked")
 end)
 for _, k in ipairs(names) do _G[k] = saved[k] end
 ok(good, tostring(problem))

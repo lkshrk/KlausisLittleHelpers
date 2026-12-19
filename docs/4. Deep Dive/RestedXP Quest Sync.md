@@ -2,7 +2,7 @@
 
 ## Overview
 
-RestedXP Quest Sync (`Features/QuestSync/QuestieRXPSync.lua`, feature key `QuestieRXPSync`, title "RestedXP Quest Sync", Forever only) keeps the quest tracker (Questie's, or the default tracker without Questie) in step with the current RestedXP guide. It tracks the quests the guide mentions and untracks all other quests. It changes nothing while the RestedXP guide window is closed.
+RestedXP Quest Sync (`Features/QuestSync/QuestieRXPSync.lua`, feature key `QuestieRXPSync`, title "RestedXP Quest Sync", Forever only) keeps the quest tracker (Questie's, the default one or EllesmereUI's) in step with the current RestedXP guide. It tracks the quests the guide mentions and untracks all other quests. It changes nothing while the RestedXP guide window is closed.
 
 ## Responsibilities
 
@@ -37,7 +37,7 @@ stateDiagram-v2
 ## Implementation Notes
 
 - **Registration**: the spec in the file has no `alwaysOn = true`. `ns.IsEnabled` therefore reads `settings.enabled`, and `Options.lua` adds an Enable toggle for this feature (order 0.5) that asks for a reload. It has no `disable`, so it is the only feature that still asks for a reload; it is off until the player turns it on and reloads.
-- **Enable**: `enable` returns at once if `LibStub("AceEvent-3.0", true)` is missing. AceEvent-3.0 is fetched into `Libs/` from `.pkgmeta`. It imports `QuestieTracker` from `QuestieLoader` (used for `IsTrackedByQuestie`), embeds AceEvent into a private `listener` table, registers `RXP_GUIDE_LOADED` and `RXP_STEP_ACTIVATED` messages, registers `QUEST_ACCEPTED` on a frame, and hooks `RXPFrame` `OnShow` if it exists.
+- **Enable**: `enable` returns at once if `LibStub("AceEvent-3.0", true)` is missing. AceEvent-3.0 is fetched into `Libs/` from `.pkgmeta`. It imports `QuestieTracker` from `QuestieLoader` (used for `IsTrackedByQuestie` only while `Questie.db.profile.trackerEnabled` is true; with Questie's tracker off, the default tracker and EllesmereUI's quest tracker show the game's watch list, so the sync reads `C_QuestLog.GetQuestWatchType`), embeds AceEvent into a private `listener` table, registers `RXP_GUIDE_LOADED` and `RXP_STEP_ACTIVATED` messages, registers `QUEST_ACCEPTED` on a frame, and hooks `RXPFrame` `OnShow` if it exists.
 - **Guide parsing**: `GuideQuests(g)` walks `g.steps[*].elements`, keeps elements with tags `accept`, `turnin`, `complete`, `collect`, `daily`, `dailyturnin`, `questgoto` or `questwaypoint` that have a numeric positive `questId`.
 - **New guide**: `OnMessage` accepts the guide table from the second or first argument, ignores the same table, stores it and sets `fullSyncPending`. A guide with steps but no recognised quest tags clears the stored quests and prints once "this guide section has no quests".
 - **Notices**: `WarnOnce` prints once each when Questie's tracker lacks `IsTrackedByQuestie` (the default tracker state is used) and when no guide window appears after the 30 tries.
@@ -58,3 +58,4 @@ stateDiagram-v2
 ## Potential Improvements
 
 - Guide order uses `RXPCData.currentStep`; if RestedXP renames it, ordering falls back to step 1.
+- **EllesmereUI's quest tools**: its experimental Filter Quests and zone auto-track switches also add and remove watches, so with either on they and the sync undo each other's changes; leave them off while the sync runs.
