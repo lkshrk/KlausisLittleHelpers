@@ -265,7 +265,7 @@ for _, r in ipairs({
     { "Brill to the Undercity", EASTERN, 1420, 0.605, 0.520, 1420, 0.619, 0.650, 0.9 },
     { "Everlook to the Timbermaw tunnel", KALIMDOR, 1452, 0.610, 0.385, 1452, 0.310, 0.360, 0.75 },
     { "Gadgetzan to the Un'Goro ramp", KALIMDOR, 1446, 0.515, 0.285, 1446, 0.270, 0.560 },
-    { "Nijel's Point to Shadowprey", KALIMDOR, 1443, 0.645, 0.105, 1443, 0.240, 0.680 },
+    { "Nijel's Point to Shadowprey", KALIMDOR, 1443, 0.645, 0.105, 1443, 0.240, 0.680, 0.5 },
 }) do
     local c = ns.Terrain[r[2]]
     local plain, plainYards, plainNodes = Bare(c, unpack(r, 2, 8))

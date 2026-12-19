@@ -142,6 +142,8 @@ local walks = {
     { 1455, "Kelv Sternhammer", -1270, -5048, 67, 73 },
     { 1455, "King Magni Bronzebeard", -1023, -4866, 54, 33 },
     { 1455, "Officer Ironbeard", -1055.5, -4814.5, 43, 44 },
+    { 1455, "Thom Filch", -968.0, -4804.0, 112, 36 },
+    { 1455, "Afadra Dunwall", -974.6, -4823.7, 108, 33 },
     { 1458, "Father Lankester", 400, 1776, 131, 36 },
     { 1458, "Bethor Iceshard", 67, 1766, 129, 38 },
     { 1458, "Mennet Carkad", 72, 1436, 124, 88 },
@@ -161,6 +163,7 @@ for _, w in ipairs(walks) do
 end
 
 eq(select(5, RC.Spot(cities[1455].grid, -1055.5, -4814.5)), 1, "Officer Ironbeard stands in the upper city, over Old Ironforge")
+eq(select(5, RC.Spot(cities[1455].grid, -968.0, -4804.0)), 0, "Thom Filch stands by the Hall of Thanes portal, on the lower floor of Old Ironforge")
 eq(select(5, RC.Spot(cities[1458].grid, 233.9, 1633.3)), 1, "Elder Darkcore stands in the ruins by his sourced height")
 eq(select(5, RC.Spot(cities[1458].grid, 223.3, 1635.4)), 0, "and the innkeeper ten yards off in the Trade Quarter under them")
 

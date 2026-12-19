@@ -5,7 +5,8 @@ Usage: python3 -I scripts/terrain/heights.py <QuestieDB_Forever.toc> <ClassicDB 
 
 The heights are the spawn rows of the cmangos classic-db world dump (tables creature and gameobject on map 0,
 https://github.com/cmangos/classic-db, Full_DB), taken for the spawn of the same id nearest a QuestieDB point and at
-most NEAR yards from it. Spawns WoW Forever added have no row and no height. docs/terrain-routing.md, Cities.
+most NEAR yards from it. Spawns WoW Forever added have no row and no height, unless two written sources place them:
+SOURCED gives those as a standing point and height, written to PLACED. docs/terrain-routing.md, Cities.
 """
 import gzip
 import math
@@ -25,6 +26,10 @@ from maps import Zones
 ROW = re.compile(r"\(\d+,(\d+),0,\d+,(-?[\d.e+-]+),(-?[\d.e+-]+),(-?[\d.e+-]+),")
 TABLES = {"creature": "Npc", "gameobject": "Object"}
 NEAR = 25
+SOURCED = {
+    ("Npc", 264943): (-984.5, -4820.5, 399.0),
+    ("Npc", 265003): (-968.0, -4804.0, 399.0),
+}
 
 
 def rows(dump):
@@ -56,6 +61,10 @@ def main():
     for key in sorted(found):
         spots = ", ".join(f"({x:.1f}, {y:.1f}, {z:.1f})" for x, y, z in sorted(found[key]))
         out.append(f"    {key!r}: ({spots},),")
+    out += ["}", "PLACED = {"]
+    for key in sorted(SOURCED):
+        x, y, z = SOURCED[key]
+        out.append(f"    {key!r}: ({x:.1f}, {y:.1f}, {z:.1f}),")
     target = Path(__file__).resolve().parent / "cityheights.py"
     target.write_text("\n".join(out + ["}"]) + "\n", encoding="ascii")
     print(f"{target}: {len(found)} of the cities' quest spawn ids, {total} points", file=sys.stderr)

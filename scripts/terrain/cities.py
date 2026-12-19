@@ -22,7 +22,7 @@ import numpy as np
 
 import audit
 import cityfloor
-from cityheights import HEIGHTS
+from cityheights import HEIGHTS, PLACED
 import rep_quests_readers as readers
 import tools
 from paths import DIGITS
@@ -67,13 +67,15 @@ def spots(floor, city, points, upper):
     found, off, where, moved = {}, [], {}, []
     for p in points:
         if p[1] == city:
-            near = min(HEIGHTS.get((p[4], p[5]), ()), key=lambda s: math.dist(s[:2], p[2:4]), default=None)
-            cell = floor.snap(p[2], p[3], STOREY if upper else None, near[2] if near else None)
+            placed = (p[4], p[5]) in PLACED
+            near = PLACED[p[4], p[5]] if placed else min(HEIGHTS.get((p[4], p[5]), ()), key=lambda s: math.dist(s[:2], p[2:4]), default=None)
+            at = near[:2] if placed else p[2:4]
+            cell = floor.snap(*at, STOREY if upper else None, near[2] if near else None)
             if cell is None:
                 off.append(p[6])
             else:
                 found.setdefault(cell, set()).add(p[6])
-                where.setdefault(cell, []).append((p[2], p[3], p[6]))
+                where.setdefault(cell, []).append((p[2], p[3], p[6], placed))
                 if abs(floor.height[cell] - floor.height[floor.snap(p[2], p[3])]) > cityfloor.FIT:
                     moved.append(p[6])
     return found, sorted(set(off)), where, sorted(set(moved))
@@ -95,7 +97,8 @@ class Grid:
     A cell whose floors span more than STOREY yards holds two layers: the upper one (floor within STOREY of the
     cell's highest) and the lower one (the rest); any other cell is one lower layer. A point over two layers stands
     on the city's usual one (`upper`) unless it is within FLIP yards of a `flip` point: a hub or a quest spawn whose
-    sourced height puts it on the other layer. A layer is the largest connected piece
+    sourced height puts it on the other layer; a one-layer cell under the map point of a PLACED spawn takes that
+    spawn's hub and walk. A layer is the largest connected piece
     of its floor in the cell; it stands at that piece's cell nearest the middle, or at its quest spot nearest a hub,
     and walks to a neighbour's layer when a floor step joins the two pieces (of two such, the nearer in height). A wall
     between two layers less than a storey apart can be drawn through at a price: `sheer` lists the closed steps that
@@ -159,11 +162,16 @@ class Grid:
             if at_cell not in taken or found[hub][1][cell] < taken[at_cell]:
                 taken[at_cell] = found[hub][1][cell]
                 self.cells[at_cell] = (hub, self._yards(taken[at_cell]))
+        for cell in spots:
+            for q in where.get(cell, ()):
+                r, c = self.point(q[:2])
+                if q[3] and (r, c, 1) not in self.cells and (r, c, 0) in self.cells:
+                    self.cells[r, c, 0] = self.cells[self.layer_of(floor, cell)]
         self.flip, usual = [], []
         for cell in spots:
             r, c, l = self.layer_of(floor, cell)
             if (r, c, 1) in self.cells:
-                at_spot = [(floor.x[cell], floor.y[cell])] + [q[:2] for q in where.get(cell, ())]
+                at_spot = [(floor.x[cell], floor.y[cell])] + [q[:2] for q in where.get(cell, ()) if (*self.point(q[:2]), 1) in self.cells]
                 (self.flip if l != int(upper) else usual).extend(at_spot)
         self.clash = sum(1 for a in usual if any(math.dist(a, b) <= FLIP for b in self.flip))
         self.lifts = []
@@ -206,6 +214,9 @@ class Grid:
                 if b >= 0 and piece[b] and key[b] != key[a]:
                     out.add((int(key[a]), int(key[b])))
         return out
+
+    def point(self, xy):
+        return int((xy[1] - self.y0) // SIZE), int((xy[0] - self.x0) // SIZE)
 
     def layer_of(self, floor, cell):
         row, col = int((floor.y[cell] - self.y0) // SIZE), int((floor.x[cell] - self.x0) // SIZE)
