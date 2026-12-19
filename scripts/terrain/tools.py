@@ -41,7 +41,7 @@ def storage():
 
 
 def run(cmd, quiet=False):
-    r = subprocess.run(cmd, capture_output=quiet, text=True)
+    r = subprocess.run(cmd, capture_output=quiet, text=True, env=paths.git_env())
     if r.returncode:
         raise SystemExit(f"{cmd[0]} failed ({r.returncode}):\n{r.stdout or ''}{r.stderr or ''}")
 

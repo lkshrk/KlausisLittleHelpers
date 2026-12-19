@@ -38,6 +38,8 @@ graph LR
 | `scripts/errors.sh` | Prints `!BugGrabber` errors. |
 | `scripts/ui-source.sh` | Clones and searches Blizzard's UI source, and fetches the WoW API annotations for the editor. |
 | `scripts/release.sh` | Tags and pushes a release. |
+| `scripts/release-squash.py`, `scripts/klhrelease/` | Squashes the commits since the last tag into one commit per topic from a plan (see Preparing a release). |
+| `scripts/release-notes.py` | Writes `CHANGELOG.md` from the release commits; `--check` exits 1 when it is stale. |
 | `scripts/taxi-data.py`, `scripts/writ-data.py` | Data generators (see [Data and Generators](<Data and Generators.md>)). |
 | `scripts/rep-quests.py`, `scripts/rep_quests_readers.py` | Rep Finder report of open reputation quests and a per-faction quest list (see [Data and Generators](<Data and Generators.md>)). |
 | `scripts/rep-rewards.py`, `scripts/rep_rewards_sources.py`, `scripts/rep_rewards_evidence.py` | Rep Finder reward catalog updater, its sourced tables and its reviewed evidence. |
@@ -45,7 +47,7 @@ graph LR
 | `scripts/books-check.py` | `python3 -I scripts/books-check.py <QuestieDB_Forever.toc>` compares quest, item, object and object spawns in `Features/Books/Data/Books.lua` with the installed QuestieDB (read only). Prints one line per difference and exits 1 on any (see `docs/books.md`). |
 | `scripts/media/*.svg` | Sources of the PNG icons in `Media/`. |
 | `.tools/check-toc.lua`, `.tools/errors.lua` | Lua helpers for `check.sh` and `errors.sh`. |
-| `.tools/tests/run.lua`, 206 `*_test.lua` and 8 `*_test.py` files | Test runner and tests. |
+| `.tools/tests/run.lua`, the `*_test.lua` and `*_test.py` files | Test runner and tests. |
 | `.tools/tests/frames.lua`, `hub_fixture.lua`, `hub_pages_fixture.lua`, `hub_pages_guards.lua`, `hub_walk_lists.lua`, `repfinder_givers_load.lua`, `route_page_fixture.lua`, `route_board_guards.lua`, `crafting_page_fixture.lua`, `crafting_page_guards.lua`, `craftdemand_kit.lua`, `layout_fixture.lua`, `layout_parts_guards.lua`, `hub_grid.lua`, `hub_grid_rect.lua`, `walk_controls.lua`, `repfinder_books_walk.lua`, `writs_page_fixture.lua`, `writs_page_guards.lua`, `repfinder_setup.lua`, `repfinder_window_fixture.lua`, `repfinder_walk.lua`, `routefiles.lua`, `fixtures/` | Shared test helpers and fixtures. |
 | `.luarc.json` | LuaLS settings: Lua 5.1, the addon and test globals, and `~/.local/share/wow/vscode-wow-api/Annotations` as library. |
 | `lefthook.yml` | Git hooks. |
@@ -103,6 +105,14 @@ Finds `<WOW_DIR>/<flavor>/WTF/Account/*/SavedVariables/!BugGrabber.lua` and runs
 3. Re-checks `origin` and computes the next version from the latest `X.Y.Z` tag (SemVer without a `v` prefix, starting at `0.0.0`; a `v` given on the command line is dropped). Refuses an existing local or remote tag.
 4. Asks for confirmation, creates an annotated tag, and pushes the branch and the tag.
 5. It prints the Actions URL. The workflow publishes later.
+
+### Preparing a release
+
+The `klh-release` skill (`.claude/skills/klh-release/SKILL.md`) drives it; `scripts/release.sh` tags afterwards.
+
+`python3 -I scripts/release-squash.py <plan.json> [--apply]` reads a plan `{"base": "<last tag>", "head": "<sha>", "branch": "<name>", "topics": [{"subject", "body", "player": true|false, "commits": ["<sha>", ...]}]}`. It refuses (exit 2, one line per problem) when `base` is not the latest tag, HEAD or the branch differ from the plan, the tree is dirty, the range holds a merge or a pushed commit, a commit of `base..head` is in no topic or in several, a subject is empty, multi-line or above 72 characters, a body is empty, text is not ASCII, or `Libs/` has no fetched libraries. It then builds the new history in a temporary `git clone --shared` checked out at `base`, with the repository's hooks folder and its `user.*`, `gpg.*` and `commit.gpgsign` config, the gitignored `Libs/` folders copied in, and no inherited `GIT_DIR`, so a hook that runs an old test cannot reach the real repository; the new head is fetched back for the tree check, and a build that changed the real `.git/config` restores it and fails. Topics in the order of their last commit, commits inside a topic in their original order, each topic committed with the full pre-commit hooks and the author of its last commit. It prints `ok <subject>` or `FAILED <subject>: <error>` per topic and `tree: identical|differs`, and exits 1 on a failure or a different tree. `--apply` also refuses an existing backup branch; after the build it checks the plan again (HEAD, branch, clean tree), moves the branch with `git update-ref` against the old head (nothing moves when HEAD changed during the build), only then creates `backup/pre-release-<tag>-<old head>` at the old head, and prints `backup: <name>` and the new commits. A git error prints one `error:` line. Non-player topics get the trailer `Release-Notes: skip`.
+
+`python3 -I scripts/release-notes.py [--check]` writes `CHANGELOG.md` from the commits since the last tag: `# What's new`, then one `## <subject>` per commit without `Release-Notes: skip`, its body (bullet lines) below; a final paragraph is dropped as trailers only when every line starts with a known key (`Release-Notes`, `Signed-off-by`, `Co-authored-by`, `Reviewed-by`, `Acked-by`, `Fixes`, `Change-Id`). `--check` exits 1 when the file is stale and 2 on a git error; `scripts/test.sh` does not run it, the skill does.
 
 ### Design guards
 

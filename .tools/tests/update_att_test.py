@@ -7,6 +7,8 @@ import tempfile
 import unittest
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / 'scripts'))
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import release_kit  # noqa: E402
 att = importlib.import_module('klhdata.att')
 
 DB = pathlib.Path(".contrib/.db/forever")
@@ -75,10 +77,8 @@ class CommitTest(unittest.TestCase):
 
     def test_commit_reads_head(self):
         root = tmp(self)
-        run = lambda *a: subprocess.run(["git", "-C", str(root)] + list(a), check=True,
-                                        capture_output=True)
-        run("init", "-q")
-        run("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "x")
+        release_kit.git(root, "init", "-q")
+        release_kit.git(root, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "x")
         self.assertEqual(len(att.commit(root)), 40)
 
     def test_failed_pull_keeps_clone_and_sets_last_error(self):

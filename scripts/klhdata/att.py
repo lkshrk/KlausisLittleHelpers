@@ -27,7 +27,7 @@ def folder():
 def _git(root, *args, timeout=NETWORK_SECONDS):
     return subprocess.run(
         GIT + ["-C", str(root)] + list(args),
-        capture_output=True, text=True, timeout=timeout, check=True,
+        capture_output=True, text=True, timeout=timeout, check=True, env=paths.git_env(),
     ).stdout.strip()
 
 

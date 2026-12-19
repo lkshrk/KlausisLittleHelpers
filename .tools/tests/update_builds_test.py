@@ -2,12 +2,13 @@ import importlib
 import json
 import os
 import pathlib
-import subprocess
 import sys
 import tempfile
 import unittest
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / 'scripts'))
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import release_kit  # noqa: E402
 builds = importlib.import_module('klhdata.builds')
 fingerprint = importlib.import_module('klhdata.fingerprint')
 compare = importlib.import_module('klhdata.compare')
@@ -115,7 +116,7 @@ class FingerprintTest(unittest.TestCase):
 
 
 def git(root, *args):
-    subprocess.run(["git", *args], cwd=root, check=True, capture_output=True)
+    release_kit.git(root, *args)
 
 
 class CompareTest(unittest.TestCase):

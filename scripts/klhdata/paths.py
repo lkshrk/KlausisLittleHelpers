@@ -5,6 +5,14 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[2]
 DEFAULT_ROOT = "/mnt/stuff/Games/World of Warcraft"
 FLAVORS = {"wowf": "_forever_", "wow": "_retail_"}
+GIT_REPO_VARS = ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR", "GIT_OBJECT_DIRECTORY",
+                 "GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_PREFIX")
+
+
+def git_env(extra=None, env=None):
+    out = {k: v for k, v in (os.environ if env is None else env).items() if k not in GIT_REPO_VARS}
+    out.update(extra or {})
+    return out
 
 
 def cache(*parts):

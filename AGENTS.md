@@ -182,6 +182,8 @@ scripts/test.sh                       # offline Lua tests (.tools/tests/*_test.l
 scripts/sync.sh retail|forever|all [--dry-run]   # copy into the live AddOns folders, then /reload
 scripts/errors.sh [retail|forever] [pattern] [--all-sessions]   # !BugGrabber errors, default pattern KlausisLittleHelpers
 python3 -I scripts/curseforge.py         # regenerate docs/curseforge.md (the CurseForge description) from README.md; <!-- curseforge:skip --> blocks are left out; a test fails while it is stale
+python3 -I scripts/release-squash.py <plan.json> [--apply]   # squash the commits since the last tag into one per topic; the klh-release skill drives it
+python3 -I scripts/release-notes.py [--check]   # CHANGELOG.md from the release commits (topics without Release-Notes: skip)
 scripts/rep-quests.py [character]     # Forever rep quests still open, by chain (QuestieDB + BtWQuests SavedVariables); skips noQuests factions and notLive ids
 scripts/rep-quests.py --list <factionId>   # every Questie quest rewarding the faction, tab-separated (readers in scripts/rep_quests_readers.py)
 python3 -I scripts/terrain/audit.py "<Forever AddOns>/QuestieDB/QuestieDB_Forever.toc" [--cities]   # where QuestieDB's quest starters and finishers stand on Data/Terrain.lua (main, other, unreached, rebound, city); read only
@@ -202,6 +204,7 @@ python3 -I scripts/books-check.py "<Forever AddOns>/QuestieDB/QuestieDB_Forever.
 - Hooks: run `lefthook install` once per clone. Pre-commit checks staged files (gitleaks, luac, luacheck, TOC, shellcheck, YAML, actionlint) and runs the offline tests when Lua or TOC files are staged; pre-push runs `scripts/check.sh`. Never skip them with `--no-verify`.
 - Commit only when `scripts/check.sh` passes. Push only when asked.
 - Sync only the flavour the change targets, preview with `--dry-run` first, then ask the user to `/reload`. A reload also loads a newly added addon; no client restart is needed. Read errors after the reload with `scripts/errors.sh`. Never type into the game client.
+- The `klh-release` skill prepares a release (one commit per topic since the last tag, docs, `CHANGELOG.md`); `scripts/release.sh` then tags it.
 - Release: `scripts/release.sh patch|minor|major` tags `X.Y.Z` (SemVer, no `v` prefix); the release workflow packages it with the BigWigs packager once CI passes on that commit. The TOC keeps `## Version: @project-version@`; the packager fills it from the tag, and `scripts/sync.sh` writes the `git describe` version (or `dev-<sha>` before the first tag, `-dirty` with uncommitted changes) into the copied TOC.
 - Never commit SavedVariables, WTF data, logs or packaged zips.
 - Route leg times (`leg.time`, seconds) are optional, saved only when `ns.Plain.Number` gives a finite number >= 0 (no schema step); `RP.Progress()` (`RouteProgress.lua`, memoised as `route.progress`) sums them. Test: `route_time_test.lua`. Details: `docs/4. Deep Dive/Route Planner.md` (Leg times and progress).

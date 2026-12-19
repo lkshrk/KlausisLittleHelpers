@@ -27,3 +27,8 @@ python3 -I .tools/tests/update_checks_test.py
 python3 -I .tools/tests/update_questions_test.py
 python3 -I .tools/tests/update_record_test.py
 python3 -I .tools/tests/curseforge_test.py
+python3 -I .tools/tests/release_plan_test.py
+python3 -I .tools/tests/release_squash_test.py
+python3 -I .tools/tests/release_notes_test.py
+python3 -I .tools/tests/git_env_test.py
+python3 -I .tools/tests/release_safety_test.py
