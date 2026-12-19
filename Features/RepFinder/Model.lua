@@ -124,6 +124,20 @@ local function Discovered(id)
     return type(data) == "table" and type(data.name) == "string" and data.name ~= ""
 end
 
+function R.PlayerRace()
+    if not _G.UnitRace then return nil end
+    local name, file = _G.UnitRace("player")
+    return ns.Plain.Text(file), ns.Plain.Text(name)
+end
+
+local function RaceFields(fm)
+    local races = ns.Data.RepRewardRaces and ns.Data.RepRewardRaces[fm.faction.id]
+    if not races then return end
+    local race, raceName = R.PlayerRace()
+    fm.raceFree = ns.RepFinderLogic.RaceFree(races, race)
+    fm.raceName = fm.raceFree and raceName or nil
+end
+
 local function FallbackModel(message, indexing)
     local L = ns.RepFinderLogic
     local model = { factions = {}, byId = {}, available = 0, questsUnavailable = message, indexing = indexing }
@@ -132,6 +146,7 @@ local function FallbackModel(message, indexing)
         local fm = { faction = faction, standing = standing, rewards = ns.Data.RepRewards and ns.Data.RepRewards[faction.id],
             recs = {}, extra = {}, entries = {}, memberOf = {}, groups = { zones = {}, repeatable = {}, later = {}, professions = {} }, total = 0, done = 0, available = 0, repeatableNow = 0, open = 0,
             questsUnavailable = message, exalted = standing.reaction == 8, repNow = 0, discovered = Discovered(faction.id) }
+        RaceFields(fm)
         model.factions[#model.factions + 1] = fm
         model.byId[faction.id] = fm
     end
@@ -243,7 +258,8 @@ function R.BuildModel()
             recs = f.recs, extra = f.extra, completed = f.completed, completedRows = f.completedRows, groups = groups, entries = f.entries, memberOf = f.memberOf,
             total = f.total, done = f.done, available = groups.available, repeatableNow = groups.repeatableNow, open = #f.array - f.lacking - f.shared, inProgress = InProgress(f.array),
         }
-        local nextGroup = L.NextCatalogReward(fm.rewards, standing.reaction)
+        RaceFields(fm)
+        local nextGroup = L.NextCatalogReward(fm.rewards, standing.reaction, fm.raceFree)
         if nextGroup then
             local names = {}
             for i, id in ipairs(nextGroup.items) do names[i] = R.RewardItems.Get(id) end

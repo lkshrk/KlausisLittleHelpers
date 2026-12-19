@@ -173,3 +173,44 @@ end
 for _, faction in ipairs({ 910, 270, 59, 471, 93, 92, 349, 87, 589, 749, 909 }) do
     ok(next(rewards[faction] or {}) == nil and next(prices[faction] or {}) == nil, "no known rewards for faction " .. faction)
 end
+
+local MOUNTS = {
+    [72] = { "Human", { 2414, 5655, 5656 }, { 18776, 18777, 18778 } },
+    [47] = { "Dwarf", { 5864, 5872, 5873 }, { 18785, 18786, 18787 } },
+    [54] = { "Gnome", { 8563, 8595, 13321, 13322 }, { 18772, 18773, 18774 } },
+    [69] = { "NightElf", { 8629, 8631, 8632, 274706 }, { 18766, 18767, 18902 } },
+    [76] = { "Orc", { 1041, 1132, 5665, 5668 }, { 18796, 18797, 18798 } },
+    [81] = { "Tauren", { 15277, 15290, 275993 }, { 18793, 18794, 18795 } },
+    [68] = { "Scourge", { 13331, 13332, 13333, 276063 }, { 13334, 18791, 274799 } },
+    [530] = { "Troll", { 8588, 8591, 8592 }, { 18788, 18789, 18790 } },
+}
+local races = ns.Data.RepRewardRaces
+ok(type(races) == "table", "the catalog carries race exemptions")
+local raceItems = 0
+for faction, byItem in pairs(races) do
+    ok(MOUNTS[faction] ~= nil, "race exemptions only on the city mount factions: " .. faction)
+    for item, list in pairs(byItem) do
+        raceItems = raceItems + 1
+        local inCatalog = false
+        for _, items in pairs(rewards[faction] or {}) do
+            for _, id in ipairs(items) do if id == item then inCatalog = true end end
+        end
+        ok(inCatalog, "race item " .. item .. " is a catalog reward of " .. faction)
+        eq(#list, 1); eq(list[1], MOUNTS[faction][1], "race of " .. item)
+    end
+end
+eq(raceItems, 52, "every city mount has its race")
+for faction, case in pairs(MOUNTS) do
+    local exalted, set = rewards[faction] and rewards[faction][8] or {}, {}
+    for _, id in ipairs(exalted) do set[id] = true end
+    eq(#exalted, #case[2] + #case[3], "only the mounts at Exalted for " .. faction)
+    for tier, amount in pairs({ [2] = 200000, [3] = 2000000 }) do
+        for _, id in ipairs(case[tier]) do
+            ok(set[id], "mount " .. id .. " at Exalted with " .. faction)
+            local cost = prices[faction] and prices[faction][id]
+            ok(cost and #cost == 1 and cost[1].kind == "money" and cost[1].amount == amount and cost[1].base == nil and cost.quantity == 1, "mount price " .. id)
+        end
+    end
+    for standing = 1, 7 do ok(not (rewards[faction] and rewards[faction][standing]), "no other standing for " .. faction) end
+end
+ok(not (races[72] and races[72][2411]), "Black Stallion 2411 is left out: no seller seen in Forever")

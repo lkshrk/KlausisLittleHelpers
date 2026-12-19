@@ -175,3 +175,13 @@ eq(t, nil); eq(stop, 41500, "an observed cap stops it")
 eq(T.DropTime(feathers, { [21377] = 10 }, H, 21000, 21000, {}), 0, "already there")
 eq(T.DropTime(feathers, { [21377] = 10 }, 0, 12000, 21000, {}), nil, "no time, no rate")
 eq(T.DropTime(feathers, {}, H, 12000, 21000, {}), nil, "nothing looted")
+
+local marks = T.Build({ { id = 8385, rep = 150, items = { 20560, 20559, 20558 } } }, ns.Data.RepTurnInCounts, {}, {})
+eq(#marks, 1); eq(#marks[1].items, 4, "the extra item joins Questie's objectives"); eq(marks[1].unknown, false)
+eq(marks[1].items[4][1], 274895, "items sorted, the extra last by id"); eq(marks[1].items[4][2], 3)
+local fullSet = { [20558] = 6, [20559] = 6, [20560] = 6, [274895] = 6 }
+value, _, left = T.Value(marks, fullSet, 0, {})
+eq(value, 300, "two full sets"); eq(left[274895], 0); eq(left[20560], 0)
+eq(T.Value(marks, { [20558] = 6, [20559] = 6, [20560] = 6, [274895] = 2 }, 0, {}), 0, "no set without the extra item")
+local learnedMarks = T.Build({ { id = 8385, rep = 150, items = { 20560, 20559, 20558 } } }, ns.Data.RepTurnInCounts, { [8385] = { [274895] = 4 } }, {})
+eq(learnedMarks[1].items[4][2], 4, "a learned count wins over the extra count")

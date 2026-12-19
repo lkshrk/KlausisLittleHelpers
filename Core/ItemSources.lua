@@ -210,6 +210,14 @@ local function Sellers(list)
     return names
 end
 
+local function RaceFree(races, faction, itemId)
+    local race = type(_G.UnitRace) == "function" and ns.Plain.Text(select(2, _G.UnitRace("player"))) or nil
+    for _, token in ipairs(List(List(List(races)[faction])[itemId])) do
+        if race and token == race then return true end
+    end
+    return false
+end
+
 function IS.Catalog(itemId)
     local data, Rep, out = ns.Data or {}, ns.Reputation, {}
     for faction, byStanding in pairs(List(data.RepRewards)) do
@@ -226,6 +234,7 @@ function IS.Catalog(itemId)
     for _, entry in ipairs(out) do
         local standing = Rep and Rep.STANDINGS[entry.standing] and Rep.TierLabel(entry.standing)
         local name = Rep and Rep.FactionName(entry.faction) or ("Faction " .. entry.faction)
+        if standing and RaceFree(data.RepRewardRaces, entry.faction, itemId) then standing = "any standing for your race" end
         entry.where = standing and ("%s, %s"):format(name, standing) or name
         entry.source = List(List(data.RepRewardSources)[entry.faction])[itemId]
         entry.vendors = Sellers(List(data.RepRewardVendors)[entry.faction])

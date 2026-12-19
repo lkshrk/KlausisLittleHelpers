@@ -20,8 +20,49 @@ function L.RewardGroups(catalog)
     return groups
 end
 
+L.ANY_STANDING = "Any standing for your race"
+
+function L.RaceFree(races, race)
+    if type(races) ~= "table" or type(race) ~= "string" then return nil end
+    local free
+    for item, list in pairs(races) do
+        for _, token in ipairs(type(list) == "table" and list or {}) do
+            if token == race then
+                free = free or {}
+                free[item] = true
+            end
+        end
+    end
+    return free
+end
+
+function L.RaceGroups(groups, free)
+    if not free then return groups end
+    local own, from, out = {}, {}, {}
+    for _, group in ipairs(groups) do
+        local rest = {}
+        for _, id in ipairs(group.items) do
+            if free[id] then
+                own[#own + 1] = id
+                from[id] = group.standing
+            else
+                rest[#rest + 1] = id
+            end
+        end
+        if #rest > 0 then out[#out + 1] = { reaction = group.reaction, standing = group.standing, items = rest } end
+    end
+    if #own == 0 then return groups end
+    table.insert(out, 1, { reaction = 0, standing = L.ANY_STANDING, items = own, race = true, from = from })
+    return out
+end
+
+function L.RaceLine(raceName, standing)
+    return (raceName and (raceName .. " characters") or "Your race") .. " can buy this at any standing; other races need " .. (standing or "the standing") .. "."
+end
+
 function L.RewardGroupsOf(fm)
-    return fm.currency and fm.currency.groups or L.RewardGroups(fm.rewards)
+    if fm.currency then return fm.currency.groups end
+    return L.RaceGroups(L.RewardGroups(fm.rewards), fm.raceFree)
 end
 
 function L.RewardCostsOf(fm)
@@ -29,8 +70,8 @@ function L.RewardCostsOf(fm)
     return ns.Data.RepRewardCosts and ns.Data.RepRewardCosts[fm.faction.id]
 end
 
-function L.NextCatalogReward(catalog, reaction)
-    for _, group in ipairs(L.RewardGroups(catalog)) do
+function L.NextCatalogReward(catalog, reaction, free)
+    for _, group in ipairs(L.RaceGroups(L.RewardGroups(catalog), free)) do
         if group.reaction > (reaction or 0) then return group end
     end
 end

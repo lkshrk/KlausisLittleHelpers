@@ -14,7 +14,9 @@ local function tableItems(entry)
 end
 
 local function itemsOf(quest, entry, learnedFor)
-    local ids = (entry and entry.items == true) and tableItems(entry) or quest.items or {}
+    local ids = {}
+    for _, itemID in ipairs((entry and entry.items == true) and tableItems(entry) or quest.items or {}) do ids[#ids + 1] = itemID end
+    for _, extra in ipairs(ns.QuestItemCounts.ExtraOf(entry)) do ids[#ids + 1] = extra.id end
     local items, seen, unknown = {}, {}, false
     for _, itemID in ipairs(ids) do
         if not seen[itemID] then

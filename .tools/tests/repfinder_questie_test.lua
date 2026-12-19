@@ -211,6 +211,12 @@ local inLogRecs = R.FactionQuests(ns.Data.RepFactions[6])
 eq(inLogRecs[100].items[1].need, 12, "a quest in the log takes its objective count")
 eq(objectiveCalls, 1, "objectives are read once, only for the quest in the log")
 _G.C_QuestLog = questLog
+ns.Data.RepTurnInCounts = { [100] = { [900] = 10, extra = { [274895] = 3, [900] = 4 } } }
+local withExtra = R.FactionQuests(ns.Data.RepFactions[6])[100]
+eq(#withExtra.items, 2, "an extra hand-in item joins the Required items once")
+eq(withExtra.items[2].id, 274895); eq(withExtra.items[2].need, 3, "with its declared count"); eq(withExtra.items[1].need, 10)
+ns.Data.RepTurnInCounts = nil
+eq(#R.FactionQuests(ns.Data.RepFactions[6])[100].items, 1, "no extra, Questie's objectives only")
 eq(p.items[1].name, "Pouch"); eq(p.items[1].have, 2); eq(p.rep, 150); eq(p.repeatable, false); eq(p.minRep, nil); eq(p.blockedText, nil)
 eq(recs[101].prereqs[1], 100); eq(recs[104], nil, "exclusive has no record")
 eq(recs[101].repeatable, true); eq(recs[101].nextInChain, nil); eq(recs[101].objective, nil)

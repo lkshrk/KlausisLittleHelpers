@@ -87,3 +87,13 @@ Q.OnProgress(function() end)
 local frames = 0
 for _, f in ipairs(env.frames) do if f.events.QUEST_PROGRESS then frames = frames + 1 end end
 eq(frames, 1, "one event frame for every listener")
+
+ns.Data.RepTurnInCounts[8385] = { [20558] = 3, extra = { [274895] = 3, [9] = 0, x = 2 } }
+local extra = Q.Extra(8385)
+eq(#extra, 1, "only valid extra items"); eq(extra[1].id, 274895); eq(extra[1].count, 3)
+eq(#Q.Extra(1), 0, "no extra field gives none"); eq(#Q.Extra(secret), 0, "a secret quest id gives none")
+eq(Q.Need(8385, 274895, "Darkspear Islands Mark of Honor", 2), 3, "an extra item has its count")
+eq(Q.Need(8385, 20558, "Warsong Gulch Mark of Honor", 2), 3, "the objective items keep theirs")
+eq(Q.Pick({ [274895] = 5 }, ns.Data.RepTurnInCounts[8385], 274895), 5, "a learned count beats the extra")
+local logged = { { type = "item", text = "Darkspear Islands Mark of Honor: 1/4", numRequired = 4 } }
+eq(Q.Need(8385, 274895, "Darkspear Islands Mark of Honor", 2, logged), 4, "the quest log beats the extra")

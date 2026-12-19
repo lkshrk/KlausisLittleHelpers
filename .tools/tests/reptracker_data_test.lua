@@ -36,7 +36,7 @@ for questID, entry in pairs(counts) do
             ok(type(value) == "number" and value >= 1 and value % 1 == 0, "count of " .. questID .. "/" .. key .. " is >= 1")
             ok(inDoc(key), "item " .. key .. " is in the doc")
         else
-            ok(key == "rep" or key == "items", "known field " .. tostring(key))
+            ok(key == "rep" or key == "items" or key == "extra", "known field " .. tostring(key))
         end
     end
     ok(items >= 1, "quest " .. questID .. " has an item")
@@ -54,7 +54,13 @@ for questID, entry in pairs(counts) do
             if type(key) == "number" then ok(set[key], "item " .. key .. " is in Questie's objectives for " .. questID) end
         end
         for itemID in pairs(set) do ok(entry[itemID] ~= nil, "Questie item " .. itemID .. " of " .. questID .. " has a count") end
+        for itemID, count in pairs(entry.extra or {}) do
+            ok(type(itemID) == "number" and not set[itemID] and entry[itemID] == nil, "extra item " .. tostring(itemID) .. " of " .. questID .. " is one Questie lacks")
+            ok(type(count) == "number" and count >= 1 and count % 1 == 0, "extra count of " .. questID .. "/" .. tostring(itemID) .. " is >= 1")
+            ok(inDoc(itemID), "extra item " .. tostring(itemID) .. " is in the doc")
+        end
     end
+    ok(entry.extra == nil or (type(entry.extra) == "table" and next(entry.extra) ~= nil), "extra of " .. questID .. " is a non-empty table")
 end
 for questID in pairs(objectives) do ok(counts[questID] ~= nil, "fixture quest " .. questID .. " is in the table") end
 ok(not inDoc(846), "a partial id does not match"); ok(inDoc(8466))
@@ -62,6 +68,9 @@ ok(entries > 0)
 eq(counts[86747].items, true); eq(counts[86747][235256], 5)
 eq(counts[93925].items, true); eq(counts[93925][263439], 8)
 for _, id in ipairs({ 98888, 98890, 98892, 98894, 98896, 98898, 98900, 98902 }) do eq(counts[id].rep, 150); eq(counts[id][274895], 3) end
+for _, id in ipairs({ 8385, 8388 }) do
+    eq(counts[id][20558], 3); eq(counts[id][20559], 3); eq(counts[id][20560], 3); eq(counts[id].extra[274895], 3)
+end
 eq(counts[7907][19228], 1); eq(counts[7927][19277], 1); eq(counts[7928][19257], 1); eq(counts[7929][19267], 1)
 eq(ns.Data.RepKillCaps[576], 21000)
 

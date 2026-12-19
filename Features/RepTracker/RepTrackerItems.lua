@@ -54,6 +54,7 @@ local function ItemIDs()
         for key in pairs(entry) do
             if type(key) == "number" then ids[key] = true end
         end
+        for _, extra in ipairs(ns.QuestItemCounts.ExtraOf(entry)) do ids[extra.id] = true end
     end
     itemIDs, factionOfItem = ids, owners
     return ids
@@ -181,7 +182,7 @@ end
 
 local function Report(questID, itemID, count)
     local entry = (ns.Data.RepTurnInCounts or {})[questID]
-    local listed = entry and entry[itemID]
+    local listed = entry and (entry[itemID] or (type(entry.extra) == "table" and entry.extra[itemID]))
     local key = questID .. ":" .. itemID
     if type(listed) ~= "number" or listed == count or reported[key] then return end
     reported[key] = true

@@ -10,6 +10,8 @@
 - A quest that gives more to another city or goblin town sits in a folded "Shared from other cities" (or "towns") group at the end of that faction's list. It is not counted, marked or routed there, only under the faction it gives the most to.
 - Totals over all factions (the overview, the rail count and the Dashboard) count each quest once, even when it gives reputation to several factions.
 - The Rep Tracker knows the hand-in counts of the new factions' quests.
+- The capital cities' racial mounts are on their Rewards pages at Exalted. If they are your own race's mounts, they show as available now with a line saying your race can buy them at any standing.
+- Concerted Efforts and For Great Honor now count the Darkspear Islands Mark of Honor they also ask for, in the Rep Tracker, the quest's required items and the route's hand-in items.
 
 ## Data for the current game build
 

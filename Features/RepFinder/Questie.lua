@@ -282,6 +282,15 @@ function R.Record(id, factionId, inSet, kind, text)
             q.items[#q.items + 1] = it
         end
     end
+    local listed = {}
+    for _, it in ipairs(q.items) do listed[it.id] = true end
+    for _, extra in ipairs(ns.QuestItemCounts and ns.QuestItemCounts.Extra(id) or {}) do
+        if not listed[extra.id] then
+            local it = Item(extra.id)
+            it.icon = C_Item.GetItemIconByID(extra.id)
+            q.items[#q.items + 1] = it
+        end
+    end
     local inLog = q.items[1] and ns.QuestItemCounts.Objectives(id)
     for _, it in ipairs(q.items) do it.need = ns.QuestItemCounts.Need(id, it.id, it.name, #q.items, inLog) end
     return q

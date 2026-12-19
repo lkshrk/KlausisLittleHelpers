@@ -201,12 +201,32 @@ def place_reward_sources(catalog, present):
     return catalog[:finish] + block + catalog[finish:]
 
 
+def place_reward_races(catalog, present):
+    marker = 'ns.Data.RepRewardRaces = {'
+    table = sources_module.REWARD_RACES
+    if catalog.count(marker) > 1:
+        raise ValueError('reward race table not unique')
+    if marker in catalog:
+        begin = catalog.index(marker)
+        finish = closing_brace(catalog, begin + len(marker))
+        finish += catalog[finish:finish + 1] == '\n'
+        catalog = catalog[:begin] + catalog[finish:]
+    if not any(key in present for key in table):
+        return catalog
+    block = sources_module.render_reward_races(table, present)
+    after = 'ns.Data.RepRewardSources = {' if 'ns.Data.RepRewardSources = {' in catalog else 'ns.Data.RepRewards = {'
+    finish = closing_brace(catalog, catalog.index(after) + len(after))
+    finish += catalog[finish:finish + 1] == '\n'
+    return catalog[:finish] + block + catalog[finish:]
+
+
 def prepare_catalog(catalog, factions=None):
     records = catalog_evidence(catalog)
     base = catalog.split(EVIDENCE_BEGIN, 1)[0]
     updated, removed = drop_excluded(base, factions)
     present = {key for key, fields in runtime_evidence(updated).items() if 'standing' in fields}
     updated = place_reward_sources(updated, present)
+    updated = place_reward_races(updated, present)
     if updated == base:
         return catalog, removed
     records = {key: fields for key, fields in records.items() if key not in removed}
@@ -314,7 +334,7 @@ def comparable_price(fields):
 
 def main():
     ap = argparse.ArgumentParser(description='Preview or merge sourced Forever reputation reward additions.')
-    ap.add_argument('--source', choices=['all', 'forg', 'kb', 'foreverdb', 'client'], action='append', help='repeatable; default all')
+    ap.add_argument('--source', choices=['all', 'forg', 'kb', 'foreverdb', 'client', 'races'], action='append', help='repeatable; default all')
     ap.add_argument('--faction', type=int, action='append')
     ap.add_argument('--output', type=Path, help='write candidate to a new file without overwriting')
     ap.add_argument('--dry-run', action='store_true', help='preview without writing')
@@ -355,6 +375,11 @@ def main():
         url = SOURCES[faction]
         add_standings(sources, attribution, faction, parse_rewards(fetch(url, 4_000_000)), url, 'forever')
         source_urls.append(url)
+    if use('races'):
+        for faction, by_source in sorted(sources_module.race_standings(sources_module.REWARD_RACES, set(factions)).items()):
+            for source, standings in sorted(by_source.items()):
+                add_standings(sources, attribution, faction, standings, source, 'forever')
+                source_urls.append(source)
     build, complete = sources_module.foreverdb_build(foreverdb_module, args.foreverdb_cache)
     cached = sources_module.read_foreverdb(foreverdb_module, args.foreverdb_cache, build, complete)
     missing = 'ForeverDB cache missing or incomplete in ' + str(args.foreverdb_cache) + '; '

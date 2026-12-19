@@ -234,7 +234,8 @@ The Farm Tracker's coin lines and the Rep Tracker's faction messages use it.
   4. nil.
 - `QIC.Objectives(questID)`: the quest's item objectives, only while `C_QuestLog.GetLogIndexForQuestID` finds it in the log; else `{}`. `Need` reads them when `objectives` is not passed.
 - `QIC.Store()`: the learned store, still `global.RepTracker.counts`. `QIC.Learn(questID, itemID, count)` writes a valid count and returns whether it changed.
-- `QIC.Pick(learnedFor, entry, itemID)`: learned, then the table (the Rep Tracker's order).
+- `QIC.Pick(learnedFor, entry, itemID)`: learned, then the table, then the entry's `extra` count (the Rep Tracker's order).
+- `QIC.Extra(questID)` and `QIC.ExtraOf(entry)`: the entry's `extra` hand-in items Questie's objectives lack, `{ id, count }` sorted by id, valid counts only; read by the Rep Tracker turn-ins, the Rep Finder's required items and the Route page's quest-log items.
 - `QIC.OnProgress(fn)`: registers one shared `QUEST_PROGRESS` frame that learns every quest's required counts (`QIC.ReadProgress`) and calls each `fn(questID, items, changed)`. The Rep Finder refreshes on a change; the Rep Tracker reports table disagreements and rebuilds only for its own turn-ins.
 
 ## `ns.Waypoints` (`Core/Waypoints.lua`)

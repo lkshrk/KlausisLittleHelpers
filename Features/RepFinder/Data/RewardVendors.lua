@@ -6,6 +6,29 @@ ns.Data.RepRewardVendors = {
     [21] = {
         { npc = 265575, name = "Gezzy Gunkgear" },
     },
+    [47] = {
+        { npc = 1261, name = "Veron Amberstill", side = "Alliance" },
+    },
+    [54] = {
+        { npc = 7955, name = "Milli Featherwhistle", side = "Alliance" },
+    },
+    [68] = {
+        { npc = 4731, name = "Zachariah Post", side = "Horde" },
+    },
+    [69] = {
+        { npc = 4730, name = "Lelanai", side = "Alliance" },
+    },
+    [72] = {
+        { npc = 384, name = "Katie Hunter", side = "Alliance" },
+        { npc = 2357, name = "Merideth Carlson", side = "Alliance" },
+        { npc = 4885, name = "Gregor MacVince", side = "Alliance" },
+    },
+    [76] = {
+        { npc = 3362, name = "Ogunaro Wolfrunner", side = "Horde" },
+    },
+    [81] = {
+        { npc = 3685, name = "Harb Clawhoof", side = "Horde" },
+    },
     [369] = {
         { npc = 265576, name = "Rettrick" },
     },
@@ -22,6 +45,9 @@ ns.Data.RepRewardVendors = {
         { npc = 10856, name = "Argent Quartermaster Hasana" },
         { npc = 10857, name = "Argent Quartermaster Lightspark" },
         { npc = 11536, name = "Quartermaster Miranda Breechlock" },
+    },
+    [530] = {
+        { npc = 7952, name = "Zjolnir", side = "Horde" },
     },
     [576] = {
         { npc = 11557, name = "Meilosh" },

@@ -19,9 +19,31 @@ function Q.Store()
     return global.RepTracker.counts
 end
 
+local function ExtraOf(entry)
+    return type(entry) == "table" and type(entry.extra) == "table" and entry.extra or nil
+end
+
 function Q.Pick(learnedFor, entry, itemID)
     if type(itemID) ~= "number" then return nil end
+    local extra = ExtraOf(entry)
     return Valid(type(learnedFor) == "table" and learnedFor[itemID]) or Valid(type(entry) == "table" and entry[itemID])
+        or Valid(extra and extra[itemID])
+end
+
+function Q.ExtraOf(entry)
+    local out = {}
+    for itemID, count in pairs(ExtraOf(entry) or {}) do
+        count = Valid(count)
+        if type(itemID) == "number" and count then out[#out + 1] = { id = itemID, count = count } end
+    end
+    table.sort(out, function(a, b) return a.id < b.id end)
+    return out
+end
+
+function Q.Extra(questID)
+    questID = P.Number(questID)
+    local data = ns.Data and ns.Data.RepTurnInCounts
+    return Q.ExtraOf(questID and data and data[questID])
 end
 
 function Q.Objectives(questID)

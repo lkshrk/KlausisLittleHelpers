@@ -79,6 +79,7 @@ minRep(92, 9000, { 93034, 93035, 93037, 93041, 93044, 93045, 93058, 93062, 93122
 side("both", { 92841, 92844, 92846, 92847, 92873, 92893, 92894, 93066, 93196, 93035, 93037, 93044, 93045, 93062, 93125, 96782 })
 startItem(271612, { 95935 }, { npc = 263141, name = "Scaldaron" })
 starter(5396, { 93226 })
+starter(14566, { 97183 })
 startItem(277661, { 97281 })
 fixes[98918] = { rep = { { 2799, 200 } }, quest = { name = "Conquering the Isles", npc = 275273, level = 50 } }
 fixes[98919] = { rep = { { 2798, 200 } }, quest = { name = "Conquering the Island", npc = 275276, level = 50 } }

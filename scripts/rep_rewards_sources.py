@@ -92,6 +92,27 @@ REWARD_SOURCES = {
 }
 
 
+ATT_FOREVER = 'https://github.com/ATTWoWAddon/AllTheThings (commit 844cc6e) .contrib/.db/forever/'
+MOUNT_RULE = 'https://mobalytics.gg/wow-forever/guides/mounts-riding-skill'
+# City mount vendors: the vendor's own race buys at any standing, every other race of the side at Exalted.
+RACE_MOUNTS = {
+    72: ('Human', 384, 'zones/eastern kingdoms/elwynn forest.lua', (2414, 5655, 5656, 18776, 18777, 18778)),
+    47: ('Dwarf', 1261, 'zones/eastern kingdoms/dun morogh.lua', (5864, 5872, 5873, 18785, 18786, 18787)),
+    54: ('Gnome', 7955, 'zones/eastern kingdoms/dun morogh.lua', (8563, 8595, 13321, 13322, 18772, 18773, 18774)),
+    69: ('NightElf', 4730, 'zones/kalimdor/1 - darnassus.lua', (8629, 8631, 8632, 18766, 18767, 18902, 274706)),
+    76: ('Orc', 3362, 'zones/kalimdor/1 - orgrimmar.lua', (1041, 1132, 5665, 5668, 18796, 18797, 18798)),
+    81: ('Tauren', 3685, 'zones/kalimdor/mulgore.lua', (15277, 15290, 18793, 18794, 18795, 275993)),
+    68: ('Scourge', 4731, 'zones/eastern kingdoms/tirisfal glades.lua', (13331, 13332, 13333, 13334, 18791, 274799, 276063)),
+    530: ('Troll', 7952, 'zones/kalimdor/durotar.lua', (8588, 8591, 8592, 18788, 18789, 18790)),
+}
+RACE_TOKENS = frozenset({'Human', 'Dwarf', 'Gnome', 'NightElf', 'Orc', 'Tauren', 'Scourge', 'Troll'})
+# Catalog rewards some races buy below the standing: races (ChrRaces ClientFileString), standing and source.
+REWARD_RACES = {
+    (faction, item): {'races': (race,), 'standing': STANDINGS['exalted'],
+                      'source': ATT_FOREVER + path + ' (vendor ' + str(npc) + ' minReputation Exalted, OnInit clears it for ' + race + '); ' + MOUNT_RULE}
+    for faction, (race, npc, path, items) in RACE_MOUNTS.items() for item in items
+}
+
 class RewardsParser(HTMLParser):
     def __init__(self):
         super().__init__(convert_charrefs=True)
@@ -406,5 +427,37 @@ def render_reward_sources(table, present):
                     fields += (', giver = { npc = ' + str(giver['npc']) + ', name = "' + giver['name'] + '", mapID = ' + str(giver['mapID'])
                                + ', x = ' + format(giver['x'], '.3f') + ', y = ' + format(giver['y'], '.3f') + ', zone = "' + giver['zone'] + '" }')
             lines.append('        [' + str(item) + '] = { ' + fields + ' },\n')
+        lines.append('    },\n')
+    return ''.join(lines) + '}\n'
+
+
+def validate_reward_races(table):
+    for key, entry in table.items():
+        if not isinstance(key, tuple) or len(key) != 2 or not all(positive(x) for x in key) or not isinstance(entry, dict):
+            raise ValueError('invalid reward race key: ' + str(key))
+        races = entry.get('races')
+        if (set(entry) != {'races', 'standing', 'source'} or not isinstance(races, tuple) or not races
+                or len(set(races)) != len(races) or not set(races) <= RACE_TOKENS
+                or entry['standing'] not in STANDINGS.values() or not isinstance(entry['source'], str) or not entry['source'].strip()):
+            raise ValueError('invalid reward races for item ' + str(key[1]))
+
+
+def race_standings(table, factions):
+    validate_reward_races(table)
+    found = {}
+    for (faction, item), entry in table.items():
+        if faction in factions:
+            found.setdefault(faction, {}).setdefault(entry['source'], {}).setdefault(entry['standing'], []).append(item)
+    return found
+
+
+def render_reward_races(table, present):
+    validate_reward_races(table)
+    lines = ['ns.Data.RepRewardRaces = {\n']
+    for faction in sorted({faction for faction, item in table if (faction, item) in present}):
+        lines.append('    [' + str(faction) + '] = {\n')
+        for item in sorted(item for f, item in table if f == faction and (f, item) in present):
+            races = ', '.join('"' + race + '"' for race in sorted(table[(faction, item)]['races']))
+            lines.append('        [' + str(item) + '] = { ' + races + ' },\n')
         lines.append('    },\n')
     return ''.join(lines) + '}\n'

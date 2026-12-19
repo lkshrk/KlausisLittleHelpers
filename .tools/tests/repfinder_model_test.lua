@@ -119,6 +119,24 @@ eq(R.BuildModel().byId[576].faction.group, "classic")
 h.standing[576] = { name = "Timbermaw Hold", reaction = 4, currentStanding = 2862, currentReactionThreshold = 0, nextReactionThreshold = 3000 }
 eq(R.BuildModel().byId[576].discovered, true, "a named faction is discovered")
 eq(R.BuildModel().byId[529].discovered, false, "no standing data is not discovered")
+local savedUnitRace, secretRace = _G.UnitRace, {}
+ns.Data.RepRewards[576][8] = { 124, 125 }
+ns.Data.RepRewardRaces = { [576] = { [124] = { "Human" } } }
+_G.UnitRace = function() return "Human", "Human" end
+local raced = R.BuildModel().byId[576]
+eq(raced.raceFree[124], true, "the player's race token frees the item"); eq(raced.raceFree[125], nil); eq(raced.raceName, "Human")
+eq(raced.next.standing, "Friendly", "the next reward is unchanged below it")
+_G.UnitRace = function() return "Zwerg", "Dwarf" end
+raced = R.BuildModel().byId[576]
+eq(raced.raceFree, nil, "another race is exempt from nothing"); eq(raced.raceName, nil)
+local savedSecret = rawget(_G, "issecretvalue")
+_G.issecretvalue = function(v) return v == secretRace end
+_G.UnitRace = function() return secretRace, secretRace end
+eq(R.BuildModel().byId[576].raceFree, nil, "a secret race token frees nothing")
+_G.issecretvalue = savedSecret
+_G.UnitRace = nil
+eq(R.BuildModel().byId[576].raceFree, nil, "no UnitRace, no exemption")
+_G.UnitRace, ns.Data.RepRewardRaces, ns.Data.RepRewards[576][8] = savedUnitRace, nil, nil
 h.standing[576] = { reaction = 4, currentStanding = 2862, currentReactionThreshold = 0, nextReactionThreshold = 3000 }
 db[119] = { name = "Exclusive sibling", reputationReward = { { 576, 20 } } }
 states[119] = 14

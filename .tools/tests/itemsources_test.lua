@@ -116,6 +116,17 @@ eq(Texts(IS.Lines(202)), "Sold by Quartermaster and 1 more (The Circle, Exalted)
 eq(Texts(IS.Lines(203)), "Quest reward: A Good Deed (The Dawn, Friendly)"); eq(Texts(IS.Lines(204)), "World drop (The Dawn, Friendly)")
 eq(Texts(IS.Lines(205)), "Source unknown. [grey]", "a faction without listed vendors falls through to Questie")
 do
+    local savedRace = _G.UnitRace
+    ns.Data.RepRewardRaces = { [70] = { [202] = { "Human" } } }
+    _G.UnitRace = function() return "Human", "Human" end
+    eq(Texts(IS.Lines(202)), "Sold by Quartermaster and 1 more (The Circle, any standing for your race)", "an exempt race buys at any standing")
+    _G.UnitRace = function() return "Dwarf", "Dwarf" end
+    eq(Texts(IS.Lines(202)), "Sold by Quartermaster and 1 more (The Circle, Exalted)", "another race needs the standing")
+    _G.UnitRace = nil
+    eq(Texts(IS.Lines(202)), "Sold by Quartermaster and 1 more (The Circle, Exalted)", "no race, the standing")
+    _G.UnitRace, ns.Data.RepRewardRaces = savedRace, nil
+end
+do
     local function Points(id)
         local out = {}
         for i, p in ipairs(IS.Points(id)) do out[i] = ("%s@%d:%.2f,%.2f [%s]"):format(p.name, p.mapID, p.x, p.y, p.text) end

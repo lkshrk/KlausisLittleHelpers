@@ -29,10 +29,21 @@ end
 local function FromLog(questId, out)
     local QIC = ns.QuestItemCounts
     if not (QIC and QIC.Objectives) then return end
-    for _, o in ipairs(QIC.Objectives(questId)) do
+    local log, names = QIC.Objectives(questId), {}
+    for _, o in ipairs(log) do
         local name = NameOf(Plain.Text(o.text))
         if name and name ~= "" then
+            names[name] = true
             out[#out + 1] = { name = name, have = Plain.Number(o.numFulfilled) or 0, need = Plain.Number(o.numRequired) }
+        end
+    end
+    if not (log[1] and QIC.Extra) then return end
+    local api = _G.C_Item
+    for _, extra in ipairs(QIC.Extra(questId)) do
+        local name = api and api.GetItemNameByID and Plain.Text(api.GetItemNameByID(extra.id))
+        if not (name and names[name]) then
+            local have = api and api.GetItemCount and Plain.Number(api.GetItemCount(extra.id, false)) or 0
+            out[#out + 1] = { id = extra.id, name = name, have = have, need = extra.count }
         end
     end
 end

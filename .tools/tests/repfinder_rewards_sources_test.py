@@ -549,5 +549,86 @@ class RewardSourceTest(FixtureTest):
             self.assertIn('Rhylin Stonethorn', listed[item])
 
 
+RACED = {(72, 3001): {'races': ('Human',), 'standing': 8, 'source': 'https://example.org/att-vendor'}}
+RACES_BLOCK = '''ns.Data.RepRewardRaces = {
+    [72] = {
+        [3001] = { "Human" },
+    },
+}
+'''
+
+
+class RewardRaceTest(FixtureTest):
+    def run_raced(self, fixture, module, table, *extra, sources=('races', 'foreverdb')):
+        with patch.object(module.sources_module, 'REWARD_RACES', table):
+            return fixture.run(module, *extra, sources=sources)
+
+    def test_race_rewards_get_their_standing_price_and_race_table_and_rerun_is_stable(self):
+        module = load()
+        fixture = self.fixture(BASE, vendors=[vendor(9, [offer(3001, price=200000)])])
+        code, out, _ = self.run_raced(fixture, module, RACED)
+        self.assertEqual(code, 0, out)
+        text = fixture.catalog.read_text()
+        base, block = text.split('KLH_EVIDENCE_BEGIN')
+        self.assertIn('[72] = {\n        [8] = { 3001 },', base)
+        self.assertIn(RACES_BLOCK, base)
+        self.assertIn('ns.Data.RepRewardCosts[72][3001] = { { kind = "money", amount = 200000 }, quantity = 1 }', block)
+        records = module.catalog_evidence(text)
+        self.assertEqual(records[(72, 3001)]['standing']['source'], 'https://example.org/att-vendor')
+        self.assertEqual(records[(72, 3001)]['standing']['era'], 'forever')
+        self.assertIn('Source: https://example.org/att-vendor', out)
+        self.run_raced(fixture, module, RACED)
+        self.assertEqual(fixture.catalog.read_text(), text)
+        self.run_raced(fixture, module, {}, sources=('client',))
+        dropped = fixture.catalog.read_text()
+        self.assertNotIn('RepRewardRaces', dropped)
+        self.assertIn('[8] = { 3001 }', dropped, 'the catalog standing stays without the race entry')
+
+    def test_race_table_follows_the_reward_sources(self):
+        module = load()
+        fixture = self.fixture(BASE, vendors=[vendor(9, [offer(3001, price=200000)])])
+        with patch.object(module.sources_module, 'REWARD_SOURCES', SOURCED):
+            code, out, _ = self.run_raced(fixture, module, RACED)
+        self.assertEqual(code, 0, out)
+        base = fixture.catalog.read_text().split('KLH_EVIDENCE_BEGIN')[0]
+        self.assertIn(SOURCES_BLOCK + RACES_BLOCK, base)
+
+    def test_race_standing_conflict_aborts(self):
+        module = load()
+        catalog = BASE.replace('    [2586] = {', '    [72] = {\n        [5] = { 3001 },\n    },\n    [2586] = {')
+        fixture = self.fixture(catalog)
+        with self.assertRaises(module.ConflictError):
+            self.run_raced(fixture, module, RACED, sources=('races',))
+        self.assertEqual(fixture.catalog.read_text(), catalog)
+
+    def test_race_entries_are_checked(self):
+        module = load()
+        good = RACED[(72, 3001)]
+        for bad in ({'races': ['Human']}, {'races': ()}, {'races': ('Undead',)}, {'races': ('Human', 'Human')},
+                    {'standing': 9}, {'source': ' '}, {'vendor': 1}):
+            with self.assertRaises(ValueError):
+                module.sources_module.validate_reward_races({(72, 3001): dict(good, **bad)})
+        with self.assertRaises(ValueError):
+            module.sources_module.validate_reward_races({(72, 0): good})
+        fixture = self.fixture(BASE)
+        with self.assertRaises(ValueError):
+            self.run_raced(fixture, module, {(72, 3001): dict(good, races=('Elf',))}, sources=('races',))
+        self.assertEqual(fixture.catalog.read_text(), BASE)
+
+    def test_bundled_city_mounts(self):
+        module = load()
+        table = module.sources_module.REWARD_RACES
+        self.assertEqual(len(table), 52)
+        races = {72: 'Human', 47: 'Dwarf', 54: 'Gnome', 69: 'NightElf', 76: 'Orc', 81: 'Tauren', 68: 'Scourge', 530: 'Troll'}
+        counts = {72: 6, 47: 6, 54: 7, 69: 7, 76: 7, 81: 6, 68: 7, 530: 6}
+        for (faction, item), entry in table.items():
+            self.assertEqual(entry['races'], (races[faction],))
+            self.assertEqual(entry['standing'], 8)
+            self.assertIn('AllTheThings (commit 844cc6e)', entry['source'])
+            self.assertIn('mobalytics.gg/wow-forever/guides/mounts-riding-skill', entry['source'])
+        self.assertEqual({f: sum(1 for k in table if k[0] == f) for f in races}, counts)
+        self.assertNotIn((72, 2411), table)
+
+
 if __name__ == '__main__':
     unittest.main()

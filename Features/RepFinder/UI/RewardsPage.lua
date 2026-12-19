@@ -96,6 +96,7 @@ local function Row(parent, handlers)
         self.wash:Show()
         local text = self.components and ("Cost: " .. CostText(self.components)) or SourceText(self.source, self.quest) or "Cost unknown; it may not be sold by a vendor."
         if HasBase(self.components) then text = text .. "\n* " .. BASE_HINT end
+        if self.raceLine then text = text .. "\n" .. self.raceLine end
         UI.ShowItemTooltip(self, self.itemID, self.unavailable and (text .. "\nClick to retry loading this item.") or text)
     end)
     row:SetScript("OnLeave", function(self) self.wash:Hide(); UI.HideTooltip() end)
@@ -308,6 +309,7 @@ function R.UI.RewardsPage(parent, handlers)
                     local sources = ns.Data.RepRewardSources and ns.Data.RepRewardSources[self.faction]
                     row.source = sources and sources[id]
                     row.quest = R.RewardQuest(fm, row.source)
+                    row.raceLine = group.race and L.RaceLine(fm.raceName, group.from[id]) or nil
                     UpdateItem(row)
                     row:UpdateCosts()
                     row:SetWidth(colWidth)

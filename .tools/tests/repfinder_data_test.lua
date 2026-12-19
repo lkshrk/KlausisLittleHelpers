@@ -153,5 +153,6 @@ for _, id in ipairs({ 76, 81, 68, 530 }) do ok(covered(byId[id], 7783) and cover
 for _, id in ipairs({ 7796, 7801, 7806, 7812 }) do for _, f in ipairs(KIN["alliance-cities"]) do ok(not covered(byId[f], id), id .. " Additional Runecloth stays listed") end end
 for _, id in ipairs({ 509, 510, 730, 729, 890, 889 }) do eq(byId[id].notLive, nil, id .. " has no quest marked not live"); ok(byId[id].note, id .. " note") end
 eq(ns.Data.RepQuestFixes[97281].startItem, 277661, "A Simmering Storm starts from the Dull Storm Orb")
+eq(ns.Data.RepQuestFixes[97183].quest.npc, 14566, "the Ancient Equine Spirit offers Blessed Arcanite Barding")
 ok(H[14338] and H[14338].entrance == H[14368].entrance, "Knot Thimblejack is entered through Dire Maul")
 eq(H[4508].entrance, nil, "Razorfen Kraul has no sourced entrance")
