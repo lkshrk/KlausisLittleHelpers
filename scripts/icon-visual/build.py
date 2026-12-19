@@ -57,9 +57,10 @@ def main():
         by_id.setdefault(i, {})[e] = h
     conflicts = sorted(i for i, d in by_id.items() if len(set(d.values())) > 1)
     tagged = set(ids_of("Data/IconVisualTags.lua"))
+    overridden = set(int(i) for i in re.findall(r"^t\[(\d+)\]=", (REPO / "Data" / "IconVisualTags.lua").read_text(), re.M))
     done = set()
     for i in tagged:
-        if i in by_id and i not in conflicts:
+        if i in by_id and (i not in conflicts or i in overridden):
             done.update(by_id[i].values())
     remaining = sorted((h for h in groups if h not in done), key=lambda h: min(m[1] for m in groups[h]["members"]))
     (WORK / "groups.json").write_text(json.dumps(groups))

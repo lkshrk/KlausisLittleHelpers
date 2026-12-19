@@ -66,7 +66,7 @@ def main():
         if got < len(hashes) * 0.9:
             short.append((name, got, len(hashes)))
     old = dict(re.findall(r"^\[(\d+)\]=\"([^\"]*)\"", OUT.read_text(), re.M)) if "--fresh" not in sys.argv else {}
-    main_t = {int(k): v for k, v in old.items() if int(k) not in conflicts}
+    main_t = {int(k): v for k, v in old.items()}
     forever = {int(k): v for k, v in re.findall(r"^t\[(\d+)\]=\"([^\"]*)\"", OUT.read_text(), re.M)} if "--fresh" not in sys.argv else {}
     for h, tags in by_hash.items():
         for edition, i in groups[h]["members"]:
