@@ -74,6 +74,7 @@ Core\Widgets\Action.lua
 Core\Widgets\Input.lua
 Core\OptionsModel.lua
 Core\Options.lua
+Core\OptionsSidebar.lua
 Core\OptionsWindow.lua
 Core\Hub\Contract.lua
 Core\Hub\Hub.lua

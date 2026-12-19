@@ -114,7 +114,7 @@ Test fixtures for windows:
 
 ## Settings widgets
 
-`Core/Widgets.lua` and the files in `Core/Widgets/` expose `ns.Widgets`, the settings controls used by the options window: `Header`, `Paragraph`, `Checkbox`, `Dropdown`, `Slider`, `Action` and `Input`. They are built from the shared parts, so the settings look like the other pages: text through the `UI.Style` roles, the dropdown is a `UI.FilterButton`, buttons are 22 px stretch buttons, the header switch is a `UI.IconButton`, rules use `UI.PaintRule`, and inputs, value boxes and the checkbox box share one surface (`W.Kit.Surface`: the raise colour at `UI.TILE_ALPHA` with a 1 px edge in `UI.RuleColor()`, replaced by EUI's edit box border while skinned). A disabled control, and every control of a switched-off feature, is drawn at `UI.DISABLED_ALPHA`. The kit provides in-place refresh and confirmation handling (`UI.Confirm`) without an external GUI library.
+`Core/Widgets.lua` and the files in `Core/Widgets/` expose `ns.Widgets`, the settings controls used by the options window: `Header`, `Paragraph`, `Checkbox`, `Dropdown`, `Slider`, `Action` and `Input`. They are built from the shared parts, so the settings look like the other pages: text through the `UI.Style` roles, the dropdown is a field on the shared surface, buttons are 22 px stretch buttons, rules use `UI.PaintRule`, and inputs, value boxes, the dropdown face and the checkbox box share one surface (`W.Kit.Surface`: the raise colour at `UI.TILE_ALPHA` with a 1 px edge in `UI.RuleColor()`, replaced by EUI's edit box border while skinned). A disabled control, and every control of a feature whose "Enabled" checkbox is off, is drawn at `UI.DISABLED_ALPHA`. The kit provides in-place refresh and confirmation handling (`UI.Confirm`) without an external GUI library.
 
 Button labels: `UI.Style.Button` gives every KLH button its own font objects (`KLHButtonFont`, `KLHButtonDisabledFont`, copies of `GameFontHighlight` and `GameFontDisable` passed through `UI.SkinFont`), so labels are white and take EUI's font while skinned. EUI's button skin leaves the label font alone, and a font set on the label's font string is lost on the next button state change, which is why the font objects are ours.
 
@@ -197,7 +197,7 @@ When EllesmereUI is loaded and has `RegisterSkin`, `Core/Skin.lua` registers "Kl
 
   A frame's `OnSkinned` method runs after its skin, so it can hide its Blizzard art.
 - `UI.SkinTab(button)` skins a button as an EUI tab instead of a button (`UI.Style.Button` with `tab = true`, `ns.CreateWindowButton(..., tab)`; no window passes `tab` today). It hides the button's own label at alpha 0 and drops its highlight lock, and falls back to the button skin when `S.Tab` is missing or errors. `UI.SetTabSelected(button, on)` (called by `SetPressed`) shows the selection through `S.SetTabSelection`, else EUI's `isSelected` flag. `UI.IsSkinnedTab(button)` tells whether a button is one.
-- `UI.SkinReplaces(frame, ...)` names a frame's own fill and border, which hide once an EUI skin that borders that frame (Shell, Panel, Button, EditBox, Dropdown) applies. Each call adds to the frame's list, and parts named after that skin applied hide at once.
+- `UI.SkinReplaces(frame, ...)` names a frame's own fill and border, which hide once an EUI skin that borders that frame (Shell, Panel, Button, EditBox, Dropdown) applies. Each call adds to the frame's list, and parts named after that skin applied hide at once. `UI.IsSkinBordered(frame)` tells whether they did, so a part shown on hover stays hidden.
 - `UI.PanelColor()` is EUI's panel colour while skinned, else the palette `panel`. `UI.PanelFill(parent, layer, fallback, alpha)` is a fill in it that repaints on looks changes: the `fallback` colour without EUI; `alpha`, when set, is kept in both looks, for see-through overlays.
 - `UI.OnLooksChanged(target)` registers a function, or a table whose `OnLooksChanged` method runs, each kept once. It runs when the skin registers and on every EUI looks change, so accent-coloured elements register once at creation and repaint there.
 
@@ -419,10 +419,10 @@ Test: `ui_tablerow_test.lua`.
 - `choices` is a list, or a function returning one, of `{ key, text, short?, button?, disabled? }` and `{ divider = true }`.
 - `b:SetState(key)` sets the text: `button` when the choice gives one, else the label and `short` or `text`. An unknown key takes the first choice, or with `opts.strict` none: the label alone.
 - `b:Open(anchor)` opens the `UI.DropdownMenu` of full texts.
-- Width: one width fitting the widest choice plus 24 px and the arrow, between `min` and `max`, measured on the hidden `b.measure`. `b:Needed()` is that unclamped width, which the settings dropdown compares with its cell.
+- Width: one width fitting the widest choice plus 24 px and the arrow, between `min` and `max`, measured on the hidden `b.measure`. `b:Needed()` is that unclamped width.
 - `arrow = true` adds `b.arrow`, a 12 px `foldClosed` at `UI.IDLE_ALPHA` on the button face.
 - Tooltip: gold label, grey the chosen text and the `detail`.
-- Users: the Rep Finder's `R.UI.FilterButton` wraps it with "Show", 150 to 220 px; the Crafting page's three dropdowns; the settings dropdown.
+- Users: the Rep Finder's `R.UI.FilterButton` wraps it with "Show", 150 to 220 px; the Crafting page's three dropdowns. It is for Board pages only: a settings dropdown is the KLH dropdown field (`W.Dropdown`, see Options.md, Widgets).
 
 Test: `ui_filterbutton_test.lua`.
 

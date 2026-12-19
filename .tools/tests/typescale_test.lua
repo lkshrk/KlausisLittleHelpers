@@ -13,7 +13,7 @@ local function Read(path)
 end
 
 local function InScope(path)
-    return path:find("^Features/RepFinder/") or path:find("^Features/Books/") or path:find("^Features/WritCrate/UI/%a+%.lua$") or path:find("^Features/CraftDemand/UI/%a+%.lua$") or path:find("^Core/UI/[^/]+%.lua$") or path:find("^Core/Widgets/[^/]+%.lua$") or path == "Core/Widgets.lua" or path == "Core/OptionsWindow.lua" or path:find("^Core/Hub/") or path == "Features/TurnInRoute/RoutePage.lua" or path == "Features/TurnInRoute/RouteStopRow.lua" or path == "Features/TurnInRoute/RouteSourcesPanel.lua" or path == "Features/TurnInRoute/RouteStopItems.lua" or path == "Features/TurnInRoute/RouteCurrentStop.lua" or path == "Features/TurnInRoute/RouteStopColumns.lua" or path == "Features/TurnInRoute/RouteStart.lua" or path == "Features/TurnInRoute/RouteStopsPanel.lua"
+    return path:find("^Features/RepFinder/") or path:find("^Features/Books/") or path:find("^Features/WritCrate/UI/%a+%.lua$") or path:find("^Features/CraftDemand/UI/%a+%.lua$") or path:find("^Core/UI/[^/]+%.lua$") or path:find("^Core/Widgets/[^/]+%.lua$") or path == "Core/Widgets.lua" or path == "Core/OptionsWindow.lua" or path == "Core/OptionsSidebar.lua" or path:find("^Core/Hub/") or path == "Features/TurnInRoute/RoutePage.lua" or path == "Features/TurnInRoute/RouteStopRow.lua" or path == "Features/TurnInRoute/RouteSourcesPanel.lua" or path == "Features/TurnInRoute/RouteStopItems.lua" or path == "Features/TurnInRoute/RouteCurrentStop.lua" or path == "Features/TurnInRoute/RouteStopColumns.lua" or path == "Features/TurnInRoute/RouteStart.lua" or path == "Features/TurnInRoute/RouteStopsPanel.lua"
 end
 local scanned, all = {}, {}
 local toc = io.open("KlausisLittleHelpers.toc", "r")
@@ -113,7 +113,7 @@ for _, case in ipairs(NEGATIVE) do
 end
 
 ok(InScope("Core/Hub/Seed.lua"), "seeded: a Core/Hub file is in scope")
-ok(InScope("Core/Widgets/Seed.lua") and InScope("Core/Widgets.lua") and InScope("Core/OptionsWindow.lua"), "the settings widgets and page are in scope")
+ok(InScope("Core/Widgets/Seed.lua") and InScope("Core/Widgets.lua") and InScope("Core/OptionsWindow.lua") and InScope("Core/OptionsSidebar.lua"), "the settings widgets and page are in scope")
 ok(InScope("Features/WritCrate/UI/PlanPane.lua") and InScope("Features/WritCrate/UI/AHButton.lua"), "the Writ page files and the AH button are in scope")
 ok(#Scan('S.Text(row, "muted")') > 0, "seeded: a Hub file with an unknown role is flagged")
 

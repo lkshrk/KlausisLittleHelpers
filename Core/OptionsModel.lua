@@ -5,11 +5,11 @@ ns.OptionsModel = M
 
 local DEFAULT_ORDER = 100
 local SEPARATOR = "."
-local KIND_SPAN = { toggle = 1, select = 1, range = 1, execute = 1, input = 1, description = 3, header = 3 }
-local WIDTH_SPAN = { double = 2, full = 3 }
+local KINDS = { toggle = true, select = true, range = true, execute = true, input = true, description = true, header = true }
+local SWITCH_LABEL = "Enabled"
 local CLASS = { toggle = "toggle", select = "field", range = "field", input = "input", execute = "action" }
 local INHERITED = { get = true, set = true, func = true, confirm = true, disabled = true, hidden = true }
-local LITERAL_STRING = { name = true, desc = true, fontSize = true, width = true }
+local LITERAL_STRING = { name = true, desc = true, fontSize = true, width = true, reason = true }
 
 local function Copy(list, extra)
     local out = {}
@@ -170,9 +170,10 @@ local function Control(node, kind)
     local control = {
         kind = kind, class = CLASS[kind], id = Id(node.path), key = node.path[#node.path],
         note = option.note, feature = option.feature,
-        span = KIND_SPAN[kind] == 3 and 3 or WIDTH_SPAN[option.width] or 1,
-        label = Label(node), desc = Value(node, "desc"), fontSize = option.fontSize, style = option.style,
+        label = Label(node), desc = Value(node, "desc"), fontSize = option.fontSize,
         disabled = function() return Disabled(node) end,
+        reason = function() return Value(node, "reason") end,
+        merge = option.merge,
         hidden = function() return Value(node, "hidden") and true or false end,
         confirmText = function(...) return ConfirmText(node, ...) end,
     }
@@ -209,7 +210,7 @@ local function Collect(node, controls)
                 controls[#controls + 1] = Control(child, "header")
                 Collect(child, controls)
             end
-        elseif KIND_SPAN[kind] then
+        elseif KINDS[kind] then
             controls[#controls + 1] = Control(child, kind)
         end
     end
@@ -217,28 +218,40 @@ end
 
 local function IsSwitch(header, control)
     if control.kind ~= "toggle" then return false end
+    if not header then return control.key == "enabled" end
     local owner = header.key:match("^(.*)_header$")
     return control.id == header.id .. SEPARATOR .. "enabled" or (owner ~= nil and control.key == owner .. "_enabled")
 end
 
 local function Arrange(controls, feature)
-    local out, actions, header = {}, {}, nil
+    local out, actions, header, start = {}, {}, nil, 1
+    local merged
     local function Close()
         for _, control in ipairs(actions) do out[#out + 1] = control end
         actions = {}
     end
+    local function Lead(control)
+        local at = start
+        while out[at] and out[at].kind == "description" do at = at + 1 end
+        control.label, control.switch = SWITCH_LABEL, true
+        table.insert(out, at, control)
+    end
     for _, control in ipairs(controls) do
-        local block = header and header.feature
+        local block = header and header.feature or (not header and feature)
         if control.kind == "header" then
             Close()
             header = control
             out[#out + 1] = control
-        elseif control.kind == "execute" and (block or (not header and feature)) then
+            start = #out + 1
+        elseif control.kind == "execute" and block then
             actions[#actions + 1] = control
         elseif block and IsSwitch(header, control) then
-            header.toggle = control
-        elseif not (block and header.note and control.kind == "description" and control.label == header.note) then
+            Lead(control)
+        elseif control.merge and control.kind == "description" and control.label ~= "" and merged and out[#out] == merged then
+            merged.label = merged.label .. " " .. control.label
+        elseif not (header and header.feature and header.note and control.kind == "description" and control.label == header.note) then
             out[#out + 1] = control
+            merged = control.merge and control.label ~= "" and control or nil
         end
     end
     Close()
@@ -264,20 +277,37 @@ function M.Page(root, id)
     return { id = id, title = Label(node), controls = Arrange(controls, node.option.feature) }
 end
 
-local GAPS = { header = 8, text = 8, control = 4, action = 10, section = 24, bottom = 10 }
+local GAPS = { header = 8, text = 8, row = 4, section = 24, bottom = 10 }
 local ROW_KIND = { header = "header", description = "text", execute = "action" }
+local GRID = { toggle = true, action = true }
 
-function ns.OptionsGrid(items, columns)
-    local cells, row, col, class = {}, 1, 1, nil
-    for i, item in ipairs(items) do
-        local span, kind = item, nil
-        if type(item) == "table" then span, kind = item.span, item.class end
-        span = math.max(1, math.min(span, columns))
-        if col > 1 and (col + span - 1 > columns or kind ~= class) then
-            row, col = row + 1, 1
+local function Run(items, first)
+    local last, wide = first, items[first].wide
+    local class = items[first].class
+    while items[last + 1] and items[last + 1].class == class and not items[last + 1].alone do
+        last = last + 1
+        wide = wide or items[last].wide
+    end
+    return last, wide and 2 or 3
+end
+
+function ns.OptionsGrid(items)
+    local cells, row, i = {}, 0, 1
+    while i <= #items do
+        local item = items[i]
+        if GRID[item.class] and not item.alone then
+            local last, columns = Run(items, i)
+            for j = i, last do
+                local col = (j - i) % columns + 1
+                if col == 1 then row = row + 1 end
+                cells[j] = { row = row, col = col, columns = columns }
+            end
+            i = last + 1
+        else
+            row = row + 1
+            cells[i] = { row = row, col = 1, columns = GRID[item.class] and 3 or 1 }
+            i = i + 1
         end
-        cells[i] = { row = row, col = col, span = span }
-        col, class = col + span, kind
     end
     return cells
 end
@@ -286,10 +316,9 @@ function M.RowGap(prev, kind)
     if not prev then return 0 end
     if kind == "header" then return GAPS.section end
     if prev == "header" then return GAPS.header end
-    if prev == "text" then return kind == "text" and 0 or GAPS.text end
-    if kind == "action" then return GAPS.action end
-    if kind == "text" then return GAPS.text end
-    return GAPS.control
+    if prev == "text" and kind == "text" then return 0 end
+    if prev == "text" or kind == "text" then return GAPS.text end
+    return GAPS.row
 end
 
 function M.RowKind(control)

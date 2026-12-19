@@ -6,30 +6,22 @@ local OK_W = 36
 local INSET = 6
 
 function W.Input(parent, opts)
-    local height = K.LABEL_H + K.ROW_H
-    local frame = CreateFrame("Frame", nil, parent)
-    frame:SetHeight(height)
-    frame:EnableMouse(true)
-    local w = K.New(opts, frame, height)
-    local label = UI.Style.Text(frame, "body")
-    label:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, 0)
-    label:SetPoint("TOPRIGHT", frame, "TOPRIGHT", 0, 0)
-    label:SetHeight(K.LABEL_H)
-    label:SetWordWrap(false)
+    local w
+    local row = K.Row(parent, { reason = function() return w:Reason() end })
+    w = K.New(opts, row, K.ROW_H)
+    local label = row.label
 
-    local box = K.EditBox(frame)
-    box:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, -K.LABEL_H)
-    box:SetPoint("TOPRIGHT", frame, "TOPRIGHT", 0, -K.LABEL_H)
-    local okButton
-    okButton = UI.Style.Button(box, { text = "OK", width = OK_W, template = "UIMenuButtonStretchTemplate", onClick = function()
-        local text = box:GetText()
-        w:Refresh()
+    local box = K.EditBox(row.face)
+    box:SetPoint("LEFT", row.face, "LEFT", 0, 0)
+    box:SetWidth(K.CONTROL_W)
+    local Save
+    local okButton = UI.Style.Button(box, { text = "OK", width = OK_W, template = "UIMenuButtonStretchTemplate", onClick = function()
+        Save()
         box:ClearFocus()
-        w:Commit(text)
     end })
     okButton:SetPoint("RIGHT", box, "RIGHT", -1, 0)
     okButton:Hide()
-    w.label, w.box, w.okButton, w.editBox = label, box, okButton, box
+    w.row, w.label, w.box, w.okButton, w.editBox = row, label, box, okButton, box
 
     local function Current()
         local value = w.opts.get and w.opts.get()
@@ -37,46 +29,60 @@ function W.Input(parent, opts)
         return tostring(value)
     end
 
+    local function Key() return w.opts.id or w.opts.key or w end
+
+    function Save()
+        local text = box:GetText()
+        if not w:Live() or text == Current() then return end
+        K.Pending[Key()] = nil
+        w:Refresh()
+        w:Commit(text)
+    end
+
+    local function Revert()
+        K.Pending[Key()] = nil
+        w:Refresh()
+    end
+
     local lastDirty
     local function UpdateOk()
-        local dirty = w.enabled and box:GetText() ~= Current()
+        local dirty = w:Live() and box:GetText() ~= Current()
         if dirty == lastDirty then return end
         lastDirty = dirty
         okButton:SetShown(dirty)
         box:SetTextInsets(INSET, dirty and (OK_W + INSET) or INSET, 0, 0)
     end
 
-    function w:LabelCut()
-        return UI.IsCut(label, self.width)
-    end
+    row:SetTip(function() return K.TipLines(w.opts) end)
 
     function w:Refresh()
         label:SetText(K.Label(self.opts))
-        box:SetText(Current())
+        box:SetText(K.Pending[Key()] or Current())
         UpdateOk()
     end
 
     function w:Paint()
         K.Paint(self)
-        box:SetEnabled(self.enabled)
-        if not self.enabled then box:ClearFocus() end
+        box:SetEnabled(self:Live())
+        K.MouseWhileLive(self, box)
+        if not self:Live() then box:ClearFocus() end
         UpdateOk()
     end
 
     box:SetScript("OnTextChanged", UpdateOk)
     box:SetScript("OnEnterPressed", function(self)
-        local text = self:GetText()
-        w:Refresh()
+        Save()
         self:ClearFocus()
-        w:Commit(text)
     end)
     box:SetScript("OnEscapePressed", function(self)
-        w:Refresh()
+        Revert()
         self:ClearFocus()
     end)
-    box:SetScript("OnEditFocusLost", function()
-        if not okButton:IsMouseOver() then w:Refresh() end
+    box:SetScript("OnEditFocusLost", function(self)
+        if not self:IsVisible() then return Revert() end
+        local text = self:GetText()
+        K.Pending[Key()] = text ~= Current() and text or nil
     end)
-    K.AddTooltip(w, frame, box)
+    K.RowHover(row, box)
     return K.Finish(w)
 end

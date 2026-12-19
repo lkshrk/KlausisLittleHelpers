@@ -15,6 +15,9 @@ gx, gy = T.GlyphOffset("repLoss", 14); eq(gx, 0); ok(math.abs(gy + 0.98) < 1e-6,
 env.atlases["transmog-icon-warning-small"] = nil
 local CHAIN = "Interface\\AddOns\\KlausisLittleHelpers\\Media\\chain.png"
 eq(T.Resolve("chain").file, CHAIN); eq(T.Resolve("chainOpen").file, CHAIN); eq(T.Resolve("chain").atlas, nil)
+eq(T.Resolve("dropdownArrow").file, "Interface\\ChatFrame\\ChatFrameExpandArrow", "the dropdown arrow resolves unskinned")
+eq(T.Resolve("dropdownArrow").rotation, T.NAMES.foldOpen.fileRotation, "turned down like the open fold")
+eq(T.NAMES.dropdownArrow.native, 16, "ChatFrameExpandArrow is a 16 x 16 file on both clients")
 for key, entry in pairs(T.NAMES) do
     for _, field in ipairs({ "file", "pushed", "disabled" }) do
         local file = entry[field]
@@ -105,6 +108,7 @@ UI.SkinMedia = function(rel) return "EUIROOT\\" .. rel end
 eq(T.Resolve("info").file, "EUIROOT\\icons\\eui-info.png", "skinned uses the EUI media file")
 eq(T.Resolve("star").file, "EUIROOT\\icons\\eui-star-filled.png", "EUI's filled star while skinned")
 eq(T.Resolve("starEmpty").file, "EUIROOT\\icons\\eui-star.png", "EUI's outline star while skinned")
+eq(T.Resolve("dropdownArrow").file, "EUIROOT\\icons\\eui-arrow-down3.png", "EUI's down arrow while skinned")
 eq(T.Resolve("questAvailable").file, "Interface\\GossipFrame\\AvailableQuestIcon", "no EUI entry keeps Blizzard")
 local tex = CreateFrame("Frame"):CreateTexture()
 eq(T.Apply(tex, "info"), true); eq(tex.file, "EUIROOT\\icons\\eui-info.png"); eq(tex.desaturated, false)

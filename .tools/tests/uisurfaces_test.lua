@@ -6,7 +6,7 @@ addon("Core/UI.lua"); addon("Core/Skin.lua")
 for _, f in ipairs({ "Palette", "Textures", "Style", "Button", "IconButton", "ScrollArea", "ListRow", "Window", "WindowButton" }) do
     addon("Core/UI/" .. f .. ".lua")
 end
-for _, f in ipairs({ "UI/Textures", "UI/IconButton", "UI/FilterButton", "UI/Confirm", "Widgets", "Widgets/Checkbox", "Widgets/Dropdown", "Widgets/Slider", "Widgets/Action", "Widgets/Input" }) do addon("Core/" .. f .. ".lua") end
+for _, f in ipairs({ "UI/Textures", "UI/IconButton", "UI/Confirm", "Widgets", "Widgets/Checkbox", "Widgets/Dropdown", "Widgets/Slider", "Widgets/Action", "Widgets/Input" }) do addon("Core/" .. f .. ".lua") end
 ns.GetSettings = function() return {} end
 local UI, P, W = ns.UI, ns.UI.Palette, ns.Widgets
 local createButton = UI.Style.Button
@@ -47,6 +47,14 @@ local window = UI.Window({ title = "Demo" })
 local input = W.Input(UIParent, { name = "Name", get = function() return "" end })
 local slider = W.Slider(UIParent, { label = "Size", range = { min = 0, max = 10 }, get = function() return 1 end })
 local checkbox = W.Checkbox(UIParent, { label = "Flag", get = function() return true end })
+local dropdown = W.Dropdown(UIParent, { label = "Mode", values = { a = "A" }, get = function() return "a" end })
+local function Hover(dd)
+    local f = dd.button
+    f.scripts.OnEnter(f)
+    local wash, arrow = dd.row.wash.shown, dd.arrow.alpha
+    f.scripts.OnLeave(f)
+    return wash, arrow
+end
 local row = UI.ListRow(UIParent, { width = 200 })
 local overlay = UI.PanelFill(UIParent, "BACKGROUND", P.bg, 0.7)
 local orphan = CreateFrame("Frame")
@@ -68,6 +76,11 @@ bordered(input.editBox, true, "an unskinned input keeps its border")
 bordered(slider.valueText, true, "an unskinned value box keeps its border")
 bordered(checkbox.box, true, "a checkbox box draws its own edge")
 color(fill(input.editBox), P.raise[1], P.raise[2], P.raise[3], UI.TILE_ALPHA, "an input is the raise colour at the tile alpha")
+bordered(dropdown.button, true, "an unskinned dropdown face draws its own edge")
+color(fill(dropdown.button), P.raise[1], P.raise[2], P.raise[3], UI.TILE_ALPHA, "a dropdown face is the input's surface")
+eq(dropdown.arrow.shown, true, "an unskinned dropdown draws its own arrow")
+local washed, lit = Hover(dropdown)
+eq(washed, true, "and the row's hover wash"); eq(lit, 1, "and lights its arrow on hover")
 color(fill(window.titleBar), P.panel[1], P.panel[2], P.panel[3], 1, "unskinned title bar")
 color(fill(row), P.raise[1], P.raise[2], P.raise[3], 1, "unskinned list row")
 color(overlay, P.bg[1], P.bg[2], P.bg[3], 0.7, "an unskinned overlay fill keeps its colour and alpha")
@@ -90,6 +103,23 @@ eq(fill(window).shown, false, "and its own backdrop")
 bordered(input.editBox, false, "a skinned input hides its own border")
 bordered(slider.valueText, false, "a skinned value box hides its own border")
 bordered(checkbox.box, true, "no EUI skin borders the checkbox box, so it keeps its own")
+local function SkinnedFace(dd, msg)
+    eq(skinned[dd.button], "Dropdown", msg .. ": the face takes EUI's dropdown skin")
+    bordered(dd.button, false, msg .. ": no KLH edge under EUI's")
+    eq(fill(dd.button).shown, false, msg .. ": no KLH fill"); eq(dd.arrow.shown, false, msg .. ": no KLH arrow")
+    local w = Hover(dd)
+    eq(w, false, msg .. ": on the face EUI's highlight is the hover, not the row wash"); eq(rawget(dd, "wash"), nil, msg .. ": the face has no KLH wash")
+    dd.row.scripts.OnEnter(dd.row)
+    eq(dd.row.wash.shown, true, msg .. ": beside the face the row wash shows")
+    dd.row.scripts.OnLeave(dd.row)
+    eq(dd.arrow.shown, false, msg .. ": hover does not bring the KLH arrow back")
+end
+SkinnedFace(dropdown, "a dropdown skinned late")
+for _, fn in ipairs(looksFns) do fn() end
+dropdown:Refresh(); dropdown:SetEnabled(false); dropdown:SetEnabled(true)
+SkinnedFace(dropdown, "after a looks change and a repaint")
+local lateDropdown = W.Dropdown(UIParent, { label = "Late", values = { a = "A" }, get = function() return "a" end })
+SkinnedFace(lateDropdown, "a dropdown built under EUI")
 bordered(orphan, true, "KLH does not hide the border of a panel skinned with noBorder (EUI's FadeRegions still fades it in game)")
 bordered(broken, true, "a bordering skin that errors keeps the frame's own border")
 eq(brokenFill.shown, true, "and its own fill")

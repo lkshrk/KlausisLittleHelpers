@@ -54,12 +54,12 @@ local good, problem = pcall(function()
     local general = M.Page(root, "general")
     eq(general.title, "General")
     eq(general.controls[1].kind, "header"); eq(general.controls[1].label, "Shared", "a shared choice is a group on General")
-    eq(general.controls[1].span, 3)
+    eq(general.controls[1].span, nil, "no control spans columns")
     eq(general.controls[2].label, "G1")
     ok(general.controls[3].label:find("Eee: Requires", 1, true), "General lists the gated feature last")
     eq(#general.controls, 3)
     local about = M.Page(root, "about")
-    eq(about.title, "About"); eq(about.controls[1].kind, "description"); eq(about.controls[1].fontSize, "medium"); eq(about.controls[1].span, 3)
+    eq(about.title, "About"); eq(about.controls[1].kind, "description"); eq(about.controls[1].fontSize, "medium")
 
     local section = M.Page(root, "qol")
     eq(section.title, "QoL")
@@ -69,7 +69,7 @@ local good, problem = pcall(function()
     local dee = M.Page(root, "D")
     eq(#dee.controls, 1, "a tool without options still has its page")
     eq(dee.controls[1].kind, "description")
-    eq(dee.controls[1].label, "|cff808080Shared: Tool. Change it under General.|r", "one grey line names the shared choice in use")
+    eq(dee.controls[1].label, "Shared: Tool (change under General).", "one grey line names the shared choice in use")
 
     local e = M.Page(root, "E")
     eq(e.controls[1].label, "Helps.", "help line first")
@@ -124,11 +124,8 @@ local good, problem = pcall(function()
     local page = M.Page(semantic, "page")
     eq(Labels(page.controls), "A-first,b-second,Sub,C,E,dyn 5,F,H,Hidden,R,S,T,X,Y,Z,Neg",
         "order default 100, ties by name, negative last, unknown types skipped")
-    local spans = {}
-    for i, c in ipairs(page.controls) do spans[i] = c.span end
-    eq(table.concat(spans), "1131133311211111", "spans")
+    for _, c in ipairs(page.controls) do eq(c.span, nil, "no item spans: " .. c.label) end
     eq(ByKey(page, "d").fontSize, "large")
-    eq(ByKey(page, "s").style, "radio")
 
     local t = ByKey(page, "t")
     eq(t.get(), 5, "inherited method-name get"); eq(log[#log], "get:page/t", "info carries the path")
@@ -228,7 +225,6 @@ local good, problem = pcall(function()
     local choose, new, reset = ByKey(profiles, "choose"), ByKey(profiles, "new"), ByKey(profiles, "reset")
     local copy, delete, current = ByKey(profiles, "copyfrom"), ByKey(profiles, "delete"), ByKey(profiles, "current")
     eq(choose.kind, "select"); eq(new.kind, "input"); eq(reset.kind, "execute"); eq(delete.kind, "select")
-    eq(current.span, 3, "description stays full width"); eq(delete.span, 1)
     ok(current.label:find("Default", 1, true), "current profile line via info.handler")
     eq(choose.get(), "Default", "method-name get on the inherited handler")
     local list = choose.values()
@@ -264,51 +260,87 @@ local good, problem = pcall(function()
               options = function() return { n1 = { type = "toggle", order = 1, name = "N1" } } end },
     }
     local qol = M.Page(ns.BuildOptionsTable(blocks, { "S", "N" }, ctx), "qol")
-    eq(Labels(qol.controls), "Switchy,Flag,Size,Pick,Name,Run,Go,|cff808080Needy|r,Helps.,N1",
-        "a block ends with its actions, its Enable toggle leaves the grid and a header's note replaces the requires line")
-    local head, needy = qol.controls[1], qol.controls[8]
-    ok(head.toggle and head.toggle.kind == "toggle", "the Enable toggle rides on its header"); eq(head.toggle.key, "S_enabled")
+    eq(Labels(qol.controls), "Switchy,Enabled,Flag,Size,Pick,Name,Run,Go,|cff808080Needy|r,Helps.,N1",
+        "a block opens with its Enabled toggle, ends with its actions, and a header's note replaces the requires line")
+    local head, switch, needy = qol.controls[1], qol.controls[2], qol.controls[9]
+    eq(head.toggle, nil, "the header carries no switch")
+    eq(switch.kind, "toggle"); eq(switch.key, "S_enabled"); eq(switch.switch, true, "the Enable toggle is the block's switch")
     eq(head.note, nil); eq(needy.note, "Requires: Nope", "a gated block's header carries the note"); eq(needy.toggle, nil)
     local classes = {}
     for i, control in ipairs(qol.controls) do classes[i] = control.class or "-" end
-    eq(table.concat(classes, ","), "-,toggle,field,field,input,action,action,-,-,toggle", "controls carry their row class")
+    eq(table.concat(classes, ","), "-,toggle,toggle,field,field,input,action,action,-,-,toggle", "controls carry their row class")
+    ns.FEATURE_CLIENTS.H = "all"
+    local helped = M.Page(ns.BuildOptionsTable({ H = { key = "H", title = "Helped", help = "Helps.", page = "qol", options = function()
+        return { a = { type = "toggle", order = 0.45, name = "A" } }
+    end } }, { "H" }, ctx), "qol")
+    eq(Labels(helped.controls), "Helped,Helps.,Enabled,A", "the Enabled toggle follows the block's text and leads its controls")
 
     local G = ns.OptionsGrid
     local function Rows(items)
         local out = {}
-        for i, cell in ipairs(G(items, 3)) do out[i] = cell.row .. "." .. cell.col end
+        for i, cell in ipairs(G(items)) do
+            eq(cell.span, nil, "no cell spans")
+            out[i] = cell.row .. "." .. cell.col .. "/" .. cell.columns
+        end
         return table.concat(out, " ")
     end
     local function Of(...)
         local items = {}
-        for i, class in ipairs({ ... }) do items[i] = { span = 1, class = class } end
+        for i, class in ipairs({ ... }) do
+            items[i] = type(class) == "table" and class or { class = class ~= "-" and class or nil }
+        end
         return items
     end
-    eq(Rows(Of("toggle", "toggle", "field", "field", "input", "action", "action")), "1.1 1.2 2.1 2.2 3.1 4.1 4.2",
-        "a new row starts whenever the class changes")
-    eq(Rows(Of("toggle", "toggle", "toggle", "toggle")), "1.1 1.2 1.3 2.1", "one class still wraps at three columns")
-    eq(Rows({ { span = 3 }, { span = 1, class = "toggle" }, { span = 3 }, { span = 1, class = "toggle" } }), "1.1 2.1 3.1 4.1",
-        "full-width rows break the grid")
-    eq(Rows({ 1, 1, 2 }), "1.1 1.2 2.1", "plain numbers keep the old span rule")
+    local WIDE, ALONE = { class = "toggle", wide = true }, { class = "toggle", alone = true }
+    eq(Rows(Of("toggle", "toggle", "toggle", "toggle")), "1.1/3 1.2/3 1.3/3 2.1/3", "four short toggles: rows of 3 and 1")
+    eq(Rows(Of("toggle", "toggle", WIDE, "toggle")), "1.1/2 1.2/2 2.1/2 2.2/2", "one label too wide for a third: the run goes to 2 columns")
+    eq(Rows(Of(WIDE, "toggle", "field", "toggle", "toggle", "toggle", "toggle")), "1.1/2 1.2/2 2.1/1 3.1/3 3.2/3 3.3/3 4.1/3",
+        "a dropdown ends the run; the next run keeps 3 columns")
+    eq(Rows(Of("toggle", "field", "range", "input", "toggle")), "1.1/3 2.1/1 3.1/1 4.1/1 5.1/3", "value rows hold one setting each")
+    eq(Rows(Of(ALONE, "toggle", "toggle")), "1.1/3 2.1/3 2.2/3", "the Enabled toggle sits alone in its row")
+    eq(Rows(Of("-", "toggle", "-", "toggle")), "1.1/1 2.1/3 3.1/1 4.1/3", "headers and text break the grid")
+    eq(Rows(Of("toggle", "toggle", "action", "action", "action", "action")), "1.1/3 1.2/3 2.1/3 2.2/3 2.3/3 3.1/3",
+        "actions form a strip of cells that wraps")
+    eq(Rows(Of("action", { class = "action", wide = true })), "1.1/2 1.2/2", "a long action label makes a strip of 2")
+    eq(Rows({}), "", "no controls, no cells")
+    local items = {}
+    for i, control in ipairs(qol.controls) do items[i] = { class = control.class, alone = control.switch } end
+    local cells = G(items)
+    eq(cells[7].row, cells[8].row, "a block's actions share its last row"); eq(cells[7].col, 1); eq(cells[8].col, 2)
+    eq(cells[2].row + 1, cells[3].row, "Enabled alone, the block's toggles below it")
+
+    ns.FEATURE_CLIENTS.P = "all"
+    local ownPage = M.Page(ns.BuildOptionsTable({ P = { key = "P", title = "Own", help = "Helps.", options = function()
+        return {
+            flag = { type = "toggle", order = 1, name = "Flag" },
+            more = { type = "group", inline = true, order = 2, name = "More", args = { deep = { type = "toggle", order = 1, name = "Deep" } } },
+            go = { type = "execute", order = 3, name = "Go" },
+        }
+    end } }, { "P" }, ctx), "P")
+    eq(Labels(ownPage.controls), "Helps.,Enabled,Flag,More,Deep,Go", "a page of its own: Enabled after the help, before its settings")
+    local ownSwitch = ownPage.controls[2]
+    eq(ownSwitch.key, "enabled"); eq(ownSwitch.switch, true, "its enabled toggle is the page's switch")
+    eq(ownPage.controls[4].feature, nil, "a sub-group header is no feature header")
 
     local function Gap(prev, kind) return M.RowGap(prev, kind) end
     eq(Gap(nil, "text"), 0, "the first row follows the title")
-    eq(Gap("header", "text"), 8); eq(Gap("header", "control"), 8); eq(Gap("header", "action"), 8, "header rule to first content: 8")
-    eq(Gap("text", "text"), 0, "text to text: 0"); eq(Gap("text", "control"), 8); eq(Gap("text", "action"), 8)
-    eq(Gap("control", "control"), 4, "control row to control row: 4")
-    eq(Gap("control", "action"), 10, "anything to the action row: 10"); eq(Gap("action", "action"), 10)
-    eq(Gap("control", "text"), 8)
+    for _, kind in ipairs({ "text", "control", "action" }) do eq(Gap("header", kind), 8, "header to the first row: 8") end
+    eq(Gap("text", "text"), 0, "text to text: 0")
+    eq(Gap("text", "control"), 8); eq(Gap("text", "action"), 8); eq(Gap("control", "text"), 8); eq(Gap("action", "text"), 8, "text and row: 8")
+    for _, prev in ipairs({ "control", "action" }) do
+        for _, kind in ipairs({ "control", "action" }) do eq(Gap(prev, kind), 4, "row to row: 4") end
+    end
     for _, prev in ipairs({ "header", "text", "control", "action" }) do eq(Gap(prev, "header"), 24, "last row to the next header: 24") end
     eq(M.RowKind({ kind = "description", label = "" }), nil, "an empty description is a zero-height break")
     eq(M.RowKind({ kind = "description", label = "x" }), "text"); eq(M.RowKind({ kind = "execute" }), "action")
     eq(M.RowKind({ kind = "header" }), "header"); eq(M.RowKind({ kind = "toggle" }), "control"); eq(M.RowKind({ kind = "input" }), "control")
-    local rows = { { kind = "header", height = 26 }, { kind = "text", height = 16 }, { height = 0 }, { kind = "control", height = 24 },
-        { kind = "control", height = 24 }, { kind = "action", height = 24 }, { kind = "header", height = 26 }, { kind = "control", height = 24 } }
+    local rows = { { kind = "header", height = 26 }, { kind = "text", height = 16 }, { height = 0 }, { kind = "control", height = 26 },
+        { kind = "control", height = 26 }, { kind = "action", height = 26 }, { kind = "header", height = 26 }, { kind = "control", height = 26 } }
     local bottom = M.Stack(rows, 28)
     local tops = {}
     for i, row in ipairs(rows) do tops[i] = row.top end
-    eq(table.concat(tops, ","), "28,62,78,86,114,148,196,230", "row tops follow the gap table; a break row takes no gap")
-    eq(bottom, 264, "the content ends 10 px under the last row")
+    eq(table.concat(tops, ","), "28,62,78,86,116,146,196,230", "row tops follow the gap table; a break row takes no gap")
+    eq(bottom, 266, "the content ends 10 px under the last row")
     eq(M.Stack({}, 28), 28, "an empty page ends at its title")
 end)
 

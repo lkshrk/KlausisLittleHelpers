@@ -154,9 +154,9 @@ eq(group.args.waypoints, nil, "the Route page has no second waypoint control")
 local uses = group.args.uses_Guidance
 eq(uses.type, "description"); eq(uses.disabled, nil)
 local text = uses.name()
-ok(text:find("Waypoints: ", 1, true) and text:find(". Change it under General.", 1, true), text)
-ok(text:find("^|cff808080"), "the line is grey")
-eq(type(group.args.useHearth.desc), "string"); ok(group.args.useHearth.desc:find("^Requires:"))
+ok(text:find("^Waypoints: ") and text:find(" (change under General).", 1, true), text)
+eq(uses.merge, true, "the line joins the grey paragraph")
+eq(type(group.args.useHearth.desc), "string"); ok(group.args.useHearth.reason:find("^Requires:"), "the gate is its tooltip reason")
 
 loaded.Questie = true
 group = Build()

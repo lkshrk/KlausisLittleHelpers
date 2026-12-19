@@ -260,8 +260,6 @@ ns.RegisterFeature({
             }
         end
         return {
-            hint = { type = "description", order = 1, fontSize = "medium",
-                     name = "Click the checkmark button on the world map to add every ready quest and writ. Right-click it to add one source or stop the route." },
             useHearth = Setting("useHearth", 2, "Use Hearthstone",
                 "Let the route start with your hearthstone when it is bound, ready and faster."),
             useTeleports = Setting("useTeleports", 3, "Use Mage Teleports",

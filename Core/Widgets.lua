@@ -8,11 +8,17 @@ local CONFIRM_POPUP = "KLH_OPTIONS_CONFIRM"
 local DEFAULT_WIDTH = 200
 local TEXT_PAD = 4
 local NOTE_GAP = 8
-local SWITCH_GAP = 8
-local PLAIN = { 1, 1, 1 }
 
-local K = { ROW_H = 24, LABEL_H = 18 }
+local K = { ROW_H = UI.Layout.HEADER_H, FACE_H = 22, CONTROL_X = 280, CONTROL_W = 220, TRACK_W = 164, VALUE_W = 48 }
+K.LABEL_W = K.CONTROL_X - UI.Layout.LABEL_X - UI.Layout.GROUP_GAP
+K.Pending = {}
 W.Kit = K
+
+function K.CellWidth(contentWidth, columns)
+    local L = UI.Layout
+    if columns ~= 3 and columns ~= 2 then error("K.CellWidth: 3 or 2 columns, not " .. tostring(columns), 2) end
+    return math.floor((contentWidth - L.LABEL_X - (columns - 1) * L.GROUP_GAP) / columns)
+end
 
 function K.Resolve(v)
     if type(v) == "function" then return v() end
@@ -54,14 +60,14 @@ function K.New(opts, frame, height)
     return setmetatable({ opts = opts or {}, frame = frame, height = height, enabled = true }, Widget)
 end
 
-function Widget:SetWidth(width)
+function Widget:Layout(width)
     self.width = width
     self.frame:SetWidth(width)
-    if self.Layout then self:Layout(width) end
 end
+K.Layout = Widget.Layout
 
-function Widget:Width()
-    return self.shownWidth or self.width
+function Widget:SetWidth(width)
+    self:Layout(width)
 end
 
 function Widget:Height()
@@ -73,25 +79,36 @@ function Widget:SetEnabled(on)
     self:Paint()
 end
 
-function Widget:SetDim(on)
+function Widget:SetDim(on, reason)
     self.dim = on and true or false
+    self.dimReason = self.dim and reason or nil
     self:Paint()
 end
 
+function Widget:Reason()
+    local reason = not self.enabled and K.Resolve(self.opts.reason) or nil
+    if type(reason) ~= "string" or reason == "" then reason = self.dim and self.dimReason or nil end
+    return type(reason) == "string" and reason ~= "" and reason or nil
+end
+
+function Widget:Live()
+    return self.enabled and not self.dim
+end
+
 function Widget:Alpha()
-    return (self.enabled and not self.dim) and 1 or UI.DISABLED_ALPHA
+    return self:Live() and 1 or UI.DISABLED_ALPHA
 end
 
 function Widget:Paint()
-    self.frame:SetAlpha(self:Alpha())
+    if self.row then
+        self.row:SetEnabled(self:Live())
+    else
+        self.frame:SetAlpha(self:Alpha())
+    end
 end
 K.Paint = Widget.Paint
 
 function Widget:Refresh() end
-
-function Widget:LabelCut()
-    return false
-end
 
 function Widget:OnLooksChanged()
     self:Paint()
@@ -116,12 +133,105 @@ function K.TipLines(opts)
     return lines
 end
 
+function K.CellTip(widget)
+    local lines = K.TipLines(widget.opts)
+    local reason = not widget:Live() and widget:Reason()
+    if reason then lines[#lines + 1] = { left = reason, grey = true } end
+    return lines
+end
+
 function K.AddTooltip(widget, ...)
     for i = 1, select("#", ...) do
         local region = select(i, ...)
-        region:HookScript("OnEnter", function(self) UI.ShowLinesTooltip(self, K.TipLines(widget.opts)) end)
+        region:HookScript("OnEnter", function(self) UI.ShowLinesTooltip(self, K.CellTip(widget)) end)
         region:HookScript("OnLeave", function() UI.HideTooltip() end)
     end
+end
+
+local Row = {}
+
+function Row:SetTip(fn)
+    self.tip = fn
+end
+
+function Row:LabelCut()
+    return UI.IsCut(self.label, K.LABEL_W)
+end
+
+function Row:TipLines()
+    local lines = {}
+    for i, line in ipairs(self.tip and self.tip() or {}) do lines[i] = line end
+    local full = self.label:GetText() or ""
+    if self:LabelCut() and not (lines[1] and lines[1].left == full) then
+        table.insert(lines, 1, { left = full, gold = true })
+    end
+    local reason = not self.enabled and K.Resolve(self.reason)
+    if type(reason) == "string" and reason ~= "" then lines[#lines + 1] = { left = reason, grey = true } end
+    return lines
+end
+
+function Row:SetEnabled(on)
+    self.enabled = on and true or false
+    UI.Style.SetColor(self.label, self.enabled and "white" or "grey")
+    self.face:SetAlpha(self.enabled and 1 or UI.DISABLED_ALPHA)
+    if not self.enabled then self.wash:Hide() end
+end
+
+local function Taken(frame, key)
+    local mt = getmetatable(frame)
+    local index = mt and mt.__index
+    return rawget(frame, key) ~= nil or (type(index) == "table" and index[key] ~= nil)
+end
+
+function K.Row(parent, opts)
+    local L = UI.Layout
+    local row = CreateFrame("Frame", nil, parent)
+    for k, fn in pairs(Row) do
+        if Taken(row, k) then error("K.Row: the frame already has " .. k, 2) end
+        row[k] = fn
+    end
+    row:SetHeight(K.ROW_H)
+    row:EnableMouse(true)
+    row.reason = opts and opts.reason
+    row.wash = UI.HoverWash(row, { manual = true })
+    row.label = UI.Style.Text(row, "body", "white")
+    row.label:SetPoint("LEFT", row, "LEFT", L.LABEL_X, 0)
+    row.label:SetWidth(K.LABEL_W)
+    row.label:SetWordWrap(false)
+    row.face = CreateFrame("Frame", nil, row)
+    row.face:SetPoint("TOPLEFT", row, "TOPLEFT", K.CONTROL_X, -(K.ROW_H - K.FACE_H) / 2)
+    row.face:SetSize(K.CONTROL_W, K.FACE_H)
+    row:SetScript("OnEnter", function(self)
+        self.wash:SetShown(self.enabled)
+        local lines = self:TipLines()
+        if #lines > 0 then UI.ShowLinesTooltip(self, lines) end
+    end)
+    row:SetScript("OnLeave", function(self)
+        self.wash:Hide()
+        UI.HideTooltip()
+    end)
+    row:SetScript("OnHide", function(self) self.wash:Hide() end)
+    row:SetEnabled(true)
+    return row
+end
+
+function K.RowHover(row, ...)
+    for i = 1, select("#", ...) do
+        local region = select(i, ...)
+        region:HookScript("OnEnter", function()
+            row.wash:SetShown(row.enabled)
+            local lines = row:TipLines()
+            if #lines > 0 then UI.ShowLinesTooltip(row, lines) end
+        end)
+        region:HookScript("OnLeave", function()
+            row.wash:Hide()
+            UI.HideTooltip()
+        end)
+    end
+end
+
+function K.MouseWhileLive(widget, ...)
+    for i = 1, select("#", ...) do select(i, ...):EnableMouse(widget:Live()) end
 end
 
 function K.Finish(widget)
@@ -142,26 +252,13 @@ end
 
 function K.EditBox(parent)
     local box = CreateFrame("EditBox", nil, parent)
-    box:SetHeight(K.ROW_H)
+    box:SetHeight(K.FACE_H)
     box:SetAutoFocus(false)
     UI.Style.SetText(box, "body")
     box:SetTextInsets(6, 6, 0, 0)
     K.Surface(box)
     UI.SkinEditBox(box)
     return box
-end
-
-local function Plain(text)
-    return ns.StripColors and ns.StripColors(text) or text
-end
-
-local function SwitchLines(w)
-    local toggle = w.opts.toggle
-    local lines = { { left = (w.on and "Switch off " or "Switch on ") .. Plain(K.Label(w.opts)), gold = true },
-        { left = w.on and "It is on." or "It is off.", grey = true } }
-    local desc = toggle and K.Desc(toggle)
-    if desc then lines[#lines + 1] = { left = desc, grey = true } end
-    return lines
 end
 
 function W.Header(parent, opts)
@@ -180,19 +277,11 @@ function W.Header(parent, opts)
     rule:SetHeight(1)
     rule:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 0, 0)
     rule:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", 0, 0)
-    local switch = UI.IconButton(frame, {
-        icon = "toggleOn", size = 16, iconSize = 14, dot = true, color = PLAIN,
-        tooltip = function() return SwitchLines(w) end,
-        onClick = function()
-            local toggle = w.opts.toggle
-            if toggle and not toggle.disabled() then w:Commit(not w.on, toggle) end
-        end,
-    })
-    switch:SetPoint("RIGHT", frame, "RIGHT", -L.ROW_GAP, 0)
-    w.label, w.note, w.rule, w.switch, w.on = label, note, rule, switch, true
+    w.label, w.note, w.rule = label, note, rule
 
     function w:Layout(width)
-        local room = width - L.LABEL_X - L.ROW_GAP - (switch:IsShown() and switch:GetWidth() + SWITCH_GAP or 0)
+        K.Layout(self, width)
+        local room = width - L.LABEL_X - L.ROW_GAP
         local used = math.min(UI.TextWidth(label), math.max(1, room))
         label:SetWidth(used)
         local left = room - used - NOTE_GAP
@@ -202,22 +291,14 @@ function W.Header(parent, opts)
     end
 
     function w:Refresh()
-        local toggle = self.opts.toggle
         label:SetText(K.Label(self.opts))
         note:SetText(self.opts.note or "")
-        self.on = toggle == nil or (toggle.get() and true or false)
-        switch:SetShown(toggle ~= nil)
-        if toggle then
-            switch:SetIcon(self.on and "toggleOn" or "toggleOff")
-            switch:SetIdle(PLAIN, self.on and 1 or UI.IDLE_ALPHA)
-            switch:SetActive(not toggle.disabled())
-        end
         self:Layout(self.width)
         self:Paint()
     end
 
     function w:Paint()
-        UI.Style.SetColor(label, (self.opts.note or not self.on) and "grey" or "gold")
+        UI.Style.SetColor(label, self.opts.note and "grey" or "gold")
         UI.PaintRule(rule)
     end
 
@@ -240,12 +321,13 @@ function W.Paragraph(parent, opts)
     w.text = text
 
     local function Measure()
-        local shown = K.Label(w.opts) ~= ""
+        local shown = K.Label(w.opts):find("%S") ~= nil
         w.height = shown and math.ceil(text:GetStringHeight() or 0) + TEXT_PAD or 0
         frame:SetHeight(math.max(1, w.height))
     end
 
     function w:Layout(width)
+        K.Layout(self, width)
         text:SetWidth(width)
         Measure()
     end
@@ -257,7 +339,7 @@ function W.Paragraph(parent, opts)
         else
             UI.Style.SetText(text, "small", "grey")
         end
-        text:SetText(K.Label(self.opts))
+        text:SetText((K.Label(self.opts):gsub("^%s+", "")))
         Measure()
     end
 

@@ -149,6 +149,10 @@ function UI.SkinReplaces(frame, ...)
     end
 end
 
+function UI.IsSkinBordered(frame)
+    return borderedByEUI[frame] == true
+end
+
 function UI.SkinWindow(frame)
     Skin("Shell", frame)
 end

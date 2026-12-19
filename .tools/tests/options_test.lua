@@ -18,7 +18,7 @@ eq(qolA.A_enabled.width, "normal", "enable toggle shares a row")
 for k, arg in pairs(qolA) do
     if k ~= "A_requires" and k ~= "A_help" and k ~= "A_header" then eq(arg.disabled, true, k .. " disabled") end
 end
-ok(qolA.A_x.desc:find("^Requires: RXPGuides"), "args carry it too")
+eq(qolA.A_x.desc, nil, "the description stays as it is"); eq(qolA.A_x.reason, "Requires: RXPGuides", "a disabled control carries the reason for its tooltip")
 ok(qolA.A_enabled ~= nil, "switchable feature has an enable toggle")
 eq(qolA.A_reset, nil, "no per-feature reset button")
 eq(t.args.B, nil, "retail-only feature left out on Forever")
@@ -52,7 +52,7 @@ local ctx2 = { isForever = true, isLoaded = function(n) return n == "Tust_EUI" e
 local t2 = ns.BuildOptionsTable(more, { "D", "C", "F", "G" }, ctx2)
 local c, d2 = t2.args.C, t2.args.D
 eq(c.type, "group"); eq(c.inline, nil, "a tool is a page of its own, not a box")
-eq(c.args.y.desc, "Requires: Auctionator\nwhy")
+eq(c.args.y.desc, "why"); eq(c.args.y.reason, "Requires: Auctionator")
 eq(c.args.enabled, nil)
 ok(seen.C, "the feature's settings reach its options")
 eq(d2.disabled, nil); eq(d2.name, "Bars", "a page is named by pageTitle"); eq(d2.args.requires, nil)
@@ -337,27 +337,18 @@ for _, forever in ipairs({ true, false }) do
             ok(pages[id], client .. ": " .. key .. " resolves to an existing page: " .. tostring(id))
         end
     end
-    local CHAR, SIDE_ROOM, PAGE_ROOM, BOX_ROOM = 12 * 0.55, 136, 598, 20
+    local L = ns.UI.Layout
     local function Plain(text) return (tostring(text):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) end
-    for _, entry in ipairs(ns.OptionsModel.Entries(root)) do
-        ok(#Plain(entry.label) * CHAR <= SIDE_ROOM, client .. ": the sidebar line fits at real widths: " .. entry.label)
-        for _, control in ipairs(ns.OptionsModel.Page(root, entry.id).controls) do
-            if control.kind ~= "description" then
-                local room = PAGE_ROOM - (control.kind == "toggle" and BOX_ROOM or 0)
-                ok(#Plain(control.label) * CHAR <= room, client .. ": a label fits the page at real widths: " .. Plain(control.label))
-            end
-        end
-    end
     local M = ns.OptionsModel
-    local HEIGHT = { header = 26, text = 16, control = 24, action = 24 }
+    local HEIGHT = { header = 26, text = 16, control = 26, action = 26 }
     local function Rows(id)
         local controls, items = M.Page(root, id).controls, {}
-        for i, control in ipairs(controls) do items[i] = { span = control.span, class = control.class } end
+        for i, control in ipairs(controls) do items[i] = { class = control.class, alone = control.switch } end
         local rows = {}
-        for i, cell in ipairs(ns.OptionsGrid(items, 3)) do
+        for i, cell in ipairs(ns.OptionsGrid(items)) do
             local control = controls[i]
             local kind = M.RowKind(control)
-            rows[cell.row] = rows[cell.row] or { kind = kind, height = control.kind == "input" and 42 or HEIGHT[kind] or 0, controls = {} }
+            rows[cell.row] = rows[cell.row] or { kind = kind, height = HEIGHT[kind] or 0, controls = {} }
             eq(rows[cell.row].kind, kind, client .. ": " .. id .. ": one row holds one kind of control")
             table.insert(rows[cell.row].controls, control)
         end
@@ -372,16 +363,15 @@ for _, forever in ipairs({ true, false }) do
                     local gap = 4
                     if row.kind == "header" then gap = 24
                     elseif prev.kind == "header" then gap = 8
-                    elseif prev.kind == "text" then gap = row.kind == "text" and 0 or 8
-                    elseif row.kind == "action" then gap = 10
-                    elseif row.kind == "text" then gap = 8 end
+                    elseif prev.kind == "text" and row.kind == "text" then gap = 0
+                    elseif prev.kind == "text" or row.kind == "text" then gap = 8 end
                     want = prev.top + prev.height + gap
                 end
                 if row.top ~= want then out[#out + 1] = "row " .. i .. " (" .. row.kind .. ") at " .. row.top .. ", expected " .. want end
                 prev = row
             end
         end
-        if prev and bottom ~= prev.top + prev.height + 10 then out[#out + 1] = "bottom at " .. bottom end
+        if prev and bottom ~= prev.top + prev.height + L.BOTTOM then out[#out + 1] = "bottom at " .. bottom end
         return out
     end
     for _, entry in ipairs(M.Entries(root)) do
@@ -392,25 +382,12 @@ for _, forever in ipairs({ true, false }) do
             local first = row.controls[1]
             if row.kind == "header" then block, closed = first.feature, false
             elseif row.kind == "action" and (block or first.feature) then closed = true
-            elseif row.kind then ok(not closed, client .. ": " .. entry.id .. ": a feature's actions form its last row: " .. Plain(first.label)) end
-            for _, control in ipairs(row.controls) do
-                if control.kind == "execute" then
-                    ok(#Plain(control.label) * CHAR + 24 <= 392, client .. ": an action label fits a button of two columns at most: " .. Plain(control.label))
-                end
-            end
+            elseif row.kind then ok(not closed, client .. ": " .. entry.id .. ": a feature's actions form its last rows: " .. Plain(first.label)) end
+            for _, control in ipairs(row.controls) do eq(control.span, nil, client .. ": no control spans: " .. Plain(control.label)) end
         end
         if entry.id == "qol" and forever then
             rows[3].top = rows[3].top + 2
             ok(#GapProblems(rows, bottom) > 0, "seeded: a row 2 px off the gap table is flagged")
-            local soul = {}
-            for i = 2, #rows do
-                if rows[i].kind == "header" then break end
-                local row = {}
-                for k, control in ipairs(rows[i].controls) do row[k] = control.key:gsub("^SoulstoneReminder_", "") end
-                soul[#soul + 1] = table.concat(row, "+")
-            end
-            eq(table.concat(soul, " | "), "help | instances | banner+sound+announce | whisper | test+resetPosition",
-                "Soulstone: text, the dropdown, toggles, then both actions on the last row")
         end
     end
     local function Headers(id)
@@ -428,6 +405,16 @@ for _, forever in ipairs({ true, false }) do
             ok(line and line.type == "description", key .. " names its shared choice in one description line")
         end
         ok(root.args.Books.args.help ~= nil, "a tool without options keeps a page with its help")
+        local marks = 0
+        for _, control in ipairs(ns.OptionsModel.Page(root, "TurnInRoute").controls) do
+            if control.kind == "description" and control.label:find("checkmark", 1, true) then marks = marks + 1 end
+        end
+        eq(marks, 1, "the Route page says it once, in its help")
+        local lines = {}
+        for _, control in ipairs(ns.OptionsModel.Page(root, "general").controls) do
+            if control.kind == "description" and control.label:find("^Uses ") then lines[#lines + 1] = control.label end
+        end
+        eq(table.concat(lines, "|"), "Uses TomTom, ShortestPathForever, EllesmereUIQoL if installed.|Uses Auctionator, TradeSkillMaster if installed.", "General's blocks carry their merged grey line")
     else
         eq(Headers("general"), "Minimap Button")
         eq(Headers("qol"), "Icon Search,TustUI Enhanced XP Bar")
@@ -478,7 +465,7 @@ local fn = {
 ns.FEATURE_CLIENTS.E = "forever"
 local t4 = ns.BuildOptionsTable(fn, { "E" }, ctx2)
 local d = t4.args.E.args.z.desc
-eq(type(d), "function"); ok(d():find("^Requires:"), "function desc is prefixed"); ok(d():find("dyn", 1, true))
+eq(type(d), "function"); eq(d(), "dyn", "a function desc is left alone"); eq(t4.args.E.args.z.reason, "Requires: Auctionator")
 
 local hf = { H = { key = "H", title = "Helped", alwaysOn = true, help = "Use it on the map.", enable = function() end } }
 ns.FEATURE_CLIENTS.H = "all"
@@ -530,10 +517,33 @@ local shared = {
 ns.FEATURE_CLIENTS.Tool, ns.FEATURE_CLIENTS.User, ns.FEATURE_CLIENTS.Mute, ns.FEATURE_CLIENTS.Other = "all", "all", "all", "retail"
 local tu = ns.BuildOptionsTable(shared, { "Tool", "User", "Mute", "Other" }, { isForever = true, isLoaded = function() return true end })
 local line = tu.args.User.args.uses_Tool
-eq(line.type, "description"); eq(line.name(), "|cff808080Tool: none available. Change it under General.|r", "no tool in use reads none available")
+eq(line.type, "description"); eq(line.name(), "Tool: none available (change under General).", "no tool in use reads none available")
 ok(line.order > 0.3 and line.order < 0.5, "after the optional line, before the Enable toggle")
 eq(tu.args.User.args.uses_Gone, nil, "an unknown feature adds no line"); eq(tu.args.User.args.uses_Mute, nil, "nor one without a current value")
 eq(tu.args.User.args.uses_Other, nil, "nor one for the other client")
+
+local joined = {
+    Way = { key = "Way", title = "Waypoints", page = "general", alwaysOn = true, help = "Pick one.", optional = { "TomTom", "Questie" },
+        current = function() return "TomTom" end },
+    Tool = { key = "Tool", title = "Tool", alwaysOn = true, help = "Does it.", optional = { "Questie" }, uses = { "Way" } },
+    Dep = { key = "Dep", title = "Dependent", page = "general", alwaysOn = true, help = "Follows it.", optional = { "Questie" }, uses = { "Way" } },
+}
+ns.FEATURE_CLIENTS.Way, ns.FEATURE_CLIENTS.Tool, ns.FEATURE_CLIENTS.Dep = "all", "all", "all"
+local jt = ns.BuildOptionsTable(joined, { "Way", "Tool", "Dep" }, { isForever = true, isLoaded = function() return true end, title = function() end })
+local function Notes(root, id)
+    local out = {}
+    for _, control in ipairs(ns.OptionsModel.Page(root, id).controls) do
+        if control.kind == "description" then out[#out + 1] = control.label end
+    end
+    return out
+end
+local wayNotes = Notes(jt, "general")
+eq(#wayNotes, 4, "each General block has its help and one grey line"); eq(wayNotes[2], "Uses TomTom, Questie if installed.")
+eq(wayNotes[4], "Uses Questie if installed. Waypoints: TomTom (change under General).", "a General dependent joins both lines")
+local toolNotes = Notes(jt, "Tool")
+eq(#toolNotes, 2, "a tool page has its help and one grey line")
+eq(toolNotes[2], "Uses Questie if installed. Waypoints: TomTom (change under General).", "the optional and shared-choice lines are one paragraph")
+ok(jt.args.Tool.args.uses_Way and jt.args.Tool.args.optional, "each source keeps its own description id")
 
 local qolSpecs = {
     S1 = { key = "S1", title = "First", page = "qol", alwaysOn = true },
@@ -589,3 +599,14 @@ ns.features.N1 = noOptions.N1
 ns.OpenFeatureOptions("N1")
 eq(openedPage, "N1", "OpenFeatureOptions opens the feature's page")
 ns.features.N1, ns.OpenOptions = nil, realOpen
+
+local gated = { Gate = { key = "Gate", title = "Gated", alwaysOn = true, requires = { "Nope" }, options = function()
+    return { own = { type = "toggle", name = "Own", reason = "Mine" }, note = { type = "description", name = "N" },
+        sub = { type = "group", name = "Sub", args = { deep = { type = "toggle", name = "Deep" }, hdr = { type = "header", name = "H" } } } }
+end } }
+ns.FEATURE_CLIENTS.Gate = "all"
+local gt = ns.BuildOptionsTable(gated, { "Gate" }, { isForever = true, isLoaded = function() return false end, title = function() end })
+local ga = gt.args.Gate.args
+eq(ga.own.reason, "Mine", "an option's own reason survives the gate")
+eq(ga.sub.args.deep.reason, "Requires: Nope", "a nested control gets the reason")
+eq(ga.note.reason, nil, "a description gets none"); eq(ga.sub.args.hdr.reason, nil, "nor a header")

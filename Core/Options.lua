@@ -37,6 +37,7 @@ local function OnProfileSwap()
         if spec.onReset and ns.IsRunning(key) then spec.onReset() end
     end
     if ns.Hub then ns.Hub.RestorePosition() end
+    if ns.OptionsWindow then ns.OptionsWindow.DropPending() end
     ns.NotifyOptionsChanged()
 end
 
@@ -85,8 +86,18 @@ local GREY = "|cff808080"
 
 local function UsesLine(target)
     return function()
-        local current = target.current()
-        return GREY .. target.title .. ": " .. (current or "none available") .. ". Change it under General.|r"
+        return target.title .. ": " .. (target.current() or "none available") .. " (change under General)."
+    end
+end
+
+local function GateArgs(args, requires)
+    for _, arg in pairs(args) do
+        if arg.type == "group" then
+            GateArgs(arg.args or {}, requires)
+        elseif arg.type ~= "description" and arg.type ~= "header" then
+            arg.reason = arg.reason or requires
+        end
+        arg.disabled = true
     end
 end
 
@@ -108,10 +119,7 @@ local function FeatureGroup(spec, index, ctx, features)
     local missing = ns.MissingAddons(spec, ctx.isLoaded)
     local requires = #missing > 0 and ns.RequiresText(missing, ctx.title) or nil
     if requires then
-        for _, arg in pairs(args) do
-            arg.desc = Prefix(requires, arg.desc)
-            arg.disabled = true
-        end
+        GateArgs(args, requires)
         args.requires = { type = "description", order = 0.25, name = requires }
     end
     if spec.help then
@@ -119,12 +127,12 @@ local function FeatureGroup(spec, index, ctx, features)
     end
     local optional = OptionalText(spec, ctx)
     if optional then
-        args.optional = { type = "description", order = 0.3, name = optional }
+        args.optional = { type = "description", order = 0.3, name = optional, merge = true }
     end
     for i, used in ipairs(spec.uses or {}) do
         local target = features and features[used]
         if target and type(target.current) == "function" and ns.ClientAllows(used, ctx.isForever) then
-            args["uses_" .. used] = { type = "description", order = 0.4 + i / 100, name = UsesLine(target) }
+            args["uses_" .. used] = { type = "description", order = 0.4 + i / 100, name = UsesLine(target), merge = true }
         end
     end
     local title = spec.page == nil and spec.pageTitle or spec.title

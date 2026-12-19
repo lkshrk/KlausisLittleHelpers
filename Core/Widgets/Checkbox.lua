@@ -4,7 +4,6 @@ local W, K = ns.Widgets, ns.Widgets.Kit
 
 local BOX = 14
 local GAP = 6
-local END = 4
 
 function W.Checkbox(parent, opts)
     local frame = CreateFrame("Frame", nil, parent)
@@ -26,18 +25,10 @@ function W.Checkbox(parent, opts)
     label:SetWordWrap(false)
     w.hit, w.box, w.check, w.label, w.wash, w.checked = hit, box, check, label, wash, false
 
-    local function Room(width)
-        return math.max(1, width - BOX - GAP)
-    end
-
     function w:Layout(width)
-        local used = math.min(UI.TextWidth(label), Room(width))
-        label:SetWidth(math.max(1, used))
-        hit:SetWidth(math.min(width, BOX + GAP + used + END))
-    end
-
-    function w:LabelCut()
-        return UI.IsCut(label, Room(self.width))
+        K.Layout(self, width)
+        hit:SetWidth(width)
+        label:SetWidth(math.max(1, math.min(UI.TextWidth(label), width - BOX - GAP)))
     end
 
     function w:Refresh()
@@ -49,18 +40,18 @@ function W.Checkbox(parent, opts)
 
     function w:Paint()
         K.Paint(self)
-        hit:SetEnabled(self.enabled)
-        if not self.enabled then wash:Hide() end
+        hit:SetEnabled(self:Live())
+        if not self:Live() then wash:Hide() end
         UI.Textures.ApplyOrDot(check, "checkmark", UI.Layout.SMALL_ICON)
         check:SetVertexColor(UI.CheckColor())
     end
 
     hit:SetScript("OnClick", function()
-        if w.enabled then w:Commit(not w.checked) end
+        if w:Live() then w:Commit(not w.checked) end
     end)
     hit:SetScript("OnEnter", function(self)
-        wash:SetShown(w.enabled)
-        UI.ShowLinesTooltip(self, K.TipLines(w.opts))
+        wash:SetShown(w:Live())
+        UI.ShowLinesTooltip(self, K.CellTip(w))
     end)
     hit:SetScript("OnLeave", function()
         wash:Hide()

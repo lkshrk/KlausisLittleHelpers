@@ -40,6 +40,14 @@ function Methods:GetHeight() return self.height or 0 end
 function Methods:GetUnboundedStringWidth() return 5 * #tostring(rawget(self, "text") or "") end
 function Methods:GetStringWidth() return math.min(self:GetUnboundedStringWidth(), rawget(self, "width") or math.huge) end
 function Methods:IsShown() return rawget(self, "shown") ~= false end
+function Methods:IsVisible()
+    local f = self
+    while f do
+        if rawget(f, "shown") == false then return false end
+        f = rawget(f, "parent")
+    end
+    return true
+end
 function Methods:GetFontString()
     if not rawget(self, "fontString") then
         self.fontString = Obj("FontString", self)
@@ -62,6 +70,8 @@ function Methods:SetFontObject(obj) self.font = obj end
 function Methods:SetFont(path, size) self.font = size end
 function Methods:GetStringHeight() return self.text == "" and 0 or 12 * math.ceil(#self.text * 6 / math.max(self.width or 1, 1)) end
 function Methods:SetAlpha(a) self.alpha = a end
+function Methods:EnableMouse(on) self.mouse = on and true or false end
+function Methods:EnableMouseWheel(on) self.mouseWheel = on and true or false end
 function Methods:SetEnabled(on) self.enabled = on and true or false end
 function Methods:IsEnabled() return self.enabled end
 function Methods:SetChecked(on) self.checked = on end
@@ -132,7 +142,7 @@ local ran, err = pcall(function()
     addon("Core/UI/Menu.lua")
     addon("Core/OptionsModel.lua")
     addon("Core/UI/WindowButton.lua")
-    for _, f in ipairs({ "UI/Textures", "UI/IconButton", "UI/FilterButton", "UI/Confirm", "Widgets", "Widgets/Checkbox", "Widgets/Dropdown", "Widgets/Slider", "Widgets/Action", "Widgets/Input" }) do addon("Core/" .. f .. ".lua") end
+    for _, f in ipairs({ "UI/Textures", "UI/IconButton", "UI/Confirm", "Widgets", "Widgets/Checkbox", "Widgets/Dropdown", "Widgets/Slider", "Widgets/Action", "Widgets/Input" }) do addon("Core/" .. f .. ".lua") end
     local W = ns.Widgets
     ok(W, "ns.Widgets exists")
 
@@ -142,7 +152,8 @@ local ran, err = pcall(function()
         ok(box:HasFocus(), label .. " receives focus")
         eq(#box.regions, 5, label .. " has direct background regions without a custom caret")
         eq(box.caret.alpha, 1, label .. " retains native caret")
-        eq(box.parent, widget.frame, label .. " places edit box directly in widget")
+        eq(box.parent, widget.row.face, label .. " places edit box directly in the row's face")
+        eq(box.height, W.Kit.FACE_H, label .. " box is a face tall")
     end
     local input = W.Input(Obj("Frame"), { get = function() return "text" end })
     local slider = W.Slider(Obj("Frame"), { get = function() return 5 end, range = {} })
@@ -169,7 +180,7 @@ local ran, err = pcall(function()
         eq(disabledSlider.thumb.color[i], value, "a disabled slider keeps the accent under its dimmed alpha")
     end
     eq(slider.track.color[4], ns.UI.TRACK_ALPHA, "the track is the accent at the track alpha"); eq(slider.fill.color[4], 1)
-    eq(disabledCheckbox.frame.alpha, DIM, "a disabled checkbox dims as a whole"); eq(disabledSlider.frame.alpha, DIM)
+    eq(disabledCheckbox.frame.alpha, DIM, "a disabled checkbox dims as a whole"); eq(disabledSlider.row.face.alpha, DIM, "a disabled slider dims its face")
     eq(checkbox.frame.alpha, 1)
     skinAccent = { 0.7, 0.6, 0.2 }
     for _, fn in ipairs(looksChanged) do fn() end
@@ -211,19 +222,136 @@ local ran, err = pcall(function()
         eq(tip.shown, false, msg .. " (hidden on leave)")
     end
 
+    local K = W.Kit
     for _, name in ipairs({ "Checkbox", "Dropdown", "Input", "Slider" }) do
         local w = W[name](Obj("Frame"), { label = name, get = function() return 1 end, values = {}, range = {} })
-        w:SetEnabled(false); eq(w.frame.alpha, DIM, name .. " dims while disabled")
-        w:SetEnabled(true); eq(w.frame.alpha, 1, name .. " is back at full alpha")
-        w:SetDim(true); eq(w.frame.alpha, DIM, name .. " dims with its switched-off block")
-        w:SetDim(false); eq(w.frame.alpha, 1)
+        local dimmed = w.row and w.row.face or w.frame
+        w:SetEnabled(false); eq(dimmed.alpha, DIM, name .. " dims while disabled")
+        w:SetEnabled(true); eq(dimmed.alpha, 1, name .. " is back at full alpha")
+        w:SetDim(true); eq(dimmed.alpha, DIM, name .. " dims with its switched-off block")
+        w:SetDim(false); eq(dimmed.alpha, 1)
+        if w.row then
+            eq(w.frame, w.row, name .. " is drawn on a settings row"); eq(w.frame.alpha, 1, "and the row stays opaque")
+        end
     end
+
+    for _, name in ipairs({ "Dropdown", "Slider", "Input" }) do
+        local w = W[name](Obj("Frame"), { label = name, get = function() return 1 end, values = { [1] = "One" }, range = {} })
+        w:SetWidth(600); w:Refresh()
+        eq(w:Height(), K.ROW_H, name .. " is one 26 px row"); eq(w.frame.height, 26)
+        eq(w.row.face.points[1][4], K.CONTROL_X, name .. " face starts at CONTROL_X"); eq(w.row.face.width, K.CONTROL_W, name .. " face is CONTROL_W wide")
+        eq(w.label, w.row.label, name .. " label is the row's"); eq(w.label.text, name)
+        eq(w.frame.width, 600, name .. " takes the row width")
+        eq(w.LabelCut, nil, name .. " has no LabelCut")
+        local controls = { Dropdown = { "button" }, Slider = { "slider", "valueText" }, Input = { "box" } }
+        for _, key in ipairs(controls[name]) do
+            Fire(w[key], "OnEnter")
+            eq(w.row.wash.shown, true, name .. " " .. key .. " hover washes the row once")
+            local washes = 0
+            local function Count(f)
+                for _, r in ipairs(rawget(f, "regions") or {}) do if r.color and r.color[4] == ns.UI.HOVER_ALPHA and r.shown then washes = washes + 1 end end
+            end
+            Count(w.row); Count(w.row.face); Count(w[key])
+            eq(washes, 1, name .. " " .. key .. ": no other wash shows")
+            Fire(w[key], "OnLeave")
+            eq(w.row.wash.shown, false, name .. " " .. key .. " leaving clears the row wash")
+        end
+        w.opts.reason = "Requires: Questie"
+        w:SetEnabled(false)
+        for _, key in ipairs(controls[name]) do
+            eq(w[key].mouse, false, name .. " " .. key .. " lets the row take the hover while disabled")
+        end
+        local lines
+        local show = ns.UI.ShowLinesTooltip
+        ns.UI.ShowLinesTooltip = function(_, l) lines = l end
+        Fire(w.row, "OnEnter")
+        eq(lines and lines[#lines].left, "Requires: Questie", name .. " disabled: the row tooltip names why")
+        Fire(w.row, "OnLeave")
+        ns.UI.ShowLinesTooltip = show
+        w:SetEnabled(true)
+        for _, key in ipairs(controls[name]) do eq(w[key].mouse, true, name .. " " .. key .. " takes the mouse again") end
+    end
+
+    for _, name in ipairs({ "Checkbox", "Action" }) do
+        local w = W[name](Obj("Frame"), { label = string.rep("x", 60), run = NOOP, get = NOOP })
+        w:Layout(150)
+        eq(w.frame.width, 150, name .. " is exactly its cell wide"); eq(w.width, 150)
+        eq(w:Height(), K.ROW_H, name .. " is 26 px tall")
+        eq(w.LabelCut, nil, name .. " has no LabelCut")
+        TooltipShows(w, string.rep("x", 60), name .. " tooltip shows the full cut label", w.hit or w.button)
+    end
+
+    for _, name in ipairs({ "Checkbox", "Action" }) do
+        local w = W[name](Obj("Frame"), { label = "Go", desc = "Runs it", run = NOOP, get = NOOP, reason = "Requires: Questie" })
+        local region = w.hit or w.button
+        local lines
+        local show = ns.UI.ShowLinesTooltip
+        ns.UI.ShowLinesTooltip = function(_, l) lines = l end
+        Fire(region, "OnEnter")
+        eq(#lines, 2, name .. " enabled: no reason line")
+        w:SetEnabled(false)
+        Fire(region, "OnEnter")
+        eq(lines[#lines].left, "Requires: Questie", name .. " disabled: the tooltip names why"); ok(lines[#lines].grey)
+        eq(#lines, 3, name .. " disabled: the reason comes after the label and description")
+        w:SetEnabled(true); w.opts.reason = nil; w:SetDim(true, "Switch on X first.")
+        Fire(region, "OnEnter")
+        eq(lines[#lines].left, "Switch on X first.", name .. " dimmed: the tooltip names the switch")
+        w:SetDim(false)
+        Fire(region, "OnEnter")
+        eq(#lines, 2, name .. " lit again: no reason line")
+        ns.UI.ShowLinesTooltip = show
+    end
+
+    for _, how in ipairs({ "dimmed", "disabled" }) do
+        local function Off(w)
+            if how == "dimmed" then w:SetDim(true, "Switch on X first.") else w:SetEnabled(false) end
+        end
+        local s = Store(1)
+        local cb = W.Checkbox(Obj("Frame"), { label = "C", get = s.get, set = s.set })
+        Off(cb); Fire(cb.hit, "OnClick")
+        eq(#s.sets, 0, how .. " checkbox does not toggle"); eq(cb.hit.enabled, false, how .. " checkbox hit is disabled")
+        local ran = 0
+        local act = W.Action(Obj("Frame"), { label = "A", run = function() ran = ran + 1 end })
+        Off(act); Fire(act.button, "OnClick")
+        eq(ran, 0, how .. " button does not run"); eq(act.button.enabled, false, how .. " button is disabled")
+        local opened = #menus
+        local dd = W.Dropdown(Obj("Frame"), { label = "D", get = s.get, set = s.set, values = { [1] = "One", [2] = "Two" } })
+        dd:Refresh(); Off(dd); Fire(dd.button, "OnClick")
+        eq(#menus, opened, how .. " dropdown does not open"); eq(dd.button.mouse, false, how .. " dropdown face leaves the mouse to the row")
+        local sl = W.Slider(Obj("Frame"), { label = "S", get = s.get, set = s.set, range = { min = 0, max = 10, step = 1 } })
+        sl:Refresh(); Off(sl)
+        Fire(sl.slider, "OnValueChanged", 7, true)
+        eq(#s.sets, 0, how .. " slider does not change"); eq(sl.slider.value, 1, how .. " slider snaps back to the stored value")
+        sl.valueText:SetText("8"); Fire(sl.valueText, "OnEnterPressed")
+        eq(#s.sets, 0, how .. " slider value box does not change it")
+        local text = Store("Old")
+        local inp = W.Input(Obj("Frame"), { label = "I", get = text.get, set = text.set })
+        inp:Refresh(); Off(inp)
+        inp.box:SetText("New"); Fire(inp.box, "OnEnterPressed"); Fire(inp.okButton, "OnClick")
+        eq(#text.sets, 0, how .. " input does not change"); eq(inp.box.enabled, false, how .. " input box is disabled")
+        local lines
+        local show = ns.UI.ShowLinesTooltip
+        ns.UI.ShowLinesTooltip = function(_, l) lines = l end
+        if how == "dimmed" then
+            for _, w in ipairs({ dd, sl, inp }) do
+                Fire(w.row, "OnEnter")
+                eq(lines and lines[#lines].left, "Switch on X first.", how .. " row keeps the reason in its tooltip")
+                Fire(w.row, "OnLeave")
+            end
+        end
+        ns.UI.ShowLinesTooltip = show
+    end
+
+    eq(K.CellWidth(600, 3), math.floor((600 - 10 - 2 * 10) / 3), "a 3-column cell")
+    eq(K.CellWidth(600, 2), math.floor((600 - 10 - 10) / 2), "a 2-column cell")
+    eq(K.CellWidth(601, 3), 190, "cells are whole pixels")
+    ok(not pcall(K.CellWidth, 600, 4), "only 3 or 2 columns")
 
     for _, name in ipairs({ "Checkbox", "Dropdown", "Slider", "Action", "Input", "Header", "Paragraph" }) do
         local w = W[name](Obj("Frame"), { label = "L", get = function() end, values = {}, range = {} })
         ok(w.frame, name .. " has a frame")
         w:SetWidth(180)
-        if name ~= "Action" then eq(w.frame.width, 180, name .. " takes its width") end
+        eq(w.frame.width, 180, name .. " takes its width")
         eq(type(w:Height()), "number", name .. " reports a height")
         ok(w:Height() > 0, name .. " height positive")
         w:Refresh()
@@ -244,16 +372,16 @@ local ran, err = pcall(function()
         eq(s.sets[1], true, "click sets the toggled value")
         eq(cb.checked, true, "click refreshes the box")
         eq(cb.label.wrap, false, "checkbox label does not wrap")
-        eq(cb:Height(), 24, "a checkbox is one 24 px row"); eq(cb.frame.height, 24)
+        eq(cb:Height(), 26, "a checkbox is one 26 px row"); eq(cb.frame.height, 26)
         eq(cb.box.width, 14, "the box is 14 px"); eq(cb.box.height, 14)
         eq(cb.box.points[1][1], "LEFT"); eq(cb.box.points[1][3], "LEFT", "the box is centred on the row")
         eq(cb.label.points[1][2], cb.box, "the label sits right of the box"); eq(cb.label.points[1][4], 6)
-        eq(cb.label.width, 150 - 14 - 6, "a long label is cut to the cell"); ok(cb:LabelCut(), "and reported as cut")
-        eq(cb.hit.width, 150, "the hit area never exceeds the cell")
+        eq(cb.label.width, 150 - 14 - 6, "a long label is cut to the cell")
+        eq(cb.hit.width, 150, "the hit is the whole cell")
         local short = W.Checkbox(Obj("Frame"), { label = "On", get = s.get, set = s.set })
         short:SetWidth(150)
-        eq(short.hit.width, 14 + 6 + 10 + 4, "the hit area covers box and label only")
-        ok(not short:LabelCut())
+        eq(short.hit.width, 150, "a short label's hit is still the whole cell")
+        eq(short.label.width, 10, "a short label keeps its own width")
         ok(cb.label.parent == cb.hit, "the label sits on the clickable part")
         eq(cb.label.color[1], 1, "the label is body white")
         Fire(cb.hit, "OnEnter"); eq(cb.wash.shown, true, "hover washes box and label")
@@ -277,12 +405,25 @@ local ran, err = pcall(function()
         local dd = W.Dropdown(Obj("Frame"), { label = "Pick", desc = "Choose one", get = s.get, set = s.set,
             values = function() return values end, sorting = function() return { "c", "a", "b" } end })
         dd:Refresh()
-        eq(dd.text.text, "Pick: Beta", "dropdown shows label and the current value's text")
-        eq(dd:Height(), 24); eq(dd.button.height, 22, "a 22 px stretch button")
+        eq(dd.text.text, "Beta", "dropdown shows the current value's text"); eq(dd.label.text, "Pick", "its label is on the row")
+        eq(dd.text.color[1], 1, "a white value"); eq(dd.text.wrap, false)
+        eq(dd.text.points[1][1], "LEFT"); eq(dd.text.points[1][4], 6, "the value sits at inset 6")
+        eq(dd:Height(), 26); eq(dd.button.kind, "Button", "the face is a raw button"); eq(rawget(dd.button, "template"), nil, "no template")
+        eq(dd.button.parent, dd.row.face); eq(dd.button.width, K.CONTROL_W); eq(dd.button.height, K.FACE_H, "a 220 x 22 face")
+        eq(dd.arrow.points[1][1], "RIGHT"); eq(dd.arrow.points[1][4], -6, "the arrow sits 6 px from the right")
+        eq(dd.arrow.alpha, ns.UI.IDLE_ALPHA, "an idle arrow")
+        Fire(dd.button, "OnEnter")
+        eq(dd.arrow.alpha, 1, "hover lights the arrow"); eq(dd.row.wash.shown, true, "and washes the row")
+        eq(rawget(dd, "wash"), nil, "the face has no wash of its own")
+        local found
+        for _, line in ipairs(tip.lines or {}) do if line == "Choose one" then found = true end end
+        ok(found, "hovering the face shows the row's tooltip")
+        Fire(dd.button, "OnLeave")
+        eq(dd.arrow.alpha, ns.UI.IDLE_ALPHA); eq(dd.row.wash.shown, false)
         Fire(dd.button, "OnClick")
         local menu = menus[#menus]
         ok(menu, "dropdown opens UI.DropdownMenu")
-        eq(menu.anchor, dd.button, "menu anchors to the button")
+        eq(menu.anchor, dd.button, "menu anchors to the face")
         eq(#menu.items, 3)
         eq(menu.items[1].text, "Gamma", "menu follows sorting")
         eq(menu.items[2].text, "Alpha"); eq(menu.items[3].text, "Beta")
@@ -290,25 +431,31 @@ local ran, err = pcall(function()
         ok(not menu.items[1].isActive, "others are not marked")
         menu.items[1].onClick()
         eq(s.sets[1], "c", "picking an item sets its key")
-        eq(dd.text.text, "Pick: Gamma", "dropdown refreshes after set")
+        eq(dd.text.text, "Gamma", "dropdown refreshes after set")
         TooltipShows(dd, "Choose one", "dropdown tooltip shows desc", dd.button)
+        TooltipShows(dd, "Choose one", "and so does the row", dd.row)
         dd:SetEnabled(false)
         eq(dd.button:IsEnabled(), false, "disabled dropdown button")
         local opened = #menus
         Fire(dd.button, "OnClick"); eq(#menus, opened, "and opens no menu")
-        local wide = W.Dropdown(Obj("Frame"), { label = "A label that is long", get = function() return "a" end,
-            values = { a = "A value that is long as well" } })
-        wide:SetWidth(188); wide:Refresh()
-        ok(wide:LabelCut(), "a dropdown wider than its cell asks for more columns")
-        eq(wide.button.width, 188, "and is capped at the cell")
-        wide:SetWidth(392); wide:Refresh()
-        ok(not wide:LabelCut(), "two columns fit it")
-        local narrow = W.Dropdown(Obj("Frame"), { label = "P", get = function() return "a" end, values = { a = "A" } })
-        narrow:SetWidth(188); narrow:Refresh()
-        eq(narrow.button.width, 150, "a short dropdown keeps the 150 px minimum")
+        Fire(dd.button, "OnEnter"); eq(dd.row.wash.shown, false, "nor hovers"); eq(dd.arrow.alpha, ns.UI.IDLE_ALPHA)
+        Fire(dd.button, "OnLeave")
+        local long = string.rep("v", 60)
+        local wide = W.Dropdown(Obj("Frame"), { label = "P", get = function() return "a" end, values = { a = long } })
+        wide:SetWidth(600); wide:Refresh()
+        eq(wide.text.width, K.CONTROL_W - 6 - 12 - 6 - 6, "a long value is cut to 190 px inside the face")
+        eq(wide.button.width, K.CONTROL_W, "and the face keeps its width")
+        TooltipShows(wide, long, "the cut value is in the tooltip", wide.button)
+        local blank = W.Dropdown(Obj("Frame"), { label = "Copy From", get = NOOP, values = { a = "A" } })
+        blank:Refresh()
+        eq(blank.text.text, "Choose...", "no value shows the placeholder"); eq(blank.text.color[1], 0.5, "in grey")
         local unknown = W.Dropdown(Obj("Frame"), { label = "P", get = function() return "zz" end, values = { a = "A" } })
         unknown:Refresh()
-        eq(unknown.text.text, "P", "a value that is no choice shows the label alone, never the first choice")
+        eq(unknown.text.text, "Choose...", "a value that is no choice shows the placeholder, never the first choice")
+        blank.opts = { label = "Mode", get = function() return "a" end, values = { a = "A" } }
+        blank:Refresh()
+        eq(blank.text.text, "A"); eq(blank.text.color[1], 1, "a pooled face turns white again with a value")
+        eq(blank.label.text, "Mode", "and takes the new label")
 
         local plain = W.Dropdown(Obj("Frame"), { label = "P", get = function() return 2 end, set = NOOP,
             values = { [10] = "Ten", [2] = "Two", [1] = "One" } })
@@ -347,13 +494,15 @@ local ran, err = pcall(function()
         eq(sl.slider.value, 0.5, "slider reads get on Refresh")
         eq(sl.valueText.text, "50%", "percent value text")
         eq(sl.label.text, "Scale")
-        eq(sl.valueText.width, 48, "the value box is narrow")
-        eq(sl.valueText.points[1][1], "RIGHT", "the value box sits at the right edge")
-        eq(sl.label.points[1][1], "LEFT", "the label is inline at the left")
-        eq(sl.slider.points[1][2], sl.label, "the track starts after the label"); eq(sl.slider.points[1][4], 8)
-        eq(sl.slider.points[2][2], sl.valueText, "and ends before the value box"); eq(sl.slider.points[2][4], -8)
+        eq(sl.valueText.width, 48, "the value box is 48 px"); eq(sl.valueText.height, K.FACE_H)
+        eq(sl.valueText.points[1][1], "RIGHT", "the value box sits at the face's right edge"); eq(sl.valueText.points[1][2], sl.row.face)
+        eq(sl.label, sl.row.label, "the label is the row's")
+        eq(sl.slider.points[1][1], "LEFT"); eq(sl.slider.points[1][2], sl.row.face, "the track starts at the face"); eq(sl.slider.points[1][4], 0)
+        eq(sl.slider.width, 164, "a 164 px track"); eq(164 + 8 + 48, K.CONTROL_W, "track, gap and value box fill the face")
+        TooltipShows(sl, "How big", "the track shows the row's tooltip", sl.slider)
+        TooltipShows(sl, "How big", "and so does the value box", sl.valueText)
         eq(sl.track.height, 4, "a 4 px track"); eq(sl.thumb.width, 8); eq(sl.thumb.height, 14)
-        eq(sl:Height(), 24, "a slider is one 24 px row")
+        eq(sl:Height(), 26, "a slider is one 26 px row")
         Fire(sl.slider, "OnValueChanged", 0.537, true)
         eq(store.v, 0.55, "user drag sets a snapped value")
         eq(sl.valueText.text, "55%", "value text follows the set")
@@ -390,10 +539,7 @@ local ran, err = pcall(function()
         eq(wc.slider.obey, true)
         Fire(wc.slider, "OnValueChanged", 10, true)
         eq(writ.v, 10, "drag sets 10")
-        Fire(wc.slider, "OnMouseWheel", 1)
-        eq(writ.v, 15, "the wheel moves by bigStep")
-        Fire(wc.slider, "OnMouseWheel", -1)
-        eq(writ.v, 10)
+        ok(not rawget(wc.slider, "mouseWheel") and not wc.slider.scripts.OnMouseWheel, "the slider leaves the wheel to the page")
         writ.v = 3
         wc:Refresh()
         wc.valueText:SetFocus()
@@ -435,18 +581,19 @@ local ran, err = pcall(function()
     do
         local runs = 0
         local b = W.Action(Obj("Frame"), { label = "Go", desc = "Runs it", run = function() runs = runs + 1 end })
-        eq(b:Height(), 24, "an action is one 24 px row")
+        eq(b:Height(), 26, "an action is one 26 px row")
         eq(b.button.height, 22, "a 22 px stretch button"); eq(b.button.template, "UIMenuButtonStretchTemplate")
         eq(b.button.points[1][1], "LEFT", "left-aligned")
-        eq(b.button.width, 96, "a short label takes the minimum width"); eq(b:Width(), 96)
+        b:Layout(150)
+        eq(b.button.width, 150, "a short label still fills its cell"); eq(b.width, 150); eq(b.frame.width, 150)
+        eq(b.label.width, 10, "a short label keeps its own width"); eq(b.label.points[1][1], "CENTER", "centred")
         local long = W.Action(Obj("Frame"), { label = "Show the test banner", run = NOOP })
-        eq(long.button.width, 5 * 20 + 24, "a button is its text plus 24")
         long.opts = { label = string.rep("x", 60), run = NOOP }
         long:SetWidth(188); long:Refresh()
-        eq(long:Width(), 188, "and at most its cell"); ok(long:LabelCut(), "a cut label asks for another column")
+        eq(long.width, 188, "a long label keeps the cell width"); eq(long.button.width, 188)
+        eq(long.label.width, 188 - 24, "and is cut inside the button")
         long:SetWidth(392); long:Refresh()
-        eq(long:Width(), 5 * 60 + 24, "which it takes only as far as its text needs"); ok(not long:LabelCut())
-        ok(not b:LabelCut(), "a short label keeps one column")
+        eq(long.width, 392, "a wider cell gives a wider button, never its text width")
         Fire(b.button, "OnClick")
         eq(runs, 1, "button runs without confirm")
         TooltipShows(b, "Runs it", "button tooltip shows desc", b.button)
@@ -520,7 +667,18 @@ local ran, err = pcall(function()
         inp.box:SetText("Typed")
         inp.box:ClearFocus()
         eq(#s.sets, 1, "focus loss does not commit")
-        eq(inp.box.text, "New", "focus loss reverts the typed text")
+        inp:Refresh()
+        eq(inp.box.text, "Typed", "focus loss keeps the typed text pending through a refresh")
+        eq(inp.okButton.shown, true, "with OK still offered")
+        Fire(inp.box, "OnEscapePressed")
+        eq(inp.box.text, "New", "escape drops the pending text")
+        inp.frame:Hide()
+        inp.box:SetFocus()
+        inp.box:SetText("Closed")
+        inp.box:ClearFocus()
+        eq(#s.sets, 1, "focus lost by hiding the page does not commit")
+        eq(inp.box.text, "New", "and reverts the typed text")
+        inp.frame:Show()
         inp.box:SetFocus()
         inp.box:SetText("Discard")
         Fire(inp.box, "OnEscapePressed")
@@ -550,8 +708,93 @@ local ran, err = pcall(function()
         TooltipShows(inp, "Profile name", "input tooltip shows desc")
         inp:SetEnabled(false)
         eq(inp.box:IsEnabled(), false, "disabled input")
-        eq(inp:Height(), 42, "an input keeps its label above: 18 + 24"); eq(inp.box.points[1][5], -18)
+        eq(inp:Height(), 26, "an input is one 26 px row"); eq(inp.label, inp.row.label, "its label is on the row")
+        eq(inp.box.parent, inp.row.face); eq(inp.box.points[1][2], inp.row.face); eq(inp.box.points[1][4], 0)
+        eq(inp.box.width, K.CONTROL_W); eq(inp.box.height, K.FACE_H, "a 220 x 22 box")
+        eq(inp.okButton.parent, inp.box, "OK sits inside the box"); eq(inp.okButton.points[1][1], "RIGHT")
+        TooltipShows(inp, "Profile name", "the box shows the row's tooltip", inp.box)
         eq(inp.okButton.template, "UIMenuButtonStretchTemplate")
+    end
+
+    do
+        local L = ns.UI.Layout
+        eq(K.ROW_H, L.HEADER_H, "a settings row is a header tall"); eq(K.FACE_H, 22)
+        eq(K.CONTROL_X, 280); eq(K.CONTROL_W, 220)
+        eq(K.LABEL_W, K.CONTROL_X - L.LABEL_X - L.GROUP_GAP, "the label ends a group gap before the control")
+        local lines
+        local show = ns.UI.ShowLinesTooltip
+        ns.UI.ShowLinesTooltip = function(_, l) lines = l end
+        local reason = "Requires: Questie"
+        local row = K.Row(Obj("Frame"), { reason = function() return reason end })
+        row.label:SetText("Show waypoints with")
+        row:SetTip(function() return { { left = "Show waypoints with", gold = true }, { left = "Picks the tool." } } end)
+        eq(row.height, 26, "the row is 26 px"); eq(row.label:GetWidth(), K.LABEL_W, "the label is LABEL_W wide")
+        eq(row.label.wrap, false, "the label never wraps"); eq(row.label.color[1], 1, "a white label")
+        eq(row.label.points[1][1], "LEFT"); eq(row.label.points[1][4], L.LABEL_X, "the label starts at LABEL_X")
+        eq(row.face.points[1][1], "TOPLEFT"); eq(row.face.points[1][4], K.CONTROL_X, "the face starts at CONTROL_X")
+        eq(row.face.points[1][5], -(26 - K.FACE_H) / 2, "and is centred in the row")
+        eq(row.face.width, K.CONTROL_W); eq(row.face.height, K.FACE_H)
+        Fire(row, "OnEnter")
+        eq(row.wash.shown, true, "hover washes the row"); eq(#lines, 2, "the given lines, no reason while enabled")
+        Fire(row, "OnLeave")
+        eq(row.wash.shown, false, "leaving clears the wash")
+
+        row:SetEnabled(false)
+        eq(row.label.color[1], 0.5, "disabled: the label is grey"); eq(row.face.alpha, ns.UI.DISABLED_ALPHA, "and the face dims")
+        Fire(row, "OnEnter")
+        eq(row.wash.shown, false, "no hover while disabled")
+        eq(lines[#lines].left, reason); ok(lines[#lines].grey, "the tooltip names why, in grey")
+        Fire(row, "OnLeave")
+        row:SetEnabled(true)
+        eq(row.label.color[1], 1, "enabled again: white"); eq(row.face.alpha, 1)
+
+        local long = string.rep("x", 80)
+        row.label:SetText(long)
+        row:SetTip(function() return { { left = "Short", gold = true } } end)
+        ok(row:LabelCut(), "a 400 px label is cut")
+        Fire(row, "OnEnter")
+        eq(lines[1].left, long, "the full label comes first"); ok(lines[1].gold); eq(lines[2].left, "Short")
+        Fire(row, "OnLeave")
+        row:SetTip(function() return { { left = long, gold = true } } end)
+        Fire(row, "OnEnter")
+        eq(#lines, 1, "a label already first is not repeated")
+        Fire(row, "OnLeave")
+        local shared = { { left = "Show waypoints with", gold = true } }
+        row.label:SetText("Show waypoints with")
+        row:SetTip(function() return shared end)
+        row:SetEnabled(false)
+        Fire(row, "OnEnter"); Fire(row, "OnLeave"); Fire(row, "OnEnter")
+        eq(#lines, 2, "hovering twice adds the reason once"); eq(lines[2].left, reason)
+        eq(#shared, 1, "the tip's own table is left alone")
+        Fire(row, "OnLeave")
+        row.label:SetText(long)
+        Fire(row, "OnEnter")
+        eq(#shared, 1, "nor does a cut label write into it")
+        Fire(row, "OnLeave")
+        row:SetEnabled(true)
+        ns.UI.ShowLinesTooltip = show
+
+        local create = _G.CreateFrame
+        local base = { SetEnabled = NOOP, EnableMouse = NOOP }
+        for k, fn in pairs(Methods) do base[k] = base[k] or fn end
+        local first = true
+        _G.CreateFrame = function(kind, name, parent, template)
+            local o = create(kind, name, parent, template)
+            if first then first = false; setmetatable(o, { __index = base }) end
+            return o
+        end
+        local clashed, why = pcall(K.Row, Obj("Frame"), {})
+        _G.CreateFrame = create
+        ok(not clashed and tostring(why):find("SetEnabled", 1, true), "a row method that would shadow a frame method errors: " .. tostring(why))
+
+        local ww = K.New({}, row, K.ROW_H)
+        ww.row, ww.label = row, row.label
+        ww:SetEnabled(false)
+        eq(row.label.color[1], 0.5, "Widget:Paint greys a row widget's label"); eq(row.face.alpha, ns.UI.DISABLED_ALPHA)
+        eq(row.alpha, 1, "the row itself stays opaque so the label reads grey, not faded")
+        ww:SetEnabled(true); ww:SetDim(true)
+        eq(row.label.color[1], 0.5, "a dimmed block greys it too")
+        ww:SetDim(false); eq(row.label.color[1], 1)
     end
 
     do
@@ -562,7 +805,7 @@ local ran, err = pcall(function()
         eq(h:Height(), 26); eq(h.label.points[1][1], "LEFT"); eq(h.label.points[1][4], ns.UI.Layout.LABEL_X)
         eq(h.rule.height, 1, "a 1 px rule")
         eq(h.rule.points[1][1], "BOTTOMLEFT"); eq(h.rule.points[2][1], "BOTTOMRIGHT", "on the last pixel row, full width")
-        eq(h.switch.shown, false, "no switch without a toggle"); eq(h.note.shown, false, "no note")
+        eq(h.note.shown, false, "no note")
         eq(h.label.color[2], 0.82, "gold")
 
         local gated = W.Header(Obj("Frame"), { label = "Quest Sync", note = "Requires: Questie" })
@@ -571,33 +814,17 @@ local ran, err = pcall(function()
         eq(gated.note.points[1][2], gated.label, "right of the title")
         eq(gated.label.color[1], 0.5, "and its title is grey")
 
-        local s = Store(true)
-        local gate = false
-        local sw = W.Header(Obj("Frame"), { label = "Layer Prompt", toggle = { label = "Enable", desc = "Asks for a layer.",
-            get = s.get, set = s.set, disabled = function() return gate end } })
+        local made, create = {}, _G.CreateFrame
+        _G.CreateFrame = function(kind, ...)
+            made[#made + 1] = kind
+            return create(kind, ...)
+        end
+        local sw = W.Header(Obj("Frame"), { label = "Layer Prompt", toggle = { label = "Enable", get = function() return true end, set = NOOP } })
+        _G.CreateFrame = create
         sw:SetWidth(600); sw:Refresh()
-        eq(sw.switch.shown, true, "a switchable feature has its switch in the header")
-        eq(sw.switch.width, 16); eq(sw.switch.points[1][1], "RIGHT")
-        eq(sw.switch.iconName, "toggleOn"); eq(sw.switch.idleAlpha, 1)
-        local lines
-        local show = ns.UI.ShowLinesTooltip
-        ns.UI.ShowLinesTooltip = function(_, l) lines = l end
-        Fire(sw.switch, "OnEnter")
-        eq(lines[1].left, "Switch off Layer Prompt"); ok(lines[1].gold); eq(lines[2].left, "It is on."); ok(lines[2].grey)
-        eq(lines[3].left, "Asks for a layer.")
-        Fire(sw.switch, "OnLeave")
-        Fire(sw.switch, "OnClick")
-        eq(s.sets[1], false, "a click switches it off")
-        eq(sw.on, false); eq(sw.switch.iconName, "toggleOff"); eq(sw.switch.idleAlpha, ns.UI.IDLE_ALPHA)
-        eq(sw.label.color[1], 0.5, "off: the title is grey")
-        Fire(sw.switch, "OnEnter")
-        eq(lines[1].left, "Switch on Layer Prompt"); eq(lines[2].left, "It is off.")
-        Fire(sw.switch, "OnLeave")
-        ns.UI.ShowLinesTooltip = show
-        gate = true
-        sw:Refresh()
-        Fire(sw.switch, "OnClick")
-        eq(#s.sets, 1, "a gated switch sets nothing")
+        eq(sw.switch, nil, "W.Header has no switch")
+        eq(table.concat(made, ","), "Frame", "W.Header has no switch child")
+        eq(sw.label.color[2], 0.82, "a header stays gold whatever the old toggle field says")
     end
 
     do
@@ -614,6 +841,9 @@ local ran, err = pcall(function()
         eq(t.text.color[1], 0.5, "help text is grey"); eq(small.text.color[1], 0.5, "and so are the small lines")
         eq(small:Height(), 12 + 4, "a text row is its string height plus 4")
         eq(W.Paragraph(Obj("Frame"), { label = "" }):Height(), 0, "an empty line takes no height")
+        local lead = W.Paragraph(Obj("Frame"), { label = "\n\nProfiles text" })
+        eq(lead.text.text, "Profiles text", "a leading newline is trimmed")
+        eq(W.Paragraph(Obj("Frame"), { label = "\n" }):Height(), 0, "a blank line takes no height")
     end
 end)
 

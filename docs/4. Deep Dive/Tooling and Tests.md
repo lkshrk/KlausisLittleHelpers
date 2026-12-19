@@ -126,6 +126,7 @@ Each guard proves itself on a seeded violation inside its test, and names every 
 | `repfinder_layout_constants_test.lua` | edges, gaps and heights from `UI.Layout` / `R.UI.Layout` on the rail, the Reputation page and the Books page |
 | `hub_grid_test.lua`, `hub_grid_gaps_test.lua`, `hub_grid_sections_test.lua` | the Board grid, panels, band and vertical rhythm of every hub section |
 | `textures_test.lua` | atlas native sizes, plain fallbacks, our own media, no hard-coded texture paths |
+| `settings_walk_test.lua` | every settings page, plain and skinned: grid and value-row positions, the 30 px pitch, label fit, 22 px stretch buttons, the row hover wash, the alpha scale, slider parts, one dropdown arrow |
 | `ui_button_contract_test.lua` | stretch buttons at 22 px, icon buttons at 16 or 20 px |
 | `repfinder_literals_test.lua` | no literal alphas or text colours |
 | `typescale_test.lua` | no font call outside `UI.Style`, only the five text roles |

@@ -41,6 +41,7 @@ Textures.NAMES = {
     sortAsc = { eui = "icons\\eui-arrow-up3", file = "Interface\\ChatFrame\\ChatFrameExpandArrow", fileRotation = math.pi / 2 },
     sortDesc = { eui = "icons\\eui-arrow-down3", file = "Interface\\ChatFrame\\ChatFrameExpandArrow", fileRotation = -math.pi / 2 },
     foldOpen = { eui = "icons\\eui-arrow-down3", file = "Interface\\ChatFrame\\ChatFrameExpandArrow", fileRotation = -math.pi / 2 },
+    dropdownArrow = { eui = "icons\\eui-arrow-down3", file = "Interface\\ChatFrame\\ChatFrameExpandArrow", fileRotation = -math.pi / 2, native = 16 },
     zoneLeft = { atlas = "options_listexpand_left" },
     zoneMiddle = { atlas = "_options_listexpand_middle" },
     zoneRight = { atlas = "options_listexpand_right" },
