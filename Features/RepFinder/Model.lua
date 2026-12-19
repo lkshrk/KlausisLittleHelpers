@@ -124,17 +124,11 @@ local function Discovered(id)
     return type(data) == "table" and type(data.name) == "string" and data.name ~= ""
 end
 
-function R.PlayerRace()
-    if not _G.UnitRace then return nil end
-    local name, file = _G.UnitRace("player")
-    return ns.Plain.Text(file), ns.Plain.Text(name)
-end
-
 local function RaceFields(fm)
     local races = ns.Data.RepRewardRaces and ns.Data.RepRewardRaces[fm.faction.id]
     if not races then return end
-    local race, raceName = R.PlayerRace()
-    fm.raceFree = ns.RepFinderLogic.RaceFree(races, race)
+    local race, raceName = ns.Reputation.PlayerRace()
+    fm.raceFree = ns.Reputation.RaceFree(races, race)
     fm.raceName = fm.raceFree and raceName or nil
 end
 
@@ -154,12 +148,13 @@ local function FallbackModel(message, indexing)
     return model
 end
 
-local function AllShared(rec, recs)
+local function AllShared(rec, lookup)
+    local any
     for id in pairs(rec.entry and rec.entry.members or { [rec.id] = true }) do
-        local member = recs[id]
-        if member and not member.sharedFrom then return nil end
+        local member = lookup(id)
+        if member and member.sharedFrom then any = true elseif member and not member.outside then return nil end
     end
-    return rec.sharedFrom ~= nil or nil
+    return any
 end
 
 local function Distinct(model, key, ids, seen)
@@ -209,13 +204,14 @@ function R.BuildModel()
             if x.giver then givers[#givers + 1] = x.giver end
             givers[#givers + 1] = DropPoint(x)
         end
-        local entries, memberOf = L.FoldChains(array, function(id) return recs[id] or extra[id] end)
+        local function lookup(id) return recs[id] or extra[id] end
+        local entries, memberOf = L.FoldChains(array, lookup)
         local shared = 0
         for _, rec in ipairs(array) do
             if rec.sharedFrom then shared = shared + 1 end
         end
         for _, rec in ipairs(entries) do
-            rec.shared = AllShared(rec, recs)
+            rec.shared = AllShared(rec, lookup)
             if #rec.entry.chain >= 2 then rec.chainRep = ChainSum(rec.entry.chain, chainCtx.completed) end
             if rec.outside and rec.giver then givers[#givers + 1] = rec.giver end
         end

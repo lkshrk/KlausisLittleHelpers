@@ -19,20 +19,20 @@ function Q.Store()
     return global.RepTracker.counts
 end
 
-local function ExtraOf(entry)
+local function RawExtra(entry)
     return type(entry) == "table" and type(entry.extra) == "table" and entry.extra or nil
 end
 
 function Q.Pick(learnedFor, entry, itemID)
     if type(itemID) ~= "number" then return nil end
-    local extra = ExtraOf(entry)
+    local extra = RawExtra(entry)
     return Valid(type(learnedFor) == "table" and learnedFor[itemID]) or Valid(type(entry) == "table" and entry[itemID])
         or Valid(extra and extra[itemID])
 end
 
 function Q.ExtraOf(entry)
     local out = {}
-    for itemID, count in pairs(ExtraOf(entry) or {}) do
+    for itemID, count in pairs(RawExtra(entry) or {}) do
         count = Valid(count)
         if type(itemID) == "number" and count then out[#out + 1] = { id = itemID, count = count } end
     end

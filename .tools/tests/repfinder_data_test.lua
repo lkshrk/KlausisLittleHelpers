@@ -150,6 +150,22 @@ for _, f in ipairs(F) do ok(not icons[f.icon] or f.id == 92 or f.id == 93, f.nam
 ok(covered(byId[21], 8857) and covered(byId[369], 8585) and covered(byId[369], 8586), "the goblin AQ and Isle of Dread quests are not live")
 for _, id in ipairs({ 72, 47, 54, 69 }) do ok(covered(byId[id], 7781) and covered(byId[id], 7782), id .. " Lord of Blackrock not live") end
 for _, id in ipairs({ 76, 81, 68, 530 }) do ok(covered(byId[id], 7783) and covered(byId[id], 7784), id .. " Lord of Blackrock not live") end
+local SIGNETS = {
+    [72] = { 8814, 8837, { 8814, 8822, 8836, 8837 } }, [47] = { 8813, 8835, { 8813, 8821, 8834, 8835 } },
+    [54] = { 8812, 8839, { 8812, 8820, 8838, 8839 } }, [69] = { 8811, 8831, { 8811, 8819, 8830, 8831 } },
+    [76] = { 8815, 8841, { 8815, 8823, 8840, 8841 } }, [81] = { 8818, 8843, { 8818, 8825, 8842, 8843 } },
+    [68] = { 8817, 8833, { 8817, 8826, 8832, 8833 } }, [530] = { 8816, 8845, { 8816, 8824, 8844, 8845 } },
+}
+for id, signets in pairs(SIGNETS) do
+    local low, high = signets[1], signets[2]
+    for _, quest in ipairs(signets[3]) do ok(covered(byId[id], quest), quest .. " Commendation Signet not live for " .. id) end
+    ok(not covered(byId[id], low - 1) and not covered(byId[id], high + 1), id .. " signet range ends at " .. low .. "-" .. high)
+    local inside = 0
+    for _, range in ipairs(byId[id].notLive) do
+        if range[1] <= high and range[2] >= low then inside = inside + 1; eq(range[1], low, id .. " range start"); eq(range[2], high, id .. " range end") end
+    end
+    eq(inside, 1, id .. " has one signet range")
+end
 for _, id in ipairs({ 7796, 7801, 7806, 7812 }) do for _, f in ipairs(KIN["alliance-cities"]) do ok(not covered(byId[f], id), id .. " Additional Runecloth stays listed") end end
 for _, id in ipairs({ 509, 510, 730, 729, 890, 889 }) do eq(byId[id].notLive, nil, id .. " has no quest marked not live"); ok(byId[id].note, id .. " note") end
 eq(ns.Data.RepQuestFixes[97281].startItem, 277661, "A Simmering Storm starts from the Dull Storm Orb")

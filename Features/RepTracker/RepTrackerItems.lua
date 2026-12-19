@@ -182,7 +182,7 @@ end
 
 local function Report(questID, itemID, count)
     local entry = (ns.Data.RepTurnInCounts or {})[questID]
-    local listed = entry and (entry[itemID] or (type(entry.extra) == "table" and entry.extra[itemID]))
+    local listed = ns.QuestItemCounts.Pick(nil, entry, itemID)
     local key = questID .. ":" .. itemID
     if type(listed) ~= "number" or listed == count or reported[key] then return end
     reported[key] = true

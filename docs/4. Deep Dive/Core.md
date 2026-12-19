@@ -210,6 +210,7 @@ The one home of reputation standing data, read by the Rep Finder, the Rep Tracke
 | `STANDINGS` | Per standing: floor, reaction (1 to 8), English name. |
 | `TierIndex(value)`, `TierLabel(index)`, `StandingLabel(value)` | The labels are the client's `FACTION_STANDING_LABELn`, else the English name. |
 | `Standing(data, start)` | `{ label, reaction, value, cur, max, capped }` from a `C_Reputation` faction table, or from the `start` standing without data. A capped standing reads 1/1. |
+| `PlayerRace()`, `RaceFree(races, race)` | The player's race file token and name from `UnitRace`, through `ns.Plain` (nil when secret or missing); the set of items in a `RepRewardRaces` faction table that race buys at any standing (nil when none). Read by the Rep Finder model and `ns.ItemSources`. |
 | `Reaction(st)` | The standing's reaction; 4 without one. |
 | `Color(reaction)` | `FACTION_BAR_COLORS`, else a fallback table. |
 | `FactionName(id)` | The client's name through `ns.Plain.Text`, else the `ns.Data.RepFactions` name, else nil. `R.UI.Style.FactionName` in the Rep Finder is an alias. |

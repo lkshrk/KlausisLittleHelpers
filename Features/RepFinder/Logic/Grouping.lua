@@ -36,9 +36,17 @@ end
 
 local UNKNOWN = {}
 
+local kinById, kinList, kinCount = {}, nil, 0
+
 local function KinOf(id)
-    local faction = L.FactionById(id)
-    return faction and faction.kin
+    local list = ns.Data.RepFactions or {}
+    if list ~= kinList or #list ~= kinCount then
+        kinById, kinList, kinCount = {}, list, #list
+        for _, faction in ipairs(list) do
+            if kinById[faction.id] == nil then kinById[faction.id] = faction.kin or false end
+        end
+    end
+    return kinById[id] or nil
 end
 
 function L.SharedFrom(factionId, rewards)

@@ -22,20 +22,6 @@ end
 
 L.ANY_STANDING = "Any standing for your race"
 
-function L.RaceFree(races, race)
-    if type(races) ~= "table" or type(race) ~= "string" then return nil end
-    local free
-    for item, list in pairs(races) do
-        for _, token in ipairs(type(list) == "table" and list or {}) do
-            if token == race then
-                free = free or {}
-                free[item] = true
-            end
-        end
-    end
-    return free
-end
-
 function L.RaceGroups(groups, free)
     if not free then return groups end
     local own, from, out = {}, {}, {}

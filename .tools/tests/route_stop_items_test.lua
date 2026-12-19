@@ -6,10 +6,13 @@ _G.C_Item = {
     GetItemIconByID = function() return 1 end,
 }
 local log = {}
-ns.QuestItemCounts = {
-    Objectives = function(id) return log[id] or {} end,
-    Extra = function(id) if id == 8385 then return { { id = 274895, count = 3 } } end return {} end,
-}
+local db = { global = {} }
+ns.GetDB = function() return db end
+ns.Data = ns.Data or {}
+ns.Data.RepTurnInCounts = { [8385] = { [20560] = 3, extra = { [274895] = 3 } } }
+addon("Core/QuestItemCounts.lua")
+local QIC = ns.QuestItemCounts
+QIC.Objectives = function(id) return log[id] or {} end
 addon("Features/TurnInRoute/RouteStopItems.lua")
 local Items = ns.RouteStopItems
 
@@ -31,6 +34,12 @@ eq(#Items.Of(stop(8385)), 0, "a quest not in the log gets no extra items")
 log[1] = { { type = "item", text = "Feather: 1/5", numFulfilled = 1, numRequired = 5 } }
 eq(#Items.Of(stop(1)), 1, "a quest without extra items keeps its log objectives")
 
-ns.QuestItemCounts.Extra = nil
+log[8385] = { { type = "item", text = "Alterac Valley Mark of Honor: 3/3", numFulfilled = 3, numRequired = 3 } }
+QIC.Learn(8385, 274895, 1)
+items = Items.Of(stop(8385))
+eq(items[2].need, 1, "a learned count wins over the declared extra count")
+eq(Items.CountText(items[2]), "2/1")
+
+QIC.Extra = nil
 log[8385] = { { type = "item", text = "Alterac Valley Mark of Honor: 3/3", numFulfilled = 3, numRequired = 3 } }
 eq(#Items.Of(stop(8385)), 1, "without Extra only the log is read")

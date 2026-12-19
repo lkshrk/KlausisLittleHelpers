@@ -815,4 +815,16 @@ do
     RT.Stop()
     ns.Hub = nil
 end
+do
+    local counts, reports, realPrint = ns.Data.RepTurnInCounts, {}, ns.Print
+    counts[999001] = { [111] = 2, extra = { [222] = 3 } }
+    ns.Print = function(msg) reports[#reports + 1] = msg end
+    ns.RepTrackerItems.OnProgress(999001, { { 111, 5 }, { 222, 3 } }, false)
+    eq(#reports, 1, "a count unlike the table is reported, a matching extra count is not")
+    ok(reports[1]:find("item 111;", 1, true), "the report names the item")
+    ns.RepTrackerItems.OnProgress(999001, { { 222, 4 } }, false)
+    eq(#reports, 2, "an extra count unlike the table is reported too")
+    ok(reports[2]:find("says 3.", 1, true), "with the declared extra count")
+    counts[999001], ns.Print = nil, realPrint
+end
 env.Restore()

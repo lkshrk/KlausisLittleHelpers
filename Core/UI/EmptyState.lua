@@ -21,10 +21,8 @@ function UI.EmptyState(parent, width)
     function e:Fit(w)
         self:SetWidth(w)
         self.heading:SetWidth(w)
-        if self.detail then
-            self.detail:SetWidth(math.min(w, TEXT_WIDTH))
-            if self.spec then self:Set(self.spec) end
-        end
+        if self.detail then self.detail:SetWidth(math.min(w, TEXT_WIDTH)) end
+        if self.spec then self:Set(self.spec) end
     end
 
     function e:Set(spec)

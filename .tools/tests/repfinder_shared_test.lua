@@ -32,6 +32,13 @@ eq(L.SharedFrom(BB, { { GZ, 200 }, { BB, 62 }, { GZ, 100 } }), GZ, "rewards of o
 eq(L.SharedFrom(BB, nil), nil); eq(L.SharedFrom(BB, { "junk", { GZ } }), nil, "malformed rewards share nothing")
 eq(L.SharedTitle("steamwheedle"), "Shared from other towns"); eq(L.SharedTitle("alliance-cities"), "Shared from other cities")
 eq(L.SharedTitle("horde-cities"), "Shared from other cities")
+do
+    local real = ns.Data.RepFactions
+    ns.Data.RepFactions = { { id = GZ, kin = "steamwheedle" }, { id = BB } }
+    eq(L.SharedFrom(BB, { { GZ, 250 }, { BB, 62 } }), nil, "a new faction list is read again")
+    ns.Data.RepFactions = real
+    eq(L.SharedFrom(BB, { { GZ, 250 }, { BB, 62 } }), GZ)
+end
 
 local function Rec(id, extra)
     local r = { id = id, time = id, prereqs = {}, entry = { members = { [id] = true } } }

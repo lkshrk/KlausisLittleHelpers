@@ -207,6 +207,7 @@ def render_evidence(base, baseline, records):
     saved = {'base': hashlib.sha256(base.encode()).hexdigest(), 'records': [
         {'faction': key[0], 'item': key[1], 'fields': fields} for key, fields in sorted(records.items())]}
     lines = [EVIDENCE_BEGIN + json.dumps(saved, sort_keys=True, separators=(',', ':')) + '\n']
+    guarded = set()
     for (faction, item), fields in sorted(records.items()):
         if (fields.get('standing') or {}).get('value') != (baseline.get((faction, item), {}).get('standing') or {}).get('value'):
             raise ValueError('standing updates are not supported')
@@ -222,6 +223,8 @@ def render_evidence(base, baseline, records):
                 attrs += 'id = ' + str(part['id']) + ', '
             parts.append('{ ' + attrs + 'amount = ' + str(part['amount']) + (', base = true' if part.get('base') else '') + ' }')
         parts.append('quantity = ' + str(value['quantity']))
-        lines.append('ns.Data.RepRewardCosts[' + str(faction) + '] = ns.Data.RepRewardCosts[' + str(faction) + '] or {}\n')
+        if faction not in guarded:
+            guarded.add(faction)
+            lines.append('ns.Data.RepRewardCosts[' + str(faction) + '] = ns.Data.RepRewardCosts[' + str(faction) + '] or {}\n')
         lines.append('ns.Data.RepRewardCosts[' + str(faction) + '][' + str(item) + '] = { ' + ', '.join(parts) + ' }\n')
     return base + ''.join(lines) + EVIDENCE_END

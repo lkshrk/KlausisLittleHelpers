@@ -246,6 +246,18 @@ ns.Data.RepRewardCosts = { [1] = { [2] = { { kind = "currency", id = 3402, amoun
         self.assertEqual(rewards.catalog_evidence(updated)[(1, 2)]['price']['source'], 'fixture vendor')
         self.assertEqual(rewards.update_catalog_evidence(updated, {})[0], updated)
 
+    def test_cost_guard_is_written_once_per_faction(self):
+        base = 'local _, ns = ...\nns.Data = {}\nns.Data.RepRewards = { [1] = { [5] = { 2, 3 } }, [4] = { [5] = { 6 } } }\nns.Data.RepRewardCosts = {}\n'
+        money = lambda n: evidence(price({'kind': 'money', 'amount': n}), 'forever', 'fixture')
+        updated, _ = rewards.update_catalog_evidence(base, {(1, 2): {'price': money(5)}, (1, 3): {'price': money(7)}, (4, 6): {'price': money(9)}})
+        block = updated.split(rewards.EVIDENCE_BEGIN, 1)[1]
+        self.assertEqual(block.count('ns.Data.RepRewardCosts[1] = ns.Data.RepRewardCosts[1] or {}'), 1)
+        self.assertEqual(block.count('ns.Data.RepRewardCosts[4] = ns.Data.RepRewardCosts[4] or {}'), 1)
+        for line in ('ns.Data.RepRewardCosts[1][2] = { { kind = "money", amount = 5 }', 'ns.Data.RepRewardCosts[1][3] = { { kind = "money", amount = 7 }',
+                     'ns.Data.RepRewardCosts[4][6] = { { kind = "money", amount = 9 }'):
+            self.assertIn(line, block)
+        self.assertEqual(rewards.update_catalog_evidence(updated, {})[0], updated)
+
     def test_damaged_begin_marker_rejected(self):
         base = 'local _, ns = ...\nns.Data = {}\nns.Data.RepRewards = { [1] = { [5] = { 2 } } }\nns.Data.RepRewardCosts = {}\n'
         updated, _ = rewards.update_catalog_evidence(base, {})

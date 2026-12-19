@@ -43,7 +43,7 @@ local function FromLog(questId, out)
         local name = api and api.GetItemNameByID and Plain.Text(api.GetItemNameByID(extra.id))
         if not (name and names[name]) then
             local have = api and api.GetItemCount and Plain.Number(api.GetItemCount(extra.id, false)) or 0
-            out[#out + 1] = { id = extra.id, name = name, have = have, need = extra.count }
+            out[#out + 1] = { id = extra.id, name = name, have = have, need = QIC.Need(questId, extra.id, name, #log + 1, log) or extra.count }
         end
     end
 end

@@ -206,6 +206,14 @@ local function Item(id)
     return { id = id, name = ItemName(id), have = C_Item.GetItemCount(id) or 0 }
 end
 
+local function AddItem(q, listed, id)
+    if not id then return end
+    local it = Item(id)
+    it.icon = C_Item.GetItemIconByID(id)
+    q.items[#q.items + 1] = it
+    listed[id] = true
+end
+
 local function Objective(lines)
     if type(lines) ~= "table" or not lines[1] then return nil end
     return table.concat(lines, " ")
@@ -273,23 +281,10 @@ function R.Record(id, factionId, inSet, kind, text)
         q.complete = C_QuestLog.IsComplete ~= nil and C_QuestLog.IsComplete(id) == true
     end
     if kind == "blocked" then q.blockedText, q.profession = text, R.QuestProfession(id) end
-    local objectives = data[F_OBJECTIVES]
-    for _, item in ipairs(type(objectives) == "table" and objectives[3] or {}) do
-        local itemId = item[1]
-        if itemId then
-            local it = Item(itemId)
-            it.icon = C_Item.GetItemIconByID(itemId)
-            q.items[#q.items + 1] = it
-        end
-    end
-    local listed = {}
-    for _, it in ipairs(q.items) do listed[it.id] = true end
+    local objectives, listed = data[F_OBJECTIVES], {}
+    for _, item in ipairs(type(objectives) == "table" and objectives[3] or {}) do AddItem(q, listed, item[1]) end
     for _, extra in ipairs(ns.QuestItemCounts and ns.QuestItemCounts.Extra(id) or {}) do
-        if not listed[extra.id] then
-            local it = Item(extra.id)
-            it.icon = C_Item.GetItemIconByID(extra.id)
-            q.items[#q.items + 1] = it
-        end
+        if not listed[extra.id] then AddItem(q, listed, extra.id) end
     end
     local inLog = q.items[1] and ns.QuestItemCounts.Objectives(id)
     for _, it in ipairs(q.items) do it.need = ns.QuestItemCounts.Need(id, it.id, it.name, #q.items, inLog) end

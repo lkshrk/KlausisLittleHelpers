@@ -73,6 +73,26 @@ function Rep.Reaction(st)
     return st and st.reaction or 4
 end
 
+function Rep.PlayerRace()
+    if type(_G.UnitRace) ~= "function" then return nil end
+    local name, file = _G.UnitRace("player")
+    return ns.Plain.Text(file), ns.Plain.Text(name)
+end
+
+function Rep.RaceFree(races, race)
+    if type(races) ~= "table" or type(race) ~= "string" then return nil end
+    local free
+    for item, list in pairs(races) do
+        for _, token in ipairs(type(list) == "table" and list or {}) do
+            if token == race then
+                free = free or {}
+                free[item] = true
+            end
+        end
+    end
+    return free
+end
+
 function Rep.Color(reaction)
     local bar = _G.FACTION_BAR_COLORS
     local r, g, b = unpack3(type(bar) == "table" and bar[reaction])

@@ -33,3 +33,14 @@ eq(Rep.FactionName(9), nil, "a secret name with no data name is nil")
 _G.issecretvalue = nil
 _G.C_Reputation = nil
 eq(Rep.FactionName(77), "Data Name", "no API: the data name")
+
+_G.UnitRace = function() return "Human", "Human" end
+local race, raceName = Rep.PlayerRace()
+eq(race, "Human"); eq(raceName, "Human")
+_G.issecretvalue = function(v) return v == "Human" end
+eq(Rep.PlayerRace(), nil, "a secret race reads as no race")
+_G.issecretvalue, _G.UnitRace = nil, nil
+eq(Rep.PlayerRace(), nil, "no API: no race")
+local free = Rep.RaceFree({ [1] = { "Human" }, [2] = { "Dwarf" }, [3] = "junk" }, "Human")
+eq(free[1], true); eq(free[2], nil); eq(free[3], nil)
+eq(Rep.RaceFree({ [2] = { "Dwarf" } }, "Human"), nil, "no exempt item for the race")
