@@ -11,6 +11,7 @@ local SECTION_KEYS = {
     { "id", "string" }, { "group", "group" }, { "order", "number" }, { "title", "string" },
     { "build", "function" }, { "show", "function" },
     { "count", "function?" }, { "onEscape", "function?" }, { "refresh", "function?" }, { "icon", "string?" },
+    { "listMissing", "boolean?" },
 }
 
 local HELPER_KEYS = {

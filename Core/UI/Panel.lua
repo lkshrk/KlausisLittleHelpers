@@ -180,8 +180,7 @@ local function Methods(panel)
             self.area.content:SetWidth(self:BodyWidth())
             self.area:SetScroll(self.area:GetScroll())
         end
-        self.empty:SetWidth(self:BodyWidth())
-        self.empty.heading:SetWidth(self:BodyWidth())
+        self.empty:Fit(self:BodyWidth())
         Layout(self)
     end
 

@@ -119,7 +119,7 @@ return function(opts)
     end
     ns.Hub.RegisterSection(D.Page.HubSection, nil)
     hubFx.Other()
-    spec.enable()
+    if opts.enable ~= false then spec.enable() end
     local later = D.Scan.Later
     D.Scan.Later = function(fn)
         if fx.hold then fx.held[#fx.held + 1] = fn else later(fn) end

@@ -279,7 +279,7 @@ The hard rule: provider functions called by the hub (counts, ready lines, runnin
 
 - `GROUPS`: `go`, `track`, `tools` and the hidden `settings` group (no label). The rail pins its line to the bottom; `Hub.AddFeature` asserts on a feature section in it, since only the core registers there.
 - `Validate(hub)` checks a spec's `hub = { section?, today?, helper?, running?, progress? }` and rejects unknown fields.
-  - A section is `{ id, group, order, title, build, show, count?, onEscape?, refresh?, icon? }`; `icon` is a `UI.Textures` name.
+  - A section is `{ id, group, order, title, build, show, count?, onEscape?, refresh?, icon?, listMissing? }`; `icon` is a `UI.Textures` name. `listMissing = true` keeps the section listed while its owner is off only because an addon in its `requires` is missing (`ns.MissingAddons`, and `ns.ShouldEnable` would pass with every addon loaded): not on the other client, not when the user switched it off, not after a failed `enable`. Such a section's `build` and `show` must work without `enable` having run; it gets no rail count, and the Dashboard, Tracking and running readers still skip its owner.
   - `helper = { state?, running?, toggle?, open?, hint? }`, or `false` for none; `running` and `toggle` only together.
 - `Count(text, style)` keeps a plain non-empty string text and a plain non-empty string style, else nil. A section's `count()` returns `text, style`; the hub reads it through `Count` and hands the rail `{ text, style }`.
 - `CountColor(style)`: the colour name for a count: the style itself, green for `"done"`, grey for none. The rail colours its count text with it.
@@ -299,7 +299,7 @@ The hard rule: provider functions called by the hub (counts, ready lines, runnin
 |---|---|
 | `AddFeature(spec)` | Called by `ns.RegisterFeature`. Asserts on an invalid contract or a duplicate section id. |
 | `RegisterSection(section, featureKey)` | Registers a page; core sections pass nil. |
-| `HasSection(id)` | A cheap listed-and-running check, the predicate `Sections()` uses. |
+| `HasSection(id)` | A cheap listed check (running owner, or `listMissing` with only a required addon missing), the predicate `Sections()` uses. |
 | `OwnerOf(id)` | The feature key a section was registered with; nil for core sections, unknown ids and nil. Never calls a feature. |
 | `Sections()` | Sections of running, not failed features (and core ones), by group, order, id. |
 | `Entries()` | The registered feature entries. |
@@ -308,7 +308,7 @@ The hard rule: provider functions called by the hub (counts, ready lines, runnin
 | `Toggle(sectionId?)` | Hides the hub when it shows that section (or any, with no id); else opens it. With no id it reopens the page open when the hub closed less than `Hub.REMEMBER` (300) seconds ago in this session, else Dashboard. |
 | `Current()`, `IsShown()`, `Frame()`, `RestorePosition()` | State and window access. |
 | `Refresh()` | One `C_Timer.After(0)` rail redraw plus the current section's `refresh`. The `refresh` is skipped once when the section called `Hub.Drawn(id)` after the last `Refresh` request. A section that is no longer listed falls back to `Open()`. |
-| `CountOf(id)` | `text, style` of a listed section's `count`, through `Contract.Count`; memoised as `count.<id>`. |
+| `CountOf(id)` | `text, style` of a listed section's `count` while its owner runs, through `Contract.Count`; memoised as `count.<id>`. |
 | `Running()` | The cleaned `hub.running` entries of running, not failed features; memoised as `hub.running`. The rail and Dashboard share the list and must not mutate it. |
 | `RailRunning(list)` | `Running()` without the entries whose `text` is the title of their own listed `section`, which the section line already shows. The rail draws only these; Dashboard draws all. |
 | `Pass(fn)`, `Memo(key, compute)` | `Open`, `Refresh`, a reshow and the Dashboard tick run their work inside one pass, in which a `Memo` key is computed once. Outside a pass nothing is cached. Keys: `today.ready`, `hub.running`, `count.<id>`. |

@@ -334,7 +334,17 @@ do
     eq(panel.empty.heading:GetText(), "Create the TSM custom sources first: regprofit, reggold."); ok(not band.refresh:IsShown())
     eq(#band:Actions(), 3, "the dropdowns stay"); eq(fx.ns.Hub.CountOf("crafting"), nil)
     fx.SetState("notsm")
-    eq(band.summary:GetText(), "Needs TradeSkillMaster"); eq(panel.empty.heading:GetText(), "Needs TradeSkillMaster.")
+    eq(band.summary:GetText(), "Needs TradeSkillMaster"); eq(panel.empty.heading:GetText(), "Crafting needs TradeSkillMaster.")
+    local detail = panel.empty.detail
+    ok(detail:IsShown()); eq(detail:GetText(), "This page ranks every profession recipe by the gold it should earn a day. It reads TradeSkillMaster's regional sales data. "
+        .. "After you install TradeSkillMaster, create the six custom sources that /klh demand setup lists.")
+    ok(detail:GetWidth() <= panel:BodyWidth() and detail:GetStringHeight() > 12, "the explanation wraps inside the body")
+    eq(panel.empty:GetHeight(), panel.empty.heading:GetStringHeight() + 8 + detail:GetStringHeight(), "the block spans heading and explanation, so it centres")
+    eq(#band:Actions(), 0, "no dropdowns and no Refresh without TradeSkillMaster")
+    ok(not fx.page.search:IsShown(), "no search box"); eq(#panel.columnSpecs, 0, "no column heads")
+    eq(fx.ns.Hub.CountOf("crafting"), nil)
+    fx.SetState("typical")
+    eq(#band:Actions(), 4, "the controls come back with TradeSkillMaster"); ok(fx.page.search:IsShown()); ok(not panel.empty:IsShown())
     fx.SetState("long")
     local long = panel.rows[2]
     ok(long:Cell("name"):GetText():find("far longer", 1, true)); ok(long:IsCut("name"))
@@ -448,5 +458,17 @@ do
     eq(tips[3][1].left, "Recipes"); eq(tips[3][2].left, "All recipes")
     page:Hide()
     eq(page.events and page.events.GET_ITEM_INFO_RECEIVED, nil, "and not while hidden")
+    fx.Done()
+end
+
+do
+    local fx = Build({ state = "notsm", enable = false })
+    local D, panel = fx.D, fx.page.panel
+    eq(D.running, nil, "the page builds and shows while Enable never ran")
+    eq(fx.page.model.state, "notsm"); eq(panel.empty.heading:GetText(), "Crafting needs TradeSkillMaster.")
+    ok(panel.empty.detail:IsShown()); eq(#fx.page.band:Actions(), 0); eq(panel.footerText:GetText(), "", "no footer on the info screen")
+    eq(fx.ns.Hub.CountOf("crafting"), nil, "no rail count"); eq(#fx.tsm.asked, 0, "nothing asks TradeSkillMaster")
+    eq(fx.spec.hub.section.listMissing, true, "listed in the hub while TradeSkillMaster is missing")
+    eq(table.concat(fx.spec.requires, ","), "TradeSkillMaster", "and nothing else runs without it")
     fx.Done()
 end

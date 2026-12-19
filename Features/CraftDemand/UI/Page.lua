@@ -14,6 +14,9 @@ local REFRESH_TIP = "Reads TradeSkillMaster's prices again."
 local FOOTER = "Prices and sales come from TradeSkillMaster."
 local CAPPED = "Showing %d of %d. Pick a profession to narrow."
 local EVALUATING = "Evaluating %d of %d recipes"
+local NO_TSM = { heading = "Crafting needs TradeSkillMaster.",
+    text = "This page ranks every profession recipe by the gold it should earn a day. It reads TradeSkillMaster's regional sales data. "
+        .. "After you install TradeSkillMaster, create the six custom sources that /klh demand setup lists." }
 local COLUMNS = {
     { key = "name", flex = true },
     { key = "profession", width = 90, role = "small", color = "grey" },
@@ -77,7 +80,6 @@ local function BandText(m)
 end
 
 local function EmptyText(m)
-    if m.state == "notsm" then return "Needs TradeSkillMaster." end
     if m.state == "setup" then return ("Create the TSM custom sources first: %s."):format(table.concat(m.missing, ", ")) end
     if m.state == "idle" then return "Recipes are not evaluated yet." end
     if m.matched > 0 and m.found > 0 then return nil end
@@ -200,11 +202,12 @@ local function Fill(panel, m)
             frames[#frames + 1] = row
         end
     end
-    panel:SetColumns(Columns(panel, m))
-    local text = EmptyText(m)
-    panel:SetEmpty(text and { heading = text } or nil)
+    local tsm = m.state ~= "notsm"
+    panel:SetColumns(tsm and Columns(panel, m) or {})
+    local text = tsm and EmptyText(m)
+    panel:SetEmpty(not tsm and NO_TSM or text and { heading = text } or nil)
     panel:Stack(frames)
-    panel:SetFooter(FooterText(m))
+    if tsm then panel:SetFooter(FooterText(m)) else panel:SetFooter(nil) end
 end
 
 local function Draw(owner)
@@ -219,6 +222,9 @@ local function Draw(owner)
     owner.search:Sync()
     band:SetSummaryTip(BandTip(m))
     band.refresh:SetShown(m.state == "ready" or m.state == "scanning")
+    local tsm = m.state ~= "notsm"
+    for _, b in ipairs(band.dropdowns) do b:SetShown(tsm) end
+    owner.search:SetShown(tsm)
     if m.outdated then band.refresh:SetIdle({ UI.Style.Color("warn") }, 1) else band.refresh:SetIdle(nil, UI.IDLE_ALPHA) end
     owner.agoText, owner.wasOutdated = Ago(m), m.outdated
     band:Layout()
@@ -338,7 +344,7 @@ function Page.OnScan(sort)
 end
 
 Page.HubSection = {
-    id = "crafting", group = "track", order = 15, title = "Crafting", icon = "hubCrafting",
+    id = "crafting", group = "track", order = 15, title = "Crafting", icon = "hubCrafting", listMissing = true,
     build = Build,
     onEscape = function(owner)
         if D.Search() == "" then return false end

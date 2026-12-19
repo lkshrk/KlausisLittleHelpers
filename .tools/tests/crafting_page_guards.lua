@@ -7,7 +7,8 @@ local Checks = assert(loadfile(".tools/tests/layout_panel_checks.lua"))()
 local STATES = { "typical", "outdated", "passing", "mine", "single", "unlearned", "one", "none", "folded", "full", "capped", "long", "scanning", "setup", "notsm" }
 local ROWS = { typical = 16, outdated = 16, passing = 7, mine = 12, single = 8, unlearned = 4, one = 2, none = 0, folded = 3, full = 44, capped = 34, long = 16, scanning = 14,
     setup = 0, notsm = 0 }
-local ACTIONS = { setup = 3, notsm = 3 }
+local ACTIONS = { setup = 3, notsm = 0 }
+local HOVER_FLOOR = { notsm = 0 }
 local G = { STATES = STATES }
 
 local Hidden = setfenv(assert(loadfile(".tools/tests/today_page_guards.lua")), getfenv(1))().Hidden
@@ -88,7 +89,7 @@ function G.Tooltips(ctx)
             local function Pass(label, least)
                 local bad = Hover(fx.hub, fx.env.Fire, UI, plain, item, titleOnly)
                 local _, seen = Hover(fx.page, fx.env.Fire, UI, W.Allow({}), W.Allow({}), W.Allow({}))
-                ok(least >= 3, what .. ": " .. label .. " bar keeps the three band dropdowns: " .. least)
+                ok(least >= (HOVER_FLOOR[state] or 3), what .. ": " .. label .. " bar keeps the three band dropdowns: " .. least)
                 ok(seen >= least, what .. ": " .. label .. " tooltips were shown: " .. seen .. ", want at least " .. least)
                 ok(#bad == 0, what .. ": " .. label .. " tooltip shapes: " .. table.concat(bad, "; "))
             end
@@ -178,6 +179,11 @@ local function Columns(fx)
     local inset, heads = UI.Grid.INSET, Heads(panel)
     local want = fx.page.model.single and 4 or 5
     local search = fx.page.search
+    if fx.page.model.state == "notsm" then
+        if search:IsShown() then bad[#bad + 1] = "search head shown without TradeSkillMaster" end
+        if #heads > 0 then bad[#bad + 1] = #heads .. " column heads without TradeSkillMaster, want none" end
+        return bad
+    end
     local sp = search.points[1]
     local right
     for _, row in ipairs(panel.rows) do
@@ -282,7 +288,7 @@ end
 function G.Layout(ctx)
     local W = ctx.W
     local rhythm = W.Allow({})
-    local cutAllow = W.Allow({})
+    local cutAllow = W.Allow({ { "detail", "the empty state's explanation wraps onto whole lines under its heading" } })
     local runs = { { name = "plain" }, { name = "skinned", skinned = true }, { name = "real widths", realWidths = true },
         { name = "skinned real widths", skinned = true, realWidths = true } }
     local seed = Run({ realWidths = true }, "typical")

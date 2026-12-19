@@ -38,8 +38,20 @@ function Hub.Entries()
     return copy
 end
 
-local function Listed(row)
+local function Running(row)
     return not row.owner or (ns.IsRunning(row.owner) and not ns.EnableFailed(row.owner))
+end
+
+local function AnyLoaded() return true end
+
+local function OnlyMissing(key)
+    local spec = ns.features[key]
+    if not spec or ns.IsRunning(key) or #ns.MissingAddons(spec, ns.AddonLoaded) == 0 then return false end
+    return ns.ShouldEnable(spec, { isForever = ns.IS_FOREVER, isLoaded = AnyLoaded, enabled = ns.IsEnabled(key) })
+end
+
+local function Listed(row)
+    return Running(row) or (row.section.listMissing == true and OnlyMissing(row.owner))
 end
 
 function Hub.HasSection(id)
@@ -100,7 +112,7 @@ end
 function Hub.CountOf(id)
     local got = Hub.Memo("count." .. tostring(id), function()
         local row = byId[id]
-        if not (row and Listed(row) and row.section.count) then return false end
+        if not (row and Running(row) and row.section.count) then return false end
         local good, text, style = Hub.Call(row.section.count)
         text, style = Contract.Count(text, style)
         if good and text then return { text = text, style = style } end

@@ -73,6 +73,9 @@ Bad("progress", function(h) h.progress = 1 end, "hub.progress")
 Bad("helper.hint", function(h) h.helper.hint = 2 end, "hub.helper.hint")
 local richer = Good(); richer.progress = function() end; richer.section.icon = "hubToday"; richer.helper.hint = "Starts when you fish."
 eq(C.Validate(richer), true)
+Bad("section.listMissing", function(h) h.section.listMissing = "yes" end, "hub.section.listMissing must be a")
+local listing = Good(); listing.section.listMissing = true
+eq(C.Validate(listing), true, "listMissing = true is accepted")
 Bad("helper.stop", function(h) h.helper.stop = function() end end, "hub.helper.stop")
 Bad("two bad fields report the first in order", function(h) h.section.group = "misc"; h.section.id = "" end, "hub.section.id")
 Bad("two bad fields, later one", function(h) h.section.show = 1; h.section.title = 1 end, "hub.section.title")

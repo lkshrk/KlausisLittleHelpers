@@ -1,7 +1,7 @@
 local _, ns = ...
 local UI = ns.UI
 
-local ICON, DEFAULT_WIDTH, ICON_GAP = 48, 360, 8
+local ICON, DEFAULT_WIDTH, ICON_GAP, TEXT_WIDTH = 48, 360, 8, 420
 
 function UI.EmptyState(parent, width)
     width = width or DEFAULT_WIDTH
@@ -18,7 +18,17 @@ function UI.EmptyState(parent, width)
     e.heading:SetWidth(width)
     e.heading:SetJustifyH("CENTER")
 
+    function e:Fit(w)
+        self:SetWidth(w)
+        self.heading:SetWidth(w)
+        if self.detail then
+            self.detail:SetWidth(math.min(w, TEXT_WIDTH))
+            if self.spec then self:Set(self.spec) end
+        end
+    end
+
     function e:Set(spec)
+        self.spec = spec
         local icon = spec.icon
         self.icon:SetTexture(icon)
         self.icon:SetShown(icon ~= nil)
@@ -29,7 +39,19 @@ function UI.EmptyState(parent, width)
         else
             self.heading:SetPoint("TOP", self, "TOP", 0, 0)
         end
-        self:SetHeight((icon and (ICON + ICON_GAP) or 0) + self.heading:GetStringHeight())
+        local h = (icon and (ICON + ICON_GAP) or 0) + self.heading:GetStringHeight()
+        if spec.text and not self.detail then
+            self.detail = S.Text(self, "body", "grey")
+            self.detail:SetJustifyH("CENTER")
+            self.detail:SetPoint("TOP", self.heading, "BOTTOM", 0, -ICON_GAP)
+            self.detail:SetWidth(math.min(self:GetWidth(), TEXT_WIDTH))
+        end
+        if self.detail then
+            self.detail:SetText(spec.text or "")
+            self.detail:SetShown(spec.text ~= nil)
+            if spec.text then h = h + ICON_GAP + self.detail:GetStringHeight() end
+        end
+        self:SetHeight(h)
     end
 
     e:Hide()

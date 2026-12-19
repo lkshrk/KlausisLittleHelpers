@@ -1,5 +1,9 @@
 # What's new
 
+## Crafting without TradeSkillMaster
+
+- Without TradeSkillMaster the Crafting page still shows in the KLH window and explains what it does, what it needs and how to set it up.
+
 ## More factions on the Reputation page
 
 - 18 new factions: Booty Bay, Gadgetzan, Ratchet and Everlook; Stormwind, Ironforge, Darnassus and Gnomeregan Exiles; Orgrimmar, Thunder Bluff, Undercity and Darkspear Trolls; and the battleground factions Stormpike Guard, Frostwolf Clan, Silverwing Sentinels, Warsong Outriders, The League of Arathor and The Defilers. Their hand-in quests, rewards and reward vendors are included.
