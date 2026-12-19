@@ -12,15 +12,28 @@ Soulstone.CHAT_GAP = 60
 local HEADLINE = "No Soulstone on healer"
 Soulstone.HEADLINE = HEADLINE
 
-function Soulstone.NewTracker()
-    local used = {}
+function Soulstone.NewTracker(used, offset)
+    used = type(used) == "table" and used or {}
+    local function Clock(now)
+        local shift = offset and offset()
+        return type(now) == "number" and now + (type(shift) == "number" and shift or 0) or nil
+    end
     local tracker = {}
     function tracker.OnUsed(_, guid, now)
-        if guid and type(now) == "number" and (used[guid] == nil or now > used[guid]) then used[guid] = now end
+        now = Clock(now)
+        if guid and now and (type(used[guid]) ~= "number" or now > used[guid]) then used[guid] = now end
     end
     function tracker.Ready(_, guid, now)
         local last = guid and used[guid]
-        return last == nil or now - last >= Soulstone.COOLDOWN
+        now = Clock(now)
+        return type(last) ~= "number" or not now or now - last >= Soulstone.COOLDOWN
+    end
+    function tracker.Prune(_, now)
+        now = Clock(now)
+        if not now then return end
+        for guid, last in pairs(used) do
+            if type(last) ~= "number" or now - last >= Soulstone.COOLDOWN then used[guid] = nil end
+        end
     end
     return tracker
 end

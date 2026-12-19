@@ -64,6 +64,12 @@ local function Now()
     return _G.GetTime and Plain(_G.GetTime(), "number") or 0
 end
 
+local function ServerOffset()
+    local clock = _G.GetServerTime or _G.time
+    local server = clock and Plain(clock(), "number")
+    return server and server - Now() or nil
+end
+
 local function InCombat()
     if _G.InCombatLockdown and _G.InCombatLockdown() then return true end
     return _G.UnitAffectingCombat ~= nil and Plain(_G.UnitAffectingCombat("player"), "boolean") == true
@@ -386,7 +392,7 @@ local function Chat(result, trigger)
     if not (trigger and throttle:Allow(trigger, Now())) then return end
     local s = Settings()
     local speaker = (s.announce or s.whisper) and Elected()
-    if s.announce and speaker then Send(result.announce, "INSTANCE_CHAT") end
+    if s.announce and speaker then Send(result.announce, GroupChannel()) end
     if s.whisper and speaker then
         for _, w in ipairs(result.whispers) do Send(w.text, "WHISPER", w.target) end
     end
@@ -399,7 +405,7 @@ local function Placed(snap)
     local placed = placedWatch:Check(snap.members)
     local lines = ns.Soulstone.PlacedLines(placed, Settings().placed, snap.player)
     for _, line in ipairs(lines) do
-        if line.mine or Elected() then Send(line.text, "INSTANCE_CHAT") end
+        if line.mine or Elected() then Send(line.text, GroupChannel()) end
     end
 end
 
@@ -612,7 +618,10 @@ ns.RegisterFeature({
     defaults = { instances = "both", banner = true, announce = false, whisper = false, sound = false, placed = "off" },
     enable = function()
         if not _G.CreateFrame then return end
-        tracker = tracker or ns.Soulstone.NewTracker()
+        local store = ns.CharData("soulstone")
+        if type(store.cooldowns) ~= "table" then store.cooldowns = {} end
+        tracker = tracker or ns.Soulstone.NewTracker(store.cooldowns, ServerOffset)
+        tracker:Prune(Now())
         throttle = throttle or ns.Soulstone.NewThrottle()
         peers = peers or ns.Soulstone.NewPeers()
         placedWatch = placedWatch or ns.Soulstone.NewPlacedWatch()
@@ -663,13 +672,13 @@ ns.RegisterFeature({
             },
             placed = {
                 type = "select", order = 1.5, name = "Announce soulstone on healer",
-                desc = "Post one line in instance chat when a soulstone lands on a healer: only yours, or any warlock's.",
+                desc = "Post one line in group chat when a soulstone lands on a healer: only yours, or any warlock's.",
                 values = PLACED_VALUES, sorting = PLACED_ORDER,
                 get = function() return Settings().placed end,
                 set = function(_, v) Settings().placed = v end,
             },
             banner = Toggle("banner", 2, "Show banner", "Show the reminder banner."),
-            announce = Toggle("announce", 4, "Announce to group", "Post one line in instance chat after combat and on a ready check."),
+            announce = Toggle("announce", 4, "Announce to group", "Post one line in group chat after combat and on a ready check."),
             whisper = Toggle("whisper", 5, "Whisper warlock", "Whisper each warlock whose stone is ready; never yourself."),
             sound = {
                 type = "toggle", order = 3, name = "Play a sound", desc = "Play the raid warning sound with the reminder.",

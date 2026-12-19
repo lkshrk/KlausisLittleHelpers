@@ -3,7 +3,7 @@ local names = { "CreateFrame", "C_Timer", "UIParent", "IsInInstance", "IsInGroup
     "UnitAffectingCombat", "UnitIsDeadOrGhost", "IsEncounterInProgress", "C_UnitAuras", "InCombatLockdown", "GetTime",
     "C_Item", "C_Container", "C_ChatInfo", "SendChatMessage", "PlaySound", "SOUNDKIT", "C_CombatLog",
     "CombatLogGetCurrentEventInfo", "GetPlayerInfoByGUID", "LE_PARTY_CATEGORY_INSTANCE", "LibStub", "GetBuildInfo",
-    "C_AddOns", "geterrorhandler", "KLH", "issecretvalue" }
+    "C_AddOns", "geterrorhandler", "KLH", "issecretvalue", "GetServerTime" }
 local saved = {}
 for _, k in ipairs(names) do saved[k] = rawget(_G, k) end
 
@@ -117,6 +117,7 @@ _G.IsEncounterInProgress = function() return encounter end
 _G.C_UnitAuras = { GetUnitAuraBySpellID = function(u, id) return auras[u] and auras[u][id] end }
 _G.InCombatLockdown = function() return roster.player.combat == true end
 _G.GetTime = function() return now end
+_G.GetServerTime = function() return math.floor(1700000000 + now) end
 local bags = {}
 _G.C_Item = { GetItemCount = function(id) return bags[id] and 1 or 0 end }
 _G.C_Container = { GetItemCooldown = function(id) local b = bags[id]; if b then return b.start, b.duration, 1 end return 0, 0, 1 end }
@@ -225,7 +226,7 @@ local good, problem = pcall(function()
     ok(top > 7.9, "bounce reaches 8 px")
     ok(lastY < 0.01, "a full 1 s cycle ends back at rest, no jump")
     eq(#sent, 2, "announce and whisper")
-    eq(sent[1].kind, "INSTANCE_CHAT", "announce always uses instance chat")
+    eq(sent[1].kind, "PARTY", "announce uses party chat in a party")
     eq(sent[1].text, "Soulstone ready (Gul'dan-Draenor), no healer has one.")
     eq(sent[2].kind, "WHISPER"); eq(sent[2].target, "Gul'dan-Draenor")
     eq(sounds, 1)
@@ -343,6 +344,9 @@ local good, problem = pcall(function()
     Fire("PLAYER_REGEN_ENABLED")
     Settle()
     eq(banner.shown, false, "aura seen in combat on a warrior started the caster's cooldown")
+    local stored = fakeDB.char.soulstone and fakeDB.char.soulstone.cooldowns
+    ok(stored and type(stored.w1) == "number" and math.abs(stored.w1 - (1700000000 + appliedAt)) <= 1,
+        "the caster's cooldown is saved per character on the server clock, so it survives a reload")
     now = appliedAt + 1799
     Fire("GROUP_ROSTER_UPDATE")
     Settle()
@@ -468,7 +472,7 @@ local good, problem = pcall(function()
     Fire("UNIT_AURA", "player")
     Settle()
     eq(#sent, before + 1, "a new stone on the healer is announced")
-    eq(sent[#sent].kind, "INSTANCE_CHAT", "in instance chat")
+    eq(sent[#sent].kind, "PARTY", "in party chat")
     eq(sent[#sent].text, "Soulstone on Anduin (from Gul'dan).", "names healer and caster")
     Fire("UNIT_AURA", "player")
     Settle()
@@ -481,6 +485,35 @@ local good, problem = pcall(function()
     Fire("UNIT_AURA", "player")
     Settle()
     eq(#sent, before + 1, "own: another warlock's stone is not announced")
+    store.placed = "any"
+    local inGroup = _G.IsInGroup
+    _G.IsInGroup = function(category) return true end
+    _G.LE_PARTY_CATEGORY_INSTANCE = 2
+    auras.player = nil
+    Fire("UNIT_AURA", "player")
+    Settle()
+    auras.player = { [20765] = { spellId = 20765, sourceUnit = "party1", duration = 1800, expirationTime = now + 1800 } }
+    Fire("UNIT_AURA", "player")
+    Settle()
+    eq(sent[#sent].kind, "INSTANCE_CHAT", "a group the game formed gets instance chat")
+    _G.IsInGroup, _G.LE_PARTY_CATEGORY_INSTANCE = inGroup, nil
+    raid = true
+    roster = {
+        raid1 = { guid = "me", name = "Anduin", class = "PRIEST", level = 60 },
+        raid2 = { guid = "w1", name = "Gul'dan", class = "WARLOCK", level = 60 },
+        player = { guid = "me", name = "Anduin", class = "PRIEST", level = 60 },
+    }
+    auras.player, auras.raid1 = nil, nil
+    Fire("GROUP_ROSTER_UPDATE")
+    Settle()
+    local raidBefore = #sent
+    auras.raid1 = { [20765] = { spellId = 20765, sourceUnit = "raid2", duration = 1800, expirationTime = now + 1800 } }
+    Fire("UNIT_AURA", "raid1")
+    Settle()
+    eq(#sent, raidBefore + 1, "a stone in a raid is announced")
+    eq(sent[#sent].kind, "RAID", "in raid chat")
+    auras.raid1 = nil
+    Party()
     auras.player = nil
     store.placed = "off"
 end)

@@ -142,6 +142,8 @@ local good, problem = pcall(function()
             }
             c.ns.RegisterFeature = function(s) c.spec = s end
             c.ns.GetSettings = function() return setmetatable(c.store, { __index = c.spec.defaults }) end
+            c.char = {}
+            c.ns.CharData = function(key) c.char[key] = c.char[key] or {}; return c.char[key] end
             c.ns.WasEnabledAtLoad = function() return true end
             local chunk = assert(loadfile("Features/Soulstone/SoulstoneLogic.lua"))
             chunk("KlausisLittleHelpers", c.ns)

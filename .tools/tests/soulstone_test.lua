@@ -279,3 +279,21 @@ do
     eq(any[2].mine, false, "and is not mine")
     eq(any[3].text, "Soulstone on Jaina.", "an unknown caster is left out")
 end
+
+do
+    local store, shift = {}, 1000000
+    local first = S.NewTracker(store, function() return shift end)
+    first:OnUsed("w1", 50)
+    eq(store.w1, 1000050, "a use is stored on the offset clock")
+    shift = 2000000
+    local again = S.NewTracker(store, function() return shift end)
+    eq(again:Ready("w1", -999900), false, "a new tracker on the same store still knows the cooldown")
+    eq(again:Ready("w1", -999900 + S.COOLDOWN), true, "and frees it after the cooldown")
+    store.bad = "x"
+    store.old = 1000100 - S.COOLDOWN - 1
+    again:Prune(-999900)
+    eq(store.bad, nil, "prune drops a broken entry")
+    eq(store.old, nil, "prune drops an expired entry")
+    ok(store.w1 ~= nil, "prune keeps a running cooldown")
+    eq(S.NewTracker(nil, function() return nil end):Ready("w1", 0), true, "no clock: unknown means ready")
+end
