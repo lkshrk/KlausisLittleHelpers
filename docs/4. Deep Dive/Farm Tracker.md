@@ -9,10 +9,29 @@ Farm Tracker shows a movable text watcher for fishing and farming on retail and 
 - **`Features/FarmTracker/FarmTrackerLogic.lua`**: `ns.FarmLogic`, the pure session, history, sorting and display calculations.
 - **`Features/FarmTracker/FarmTracker.lua`**: `ns.FarmTracker`, events, area persistence, watcher, commands and options.
 - **`Features/FarmTracker/FarmTrackerLoot.lua`**: `ns.FarmLoot.Read`, reads the open loot window into sources and item slots.
+- **`Features/FarmTracker/FarmTrackerHub.lua`**: the hub entry (`FT.HubState`, `FT.HubRunning`, `FT.HubToggle`); see Hub entry below.
 - **`Core/UI/Watcher.lua`**, **`Core/UI/WatcherParts.lua`**: the shared watcher the farm mode draws in (see Watcher below).
 - **`Core/GlobalPatterns.lua`**: `ns.GlobalPatterns`, the client string matcher the coin lines use.
 - **`Core/UI.lua`**: shared number and money formatting.
 - **`.tools/tests/farmlogic_test.lua`**, **`.tools/tests/farmtracker_test.lua`**: logic and event integration tests.
+
+## Shared helpers and loot reading
+
+- `FarmLogic.SessionLine(label, session, all)` is the shared "session (all time)" summary line: brackets only when the two values differ, both values in the tooltip. `FarmLogic.ElapsedLine` adds the `HH:MM:SS` clock and its `reserve` template (`00:00:00`). The Rep Tracker uses both.
+- `ns.FarmLoot.Read(seen)` reads the open loot window into `{ sources, slots, guids, fromItem }`; each slot is `{ itemID, name, quality, quantity, sources }`. `seen` holds the source GUIDs a farming session already counted, so a source is not counted twice. An `Item-` source (a bag item) is skipped.
+- `FarmLogic.FishFailed(session, message, now, strings, secret)` (pure, in `FarmTrackerLogic.lua`) tells whether a `UI_INFO_MESSAGE` or `UI_ERROR_MESSAGE` text is one of the client's own fishing failure strings (`strings` = `_G`). It counts only for a running, unpaused fishing session with a cast pending, and no more than 2 seconds after the channel stop.
+
+## Hub entry
+
+`FarmTracker.lua` registers the hub entry from `FarmTrackerHub.lua` through its `hub` field, with `helper.hint` "Starts when you fish or gather.". `FT.HubRunning` returns:
+
+- `text` "Fishing" or "Farming", `icon` `hubFishing` or `hubFarming`;
+- `detail` "N catches" or "N items" from `FarmLogic.ItemTotal` (singular at 1), "Paused" while paused;
+- `section` `today`;
+- `value` the session clock, `FarmLogic.Clock` of the seconds the watcher shows;
+- `paused`, `pause` = `FT.TogglePause`, `stop` = `FT.Stop`.
+
+A counted loot window calls `ns.Hub.Refresh()`; the watcher tick never does.
 
 ## Sessions and history
 

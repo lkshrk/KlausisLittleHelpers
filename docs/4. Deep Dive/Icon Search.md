@@ -8,7 +8,7 @@ Icon Search adds a search box to Blizzard's shared icon picker on retail and For
 
 - **`Features/IconSearch/Index.lua`**: `ns.IconSearch` (`S`), the pure matching: `S.Key`, `S.Query`, `S.Add`, `S.Filter`, and `S.Names` (the one function that reads game APIs).
 - **`Features/IconSearch/IconSearch.lua`**: registration, the search box and the picker hooks.
-- **`Core/UI/SearchBox.lua`**: `UI.SearchBox(parent, width, height, placeholder)`, the search field shared with the Rep Finder.
+- **`Core/UI/SearchBox.lua`**: `UI.SearchBox(parent, width, height, placeholder)`, the search field shared with the Rep Finder (`R.UI.SearchBox`) and the Crafting page's recipe search (`D.SearchHead`). It keeps the template's icons and takes the EUI button skin when EllesmereUI is loaded. It also holds `UI.SEARCH_DELAY` (0.15 seconds), the typing delay Icon Search and the recipe search share.
 - **`Data/IconNames.lua`**, **`Data/IconDisplayNamesRetail.lua`**, **`Data/IconDisplayNamesForever.lua`**, **`Data/IconVisualTags.lua`**, **`Data/IconSearchLower.lua`**: generated tables, described in [Data and Generators](<Data and Generators.md>).
 - **`.tools/tests/icon_search_test.lua`**, **`.tools/tests/icon_picker_lifecycle_test.lua`**: matching and picker lifecycle tests.
 
@@ -29,7 +29,7 @@ The first three are plain substring searches of the whole query. Each icon is li
 
 `enable` hooks `IconSelectorPopupFrameTemplateMixin.OnShow` and `OnHide` with `hooksecurefunc`. On the first show of a picker `Attach` creates the search box left of the icon type dropdown, as high as the dropdown.
 
-Typing waits 0.15 seconds (`DEBOUNCE`) before filtering, so a word typed quickly filters once; a query equal to the active one (a trailing space) does nothing, and clearing applies at once. While a query is active, `Apply` replaces four methods on the frame's `iconDataProvider` (`GetNumIcons`, `GetIconByIndex`, `GetIndexOfIcon`, `SetIconTypes`) with versions that read the filtered list, and rebinds the selector through `IconSelector:SetSelectionsDataProvider` with closures that look the provider's methods up on each call. Some pickers (guild bank, retail bank tabs) capture the provider's methods when they bind, so a rebind is needed for the grid to follow the filter, and again when the filter is cleared.
+Typing waits `UI.SEARCH_DELAY` (0.15 seconds) before filtering, so a word typed quickly filters once; a query equal to the active one (a trailing space) does nothing, and clearing applies at once. While a query is active, `Apply` replaces four methods on the frame's `iconDataProvider` (`GetNumIcons`, `GetIconByIndex`, `GetIndexOfIcon`, `SetIconTypes`) with versions that read the filtered list, and rebinds the selector through `IconSelector:SetSelectionsDataProvider` with closures that look the provider's methods up on each call. Some pickers (guild bank, retail bank tabs) capture the provider's methods when they bind, so a rebind is needed for the grid to follow the filter, and again when the filter is cleared.
 
 - Index 1 stays the question mark (`UI.Textures` name `itemUnknown`), as Blizzard's code assumes when it sets a default icon; matches start at index 2, and a query with no match shows only the question mark.
 - When Blizzard rebinds the selector itself (a tab switch, a provider swap) while a query is active, the hook on `SetSelectionsDataProvider` applies the filter again.
@@ -48,6 +48,13 @@ None. The feature is always on, on the QoL settings page, and saves nothing.
 - Catalog names are English; localized names come only from what the player has.
 - Visual tags exist for icons whose textures could be read from the installed clients; the rest are found by name only.
 - Search returns only icons the native picker offers for the chosen icon type.
+
+## Tests
+
+- `icon_search_test.lua`: both editions' tables, known item and spell aliases, runtime aliases, visual tags (the tagged icon count is pinned there) and restoring the provider.
+- `icon_picker_lifecycle_test.lua`: the picker hooks (show, rebind, clear, hide).
+
+Nothing of this runs in the live game; the checks below are by hand.
 
 ## Testing in game
 
