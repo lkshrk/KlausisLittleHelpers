@@ -124,3 +124,46 @@ function Soulstone.Evaluate(snap)
         whispers = whispers,
     }
 end
+
+local function Short(name)
+    return name and (name:match("^([^-]+)") or name)
+end
+
+local function Heals(m)
+    if m.isHealer then return true end
+    return (m.role == nil or m.role == "NONE") and Soulstone.REZ_CLASSES[m.class] == true
+end
+
+function Soulstone.NewPlacedWatch()
+    local seen = {}
+    local watch = {}
+    function watch.Reset()
+        seen = {}
+    end
+    function watch.Check(_, members)
+        local now, placed = {}, {}
+        for _, m in ipairs(members) do
+            if m.guid then
+                local had = seen[m.guid]
+                now[m.guid] = m.hasStone and true or false
+                if had == false and m.hasStone and Heals(m) then placed[#placed + 1] = m end
+            end
+        end
+        seen = now
+        return placed
+    end
+    return watch
+end
+
+function Soulstone.PlacedLines(placed, scope, player)
+    local lines = {}
+    if scope ~= "own" and scope ~= "any" then return lines end
+    for _, m in ipairs(placed) do
+        local mine = player ~= nil and m.stoneBy == player
+        if mine or scope == "any" then
+            local from = (not mine and m.stoneByName) and (" (from " .. Short(m.stoneByName) .. ")") or ""
+            lines[#lines + 1] = { text = "Soulstone on " .. Short(m.name) .. from .. ".", mine = mine }
+        end
+    end
+    return lines
+end

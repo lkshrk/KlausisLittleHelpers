@@ -24,6 +24,8 @@ local HELLO_REFRESH = 60
 local HELLO_WAIT = 2
 local INSTANCE_VALUES = { party = "Dungeons", raid = "Raids", both = "Dungeons and raids" }
 local INSTANCE_ORDER = { "party", "raid", "both" }
+local PLACED_VALUES = { off = "Off", own = "My soulstones", any = "Any warlock's soulstone" }
+local PLACED_ORDER = { "off", "own", "any" }
 
 local BUFF_SET = {}
 for _, id in ipairs(BUFF_IDS) do BUFF_SET[id] = true end
@@ -40,7 +42,7 @@ local function SetTesting(value)
     testing = value
     if ns.NotifyOptionsChanged then ns.NotifyOptionsChanged() end
 end
-local peers
+local peers, placedWatch
 local commsReady, commsFailed = false, false
 local lastHello, lastReply, helloWanted = nil, nil, false
 
@@ -130,7 +132,7 @@ local function HasStone(unit)
         local aura = find(unit, id)
         if aura ~= nil then
             if Plain(aura, "table") and tracker then ObserveCaster(aura) end
-            return true
+            return true, Plain(aura, "table") and Plain(aura.sourceUnit, "string") or nil
         end
     end
     return false
@@ -185,13 +187,18 @@ local function Snapshot()
         local class = name and _G.UnitClass and Plain(select(2, _G.UnitClass(unit)), "string")
         if class then
             local role = _G.UnitGroupRolesAssigned and _G.UnitGroupRolesAssigned(unit)
+            local stone, source = HasStone(unit)
             local member = {
-                guid = guid, name = name, class = class, isHealer = role == "HEALER", hasStone = HasStone(unit),
+                guid = guid, name = name, class = class, isHealer = role == "HEALER", role = Plain(role, "string"), hasStone = stone,
                 level = _G.UnitLevel and Plain(_G.UnitLevel(unit), "number"),
                 connected = _G.UnitIsConnected and Plain(_G.UnitIsConnected(unit), "boolean"),
                 visible = _G.UnitIsVisible and Plain(_G.UnitIsVisible(unit), "boolean"),
             }
             if guid == playerGUID and class == "WARLOCK" then member.ownReady = OwnStoneReady() end
+            if source then
+                member.stoneBy = _G.UnitGUID and Plain(_G.UnitGUID(source), "string")
+                member.stoneByName = member.stoneBy and FullName(source)
+            end
             member.zone = zones[name]
             member.elsewhere = myZone ~= nil and member.zone ~= nil and member.zone ~= myZone
             members[#members + 1] = member
@@ -335,7 +342,7 @@ end
 
 local function WantsComms()
     local s = Settings()
-    return commsReady and (s.announce or s.whisper) and true or false
+    return commsReady and (s.announce or s.whisper or s.placed == "any") and true or false
 end
 
 local function SendHello(now)
@@ -388,6 +395,14 @@ local function Chat(result, trigger)
     end
 end
 
+local function Placed(snap)
+    local placed = placedWatch:Check(snap.members)
+    local lines = ns.Soulstone.PlacedLines(placed, Settings().placed, snap.player)
+    for _, line in ipairs(lines) do
+        if line.mine or Elected() then Send(line.text, "INSTANCE_CHAT") end
+    end
+end
+
 local Refresh
 
 local function Retry()
@@ -407,6 +422,7 @@ Refresh = function()
     if testing then return end
     if not InstanceAllowed(InstanceType()) then
         heldTrigger = nil
+        placedWatch:Reset()
         HideBanner()
         return
     end
@@ -430,7 +446,9 @@ Refresh = function()
     local trigger = heldTrigger
     heldTrigger = nil
     if trigger then dismissed = false end
-    local result = ns.Soulstone.Evaluate(Snapshot())
+    local snap = Snapshot()
+    Placed(snap)
+    local result = ns.Soulstone.Evaluate(snap)
     if not result then
         HideBanner()
         return
@@ -591,12 +609,13 @@ ns.RegisterFeature({
     description = "Reminder for Soulstone recovery in instances and raids.",
     help = "Warns in dungeons and raids when a warlock's soulstone is ready and no healer has one. /klh soulstone explains why it shows or not right now.",
     commands = { "soulstone" },
-    defaults = { instances = "both", banner = true, announce = false, whisper = false, sound = false },
+    defaults = { instances = "both", banner = true, announce = false, whisper = false, sound = false, placed = "off" },
     enable = function()
         if not _G.CreateFrame then return end
         tracker = tracker or ns.Soulstone.NewTracker()
         throttle = throttle or ns.Soulstone.NewThrottle()
         peers = peers or ns.Soulstone.NewPeers()
+        placedWatch = placedWatch or ns.Soulstone.NewPlacedWatch()
         if not eventFrame then
             eventFrame = _G.CreateFrame("Frame")
             eventFrame:SetScript("OnEvent", OnEvent)
@@ -619,6 +638,7 @@ ns.RegisterFeature({
     end,
     disable = function()
         running = false
+        if placedWatch then placedWatch:Reset() end
         if eventFrame then
             for _, event in ipairs(EVENTS) do eventFrame:UnregisterEvent(event) end
             eventFrame:UnregisterEvent("CHAT_MSG_ADDON")
@@ -640,6 +660,13 @@ ns.RegisterFeature({
                     Settings().instances = v
                     if running then QueueRefresh() end
                 end,
+            },
+            placed = {
+                type = "select", order = 1.5, name = "Announce soulstone on healer",
+                desc = "Post one line in instance chat when a soulstone lands on a healer: only yours, or any warlock's.",
+                values = PLACED_VALUES, sorting = PLACED_ORDER,
+                get = function() return Settings().placed end,
+                set = function(_, v) Settings().placed = v end,
             },
             banner = Toggle("banner", 2, "Show banner", "Show the reminder banner."),
             announce = Toggle("announce", 4, "Announce to group", "Post one line in instance chat after combat and on a ready check."),

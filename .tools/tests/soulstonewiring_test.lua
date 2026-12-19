@@ -161,6 +161,10 @@ local good, problem = pcall(function()
     eq(args.sound.name, "Play a sound"); eq(args.sound.order, 3)
     eq(args.test.type, "execute"); eq(args.test.name(), "Show test banner"); eq(args.test.order, 6)
     eq(args.resetPosition.type, "execute"); eq(args.resetPosition.name, "Reset position"); eq(args.resetPosition.order, 7)
+    eq(spec.defaults.placed, "off")
+    eq(args.placed.type, "select"); eq(args.placed.name, "Announce soulstone on healer"); eq(args.placed.order, 1.5)
+    eq(args.placed.values.own, "My soulstones"); eq(args.placed.values.any, "Any warlock's soulstone")
+    eq(args.placed.get(), "off")
     eq(args.instances.get(), "both")
     for _, k in ipairs({ "banner", "announce", "whisper", "sound" }) do eq(args[k].get(), spec.defaults[k], k) end
     eq(args.test.disabled(), true, "test banner greyed while not running")
@@ -454,6 +458,31 @@ local good, problem = pcall(function()
     Settle(120)
     ok(banner.shown, "works again after re-enable")
     eq(#sent, sentBefore + 1, "announces again after re-enable")
+
+    store.announce, store.whisper, store.placed = false, false, "any"
+    auras.player = nil
+    Fire("GROUP_ROSTER_UPDATE")
+    Settle(120)
+    local before = #sent
+    auras.player = { [20765] = { spellId = 20765, sourceUnit = "party1", duration = 1800, expirationTime = now + 1800 } }
+    Fire("UNIT_AURA", "player")
+    Settle()
+    eq(#sent, before + 1, "a new stone on the healer is announced")
+    eq(sent[#sent].kind, "INSTANCE_CHAT", "in instance chat")
+    eq(sent[#sent].text, "Soulstone on Anduin (from Gul'dan).", "names healer and caster")
+    Fire("UNIT_AURA", "player")
+    Settle()
+    eq(#sent, before + 1, "the same stone is announced once")
+    store.placed = "own"
+    auras.player = nil
+    Fire("UNIT_AURA", "player")
+    Settle()
+    auras.player = { [20765] = { spellId = 20765, sourceUnit = "party1", duration = 1800, expirationTime = now + 1800 } }
+    Fire("UNIT_AURA", "player")
+    Settle()
+    eq(#sent, before + 1, "own: another warlock's stone is not announced")
+    auras.player = nil
+    store.placed = "off"
 end)
 for _, k in ipairs(names) do _G[k] = saved[k] end
 ok(good, tostring(problem))

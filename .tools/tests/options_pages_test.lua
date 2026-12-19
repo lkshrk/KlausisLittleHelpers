@@ -30,8 +30,8 @@ local good, problem = pcall(function()
                     end
                 end
                 for i, row in ipairs(soul) do soul[i] = table.concat(row, "+") end
-                eq(table.concat(soul, " | "), "help | enabled | instances | banner+sound+announce | whisper | test+resetPosition",
-                    "Soulstone: text, Enabled alone, the dropdown, toggles, then both actions on the last row")
+                eq(table.concat(soul, " | "), "help | enabled | instances | placed | banner+sound+announce | whisper | test+resetPosition",
+                    "Soulstone: text, Enabled alone, both dropdowns, toggles, then both actions on the last row")
             end
         end
     end

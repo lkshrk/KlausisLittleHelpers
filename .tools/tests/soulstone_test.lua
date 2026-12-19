@@ -239,3 +239,43 @@ do
     } }))
     ok(reason and reason:find("no priest, paladin, shaman or druid", 1, true), "only healer outside: no one to stone: " .. tostring(reason))
 end
+
+do
+    local watch = S.NewPlacedWatch()
+    local function H(stone, extra)
+        local m = { guid = "h1", name = "Anduin-Realm", isHealer = true, hasStone = stone }
+        for k, v in pairs(extra or {}) do m[k] = v end
+        return m
+    end
+    eq(#watch:Check({ H(true) }), 0, "a stone already up at first sight is not announced")
+    eq(#watch:Check({ H(false) }), 0, "losing the stone announces nothing")
+    local placed = watch:Check({ H(true, { stoneBy = "w1", stoneByName = "Gul'dan-Realm" }) })
+    eq(#placed, 1, "a new stone on a healer is found")
+    eq(#watch:Check({ H(true) }), 0, "and only once")
+    eq(#watch:Check({}), 0, "a member who leaves is forgotten")
+    eq(#watch:Check({ H(true) }), 0, "so a rejoin with a stone is not announced")
+    watch:Check({ { guid = "d1", name = "Garrosh", class = "WARRIOR", hasStone = false } })
+    eq(#watch:Check({ { guid = "d1", name = "Garrosh", class = "WARRIOR", hasStone = true } }), 0, "a stone on a non-healer is not announced")
+    watch:Check({ { guid = "p1", name = "Moira", class = "PRIEST", role = "NONE", hasStone = false } })
+    eq(#watch:Check({ { guid = "p1", name = "Moira", class = "PRIEST", role = "NONE", hasStone = true } }), 1, "with no role set, a healing class counts")
+    watch:Check({ { guid = "p2", name = "Tyrande", class = "PRIEST", role = "DAMAGER", hasStone = false } })
+    eq(#watch:Check({ { guid = "p2", name = "Tyrande", class = "PRIEST", role = "DAMAGER", hasStone = true } }), 0, "a healing class set to damage does not")
+    watch:Check({ H(false) })
+    watch:Reset()
+    eq(#watch:Check({ H(true) }), 0, "after a reset the first sight is a baseline again")
+
+    local mine = { name = "Anduin-Realm", stoneBy = "me", stoneByName = "Me-Realm" }
+    local theirs = { name = "Uther", stoneBy = "w1", stoneByName = "Gul'dan-Realm" }
+    local unknown = { name = "Jaina" }
+    eq(#S.PlacedLines({ mine, theirs }, "off", "me"), 0, "off posts nothing")
+    local ownLines = S.PlacedLines({ mine, theirs, unknown }, "own", "me")
+    eq(#ownLines, 1, "own: only my stone")
+    eq(ownLines[1].text, "Soulstone on Anduin.", "own line drops the realm and names no caster")
+    eq(ownLines[1].mine, true, "own line is mine")
+    local any = S.PlacedLines({ mine, theirs, unknown }, "any", "me")
+    eq(#any, 3, "any: every stone")
+    eq(any[1].text, "Soulstone on Anduin.", "my stone names no caster")
+    eq(any[2].text, "Soulstone on Uther (from Gul'dan).", "another warlock's stone names the caster")
+    eq(any[2].mine, false, "and is not mine")
+    eq(any[3].text, "Soulstone on Jaina.", "an unknown caster is left out")
+end
