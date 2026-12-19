@@ -18,36 +18,41 @@ def script(repo, *args):
 
 
 class NotesTest(unittest.TestCase):
-    def test_render_keeps_player_topics_in_order(self):
-        out = notes.render(["Find crafts\n\n- One.\n- Two.\n", "Fix maps\n\n- Three.\n"])
-        self.assertEqual(out, "# What's new\n\n## Find crafts\n\n- One.\n- Two.\n\n## Fix maps\n\n- Three.\n")
+    def test_render_splits_features_and_fixes(self):
+        out = notes.render(["Find crafts\n\n- One.\n- Two.\n", "Fix maps\n\n- Fixed: three.\n", "Pins\n\n- Four.\n"])
+        self.assertEqual(out, "# What's new\n\n## Features\n\n- One.\n- Two.\n- Four.\n\n## Bug fixes\n\n- three.\n")
+
+    def test_only_fixes(self):
+        self.assertEqual(notes.render(["Fix maps\n\n- Fixed: The pins.\n"]), "# What's new\n\n## Bug fixes\n\n- The pins.\n")
 
     def test_skip_trailer_drops_the_topic(self):
         out = notes.render(["Tooling\n\n- Internal.\n\nRelease-Notes: skip\n", "Fix maps\n\n- Three.\n"])
         self.assertNotIn("Tooling", out)
-        self.assertIn("## Fix maps", out)
+        self.assertEqual(out, "# What's new\n\n## Features\n\n- Three.\n")
 
     def test_trailers_are_never_printed(self):
         out = notes.render(["Fix maps\n\n- Three.\n\nSigned-off-by: x\n"])
         self.assertNotIn("Signed-off-by", out)
-        self.assertEqual(out, "# What's new\n\n## Fix maps\n\n- Three.\n")
+        self.assertEqual(out, "# What's new\n\n## Features\n\n- Three.\n")
 
     def test_mixed_final_paragraph_is_body(self):
-        out = notes.render(["Fix maps\n\n- Three.\n\nNote: keep this\nmore text\n"])
-        self.assertIn("Note: keep this\nmore text", out)
+        _, body, trailers = notes.split("Fix maps\n\n- Three.\n\nNote: keep this\nmore text\n")
+        self.assertEqual(trailers, [])
+        self.assertEqual(body[-2:], ["Note: keep this", "more text"])
 
     def test_only_known_trailer_keys_count(self):
-        out = notes.render(["Fix maps\n\n- Three.\n\nFixed: the map pins\nNote: x\n"])
-        self.assertIn("Fixed: the map pins\nNote: x", out)
+        _, body, trailers = notes.split("Fix maps\n\n- Three.\n\nFixed: the map pins\nNote: x\n")
+        self.assertEqual(trailers, [])
+        self.assertEqual(body[-2:], ["Fixed: the map pins", "Note: x"])
         out = notes.render(["Fix maps\n\n- Three.\n\nco-authored-by: a\nChange-Id: I1\nFixes: #2\nAcked-by: b\nReviewed-by: c\n"])
-        self.assertEqual(out, "# What's new\n\n## Fix maps\n\n- Three.\n")
+        self.assertEqual(out, "# What's new\n\n## Features\n\n- Three.\n")
 
     def test_skip_trailer_ignores_whitespace(self):
         self.assertEqual(notes.render(["Tooling\n\nRelease-Notes: skip \n"]), "# What's new\n")
 
     def test_multi_paragraph_body(self):
         out = notes.render(["Fix maps\n\nFirst.\n\nSecond.\n\nSigned-off-by: x\n"])
-        self.assertEqual(out, "# What's new\n\n## Fix maps\n\nFirst.\n\nSecond.\n")
+        self.assertEqual(out, "# What's new\n")
 
     def test_merge_commits_are_left_out(self):
         with Repo() as r:
@@ -76,7 +81,7 @@ class NotesTest(unittest.TestCase):
             r.commit("a.txt", "1", "Find crafts\n\n- One.")
             self.assertEqual(script(r, "--check").returncode, 1)
             self.assertEqual(script(r).returncode, 0)
-            self.assertEqual((r.path / "CHANGELOG.md").read_text(encoding="utf-8"), "# What's new\n\n## Find crafts\n\n- One.\n")
+            self.assertEqual((r.path / "CHANGELOG.md").read_text(encoding="utf-8"), "# What's new\n\n## Features\n\n- One.\n")
             self.assertEqual(script(r, "--check").returncode, 0)
             r.commit("b.txt", "2", "Fix maps\n\n- Two.")
             res = script(r, "--check")

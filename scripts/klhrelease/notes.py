@@ -6,6 +6,7 @@ from klhrelease import gitx
 TRAILER = re.compile(r"^(Release-Notes|Signed-off-by|Co-authored-by|Reviewed-by|Acked-by|Fixes|Change-Id): ", re.I)
 SEPARATOR = "\x1e"
 HEADER = "# What's new\n"
+FIXED = "Fixed:"
 
 
 def messages(base, head, cwd):
@@ -33,18 +34,27 @@ def split(message):
 
 
 def render(msgs):
-    sections = []
+    features, fixes = [], []
     for m in msgs:
         subject, body, trailers = split(m)
         if "Release-Notes: skip" in trailers:
             continue
-        text = "## %s\n" % subject
-        if body:
-            text += "\n" + "\n".join(body) + "\n"
-        sections.append(text)
-    if not sections:
+        for line in body:
+            if not line.startswith("- "):
+                continue
+            text = line[2:]
+            if text.startswith(FIXED):
+                fixes.append("- " + text[len(FIXED):].lstrip())
+            else:
+                features.append(line)
+    parts = []
+    if features:
+        parts.append("## Features\n\n" + "\n".join(features) + "\n")
+    if fixes:
+        parts.append("## Bug fixes\n\n" + "\n".join(fixes) + "\n")
+    if not parts:
         return HEADER
-    return HEADER + "\n" + "\n".join(sections)
+    return HEADER + "\n" + "\n".join(parts)
 
 
 def current(cwd):

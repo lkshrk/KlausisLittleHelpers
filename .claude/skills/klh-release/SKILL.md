@@ -46,16 +46,18 @@ Subjects: one line, at most 72 characters. Every body non-empty. Every commit of
 
 ## 3. Write for the reader
 
-Player topics end up in `CHANGELOG.md`: `## <subject>`, then the body as the list.
+Player topics end up in `CHANGELOG.md` as two lists, `## Features` and `## Bug fixes`, with no heading per topic. A bullet starting with "Fixed:" goes to Bug fixes without that word, every other bullet to Features. A player body is bullet lines only (the squash refuses prose).
 
+- One bullet per change. Only a big feature (a new page, a group of new content) gets a second bullet, and only for what a player would miss otherwise.
+- Small fixes and changes need not be in the changelog at all: make them non-player topics.
 - The subject names the feature as the UI names it (the page, button or setting title).
-- The body is bullet lines (`- ...`), one or two sentences each, saying what the player sees and does. A fix starts with "Fixed:".
+- A bullet is one or two sentences saying what the player sees and does. A fix starts with "Fixed:".
 - No file, function, test or setting-key names. A slash command or a setting's visible title is fine.
 
-Two bullets from the 0.6.0 changelog that hit the tone:
+Two bullets that hit the tone:
 
 ```
-- The settings pages look like the rest of the window. Each helper is a block of its own with clear space before the next, controls sit on compact rows, and a block's buttons come last. A helper that can be switched off has its switch on its title line.
+- Without TradeSkillMaster the Crafting page still shows and explains what it needs.
 - In every list you can drag the scroll bar or click above or below it.
 ```
 
@@ -63,7 +65,7 @@ Non-player topics are read by developers in `git log`: a short prose body saying
 
 ## 4. Approval
 
-Show the plan as a table (subject, player or not, short shas, mixed commits noted), then every player topic's body as it will read in the changelog. Wait for the user's approval. On any change, update the plan file and show it again; nothing is rewritten before an explicit approval.
+Show the plan as a table (subject, player or not, short shas, mixed commits noted), then the changelog as it will read (render it with `notes.render` from `scripts/klhrelease/notes.py`). Wait for the user's approval. On any change, update the plan file and show it again; nothing is rewritten before an explicit approval.
 
 ## 5. Squash
 
@@ -94,7 +96,7 @@ Redo after a successful apply (a topic is wrong, the user wants it regrouped): w
 - Update `README.md` (feature sections, optional addons, data sources) and the Deep Dive docs where a player topic changes what they describe. `docs/curseforge.md` follows by itself: the pre-commit hook regenerates and stages it with `README.md`. Confirm with `python3 -I scripts/curseforge.py --check`.
 - After `--apply`, every topic commit but the last is final. The last may change only by amending, and only before the `Prepare release` commit exists: a doc edit belonging to it with `git add <files> && git commit --amend --no-edit`, a reworded message with `git commit --amend -F <file in the mktemp folder>`. Every other doc edit goes into the `Prepare release` commit. A wrong earlier topic means the redo path above.
 - Decide the bump now: recommend `minor` when any player topic adds a feature, `patch` for fixes only, never `major` unless the user asks, and wait for the user's answer. X.Y.Z is the base tag with that bump applied.
-- `python3 -I scripts/release-notes.py` writes `CHANGELOG.md` from the commit messages (`# What's new`, one section per player topic). Read it as a player would; never edit the file by hand.
+- `python3 -I scripts/release-notes.py` writes `CHANGELOG.md` from the commit messages (`# What's new`, then `## Features` and `## Bug fixes`). Read it as a player would; never edit the file by hand.
 - Commit `CHANGELOG.md` and the remaining doc edits, staged by path, with a message file holding exactly: subject `Prepare release X.Y.Z`, a blank line, one body sentence, a blank line, `Release-Notes: skip`. Then:
 
 ```sh

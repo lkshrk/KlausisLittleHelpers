@@ -126,7 +126,7 @@ class PlanTest(unittest.TestCase):
             a, b, c = self.three(r)
             cases = {"empty subject": topic(" ", [a, b, c]), "longer than 72": topic("x" * 73, [a, b, c]),
                      "empty body": topic("T", [a, b, c], body=" "), "line break": topic("T\nU", [a, b, c]),
-                     "no commits": topic("T", [])}
+                     "no commits": topic("T", []), "bullet lines only": topic("T", [a, b, c], body="- One.\nProse.")}
             for want, t in cases.items():
                 with self.subTest(want):
                     self.assertTrue(any(want in m for m in plan.problems(make(r, [t]), r.path)), want)

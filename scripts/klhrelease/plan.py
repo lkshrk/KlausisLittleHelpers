@@ -90,6 +90,8 @@ def problems(plan, cwd):
             found.append("topic %s: empty body" % subject)
         if not (subject + body).isascii():
             found.append("topic %s: subject or body is not ASCII" % subject)
+        if t.get("player", True) and any(x.strip() and not x.startswith("- ") for x in body.strip().split("\n")):
+            found.append("topic %s: a player body is bullet lines only" % subject)
     return found
 
 
