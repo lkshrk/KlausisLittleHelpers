@@ -7,14 +7,16 @@ for id, amount in pairs({ [274415] = 5, [262801] = 15, [254134] = 10, [274424] =
 end
 for id, amount in pairs({ [274379] = 100000, [274025] = 250000 }) do
     local cost = prices[2765] and prices[2765][id]
-    ok(cost and #cost == 1 and cost[1].kind == "money" and cost[1].amount == amount and cost[1].base == true, "Guardians client base price " .. id)
+    ok(cost and #cost == 1 and cost[1].kind == "money" and cost[1].amount == amount and cost[1].base == nil, "Guardians ForeverDB price " .. id)
 end
 for id = 275586, 275597 do
     local cost = prices[609] and prices[609][id]
     ok(cost and #cost == 1 and cost[1].kind == "money" and cost[1].amount == 75000 and cost[1].base == true, "client base price " .. id)
 end
 ok(prices[609][275580][1].base == nil, "an observed price is not a base price")
-for _, key in ipairs({ { 2819, 275968 }, { 576, 21326 }, { 529, 12698 }, { 2586, 280449 } }) do
+local signet = prices[2819] and prices[2819][275968]
+ok(signet and #signet == 2 and signet[1].kind == "item" and signet[1].id == 12655 and signet[1].amount == 8 and signet[2].id == 12800, "signet item cost from ForeverDB")
+for _, key in ipairs({ { 576, 21326 }, { 529, 12698 }, { 2586, 280449 } }) do
     ok(not (prices[key[1]] and prices[key[1]][key[2]]), "no vendor evidence, no price " .. key[2])
 end
 for id, amount in pairs({ [13724] = 6000, [13482] = 15000, [19216] = 22000, [19328] = 22000, [19442] = 100000, [19205] = 40000, [19217] = 40000, [19329] = 40000, [13810] = 6000, [13813] = 6000 }) do

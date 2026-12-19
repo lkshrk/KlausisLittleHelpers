@@ -303,3 +303,17 @@ Compared with 1.1.13 by decoding both release packages (`QuestieDB-1.1.13-Foreve
 - Still missing in Questie: 97267 (owl statuette), 99600, 99602, Aisarra Nightmeadow's 96344, 96414 and 96422, any quest rewarding 2819 The Watchers, and a starter for 93226.
 - `scripts/books-check.py` reports no difference.
 
+
+## QuestieDB 1.1.15 (2026-12-15)
+
+Compared with 1.1.14 by decoding both release packages (`QuestieDB-1.1.14-Forever.zip` and the installed 1.1.15) with `scripts/rep_quests_readers.py`, for every quest that rewards, or is gated by, a faction in `Data/Factions.lua`. The release notes name "Added missing data for Ravasaur Trainers quests" and "Update quests, NPCs, objects and items data". The Rep Finder reads Questie at run time, so these need no data change here.
+
+- 529 Argent Dawn: new 5059 (object start 175925, 5 rep) and 5463 (after 5462, 150 rep).
+- 576 Timbermaw Hold: new 92067 (giver 249717, 5 rep).
+- 630 Ravasaur Trainers: new 94400 (Friendly, 1500) and 94401 (Revered, 9000), giver 11701, 50 rep each.
+- 809 Shen'dralar: new 98685 (after 7481 and 7482, 200 rep).
+- 2586 Azeroth Commerce Authority and 2587 Durotar Supply and Logistics: 94357 now gives 300 to 2587 only (was 200 to each); 94316 now starts only from item 264116 (the NPC 8379 start is gone).
+- 2798 Darkspear Raiders and 2799 Theramore Expeditionary Force: Questie now has 98918 Conquering the Isles (giver 275273) and gates it and 98919 Conquering the Island at Friendly (3000), which the Rep Finder now applies; the rep and starters of the fixes here are equal and stay. New 98916 and 98917 (givers 275276 and 275273, 200 rep each) need Exalted (42000). 98915 gets its giver 263569.
+- 2819 The Watchers: Questie now has 97267 (the owl statuette) with its start item 275985 and 1500 rep, equal to the fix here, which stays for the Barrow Deeps drop place.
+- Still missing in Questie: 99600, 99602, Aisarra Nightmeadow's 96344, 96414 and 96422, 93314, and a starter for 93226.
+- `scripts/books-check.py` reports no difference.

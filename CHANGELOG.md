@@ -1,5 +1,12 @@
 # What's new
 
+## Data for the current game build
+
+- Crafting knows the current recipes: six new ones, and the lower reagent counts of several flasks, potions and elixirs.
+- Writ turn-ins: 16 more artisan writs know who takes them, so 147 of the 150 now point at their NPC.
+- Reputation rewards: the Watchers' Initiate's Signets show what Nelanna Keeneye sells them for, and the Guardians of Hyjal seed pod and tabard prices are now the prices players saw. Three more reward vendors are listed: Argent Quartermaster Hasana, Kania and Elizabeth Ross.
+- The Reputation page picks up the new quests in the current Questie database without an update of its own.
+
 ## Settings in one place, and a tidier window
 
 - The settings have a sidebar: General, one page per tool, QoL for the small helpers, Profiles and About.
