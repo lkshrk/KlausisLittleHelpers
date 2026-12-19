@@ -1,14 +1,18 @@
 import re
 
 FOREVERDB_NPC = 'https://foreverdb.net/npc/'
-# Vendors ForeverDB has not seen in Forever, sourced from the AllTheThings Forever database (commit 088b4d1).
+# Sourced vendor lists that replace ForeverDB's: vendors it has not seen, or stock other quartermasters also sell.
 MANUAL_VENDORS = {
     576: [{'npc': 11557, 'name': 'Meilosh', 'side': None,
            'source': 'https://github.com/ATTWoWAddon/AllTheThings/blob/088b4d1/.contrib/.db/forever/zones/kalimdor/timbermaw%20hold.lua'}],
-    2765: [{'npc': 255151, 'name': 'Rhylin Stonethorn', 'side': None,
-            'source': 'https://github.com/ATTWoWAddon/AllTheThings/blob/088b4d1/.contrib/.db/forever/zones/kalimdor/mount%20hyjal.lua'}],
-    2819: [{'npc': 266861, 'name': 'Nelanna Keeneye', 'side': None,
-            'source': 'https://forever.warcraftdb.com/api/data/node/npc/266861/tab/sells'}],
+    729: [{'npc': 13219, 'name': 'Jekyll Flandring', 'side': 'Horde',
+           'source': 'https://foreverdb.net/npc/13219'},
+          {'npc': 13218, 'name': 'Grunnda Wolfheart', 'side': 'Horde',
+           'source': 'https://github.com/ATTWoWAddon/AllTheThings/blob/39922d9/.contrib/.db/forever/pvp/battlegrounds/alterac%20valley.lua'}],
+    730: [{'npc': 13217, 'name': 'Thanthaldis Snowgleam', 'side': 'Alliance',
+           'source': 'https://foreverdb.net/npc/13217'},
+          {'npc': 13216, 'name': 'Gaelden Hammersmith', 'side': 'Alliance',
+           'source': 'https://github.com/ATTWoWAddon/AllTheThings/blob/39922d9/.contrib/.db/forever/pvp/battlegrounds/alterac%20valley.lua'}],
 }
 SIDES = (None, 'Alliance', 'Horde')
 PLAIN_NAME = re.compile(r"[A-Za-z0-9 ',.-]+")
@@ -42,10 +46,10 @@ def reward_vendors(vendors, catalog, sides, manual):
             if count and (sides.get(faction) is None or side in (None, sides[faction])):
                 rows.append((-count, vendor['id'], {'npc': vendor['id'], 'name': vendor['name'], 'side': side,
                                                     'source': FOREVERDB_NPC + str(vendor['id'])}))
-        if rows:
-            found[faction] = [row[2] for row in sorted(rows, key=lambda r: (r[0], r[1]))]
-        elif faction in manual:
+        if faction in manual:
             found[faction] = [dict(entry) for entry in manual[faction]]
+        elif rows:
+            found[faction] = [row[2] for row in sorted(rows, key=lambda r: (r[0], r[1]))]
     return found
 
 

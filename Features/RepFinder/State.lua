@@ -257,7 +257,7 @@ end
 
 function R.IsCollapsed(key)
     local v = Collapsed()[key]
-    if v == nil then return key == "repeatable" or key == "later" or tostring(key):find("^profession:") ~= nil end
+    if v == nil then return key == "repeatable" or key == "later" or key == "shared" or tostring(key):find("^profession:") ~= nil end
     return v == true
 end
 

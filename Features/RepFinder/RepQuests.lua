@@ -3,7 +3,7 @@ local _, ns = ...
 local R = ns.RepFinder or {}
 ns.RepFinder = R
 
-local F_FLAGS, F_OBJECTIVES, F_MIN_REP = 5, 6, 7
+local F_REP, F_FLAGS, F_OBJECTIVES, F_MIN_REP = 4, 5, 6, 7
 
 local RepQuests = {}
 ns.RepQuests = RepQuests
@@ -50,7 +50,8 @@ function RepQuests.Repeatables(factionID)
     for _, id in ipairs(R.index[factionID] or {}) do
         local rep = R.StepRep(id, factionID)
         local entry = rep and rep > 0 and R.Static(id)
-        if entry and (tonumber(entry.data[F_FLAGS]) or 0) % 2 == 1 and R.State(id) ~= "excluded" then
+        local shared = entry and ns.RepFinderLogic.SharedFrom(factionID, entry.data[F_REP])
+        if entry and not shared and (tonumber(entry.data[F_FLAGS]) or 0) % 2 == 1 and R.State(id) ~= "excluded" then
             local fix = fixes[id]
             out[#out + 1] = {
                 id = id, rep = rep, items = Items(entry.data[F_OBJECTIVES]),

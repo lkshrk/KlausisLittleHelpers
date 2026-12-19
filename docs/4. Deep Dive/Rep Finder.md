@@ -190,7 +190,7 @@ Each required item carries `have` (`C_Item.GetItemCount`) and `need` from `ns.Qu
 `ns.RepQuests` offers the Rep Finder's Questie index to other features (the Rep Tracker).
 
 - `RepQuests.Ensure(onDone, quiet)` calls `onDone` at once and returns true when `R.index` exists. Else it starts `R.StartIndex(onDone, quiet)` and returns whether a build is running. `quiet = true` shows no notice when Questie is not ready, because the Rep Tracker asks without the user opening the Rep Finder.
-- `RepQuests.Repeatables(factionID)` lists the faction's repeatable quests with a positive rep, sorted by id, as `{ id, rep, items, minRep, maxRep }`. `items` are the objective item ids; the bounds are the ones naming this faction, and a `QuestFixes` `maxRep` wins over Questie's. Excluded quests, `noQuests` factions and a missing index give none.
+- `RepQuests.Repeatables(factionID)` lists the faction's repeatable quests with a positive rep, sorted by id, as `{ id, rep, items, minRep, maxRep }`. `items` are the objective item ids; the bounds are the ones naming this faction, and a `QuestFixes` `maxRep` wins over Questie's. Excluded quests, shared quests (`L.SharedFrom`), `noQuests` factions and a missing index give none.
 
 ### Professions (`Professions.lua`)
 
@@ -204,6 +204,19 @@ Each required item carries `have` (`C_Item.GetItemCount`) and `need` from `ns.Qu
 - `Events.lua` refreshes 2.5 s after `SKILL_LINES_CHANGED` (Questie reads the professions 2 s after it).
 
 `R.SourceProfession` (for a reward quest neither in the faction's records nor known to Questie) runs `L.Profession` on `{ requiredSkill = { id, 1 } }` with the source entry's own `profession = { id, name }`; the name comes from Questie, else the entry. It is nil without Questie's profession module.
+
+### Shared quests (`kin`)
+
+Sibling factions pass a share of their quests' reputation to each other: the four Alliance cities, the four Horde cities and the Steamwheedle towns. QuestieDB lists those shares as rewards of their own, so such a faction carries `kin` in `ns.Data.RepFactions` (`"alliance-cities"`, `"horde-cities"`, `"steamwheedle"`).
+
+- `L.SharedFrom(factionId, rewards)` (`Logic/Grouping.lua`) returns the sibling of the same `kin` that gets strictly more reputation from the quest (the most, then the lowest id), else nil: a tie is not shared, a faction without `kin` never is, and a faction of another kin or none never takes a quest away. `R.Record` stores it as `rec.sharedFrom`.
+- Like a quest behind a missing profession, a shared quest is not counted in `fm.total`, `fm.done` or `fm.open`, never blocks `fm.allDone`, is never one to pick up (`fm.available`, `fm.repeatableNow`, the overview row), not in progress (`fm.inProgress`) while it is in the log, and never a mark target or a route stop for that faction. A completed shared quest is not listed under Completed. `ns.RepQuests.Repeatables` leaves it out too, so the Rep Tracker offers a turn-in only under the faction it gives the most to.
+- After folding, an entry is shared (`rec.shared`) when every member it has in `fm.recs` is shared; a shared step inside a chain of the faction's own stays in that chain. `L.Group` lists shared entries as `groups.shared`, which the quest list shows last, after the profession groups, as one `UI.ZoneHeader`, key `shared`, collapsed by default. Its title is `L.SharedTitle(kin)`: "Shared from other towns" for `steamwheedle`, else "Shared from other cities" (`L.KIN_PLACES`).
+- A faction with nothing left but shared quests reads "Nothing to pick up now." in its list and "The quests left give more to other cities." (`L.SharedLine(kin)`) in its overview row tooltip.
+
+### Totals over factions
+
+One quest can reward several listed factions. `L.Group` returns the ids it counts as `groups.availableIds` and `groups.repeatableIds`, and `R.BuildModel` counts each id once in `model.available` and `model.repeatableNow`. So the overview headline, `R.HubCount`, the Today "Reputation quests" line, `R.HubCell` and `helper.state` count distinct quests, while each faction's `fm.available` and `fm.repeatableNow` (its row, "Most: ...", `R.HubFactions`) stay per faction.
 
 ### Model (`Model.lua`)
 

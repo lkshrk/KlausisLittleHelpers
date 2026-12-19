@@ -38,6 +38,9 @@ local function StateLine(fm, state)
     if (fm.open or 0) == 0 and #(fm.groups and fm.groups.professions or {}) > 0 then
         return { left = "The quests left need a profession you do not have.", grey = true }
     end
+    if (fm.open or 0) == 0 and #(fm.groups and fm.groups.shared or {}) > 0 then
+        return { left = ns.RepFinderLogic.SharedLine(fm.faction.kin), grey = true }
+    end
     return { left = "Not available yet: needs a higher level, more standing or an earlier quest.", grey = true }
 end
 

@@ -1,5 +1,12 @@
 # What's new
 
+## More factions on the Reputation page
+
+- 18 new factions: Booty Bay, Gadgetzan, Ratchet and Everlook; Stormwind, Ironforge, Darnassus and Gnomeregan Exiles; Orgrimmar, Thunder Bluff, Undercity and Darkspear Trolls; and the battleground factions Stormpike Guard, Frostwolf Clan, Silverwing Sentinels, Warsong Outriders, The League of Arathor and The Defilers. Their hand-in quests, rewards and reward vendors are included.
+- A quest that gives more to another city or goblin town sits in a folded "Shared from other cities" (or "towns") group at the end of that faction's list. It is not counted, marked or routed there, only under the faction it gives the most to.
+- Totals over all factions (the overview, the rail count and the Dashboard) count each quest once, even when it gives reputation to several factions.
+- The Rep Tracker knows the hand-in counts of the new factions' quests.
+
 ## Data for the current game build
 
 - Crafting knows the current recipes: six new ones, and the lower reagent counts of several flasks, potions and elixirs.

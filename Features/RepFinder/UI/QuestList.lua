@@ -142,8 +142,8 @@ function R.UI.QuestList(page, handlers)
         local state = { y = 0, order = {}, width = ListWidth() }
         local groups = fm.groups or {}
         local zones, repeatable, later = groups.zones or {}, groups.repeatable or {}, groups.later or {}
-        local professions = groups.professions or {}
-        local inList = #zones == 0 and (#repeatable > 0 or #later > 0 or #professions > 0)
+        local professions, shared = groups.professions or {}, groups.shared or {}
+        local inList = #zones == 0 and (#repeatable > 0 or #later > 0 or #professions > 0 or #shared > 0)
         self.empty:SetShown(inList)
         if inList then
             self.empty:SetText(R.UI.Style.EmptyText(groups, fm))
@@ -160,6 +160,7 @@ function R.UI.QuestList(page, handlers)
             local key = "profession:" .. group.name
             AddSection(state, key, group.name, #group.quests, group.quests, fm, view, "group:" .. key)
         end
+        AddSection(state, "shared", ns.RepFinderLogic.SharedTitle(fm.faction and fm.faction.kin), #shared, shared, fm, view, "group:shared")
         self.order = state.order
         area:SetContentHeight(state.y + LIST_BOTTOM)
     end

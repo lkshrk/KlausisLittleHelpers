@@ -50,12 +50,22 @@ class VendorTests(unittest.TestCase):
                                     {'npc': 11, 'name': 'One', 'side': 'Horde', 'source': self.mod.FOREVERDB_NPC + '11'}])
         self.assertEqual([v['npc'] for v in found[2]], [15], 'a side faction keeps its side and both-side vendors')
 
-    def test_manual_entries_fill_gaps(self):
+    def test_manual_entries_win(self):
         manual = {3: [{'npc': 30, 'name': 'Manual', 'side': None, 'source': 'https://example.org/x'}]}
         found = self.mod.reward_vendors([], {3: {1}}, {3: None}, manual)
         self.assertEqual(found[3][0]['npc'], 30)
-        found = self.mod.reward_vendors([vendor(31, 'Seen', 'both', [sell(1)])], {3: {1}}, {3: None}, manual)
-        self.assertEqual([v['npc'] for v in found[3]], [31], 'a ForeverDB vendor wins over a manual entry')
+        seen = [vendor(31, 'Seen', 'both', [sell(1)])]
+        found = self.mod.reward_vendors(seen, {3: {1}, 4: {1}}, {3: None, 4: None}, manual)
+        self.assertEqual([v['npc'] for v in found[3]], [30], 'a manual list wins over ForeverDB vendors')
+        self.assertIsNot(found[3][0], manual[3][0], 'the manual entry is copied')
+        self.assertEqual([v['npc'] for v in found[4]], [31], 'a faction without a manual list keeps ForeverDB vendors')
+        self.assertNotIn(5, self.mod.reward_vendors(seen, {5: {2}}, {5: None}, manual), 'no vendor, no manual list: no row')
+
+    def test_battleground_supply_officers_are_manual(self):
+        for faction, side in ((729, 'Horde'), (730, 'Alliance')):
+            self.assertEqual({e['side'] for e in self.mod.MANUAL_VENDORS[faction]}, {side})
+        self.assertEqual([e['npc'] for e in self.mod.MANUAL_VENDORS[730]], [13217, 13216])
+        self.assertEqual([e['npc'] for e in self.mod.MANUAL_VENDORS[729]], [13219, 13218])
 
     def test_render(self):
         text = self.mod.render({2: [{'npc': 15, 'name': "Al'ly", 'side': 'Alliance', 'source': 'x'}], 1: [{'npc': 10, 'name': 'Two', 'side': None, 'source': 'x'}]})

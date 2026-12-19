@@ -1,6 +1,6 @@
 addon("Features/RepFinder/Data/Factions.lua"); addon("Features/RepFinder/Data/QuestFixes.lua"); addon("Features/RepFinder/Data/Hints.lua"); addon("Features/RepFinder/Logic/Grouping.lua")
 local F, H = ns.Data.RepFactions, ns.Data.RepHints
-eq(#F, 32); eq(F[1].id, 2765); eq(F[8].notLive[2][2], 9378)
+eq(#F, 50); eq(F[1].id, 2765); eq(F[8].notLive[2][2], 9378)
 for _, f in ipairs(F) do
     eq(f.color, nil, f.name .. " has no colour of its own")
     ok(type(f.icon) == "string" and f.icon:find("^Interface\\Icons\\"), f.name .. " icon")
@@ -9,7 +9,8 @@ for _, f in ipairs(F) do
 end
 local kindOf = {}
 for _, id in ipairs({ 2765, 2747, 2819, 2778, 2779, 2758, 2826, 2782, 2827, 2641, 2740, 2787 }) do kindOf[id] = "forever" end
-for _, id in ipairs({ 2799, 2798 }) do kindOf[id] = "battlegrounds" end
+for _, id in ipairs({ 2799, 2798, 509, 510, 730, 729, 890, 889 }) do kindOf[id] = "battlegrounds" end
+for _, id in ipairs({ 72, 47, 54, 69, 76, 81, 68, 530 }) do kindOf[id] = "cities" end
 for _, id in ipairs({ 2586, 2587 }) do kindOf[id] = "writs" end
 local kindKeys = {}
 for _, k in ipairs(ns.RepFinderLogic.OVERVIEW_KINDS) do kindKeys[k.key] = true end
@@ -81,8 +82,14 @@ eq(byId[2827].start, 500); eq(byId[2778].side, "Horde"); eq(byId[2779].side, "Al
 local WAVE2 = {
     { 609, "Cenarion Circle" }, { 910, "Brood of Nozdormu" }, { 270, "Zandalar Tribe" }, { 59, "Thorium Brotherhood" },
     { 471, "Wildhammer Clan" }, { 93, "Magram Clan Centaur" }, { 92, "Gelkis Clan Centaur" }, { 349, "Ravenholdt" },
-    { 87, "Bloodsail Buccaneers" }, { 589, "Wintersaber Trainers" }, { 749, "Hydraxian Waterlords" }, { 909, "Darkmoon Faire" },
+    { 87, "Bloodsail Buccaneers" }, { 21, "Booty Bay" }, { 369, "Gadgetzan" }, { 470, "Ratchet" }, { 577, "Everlook" },
+    { 589, "Wintersaber Trainers" }, { 749, "Hydraxian Waterlords" }, { 909, "Darkmoon Faire" },
+    { 72, "Stormwind" }, { 47, "Ironforge" }, { 54, "Gnomeregan Exiles" }, { 69, "Darnassus" },
+    { 76, "Orgrimmar" }, { 81, "Thunder Bluff" }, { 68, "Undercity" }, { 530, "Darkspear Trolls" },
+    { 509, "The League of Arathor" }, { 510, "The Defilers" }, { 730, "Stormpike Guard" }, { 729, "Frostwolf Clan" },
+    { 890, "Silverwing Sentinels" }, { 889, "Warsong Outriders" },
 }
+eq(#F, 20 + #WAVE2, "every faction after the first twenty is pinned in order")
 for i, want in ipairs(WAVE2) do eq(F[20 + i].id, want[1], want[2] .. " in display order"); eq(F[20 + i].name, want[2], want[1] .. " name") end
 eq(byId[471].side, "Alliance"); eq(byId[589].side, "Alliance"); eq(byId[609].side, nil); eq(byId[87].side, nil)
 local function covered(f, id)
@@ -130,3 +137,21 @@ for id, note in pairs(RAID_NOTES) do
     eq(byId[id].noQuests, true, byId[id].name .. " lists no quests"); ok(#byId[id].notLive > 0, byId[id].name .. " keeps its notLive record")
     eq(byId[id].note, note, byId[id].name .. " note")
 end
+local KIN = { steamwheedle = { 21, 369, 470, 577, 2827 }, ["alliance-cities"] = { 72, 47, 54, 69 }, ["horde-cities"] = { 76, 81, 68, 530 } }
+local kinOf = {}
+for kin, ids in pairs(KIN) do for _, id in ipairs(ids) do kinOf[id] = kin end end
+for _, f in ipairs(F) do eq(f.kin, kinOf[f.id], f.name .. " kin") end
+for _, id in ipairs(KIN["alliance-cities"]) do eq(byId[id].side, "Alliance", id .. " side"); eq(byId[id].start, 3100, id .. " start") end
+for _, id in ipairs(KIN["horde-cities"]) do eq(byId[id].side, "Horde", id .. " side") end
+eq(byId[68].start, 500, "Undercity starts Neutral 500 for most races"); eq(byId[76].start, 3100)
+for _, id in ipairs({ 21, 369, 470, 577 }) do eq(byId[id].side, nil, id .. " is both sides"); eq(byId[id].start, 500, id .. " start") end
+local icons = {}
+for _, f in ipairs(F) do ok(not icons[f.icon] or f.id == 92 or f.id == 93, f.name .. " icon is its own"); icons[f.icon] = true end
+ok(covered(byId[21], 8857) and covered(byId[369], 8585) and covered(byId[369], 8586), "the goblin AQ and Isle of Dread quests are not live")
+for _, id in ipairs({ 72, 47, 54, 69 }) do ok(covered(byId[id], 7781) and covered(byId[id], 7782), id .. " Lord of Blackrock not live") end
+for _, id in ipairs({ 76, 81, 68, 530 }) do ok(covered(byId[id], 7783) and covered(byId[id], 7784), id .. " Lord of Blackrock not live") end
+for _, id in ipairs({ 7796, 7801, 7806, 7812 }) do for _, f in ipairs(KIN["alliance-cities"]) do ok(not covered(byId[f], id), id .. " Additional Runecloth stays listed") end end
+for _, id in ipairs({ 509, 510, 730, 729, 890, 889 }) do eq(byId[id].notLive, nil, id .. " has no quest marked not live"); ok(byId[id].note, id .. " note") end
+eq(ns.Data.RepQuestFixes[97281].startItem, 277661, "A Simmering Storm starts from the Dull Storm Orb")
+ok(H[14338] and H[14338].entrance == H[14368].entrance, "Knot Thimblejack is entered through Dire Maul")
+eq(H[4508].entrance, nil, "Razorfen Kraul has no sourced entrance")

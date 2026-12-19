@@ -175,6 +175,7 @@ end
 local function Nothing(groups)
     groups = groups or {}
     return #(groups.zones or {}) == 0 and #(groups.repeatable or {}) == 0 and #(groups.later or {}) == 0 and #(groups.professions or {}) == 0
+        and #(groups.shared or {}) == 0
 end
 
 local function EmptySpec(fm)

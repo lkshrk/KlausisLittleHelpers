@@ -262,7 +262,7 @@ function R.Record(id, factionId, inSet, kind, text)
         prereqs = prereqs, items = {}, giver = entry.giver, state = kind, minRep = data[F_MIN_REP],
         level = data[F_LEVEL] or (not entry.inQuestie and entry.extra and entry.extra.level) or nil,
         questLevel = data[F_QUEST_LEVEL], objective = Objective(data[F_OBJECTIVES_TEXT]),
-        nextInChain = NextId(data), losses = losses,
+        nextInChain = NextId(data), losses = losses, sharedFrom = ns.RepFinderLogic.SharedFrom(factionId, data[F_REP]),
     }
     if entry.startItem then
         q.startItem, q.dropFrom = Item(entry.startItem), entry.dropFrom
@@ -296,13 +296,14 @@ function R.FactionQuests(faction)
     for _, id in ipairs(ids) do
         if ns.RepFinderLogic.IsLive(faction, id) then
             if R.Completed(id) then
-                total, done = total + 1, done + 1
-                completed[id] = R.Record(id, faction.id, inSet)
+                local rec = R.Record(id, faction.id, inSet)
+                completed[id] = rec
+                if not (rec and rec.sharedFrom) then total, done = total + 1, done + 1 end
             else
                 local kind, text = R.State(id)
                 local rec = R.Record(id, faction.id, inSet, kind, text)
                 if rec then
-                    total = total + 1
+                    if not rec.sharedFrom then total = total + 1 end
                     recs[id] = rec
                 end
             end

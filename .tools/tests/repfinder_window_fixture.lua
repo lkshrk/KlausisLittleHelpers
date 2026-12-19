@@ -30,13 +30,14 @@ local function Model()
     local b = Rec(101)
     local c, d = Rec(102, { repeatable = true }), Rec(103, { canStart = false, reason = "Requires Friendly" })
     local e = Rec(105, { canStart = false, reason = "Requires Jewelcrafting", profession = { name = "Jewelcrafting", missing = true } })
+    local f = Rec(106, { sharedFrom = 9101, shared = true, giver = { name = "Gazlowe", zone = "Tanaris", mapID = 1446, x = 0.5, y = 0.5 } })
     local fm = { faction = { id = 576, name = "Timbermaw Hold", home = "Felwood", group = "classic", icon = "i",
         note = "Kill furbolgs in Felwood and Winterspring, then hand in their beads and feathers at Timbermaw Hold" }, upcoming = "Soon.",
         standing = { label = "Neutral", reaction = 4, cur = 1969, max = 3000 }, next = { standing = "Friendly", items = { "Pattern" } },
-        recs = { [100] = a, [101] = b, [102] = c, [103] = d, [105] = e }, total = 4, done = 0, available = 1, open = 1, repNow = 100, discovered = true,
+        recs = { [100] = a, [101] = b, [102] = c, [103] = d, [105] = e, [106] = f }, total = 4, done = 0, available = 1, open = 1, repNow = 100, discovered = true,
         rewards = { [4] = { 12, 13 }, [5] = { 10, 11 } }, completed = { [104] = Rec(104, { state = "done", canStart = false }) },
         groups = { zones = { { name = "Felwood", quests = { a, b } } }, repeatable = { c }, later = { d },
-            professions = { { name = "Jewelcrafting", quests = { e } } } } }
+            professions = { { name = "Jewelcrafting", quests = { e } } }, shared = { f } } }
     local other = { faction = { id = 529, name = "Argent Dawn", group = "classic", icon = "i" }, standing = { label = "Neutral", reaction = 4, cur = 0, max = 3000 },
         total = 0, done = 0, available = 0, open = 0, repNow = 0, discovered = false, groups = { zones = {}, repeatable = {}, later = {} } }
     local exalted = { faction = { id = 270, name = "Zandalar Tribe", group = "cities", icon = "i" }, standing = { label = "Exalted", reaction = 8, cur = 999, max = 999 },

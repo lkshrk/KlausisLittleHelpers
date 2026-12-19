@@ -10,7 +10,7 @@ return function()
         [102] = { name = "Done", reputationReward = { { 576, 75 } } },
         [103] = { name = "Wrong race", reputationReward = { { 576, 75 } } },
         [104] = { name = "Gated", reputationReward = { { 576, 75 } }, requiredMinRep = { 576, 3000 } },
-        [105] = { name = "Other faction", reputationReward = { { 21, 75 } } },
+        [105] = { name = "Other faction", reputationReward = { { 99999, 75 } } },
         [117] = { name = "Fixed gate", reputationReward = { { 576, 40 } } },
         [118] = { name = "Fixed repeat", reputationReward = { { 576, 40 } } },
         [119] = { name = "Burrow job", reputationReward = { { 2747, 40 } } },

@@ -15,7 +15,9 @@ class QuestsScriptTest(unittest.TestCase):
     def test_factions_from_lua_reads_the_catalog(self):
         text = (ROOT / 'Features' / 'RepFinder' / 'Data' / 'Factions.lua').read_text(encoding='utf-8')
         factions = quests.factions_from_lua(text)
-        self.assertEqual(len(factions), 32)
+        self.assertEqual(len(factions), 50)
+        self.assertIn((21, 'Booty Bay', None), factions)
+        self.assertIn((530, 'Darkspear Trolls', 'Horde'), factions)
         self.assertIn((471, 'Wildhammer Clan', 'Alliance'), factions)
         self.assertIn((2799, 'Theramore Expeditionary Force', 'Alliance'), factions)
         self.assertIn((576, 'Timbermaw Hold', None), factions)

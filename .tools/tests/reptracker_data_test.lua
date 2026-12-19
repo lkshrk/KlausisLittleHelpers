@@ -8,12 +8,19 @@ local function inDoc(id)
     return doc:find("%f[%d]" .. id .. "%f[%D]") ~= nil
 end
 
-local function notLive(id)
+local function notLive(id, only)
     for _, faction in ipairs(ns.Data.RepFactions) do
         for _, range in ipairs(faction.notLive or {}) do
-            if id >= range[1] and id <= range[2] then return faction.id end
+            if (only == nil or faction.id == only) and id >= range[1] and id <= range[2] then return faction.id end
         end
     end
+end
+
+-- Inside another faction's notLive range (Brood of Nozdormu 9250-9271), but a quest of this faction only.
+local OWN_FACTION = { [9259] = 21, [9266] = 577, [9267] = 470, [9268] = 369 }
+for id, faction in pairs(OWN_FACTION) do
+    ok(notLive(id) ~= nil and notLive(id) ~= faction, id .. " sits in another faction's range (stale entry otherwise)")
+    ok(counts[id] ~= nil, id .. " is a table quest")
 end
 
 local entries = 0
@@ -21,7 +28,7 @@ for questID, entry in pairs(counts) do
     entries = entries + 1
     ok(type(questID) == "number", "quest key " .. tostring(questID) .. " is a number")
     ok(inDoc(questID), "quest " .. tostring(questID) .. " is in the doc")
-    ok(notLive(questID) == nil, "quest " .. tostring(questID) .. " is live")
+    ok(notLive(questID, OWN_FACTION[questID]) == nil, "quest " .. tostring(questID) .. " is live")
     local items = 0
     for key, value in pairs(entry) do
         if type(key) == "number" then

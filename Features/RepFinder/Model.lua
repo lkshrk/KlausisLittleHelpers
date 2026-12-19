@@ -139,10 +139,27 @@ local function FallbackModel(message, indexing)
     return model
 end
 
+local function AllShared(rec, recs)
+    for id in pairs(rec.entry and rec.entry.members or { [rec.id] = true }) do
+        local member = recs[id]
+        if member and not member.sharedFrom then return nil end
+    end
+    return rec.sharedFrom ~= nil or nil
+end
+
+local function Distinct(model, key, ids, seen)
+    for _, id in ipairs(ids) do
+        if not seen[key][id] then
+            seen[key][id] = true
+            model[key] = model[key] + 1
+        end
+    end
+end
+
 local function InProgress(array)
     local n = 0
     for _, rec in ipairs(array) do
-        if rec.inProgress then n = n + 1 end
+        if rec.inProgress and not rec.sharedFrom then n = n + 1 end
     end
     return n
 end
@@ -178,13 +195,18 @@ function R.BuildModel()
             givers[#givers + 1] = DropPoint(x)
         end
         local entries, memberOf = L.FoldChains(array, function(id) return recs[id] or extra[id] end)
+        local shared = 0
+        for _, rec in ipairs(array) do
+            if rec.sharedFrom then shared = shared + 1 end
+        end
         for _, rec in ipairs(entries) do
+            rec.shared = AllShared(rec, recs)
             if #rec.entry.chain >= 2 then rec.chainRep = ChainSum(rec.entry.chain, chainCtx.completed) end
             if rec.outside and rec.giver then givers[#givers + 1] = rec.giver end
         end
         local finished, candidates = {}, {}
         for id, rec in pairs(completed) do
-            if set[id] and not memberOf[id] then
+            if set[id] and not memberOf[id] and not rec.sharedFrom then
                 candidates[id] = rec
                 finished[#finished + 1] = rec
             end
@@ -199,11 +221,11 @@ function R.BuildModel()
         R.NameChains(completedRows)
         table.sort(completedRows, function(a, b) return a.name < b.name end)
         R.NameChains(entries)
-        list[#list + 1] = { faction = faction, recs = recs, extra = extra, completed = completed, completedRows = completedRows, array = array, entries = entries, memberOf = memberOf, total = total - lacking, done = done, lacking = lacking }
+        list[#list + 1] = { faction = faction, recs = recs, extra = extra, completed = completed, completedRows = completedRows, array = array, entries = entries, memberOf = memberOf, total = total - lacking, done = done, lacking = lacking, shared = shared }
     end
     R.UpdateTravel(givers)
     local model = { loading = false, factions = {}, byId = {}, available = 0, repeatableNow = 0 }
-    local fms, today = {}, R.Today()
+    local fms, today, seen = {}, R.Today(), { available = {}, repeatableNow = {} }
     for _, f in ipairs(list) do
         for _, rec in ipairs(f.array) do
             rec.time = R.TravelTime(rec.giver)
@@ -219,7 +241,7 @@ function R.BuildModel()
         local fm = {
             faction = f.faction, standing = standing, rewards = ns.Data.RepRewards and ns.Data.RepRewards[f.faction.id],
             recs = f.recs, extra = f.extra, completed = f.completed, completedRows = f.completedRows, groups = groups, entries = f.entries, memberOf = f.memberOf,
-            total = f.total, done = f.done, available = groups.available, repeatableNow = groups.repeatableNow, open = #f.array - f.lacking, inProgress = InProgress(f.array),
+            total = f.total, done = f.done, available = groups.available, repeatableNow = groups.repeatableNow, open = #f.array - f.lacking - f.shared, inProgress = InProgress(f.array),
         }
         local nextGroup = L.NextCatalogReward(fm.rewards, standing.reaction)
         if nextGroup then
@@ -234,8 +256,8 @@ function R.BuildModel()
         fm.exalted = standing.reaction == L.STANDINGS[#L.STANDINGS][2]
         fms[#fms + 1] = fm
         model.byId[f.faction.id] = fm
-        model.available = model.available + fm.available
-        model.repeatableNow = model.repeatableNow + fm.repeatableNow
+        Distinct(model, "available", groups.availableIds, seen)
+        Distinct(model, "repeatableNow", groups.repeatableIds, seen)
     end
     R.AddCurrencies(model, fms)
     model.factions = L.OrderFactions(fms)

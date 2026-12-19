@@ -36,7 +36,7 @@ function R.GiverStops(fm)
         local rec = recs[i]
         for id in pairs(rec.entry and rec.entry.members or {}) do
             local member = fm.recs and fm.recs[id] or fm.extra and fm.extra[id]
-            if member and not member.repeatable then recs[#recs + 1] = member end
+            if member and not member.repeatable and not member.sharedFrom then recs[#recs + 1] = member end
         end
     end
     local counted = {}

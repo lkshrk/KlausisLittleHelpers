@@ -35,7 +35,7 @@ end
 function S.EmptyText(groups, fm)
     local repeatable, later = groups.repeatable or {}, groups.later or {}
     if #repeatable == 0 and #later == 0 then
-        if #(groups.professions or {}) > 0 and (not fm or (fm.total or 0) == 0) then return "Nothing to pick up now." end
+        if #(groups.professions or {}) + #(groups.shared or {}) > 0 and (not fm or (fm.total or 0) == 0) then return "Nothing to pick up now." end
         return "All quests completed."
     end
     for _, rec in ipairs(repeatable) do

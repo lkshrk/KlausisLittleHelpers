@@ -36,6 +36,38 @@ end
 
 local UNKNOWN = {}
 
+local function KinOf(id)
+    local faction = L.FactionById(id)
+    return faction and faction.kin
+end
+
+function L.SharedFrom(factionId, rewards)
+    local kin = KinOf(factionId)
+    if not kin or type(rewards) ~= "table" then return nil end
+    local amounts = {}
+    for _, reward in ipairs(rewards) do
+        local id, amount = type(reward) == "table" and reward[1], type(reward) == "table" and reward[2]
+        if type(id) == "number" and type(amount) == "number" then amounts[id] = (amounts[id] or 0) + amount end
+    end
+    local own, best, bestId = amounts[factionId] or 0, nil, nil
+    for id, amount in pairs(amounts) do
+        if id ~= factionId and amount > own and (not best or amount > best or (amount == best and id < bestId)) and KinOf(id) == kin then
+            best, bestId = amount, id
+        end
+    end
+    return bestId
+end
+
+L.KIN_PLACES = { steamwheedle = "towns" }
+
+function L.SharedTitle(kin)
+    return "Shared from other " .. (L.KIN_PLACES[kin] or "cities")
+end
+
+function L.SharedLine(kin)
+    return "The quests left give more to other " .. (L.KIN_PLACES[kin] or "cities") .. "."
+end
+
 local function LacksProfession(rec)
     return rec.profession ~= nil and rec.profession.missing == true and not rec.inProgress
 end
@@ -58,16 +90,20 @@ function L.InheritProfessions(recs)
     end
     local n = 0
     for _, rec in pairs(recs) do
-        if LacksProfession(rec) then n = n + 1 end
+        if LacksProfession(rec) and not rec.sharedFrom then n = n + 1 end
     end
     return n
 end
 
 function L.Group(recs)
-    local out = { zones = {}, repeatable = {}, later = {}, professions = {}, available = 0, repeatableNow = 0, open = #recs }
+    local out = { zones = {}, repeatable = {}, later = {}, professions = {}, shared = {}, available = 0, repeatableNow = 0, open = #recs,
+        availableIds = {}, repeatableIds = {} }
     local byName, byProfession = {}, {}
     for _, rec in ipairs(recs) do
-        if LacksProfession(rec) then
+        if rec.shared then
+            out.shared[#out.shared + 1] = rec
+            out.open = out.open - 1
+        elseif LacksProfession(rec) then
             local name = rec.profession.name or "Other professions"
             local group = byProfession[name]
             if not group then
@@ -80,7 +116,10 @@ function L.Group(recs)
         elseif rec.canStart or rec.inProgress then
             if rec.repeatable then
                 out.repeatable[#out.repeatable + 1] = rec
-                if rec.canStart and not rec.inProgress then out.repeatableNow = out.repeatableNow + 1 end
+                if rec.canStart and not rec.inProgress then
+                    out.repeatableNow = out.repeatableNow + 1
+                    out.repeatableIds[#out.repeatableIds + 1] = rec.id
+                end
             else
                 local name = rec.giver and rec.giver.zone
                 local key = name or UNKNOWN
@@ -91,7 +130,10 @@ function L.Group(recs)
                     out.zones[#out.zones + 1] = zone
                 end
                 zone.quests[#zone.quests + 1] = rec
-                if rec.canStart and not rec.inProgress then out.available = out.available + 1 end
+                if rec.canStart and not rec.inProgress then
+                    out.available = out.available + 1
+                    out.availableIds[#out.availableIds + 1] = rec.id
+                end
             end
         else
             out.later[#out.later + 1] = rec
@@ -107,6 +149,7 @@ function L.Group(recs)
     end)
     table.sort(out.repeatable, byTime)
     table.sort(out.later, byTime)
+    table.sort(out.shared, byTime)
     for _, group in ipairs(out.professions) do table.sort(group.quests, byTime) end
     table.sort(out.professions, function(a, b) return a.name < b.name end)
     return out
@@ -244,5 +287,7 @@ function L.FirstQuest(groups)
     if groups.repeatable[1] then return groups.repeatable[1].id end
     if groups.later[1] then return groups.later[1].id end
     local profession = groups.professions and groups.professions[1]
-    return profession and profession.quests[1].id or nil
+    if profession then return profession.quests[1].id end
+    local shared = groups.shared and groups.shared[1]
+    return shared and shared.id or nil
 end

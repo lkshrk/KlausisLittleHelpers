@@ -256,16 +256,16 @@ faction.upcoming = savedUpcoming
 R.notice = "Rep Finder: Questie changed (x missing)."; eq(R.BuildModel().questsUnavailable, R.notice); ok(R.BuildModel().byId[576])
 R.notice = nil
 _G.geterrorhandler = savedHandler
-db[170] = { name = "Costly", reputationReward = { { 93, 10 }, { 92, -100 }, { 21, -5 } } }
+db[170] = { name = "Costly", reputationReward = { { 93, 10 }, { 92, -100 }, { 99999, -5 } } }
 states[170] = 0
 R.index = { [93] = { 170 } }
 local function Losses() return R.BuildModel().byId[93].recs[170].losses end
 local losses = Losses()
 eq(losses[1].name, "Gelkis Clan Centaur", "a catalog faction is named from Factions.lua")
-eq(losses[2].name, "Faction 21", "a faction neither the game nor the catalog knows falls back to its id")
-h.standing[21] = { name = "Booty Bay" }
-eq(Losses()[2].name, "Booty Bay", "the game's faction name comes first")
-h.standing[21] = nil
+eq(losses[2].name, "Faction 99999", "a faction neither the game nor the catalog knows falls back to its id")
+h.standing[99999] = { name = "Unlisted" }
+eq(Losses()[2].name, "Unlisted", "the game's faction name comes first")
+h.standing[99999] = nil
 db[180] = { name = "Brutal Politics", reputationReward = { { 93, 50 } }, nextQuestInChain = 181 }
 db[181] = { name = "Assault on the Kolkar", reputationReward = { { 92, 75 } }, nextQuestInChain = 182 }
 db[182] = { name = "Broken Tears", reputationReward = { { 93, 75 } }, nextQuestInChain = 183 }
