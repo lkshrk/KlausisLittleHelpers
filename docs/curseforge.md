@@ -10,7 +10,7 @@ The rail shows counts where available. Active lists up to two ongoing sessions o
 - **Tracking** starts and stops the Reputation and Farm Trackers. Starting reputation tracking opens a faction selection menu; fishing starts automatically.
 - **Route** previews ready stops and lets you choose sources or plan a route. When active, it shows the current stop, available sources and ordered stops.
 - **Reputation** is the Rep Finder, below.
-- **Crafting** (Forever, needs TradeSkillMaster) ranks every profession recipe by the gold it should earn a day; see TradeSkillMaster Craft Demand below.
+- **Crafting** (Forever, needs TradeSkillMaster) ranks every profession recipe by the gold it should earn a day; see TradeSkillMaster Craft Demand below. Without TradeSkillMaster the page explains what it needs.
 - **Books** shows the book collection, selected book details and milestone rewards.
 - **Settings** has a sidebar with General (what shows waypoints, where prices come from, the minimap button), one page per tool, QoL for the small helpers, Profiles and About. Each shared choice is set once, on General.
 
@@ -18,14 +18,15 @@ The rail shows counts where available. Active lists up to two ongoing sessions o
 
 Every reputation quest you can still do, on the Reputation page of the Klausi's Little Helpers window.
 
-- **32 factions**: the new WoW Forever factions, every Classic reputation faction (Cenarion Circle, Timbermaw Hold, Argent Dawn, Thorium Brotherhood, the centaur clans, Bloodsail Buccaneers, Darkmoon Faire and more), the battleground factions and the two Merchant's Favor factions.
+- **50 factions**: the new WoW Forever factions, every Classic reputation faction (Cenarion Circle, Timbermaw Hold, Argent Dawn, Thorium Brotherhood, the centaur clans, Bloodsail Buccaneers, Darkmoon Faire and more), the capital cities, the goblin towns, the battleground factions and the two Merchant's Favor factions.
+- **Shared quests**: a quest that gives more to another city or goblin town sits in a folded "Shared from other cities" (or "towns") group and counts only under the faction it gives the most to.
 - **Faction overview**: factions sorted into groups, favourites on top, a search box, and a filter for all factions, the ones you have met, or only those with a quest to pick up now. One click hides Exalted and finished factions.
 - **See at a glance** whether you can pick up a quest, have one in progress, are still locked out, or are done.
 - **Quest chains** show as one entry with every step (chain names from BtWQuests when installed).
 - **What blocks a quest**: level, standing, earlier quests or a start item, and where that item drops.
 - **Warnings** for quests that lower another faction's reputation.
 - **Map marking**: mark one quest giver, or every giver you can visit now with Mark all (Mark all needs TomTom).
-- **Rewards** of each faction by standing, with prices and whether you can afford them, and the vendors that sell them with a pin to mark each on the map.
+- **Rewards** of each faction by standing, with prices and whether you can afford them, and the vendors that sell them with a pin to mark each on the map. A city's racial mounts show as available at any standing to its own race.
 - **Tarnished Undermine Real** sits in its own Currencies group: its page lists what Pix Xizzix in Booty Bay sells for it, with prices, and how many Reals you hold.
 - Quests that are not in WoW Forever, or not for your side or race, are hidden.
 - Open it with `/klh rep`, a key binding or the Reputation page of the window. The rail lists the pages; Reputation shows how many quests you can pick up now.
@@ -84,7 +85,7 @@ Follows a reputation farm while you play. Open it with `/klh repfarm` (optionall
 - **Prices** (Forever): chooses where KLH takes item prices from, Auctionator or TradeSkillMaster. Automatic uses the one that is installed, and Auctionator when both are. For TradeSkillMaster you can name the price source for today's price and the one the price check compares against. The Writ & Crate Planner uses it.
 - **Waypoints** (Forever): chooses what shows KLH's waypoints and arrow for the Turn-in Route, the Rep Finder and Library Books: Automatic (the first available), TomTom, Shortest Path Forever, the game waypoint or EllesmereUI's arrow. TomTom shows many waypoints at once; the others show one at a time. Unavailable choices say why and are greyed.
 - **Writ & Crate Planner** (Forever): a separate planner window beside the auction house. It plans the cheapest writs, crates and receipts for a reputation or Merchant's Favor target from your Auctionator or TradeSkillMaster prices, with a buy-or-wait price check (see Writ & Crate Planner above).
-- **RestedXP Quest Sync** (Forever): keeps your quest tracker on the current RestedXP guide.
+- **RestedXP Quest Sync** (Forever): keeps your quest tracker on the current RestedXP guide: Questie's, or the game's own (also when another addon restyles it) while Questie's tracker is off.
 - **Soulstone Reminder** (Forever): warns when a soulstone is ready and no healer has one.
 - **Layer Change Prompt** (Forever): moves the layer change prompt where you want it (Shift-drag).
 - **Farm Tracker** (retail and Forever): tracks fishing and farming sessions with loot and per-area history. A click on its watcher title opens Dashboard.
