@@ -6,7 +6,6 @@ import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from PIL import Image, ImageDraw, ImageFont
 
 REPO = Path(__file__).resolve().parents[2]
 _spec = importlib.util.spec_from_file_location("klh_paths", REPO / "scripts" / "klhdata" / "paths.py")
@@ -35,6 +34,7 @@ def extract(edition, ids):
 
 
 def digest(path):
+    from PIL import Image
     try:
         im = Image.open(path).convert("RGBA")
     except Exception:
@@ -55,6 +55,7 @@ def add_extra(groups, by_id, extra):
 
 
 def main():
+    from PIL import Image, ImageDraw, ImageFont
     (WORK / "sheets").mkdir(parents=True, exist_ok=True)
     ids = ids_of("Data/IconNames.lua")
     for e in EDITIONS:
