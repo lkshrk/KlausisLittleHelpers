@@ -1,6 +1,7 @@
 """Cache layout, the client build, the CascLib reader and the two helper binaries."""
 import csv
 import hashlib
+import importlib.util
 import os
 import shutil
 import subprocess
@@ -8,16 +9,20 @@ import tempfile
 import urllib.request
 from pathlib import Path
 
+_spec = importlib.util.spec_from_file_location("klh_paths", Path(__file__).resolve().parents[1] / "klhdata" / "paths.py")
+paths = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(paths)
+
 CASCLIB_URL = "https://github.com/ladislav-zezula/CascLib"
 CASCLIB_COMMIT = "6b889ec8f421cbc9baccec296c582362ab917887"
 PRODUCT = "wowf"
 HERE = Path(__file__).resolve().parent
-CACHE = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "klh" / "terrain"
+CACHE = paths.cache("terrain")
 TABLES = ("AreaTable", "UiMap", "UiMapAssignment")
 
 
 def wow_dir():
-    return Path(os.environ.get("WOW_DIR", "/mnt/stuff/Games/World of Warcraft"))
+    return paths.game_root()
 
 
 def client_build():

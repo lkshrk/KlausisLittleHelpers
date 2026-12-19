@@ -1,9 +1,12 @@
 #!/usr/bin/env bash
-# Usage: scripts/sync.sh retail|forever|all [--dry-run]   (WOW_DIR overrides the game folder)
+# Usage: scripts/sync.sh retail|forever|all [--dry-run]   (WOW_ROOT or WOW_DIR overrides the game folder)
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-WOW_DIR="${WOW_DIR:-/mnt/stuff/Games/World of Warcraft}"
+WOW_DIR="${WOW_ROOT:-${WOW_DIR:-/mnt/stuff/Games/World of Warcraft}}"
+WOW_DIR="${WOW_DIR%/}"
+WOW_DIR="${WOW_DIR%/_forever_}"
+WOW_DIR="${WOW_DIR%/_retail_}"
 
 usage() { echo "usage: $0 retail|forever|all [--dry-run]" >&2; exit 1; }
 

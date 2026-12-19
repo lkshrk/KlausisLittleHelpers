@@ -7,13 +7,13 @@
 *.swp
 *~
 __pycache__/
+scripts/data/open-questions.json
 
 # AI / agent files
-AGENTS.md
-CLAUDE.md
 CLAUDE.local.md
 GEMINI.md
-.claude/
+.claude/*
+!.claude/skills/
 .codex/
 .cursor/
 .cursorrules
@@ -23,7 +23,8 @@ GEMINI.md
 .continue/
 .aider*
 .opencode/
-.agents/
+.agents/*
+!.agents/skills
 .serena/
 .mcp.json
 .ai-context/

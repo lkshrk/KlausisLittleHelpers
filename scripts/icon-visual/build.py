@@ -1,6 +1,6 @@
 import hashlib
+import importlib.util
 import json
-import os
 import re
 import subprocess
 import sys
@@ -9,9 +9,12 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
 REPO = Path(__file__).resolve().parents[2]
-CACHE = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "klh" / "icon-visual"
+_spec = importlib.util.spec_from_file_location("klh_paths", REPO / "scripts" / "klhdata" / "paths.py")
+paths = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(paths)
+CACHE = paths.cache("icon-visual")
 WORK = CACHE / "work"
-WOW = os.environ.get("WOW_DIR", "/mnt/stuff/Games/World of Warcraft")
+WOW = paths.game_root()
 EDITIONS = ("wow", "wowf")
 
 
@@ -39,6 +42,18 @@ def digest(path):
     return hashlib.sha256(im.tobytes() + bytes(str(im.size), "ascii")).hexdigest()
 
 
+def add_extra(groups, by_id, extra):
+    for entry in extra.values():
+        h = digest(entry["path"])
+        if not h:
+            continue
+        group = groups.setdefault(h, {"path": entry["path"], "members": []})
+        for e, i in entry["members"]:
+            if [e, i] not in group["members"]:
+                group["members"].append([e, i])
+            by_id.setdefault(i, {})[e] = h
+
+
 def main():
     (WORK / "sheets").mkdir(parents=True, exist_ok=True)
     ids = ids_of("Data/IconNames.lua")
@@ -55,6 +70,8 @@ def main():
             continue
         groups.setdefault(h, {"path": str(p), "members": []})["members"].append([e, i])
         by_id.setdefault(i, {})[e] = h
+    if "--extra" in sys.argv:
+        add_extra(groups, by_id, json.loads(Path(sys.argv[sys.argv.index("--extra") + 1]).read_text()))
     conflicts = sorted(i for i, d in by_id.items() if len(set(d.values())) > 1)
     tagged = set(ids_of("Data/IconVisualTags.lua"))
     overridden = set(int(i) for i in re.findall(r"^t\[(\d+)\]=", (REPO / "Data" / "IconVisualTags.lua").read_text(), re.M))
@@ -85,4 +102,5 @@ def main():
     print("sheets in", WORK / "sheets")
 
 
-main()
+if __name__ == "__main__":
+    main()

@@ -15,6 +15,7 @@ externals:
 
 ignore:
   - .claude
+  - .agents
   - .codex
   - .ctxtmp
   - .cursor

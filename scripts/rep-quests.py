@@ -6,16 +6,18 @@ Lists the quests still open for the WoW Forever reputations in Features/RepFinde
 (a faction with a side shows only for that side's characters). Quest data comes
 from QuestieDB's baked Forever TOC, completed quests and standings from BtWQuests' SavedVariables,
 which the game writes on logout or /reload. Without a name it uses the highest-level character.
-WOW_DIR overrides the game folder. --list prints every Questie quest with a non-zero reward for the
+WOW_ROOT (wins) or WOW_DIR overrides the game folder; WOW_DIR may be the root or a _forever_/_retail_ folder. --list prints every Questie quest with a non-zero reward for the
 faction (negative included), one tab-separated line each: id, name, level, questLevel, requiredMinRep (faction:value or -), giver
 npc id, giver zone, start item id, preQuestSingle, preQuestGroup, amount (summed), losses (negative rewards
 to other factions, faction:amount,...). The report skips factions marked noQuests and notLive quest ids.
 """
 import importlib.util
-import os
 import sys
 from pathlib import Path
 
+_spec = importlib.util.spec_from_file_location("klh_paths", Path(__file__).resolve().parent / "klhdata" / "paths.py")
+paths = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(paths)
 _spec = importlib.util.spec_from_file_location("rep_quests_readers", Path(__file__).resolve().with_name("rep_quests_readers.py"))
 readers = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(readers)
@@ -104,9 +106,9 @@ def parse_args(argv):
 def main():
     mode, arg = parse_args(sys.argv[1:])
     listing = mode == "list"
-    forever = Path(os.environ.get("WOW_DIR", "/mnt/stuff/Games/World of Warcraft")) / "_forever_"
-    addons = forever / "Interface" / "AddOns"
-    toc = addons / "QuestieDB" / "QuestieDB_Forever.toc"
+    forever = paths.flavor("wowf")
+    addons = paths.addons("wowf")
+    toc = paths.questie_toc()
     if not toc.is_file():
         sys.exit("missing %s (install QuestieDB for Forever)" % toc)
     if listing:

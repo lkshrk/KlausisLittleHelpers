@@ -141,5 +141,6 @@ def mask(build, cx, spec, origin, shape):
         if 0 <= r < share.shape[0] and 0 <= c < share.shape[1]:
             share[r:r + 64, c:c + 64] = tile((folder / f"{fid}.bin").read_bytes())
     road = strips(share >= SHARE)
+    cache.parent.mkdir(parents=True, exist_ok=True)
     np.savez(cache, road=road)
     return road

@@ -3,7 +3,10 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-WOW_DIR="${WOW_DIR:-/mnt/stuff/Games/World of Warcraft}"
+WOW_DIR="${WOW_ROOT:-${WOW_DIR:-/mnt/stuff/Games/World of Warcraft}}"
+WOW_DIR="${WOW_DIR%/}"
+WOW_DIR="${WOW_DIR%/_forever_}"
+WOW_DIR="${WOW_DIR%/_retail_}"
 case "${1:-retail}" in
     retail) flavor=_retail_ ;;
     forever) flavor=_forever_ ;;

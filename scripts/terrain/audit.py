@@ -137,15 +137,16 @@ def main():
                 print(f"{zones.names.get(ui, ui)}\t{n}\tregion {region} of {zones.names.get(r['zone'], r['zone'])}"
                       f" ({r['cells']} cells, {'connected' if live else 'not connected'})")
         return
-    print("\nunreached regions with spawns\nzone\tat\tcoarse cells\tspawns\trebound\tplaces\tnames")
+    print("\nunreached regions with spawns\nzone\tat\tcoarse cells\tspawns\trebound\tplaces\tnames\tids")
     for (instance, region), found in sorted(pieces.items(), key=lambda kv: -len(kv[1])):
         r = regions[instance, region]
         ui = r["zone"] or found[0][0][1]
         px, py = percent(zones, ui, r["x"], r["y"])
         names = collections.Counter(p[6] for p, _ in found)
         rebound = sum(1 for _, s in found if s.endswith("rebound"))
+        ids = sorted({(p[4], p[5]) for p, _ in found})
         print(f"{zones.names.get(ui, ui)}\t{px:.0f}, {py:.0f}\t{r['cells']}\t{len(found)}\t{rebound}\t{len(names)}\t"
-              + "; ".join(n for n, _ in names.most_common(4)))
+              + "; ".join(n for n, _ in names.most_common(4)) + "\t" + ",".join(f"{k}:{i}" for k, i in ids))
 
 
 if __name__ == "__main__":

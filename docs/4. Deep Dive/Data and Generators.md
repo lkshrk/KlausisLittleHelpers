@@ -97,7 +97,7 @@ python3 -I scripts/icon-visual/merge.py <results.jsonl> --write
 
 `build.py` extracts every icon in `Data/IconNames.lua` from the installed Retail and Forever clients (`WOW_DIR`, with the CascLib extractor of `scripts/terrain/tools.py`), groups identical images, skips those already tagged and writes numbered 10x10 contact sheets of the rest, with `sheets.json`, `groups.json` and `conflicts.json`, to `~/.cache/klh/icon-visual/work/`. The tags themselves come from a vision model that looks at each sheet and returns `{ "sheet": "0001", "items": [ { "n": 1, "tags": [ "tree", "plant", "green" ] } ] }` (4 to 7 lowercase single-word tags per numbered icon: the object, its category, shapes or effects and one or two colours). `merge.py` reads any JSON-lines file holding such objects, at any nesting depth, keeps the existing tags, spreads each image's tags to every ID that shares it and writes the Forever overrides for IDs whose art differs between clients. The tagging step is not scripted; update the count in `icon_search_test.lua` afterwards.
 
-An ID tagged once is skipped from then on, including one whose art differs between the clients once it has its Forever override; `merge.py` keeps every existing tag unless a sheet tags that image again. An icon the installed clients do not hold (no file in the local CASC storage) cannot be extracted. Such files can be fetched from `https://wago.tools/api/casc/<fileDataID>?download` (BLP, decoded by Pillow) and added to `groups.json` and `sheets.json` as a sheet of their own; the 16 icons new in build 1.60.1.71542 that wago.tools serves were tagged this way on 2026-12-19. 54 more are encrypted (wago.tools returns zero-filled files) and stay searchable by name only. wago.tools rate-limits fast downloads (Cloudflare error 1015): wait between requests.
+An ID tagged once is skipped from then on, including one whose art differs between the clients once it has its Forever override; `merge.py` keeps every existing tag unless a sheet tags that image again. An icon the installed clients do not hold (no file in the local CASC storage) cannot be extracted. Such files can be fetched from `https://wago.tools/api/casc/<fileDataID>?download` (BLP, decoded by Pillow) and added to `groups.json` and `sheets.json` as a sheet of their own; the 16 icons new in build 1.60.1.71542 that wago.tools serves were tagged this way on 2026-12-19. Others are encrypted (wago.tools returns zero-filled files) and stay searchable by name only; the open question lists the current ids; the update tool retries them every run and fetches only icons an installed build lists. wago.tools rate-limits fast downloads (Cloudflare error 1015): wait between requests.
 
 ### `Data/TaxiPaths.lua`
 
@@ -173,6 +173,71 @@ Readers (pure, Forever only):
 - `Features/TurnInRoute/RouteTerrainNear.lua` (`ns.RouteTerrainNear`, `RN`, TOC after `RouteTerrainField.lua`). `RN.Yards(c, region, ax, ay, bx, by)` searches the 8.33-yard mask `fine` of `Data/Terrain.lua` for two stops of one region under `RN.RANGE` 500 yards apart: false = a clear line, nil = unknown or the plan's `RN.BUDGET` of 6000 settled cells spent (`RN.Begin()` in `RT.Bind` starts it). `RN.Open(c, row, col)` tells whether a fine cell is walkable (the drawn paths' fine pieces). Details in terrain-routing.md, Close pairs.
 
 Tests: `routecities_test.lua`, `routeterrain_near_test.lua`.
+
+## Updating the data
+
+`scripts/update.py` refreshes every generated data file from its sources in one run and writes a report of what changed and what it could not settle. The `klh-update` skill (`.claude/skills/klh-update/`) wraps it: it runs the tool, researches the open items, asks the user each remaining decision one at a time and commits per group.
+
+```sh
+python3 -I scripts/update.py detect      # builds and tool versions found here against sources.json; changes nothing
+~/.config/env/bin/vault-env --pairs foreverdb-api-key FOREVERDB_API_KEY -- python3 -I scripts/update.py all
+python3 -I scripts/update.py client|quests|reputation|maps|icons   # one group
+python3 -I scripts/update.py icons merge <tags.jsonl> --report <dir>
+python3 -I scripts/update.py record <group> --report <dir>
+```
+
+- The last line printed is `report: <dir>/report.md`. Exit code 1 means a check failed; the report says which.
+- `--report <dir>` continues an existing report instead of starting a new one (a group run replaces only its own section). Reports live in `~/.cache/klh/update/<timestamp>/`.
+- `--force` reruns the slow fingerprinted steps. `--dry-run` lists what a group would do without running its steps.
+- The ForeverDB key reaches the tool only through `vault-env --pairs foreverdb-api-key FOREVERDB_API_KEY -- ...`. The tool never reads the vault. Without `FOREVERDB_API_KEY` in the environment the ForeverDB steps are skipped and the report names the command to use. Never print the key.
+- Downloads and caches go to `~/.cache/klh/` (wago.tools tables and files, QuestieDB snapshots, the AllTheThings clone), never into the repository. wago.tools requests are spaced at least 0.5 s apart; a 429, 500, 502, 503, 504 or Cloudflare error 1015 waits 20 s and retries up to 3 times.
+- No version decides whether a step runs. Versions are provenance only.
+- When the installed client build is older than the one in `sources.json`, the client tables come from the recorded build (from wago.tools), while icon extraction and terrain read the installed client's files.
+
+### Groups
+
+| Group | What it refreshes |
+|---|---|
+| `client` | DB2 tables from wago.tools, then the generators that read them (`recipes-data.py`, `taxi-data.py`, `icon-display-names.py`, `icon-search-lower.py`) |
+| `quests` | QuestieDB release diff (`diff.json`), writs and crates (`writ-data.py`), the Library Books check |
+| `reputation` | ForeverDB quests, the reward catalog and vendors, factions, QuestieDB changes, liveness against AllTheThings, hand-in counts |
+| `maps` | `Data/Terrain.lua` and `Data/Cities.lua` (slow, fingerprinted), the zone gate comparison (`terrain-report.txt`), the quest giver audit |
+| `icons` | icon names from the community listfile, picture extraction (fingerprinted), `icons merge` of tag sheets |
+| `checks` | runs `scripts/check.sh` and turns a failing count pin into a research item; the tool names the pin and never edits a test |
+
+### The report
+
+- `report.md` is for reading, `report.json` is what the skills load. Besides these the report directory holds `diff.json` (QuestieDB changes, written by `quests`, read by `reputation`) and `terrain-report.txt` (`terrain.py --report`).
+- Each group lists its changed files (against HEAD, also when a later step failed), its checks with their output tail (a passing check shows its tail too when it has one: the build ruling, detect's provenance and differences, a stale AllTheThings copy, the listfile fallback, the QuestieDB diff summary), its skipped steps and its open items.
+- An open item is a `research` (a source may settle it) or a `decision` (the user chooses). Its subject, the ids, what was tried and a question are stored with it. `report.md` lists new research items under "Open research", stored open questions under "Still open (stored)", then decisions.
+- A header-only change to a `Data/` file is reverted (`git checkout -- <file>`), never committed.
+
+### Fingerprints
+
+The slow steps (terrain, cities, icon extraction and the extra icons) hash their inputs and run only when the hash differs from `~/.cache/klh/update/fingerprints.json`. `--force` ignores it. Delete a key there to force one step. The icon extraction fingerprint includes `Data/IconVisualTags.lua`, so committing an `icons merge` makes the next run redo the extraction (up to about an hour).
+
+### `scripts/data/`
+
+- `sources.json`: the builds and releases the data was last built from (`forever`, `retail`, `questie`, `foreverdb`, `att`). `record <group>` writes the values a successful group noted: `client` records the two client builds, `reputation` records ForeverDB, AllTheThings and QuestieDB. `quests`, `maps` and `icons` own no key. `record` refuses a group that is missing from the report or has a failed check (exit 1); a later `record` of the group replaces its entry, and `all` drops the record section. `record` runs for every group that ran, so the provenance advances even when no data changed; `sources.json` alone is committed as "Record data sources". A refused group's data is committed without it.
+- `open-questions.json` (local, gitignored): questions that survive between runs (id, group, kind, subject, ids, what was tried, hint, question). A run loads them as open items, so an unanswered one comes back every time; a generated item with a stored id merges into the stored entry (its text stays unless the ids differ; ids and tried are joined), so it is not new again.
+- Both files and the fingerprints are written through a temp file.
+
+### Open questions are local
+
+`scripts/data/open-questions.json` is gitignored: it lives on the machine that runs the update, never in a commit, and a missing file reads as an empty list. Settling a question means editing that file (remove the entry, sorted by id); the commit carries only the data and doc changes. Each entry's hint still names the doc page and heading that explains the gap, and the answer with its source goes into that page.
+
+### The code
+
+`scripts/update.py` is the command line; `scripts/klhdata/` holds one job per module:
+
+- Groups: `client.py`, `quests.py`, `reputation.py`, `maps.py`, `icons.py`, `checks.py`; `record.py` writes `sources.json`.
+- Sources: `wago.py` (tables and CASC files), `questie.py` (release snapshots and diff), `att.py` (AllTheThings; the clone is untrusted text, never imported or run), `builds.py` (provenance), `iconfetch.py` and `iconlists.py` (icon downloads and which files a build lists).
+- Reputation parts: `factions.py`, `liveness.py`, `questrep.py`, `repitems.py`.
+- Support: `report.py` (the report), `questions.py` (stored open questions), `fingerprint.py`, `run.py` (a generator as a subprocess), `compare.py` (changes against HEAD), `paths.py`.
+
+### The skills
+
+`.claude/skills/klh-update/` runs everything; its `research.md` holds the research rules (sources, provenance, pin fixes). It calls one skill per group with `--report <dir>`: `klh-update-quests`, `klh-update-reputation`, `klh-update-maps`, `klh-update-icons`. Called that way they research and apply sourced answers but neither ask nor commit; `klh-update` asks the decisions one at a time, runs `scripts/check.sh`, runs `record <group>` and commits per group. Each group skill can also be invoked alone. Rules live in the skills; do not copy them here.
 
 ## Generators
 

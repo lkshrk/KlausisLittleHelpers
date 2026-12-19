@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Usage: scripts/terrain/terrain.py [--report]
 
-Writes Data/Terrain.lua from the installed WoW Forever client (WOW_DIR, default as scripts/sync.sh):
+Writes Data/Terrain.lua from the installed WoW Forever client (WOW_ROOT wins over WOW_DIR, which may be the root or a flavor folder; default as scripts/sync.sh):
 walkable regions, portals, hand links and walking distances for Kalimdor and the Eastern Kingdoms.
 Tools, tiles and tables are cached under ~/.cache/klh/terrain/. --report also prints the comparison
 with Data/ZoneGates.lua as Markdown.
@@ -39,6 +39,7 @@ def grid_of(build, cx, ui, spec):
         with np.load(cache) as z:
             return {k: z[k] for k in z.files}, len(found)
     g = adt.read(found, folder)
+    cache.parent.mkdir(parents=True, exist_ok=True)
     np.savez(cache, **g)
     return g, len(found)
 
