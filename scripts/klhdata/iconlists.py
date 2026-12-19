@@ -6,7 +6,8 @@ import time
 from . import builds, client, paths, wago
 
 PREFIX = "interface\\icons\\"
-COLUMNS = (("Item", "IconFileDataID"), ("SpellMisc", "SpellIconFileDataID"))
+COLUMNS = (("Item", "IconFileDataID"), ("SpellMisc", "SpellIconFileDataID"),
+           ("ItemAppearance", "DefaultIconFileDataID"))
 MAX_AGE = 7 * 86400
 LISTS = (("wowf", "forever"), ("wow", "retail"))
 
@@ -32,22 +33,37 @@ def column_ids(path, column):
                 if row[column].isdigit() and int(row[column]) > 0}
 
 
-def one(build):
+def one(build, table=None):
     """(union of the icon ids the build's tables name, the sources that contributed)."""
+    table = table or wago.table
     readers = (("ManifestInterfaceData", manifest_ids),) + tuple(
         ("%s.%s" % (name, column), lambda path, c=column: column_ids(path, c))
         for name, column in COLUMNS)
-    ids, used = set(), []
+    ids, used, lacking = set(), [], []
     for label, read in readers:
         try:
-            found = read(wago.table(build, label.split(".")[0]))
+            found = read(table(build, label.split(".")[0]))
         except FileNotFoundError:
+            lacking.append(label)
             continue
         ids |= found
         used.append("%s %d" % (label, len(found)))
     if not used:
         raise ValueError("no icon table is available for build %s" % build)
-    return ids, ", ".join(used)
+    source = ", ".join(used)
+    if lacking:
+        source += "; not on wago.tools: " + ", ".join(lacking)
+    return ids, source
+
+
+def cached_table(build, name):
+    """The cached CSV; FileNotFoundError when wago.tools has no such table, ValueError when it was never fetched."""
+    path = paths.cache("wago", build) / (name + ".csv")
+    if not path.is_file() and wago.missing_mark(build, name).is_file():
+        raise FileNotFoundError(path)
+    if not path.is_file():
+        raise ValueError("%s is not cached; run the icons group or fetch it from wago.tools" % path)
+    return path
 
 
 def listed(group, by_edition):

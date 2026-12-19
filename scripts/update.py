@@ -1,6 +1,9 @@
 """Refresh the addon's data: python3 -I scripts/update.py <command> [--report DIR] [--force] [--dry-run].
 
+A group run (all, client, quests, reputation, maps, icons) refuses a dirty tree; --allow-dirty overrides,
+and client --report (a rerun into an existing report) is exempt.
 record <group> --report DIR writes what a worked group was built from into sources.json.
+The other commands (klhdata/tools.py) settle, decide and store report items and print counts and paths.
 """
 import argparse
 import sys
@@ -9,7 +12,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from klhdata import builds, checks, client, icons, maps, quests, record, reputation  # noqa: E402
+from klhdata import builds, checks, client, icons, maps, quests, record, reputation, tools, tree  # noqa: E402
 from klhdata import report as reports  # noqa: E402
 
 GROUPS = {"client": client.run, "quests": quests.run, "reputation": reputation.run,
@@ -62,24 +65,54 @@ def dispatch(rep, args):
 
 def parse(argv):
     p = argparse.ArgumentParser(prog="update.py")
-    p.add_argument("command", choices=("detect", "all", "record") + tuple(GROUPS))
+    p.add_argument("command", choices=("detect", "all", "record") + tuple(GROUPS) + tuple(tools.COMMANDS))
     p.add_argument("rest", nargs="*")
     p.add_argument("--report")
     p.add_argument("--force", action="store_true",
                    help="rerun the slow fingerprinted steps (terrain, cities, icon extraction)")
     p.add_argument("--dry-run", action="store_true", dest="dry_run")
-    args = p.parse_args(argv)
-    if args.command == "record":
+    p.add_argument("--allow-dirty", action="store_true", dest="allow_dirty",
+                   help="run a group although the working tree has changes")
+    p.add_argument("--verdict")
+    p.add_argument("--source")
+    p.add_argument("--date")
+    args = p.parse_intermixed_args(argv)
+    if args.command in tools.COMMANDS:
+        problem = tools.usage_error(args)
+        if problem:
+            p.error(problem)
+    elif args.command == "record":
         if len(args.rest) != 1 or args.rest[0] not in GROUPS or not args.report:
             p.error("usage: update.py record <%s> --report DIR" % "|".join(GROUPS))
-    elif args.rest and not (args.command == "icons" and len(args.rest) == 2
-                            and args.rest[0] == "merge"):
+    elif args.command == "icons" and args.rest[:1] == ["merge"] and len(args.rest) != 2:
+        p.error("icons merge needs the tags file: update.py icons merge <tags.jsonl> --report DIR")
+    elif args.rest and not (args.command == "icons" and args.rest[:1] == ["merge"]):
         p.error("unexpected arguments: %s" % " ".join(args.rest))
     return args
 
 
+def refuses_dirty(args):
+    runs = args.command == "all" or (args.command in GROUPS and args.rest[:1] != ["merge"])
+    rerun = args.command == "client" and args.report and (Path(args.report) / "report.json").is_file()
+    if not runs or rerun or args.dry_run or args.allow_dirty:
+        return False
+    try:
+        changed = tree.dirty()
+    except tree.GitFailed as e:
+        print("update.py: cannot read the working tree state: %s" % e, file=sys.stderr)
+        return True
+    if changed:
+        print("update.py: the working tree has %d uncommitted change(s) (first: %s); commit or stash "
+              "them, or pass --allow-dirty" % (len(changed), changed[0].strip()), file=sys.stderr)
+    return bool(changed)
+
+
 def main(argv):
     args = parse(argv)
+    if args.command in tools.COMMANDS:
+        return tools.run(args)
+    if refuses_dirty(args):
+        return 2
     if args.report:
         path = Path(args.report) / "report.json"
         rep = reports.load(path) if path.exists() else reports.Report(args.report)

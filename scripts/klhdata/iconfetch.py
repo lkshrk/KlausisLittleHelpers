@@ -35,8 +35,12 @@ def sane(path):
     return re.match(rb"\d+;\S", first) is not None
 
 
+def listfile_path():
+    return paths.cache("listfile") / "community-listfile.csv"
+
+
 def listfile(group):
-    dest = paths.cache("listfile") / "community-listfile.csv"
+    dest = listfile_path()
     dest.parent.mkdir(parents=True, exist_ok=True)
     tmp = dest.with_name(dest.name + ".part")
     reason = "the download does not look like the listfile"
@@ -142,7 +146,10 @@ def update_question(group, fb):
     ids = sorted(set(fb.encrypted) | (held_over - fb.examined))
     rest = [i for i in items if i["id"] != QUESTION]
     if ids:
-        tried = old["tried"] if old and old["ids"] == ids else ["wago.tools casc %s" % date.today()]
+        casc = "wago.tools casc %s" % date.today()
+        tried = list(old["tried"]) if old else []
+        if not (old and old["ids"] == ids) and casc not in tried:
+            tried.append(casc)
         item = {"id": QUESTION, "group": "icons", "kind": "research", "subject": "Encrypted icons",
                 "ids": ids, "tried": tried, "hint": HINT,
                 "question": "These icons are not in the installed clients and wago.tools serves "

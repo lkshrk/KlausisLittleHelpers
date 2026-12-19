@@ -1,5 +1,5 @@
 """Quests of listed factions that AllTheThings does not list as live."""
-from . import att
+from . import att, settled
 
 SUBJECT = "Quest not in AllTheThings"
 HINT = "docs/rep-finder-gates.md"
@@ -27,10 +27,11 @@ def run(group, by_faction, names, stored):
     if att.last_error:
         group.check("allthethings copy", True,
                     "the AllTheThings copy is stale, the pull failed: %s" % att.last_error)
+    known = settled.ids("liveness")
     for faction, ids in sorted(dead(by_faction, root).items()):
         key = "liveness-%d" % faction
         taken = {q for item in stored if item["id"] != key for q in item["ids"]}
-        ids = sorted(set(ids) - taken)
+        ids = sorted(set(ids) - taken - known)
         if not ids:
             continue
         group.item(id=key, group=group.name, kind="research", subject=SUBJECT, ids=ids,

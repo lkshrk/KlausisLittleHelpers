@@ -50,7 +50,7 @@ Sources: Q = QuestieDB Forever (read 2026-12-06 with `scripts/rep-quests.py --li
 | Thunder Bluff 81 | 3804 Morrowgrain to Thunder Bluff | 10 Morrowgrain 11040 | 50 | none | ATT cost 10; WCF "10 x Morrowgrain, +50" |
 | Thunder Bluff 81 | 7738 Perfect Yeti Hide (`items = true`) | 1 Perfect Yeti Hide 18972 | 100 (25 to the others) | none | WCF "1 x Perfect Yeti Hide, +100"; ATT `qs = 18972`; Questie has no objectives, the item is its field 11 |
 | Orgrimmar 76 | 822 Chen's Empty Keg | 5 Lightning Gland 4898, 1 Thunderhawk Saliva Gland 4897, 1 Kodo Liver 4896 | 50 (12.5 to the others) | none (to Exalted) | WCF Orgrimmar |
-| Thunder Bluff 81 / Darkspear Trolls 530 / Darnassus 69 | 2747, 2749, 2750 (81) and 2748 (530) eggs | 1 egg (8643, 8645, 8646, 8644) | 10 | none | ATT cost 1; WCF "1 x Fine Egg" |
+| Thunder Bluff 81 / Darkspear Trolls 530 / Darnassus 69 | 2747, 2749, 2750 (81) and 2748 (530) eggs; all four also give Darnassus 69 +10 (QuestieDB 1.1.15) | 1 egg (8643, 8645, 8646, 8644) | 10 | none | ATT cost 1; WCF "1 x Fine Egg" |
 | Undercity 68 | 95042 Seeking the Kor Gem | 1 Corrupted Kor Gem 6995 | 75 (18.75 to the others) | none known | WF 95042 ("Corrupted Kor Gem (1)"); Horde paladins only |
 | League of Arathor 509 / Defilers 510 | 8384, 8391, 8392, 8397, 8398 (Alliance) and 8390, 8440, 8441, 8442, 8443 (Horde) | 3 Arathi Basin Mark of Honor 20559 | 100 | uncapped until observed | CQ AB and WSG guides: "Three marks are worth 100 reputation" |
 | Silverwing Sentinels 890 / Warsong Outriders 889 | 8386, 8404, 8405, 8406, 8407, 8408 (Alliance) and 8389, 8431, 8432, 8433, 8434, 8435 (Horde) | 3 Warsong Gulch Mark of Honor 20558 | 100 | uncapped until observed | CQ WSG guide; WF 8405, "Warsong Gulch Mark of Honor (3)" |

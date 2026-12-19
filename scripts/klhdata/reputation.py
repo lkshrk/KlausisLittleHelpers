@@ -1,9 +1,10 @@
 """The reputation group: ForeverDB, the reward catalog, factions, QuestieDB changes and liveness."""
 import json
 import os
+import shlex
 
 from . import builds, client, compare, factions, liveness, paths, questie, questions, questrep
-from . import quests, repitems, wago
+from . import quests, repitems, settled, wago
 from . import run as proc
 
 FILES = ["Features/RepFinder/Data/Rewards.lua", "Features/RepFinder/Data/RewardVendors.lua"]
@@ -25,7 +26,7 @@ def foreverdb(group):
 def rewards(group, forever, sparse):
     base = client.script("rep-rewards.py", "--itemsparse", str(sparse), "--client-build", forever)
     code, out = proc.capture(base + ["--dry-run"], timeout=1800)
-    tail = "\n".join(out.splitlines()[-40:])
+    tail = "command: %s\n%s" % (shlex.join(base), "\n".join(out.splitlines()[-40:]))
     found = repitems.conflicts(group, out) if code is not None else 0
     if code is None or (code != 0 and not found):
         group.check("rep rewards preview", False, tail)
@@ -79,6 +80,8 @@ def run(report, args):
         group.check("detect builds", False, str(e))
         return
     forever = client.effective(group, "forever", got, recorded.get("forever"))
+    if not settled.readable(group):
+        return
     if getattr(args, "dry_run", False):
         for name in STEPS:
             group.skipped(name, "dry run")

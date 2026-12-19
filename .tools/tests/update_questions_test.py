@@ -1,6 +1,5 @@
 import importlib
 import pathlib
-import re
 import tempfile
 import sys
 import unittest
@@ -10,40 +9,9 @@ sys.path.insert(0, str(ROOT / 'scripts'))
 questions = importlib.import_module('klhdata.questions')
 report = importlib.import_module('klhdata.report')
 
-GROUPS = ("reputation", "quests", "maps", "icons", "client")
-
-
-def read_docs():
-    return {p.relative_to(ROOT).as_posix(): p.read_text()
-            for p in sorted((ROOT / "docs").rglob("*.md"))
-            if "superpowers" not in p.relative_to(ROOT).parts}
-
-
-def headings(text):
-    return {m.group(1).strip() for m in re.finditer(r"^#+ +(.+)$", text, re.M)}
-
-
-def problems(items, docs):
-    out = []
-    ids = [i["id"] for i in items]
-    for dup in sorted({n for n in ids if ids.count(n) > 1}):
-        out.append("id %s is listed more than once" % dup)
-    if ids != sorted(ids):
-        out.append("open-questions.json is not sorted by id")
-    for item in items:
-        try:
-            report.validate(item)
-        except ValueError as err:
-            out.append("%s: %s" % (item.get("id"), err))
-            continue
-        if item["group"] not in GROUPS:
-            out.append("%s: unknown group %r" % (item["id"], item["group"]))
-        path, _, heading = item["hint"].partition("#")
-        if path not in docs:
-            out.append("%s: hint names %s, which is not a doc" % (item["id"], path))
-        elif heading not in headings(docs[path]):
-            out.append("%s: %s has no heading %r" % (item["id"], path, heading))
-    return out
+read_docs = questions.read_docs
+problems = questions.problems
+update = importlib.import_module('update')
 
 
 def entry(**over):
@@ -59,6 +27,9 @@ DOCS = {"docs/x.md": "# Head\n\nOpen thing.\n"}
 class OpenQuestionsTest(unittest.TestCase):
     def test_stored_list_is_valid(self):
         self.assertEqual(problems(questions.load(), read_docs()), [])
+
+    def test_groups_are_the_update_groups(self):
+        self.assertEqual(set(questions.GROUPS), set(update.GROUPS))
 
     def test_seeded_entry_is_clean(self):
         self.assertEqual(problems([entry()], DOCS), [])

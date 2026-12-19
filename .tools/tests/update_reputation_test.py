@@ -164,6 +164,10 @@ class RunTest(unittest.TestCase):
         group, calls = self.run_group(lambda argv: (0, "Added: 0\n"), diff=[])
         self.assertEqual(len(calls), 2)
         self.assertNotIn("--dry-run", calls[1])
+        preview = next(c for c in group.checks if c["name"] == "rep rewards preview")
+        first = preview["tail"].splitlines()[0]
+        self.assertTrue(first.startswith("command: ") and "rep-rewards.py" in first, first)
+        self.assertNotIn("--dry-run", first)
 
     def test_no_key_skips_foreverdb_with_the_command(self):
         group, _ = self.run_group(lambda argv: (0, ""), diff=[])

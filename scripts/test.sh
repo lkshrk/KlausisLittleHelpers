@@ -26,6 +26,9 @@ python3 -I .tools/tests/update_icons_test.py
 python3 -I .tools/tests/update_checks_test.py
 python3 -I .tools/tests/update_questions_test.py
 python3 -I .tools/tests/update_record_test.py
+python3 -I .tools/tests/update_merge_test.py
+python3 -I .tools/tests/update_settled_test.py
+python3 -I .tools/tests/update_tools_test.py
 python3 -I .tools/tests/curseforge_test.py
 python3 -I .tools/tests/release_plan_test.py
 python3 -I .tools/tests/release_squash_test.py

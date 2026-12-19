@@ -25,7 +25,11 @@ eq(#S.Filter(provider, "questionmark", names), 1)
 eq(#S.Filter(provider, "[", names), 0)
 local tagged = 0
 for _ in pairs(ns.IconVisualTags) do tagged = tagged + 1 end
-eq(tagged, 33306, "visual catalog coverage")
+eq(tagged, 33220, "visual catalog coverage")
+local named = 0
+for _ in pairs(ns.IconNames) do named = named + 1 end
+eq(named, 33316, "picker icon catalog")
+ok(ns.IconNames[134400] ~= nil, "question mark named")
 local retailTags = ns.IconVisualTags[135794]
 ns.IS_FOREVER = true
 addon("Data/IconVisualTags.lua")

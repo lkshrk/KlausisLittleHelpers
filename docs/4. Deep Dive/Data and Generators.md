@@ -68,7 +68,16 @@ graph LR
 
 ### Icon Search catalogs
 
-`Data/IconNames.lua` maps client icon file IDs to searchable filenames from the wowdev community listfile (`scripts/icon-catalog.py`). The two `Data/IconDisplayNames*.lua` files add English item and spell aliases. They map each positive icon file ID to a NUL-separated string of distinct, lowercase names; UTF-8 bytes outside ASCII are escaped in the Lua source. The inactive edition returns before creating its table. Filtering searches the string for the current icon, not each separate name or every DB2 row.
+`Data/IconNames.lua` holds searchable filenames for 33,316 icon IDs from the wowdev community listfile (`scripts/icon-catalog.py`), only for the icons Blizzard's icon picker can offer on either client; one table serves both. The picker fills its list from `GetLooseMacroIcons`, `GetLooseMacroItemIcons`, `GetMacroIcons` and `GetMacroItemIcons`, plus the player's spellbook, talent, equipped-item and transmog icons (`Blizzard_FrameXMLBase/IconDataProvider.lua`). The client builds those lists from its own files, so the catalog keeps the union over both installed builds of the `Interface\Icons` rows of `ManifestInterfaceData`, `Item.IconFileDataID`, `SpellMisc.SpellIconFileDataID` and `ItemAppearance.DefaultIconFileDataID` (`scripts/klhdata/iconlists.py`), and always the question mark (134400). Run it with the builds whose wago.tools tables are cached in `~/.cache/klh/wago/<build>/`; a missing table stops it instead of trimming the catalog short:
+
+```sh
+python3 -I scripts/icon-catalog.py <community-listfile.csv> --build 1.60.1.71542 --build 12.1.7.71586
+python3 -I scripts/icon-visual/merge.py --trim
+```
+
+`merge.py --trim` keeps `Data/IconVisualTags.lua` to the catalog's IDs. Tags of IDs the catalog drops move to `scripts/icon-visual/unlisted-tags.tsv` (id, `all` or `wowf`, tags) and return when a later build lists the icon again, so no tagging work is lost. The update tool runs both after downloading the listfile and the tables.
+
+The two `Data/IconDisplayNames*.lua` files add English item and spell aliases. They map each positive icon file ID to a NUL-separated string of distinct, lowercase names; UTF-8 bytes outside ASCII are escaped in the Lua source. The inactive edition returns before creating its table. Filtering searches the string for the current icon, not each separate name or every DB2 row.
 
 Download the English CSV exports of `Item`, `ItemSparse`, `SpellMisc`, and `SpellName` from `https://wago.tools/db2/<table>/csv?build=<build>` into a fresh directory for each build. Name them `<table>.csv`. Then run from the checkout:
 
@@ -86,7 +95,7 @@ The generator joins `ItemSparse.ID` (`Display_lang`) to `Item.ID` (`IconFileData
 
 Blank names, missing joins and nonpositive icon IDs are omitted, and so is any icon with more than 200 names (`MAX_NAMES`): those are placeholder art shared by thousands of unrelated records (67 icons on Retail, 12 on Forever, e.g. `trade_engineering` with 90895 names), which would otherwise match almost every query. They stay searchable by filename and visual tags. The table counts are after that cut. The TOC loads each file only on its own client (`[AllowLoadGameType standard]` for Retail, `[AllowLoadGameType camelot]` for Forever), so the other edition's table is never parsed (`.tools/check-toc.lua` strips that suffix when it checks TOC coverage); the `ns.IS_FOREVER` guard in each file stays as a second check. DB2 includes unused and internal records; only the native picker's icons are returned. English catalog search works regardless of what the player owns, while spellbook, bag and equipped-item names also supply localized aliases from the live client. No server requests occur at runtime.
 
-`Data/IconVisualTags.lua` adds lowercase visual search terms for 33,306 icon IDs, based on the installed clients' decodable icon textures. Identical RGBA images share tags; 21 IDs with different art in Forever have edition-specific overrides. The visual search matches all space-separated words against complete tags, in any order. `python3 -I scripts/icon-search-lower.py` regenerates `Data/IconSearchLower.lua`, the Unicode lowercase mapping for localized runtime names and queries. Icons without readable texture data remain searchable by their filename and display-name aliases.
+`Data/IconVisualTags.lua` adds lowercase visual search terms for 33,220 icon IDs, based on the installed clients' decodable icon textures. Identical RGBA images share tags; 21 IDs with different art in Forever have edition-specific overrides. The visual search matches all space-separated words against complete tags, in any order. `python3 -I scripts/icon-search-lower.py` regenerates `Data/IconSearchLower.lua`, the Unicode lowercase mapping for localized runtime names and queries. Icons without readable texture data remain searchable by their filename and display-name aliases.
 
 To tag new icons after a client update:
 
@@ -95,7 +104,7 @@ python3 -I scripts/icon-visual/build.py
 python3 -I scripts/icon-visual/merge.py <results.jsonl> --write
 ```
 
-`build.py` extracts every icon in `Data/IconNames.lua` from the installed Retail and Forever clients (`WOW_DIR`, with the CascLib extractor of `scripts/terrain/tools.py`), groups identical images, skips those already tagged and writes numbered 10x10 contact sheets of the rest, with `sheets.json`, `groups.json` and `conflicts.json`, to `~/.cache/klh/icon-visual/work/`. The tags themselves come from a vision model that looks at each sheet and returns `{ "sheet": "0001", "items": [ { "n": 1, "tags": [ "tree", "plant", "green" ] } ] }` (4 to 7 lowercase single-word tags per numbered icon: the object, its category, shapes or effects and one or two colours). `merge.py` reads any JSON-lines file holding such objects, at any nesting depth, keeps the existing tags, spreads each image's tags to every ID that shares it and writes the Forever overrides for IDs whose art differs between clients. The tagging step is not scripted; update the count in `icon_search_test.lua` afterwards.
+`build.py` extracts every icon in `Data/IconNames.lua` from the installed Retail and Forever clients (`WOW_DIR`, with the CascLib extractor of `scripts/terrain/tools.py`), groups identical images, skips those already tagged and writes numbered 10x10 contact sheets of the rest, with `sheets.json`, `groups.json` and `conflicts.json`, to `~/.cache/klh/icon-visual/work/`. The tags themselves come from a vision model that looks at each sheet and returns `{ "sheet": "0001", "run": "<stamp>", "items": [ { "n": 1, "tags": [ "tree", "plant", "green" ] } ] }` (4 to 7 lowercase single-word tags per numbered icon: the object, its category, shapes or effects and one or two colours). `merge.py` reads any JSON-lines file holding such objects, at any nesting depth, keeps the existing tags, spreads each image's tags to every ID that shares it and writes the Forever overrides for IDs whose art differs between clients. `run` is the sheet's stamp (the update tool's sheet item names it), a hash of the pictures the sheet shows, so tags written for an earlier extraction never land on a renumbered sheet. It merges only a sheet that carries the current stamp and tags every number once with at least one tag; it prints `merged <names>`, one `bad <name>: ...` line for each other sheet and one `unparsed ...` line for each line that is no JSON, and exits 1 on any of them (a sheet the file leaves out is no error). The summary's `ids` and `shelved` are the counts written to `Data/IconVisualTags.lua` and `unlisted-tags.tsv`. Both files are written through a temp file, the one that gains tags first. `--fresh` (tests only) ignores the existing tags and refuses `--write`. The tagging step is not scripted; update the count in `icon_search_test.lua` afterwards.
 
 An ID tagged once is skipped from then on, including one whose art differs between the clients once it has its Forever override; `merge.py` keeps every existing tag unless a sheet tags that image again. An icon the installed clients do not hold (no file in the local CASC storage) cannot be extracted. Such files can be fetched from `https://wago.tools/api/casc/<fileDataID>?download` (BLP, decoded by Pillow) and added to `groups.json` and `sheets.json` as a sheet of their own; the 16 icons new in build 1.60.1.71542 that wago.tools serves were tagged this way on 2026-12-19. Others are encrypted (wago.tools returns zero-filled files) and stay searchable by name only; the open question lists the current ids; the update tool retries them every run and fetches only icons an installed build lists. wago.tools rate-limits fast downloads (Cloudflare error 1015): wait between requests.
 
@@ -184,11 +193,20 @@ python3 -I scripts/update.py detect      # builds and tool versions found here a
 python3 -I scripts/update.py client|quests|reputation|maps|icons   # one group
 python3 -I scripts/update.py icons merge <tags.jsonl> --report <dir>
 python3 -I scripts/update.py record <group> --report <dir>
+python3 -I scripts/update.py settle <group> <id> --report <dir>   # a settled item leaves the report (and open-questions.json)
+python3 -I scripts/update.py decide <item.json|-> --report <dir>  # an open item becomes a decision (exit 1 when the report has no item with that id)
+python3 -I scripts/update.py tried <id> "<source> <date>" [--report <dir>]
+python3 -I scripts/update.py store <item.json|-> [--report <dir>]  # keep a question between runs
+python3 -I scripts/update.py unstore <id>
+python3 -I scripts/update.py settle-known <kind> <id>... --verdict <text> --source <text> [--date YYYY-MM-DD]
+python3 -I scripts/update.py counts      # the counts the count pins compare against
+python3 -I scripts/update.py paths       # the QuestieDB TOC, the listfile, the Wowhead tooltip cache and the effective client builds
 ```
 
 - The last line printed is `report: <dir>/report.md`. Exit code 1 means a check failed; the report says which.
 - `--report <dir>` continues an existing report instead of starting a new one (a group run replaces only its own section). Reports live in `~/.cache/klh/update/<timestamp>/`.
 - `--force` reruns the slow fingerprinted steps. `--dry-run` lists what a group would do without running its steps.
+- A group run (`all` or one group, not `icons merge`) refuses a working tree with uncommitted changes (exit 2, one line), so a group's commit holds only its own changes; gitignored files do not count. `--allow-dirty` overrides it; `--dry-run` and a client rerun into an existing report (`client --report <dir>`, whose outputs are the uncommitted generated files) never check. A git failure there is one line, exit 2.
 - The ForeverDB key reaches the tool only through `vault-env --pairs foreverdb-api-key FOREVERDB_API_KEY -- ...`. The tool never reads the vault. Without `FOREVERDB_API_KEY` in the environment the ForeverDB steps are skipped and the report names the command to use. Never print the key.
 - Downloads and caches go to `~/.cache/klh/` (wago.tools tables and files, QuestieDB snapshots, the AllTheThings clone), never into the repository. wago.tools requests are spaced at least 0.5 s apart; a 429, 500, 502, 503, 504 or Cloudflare error 1015 waits 20 s and retries up to 3 times.
 - No version decides whether a step runs. Versions are provenance only.
@@ -214,17 +232,18 @@ python3 -I scripts/update.py record <group> --report <dir>
 
 ### Fingerprints
 
-The slow steps (terrain, cities, icon extraction and the extra icons) hash their inputs and run only when the hash differs from `~/.cache/klh/update/fingerprints.json`. `--force` ignores it. Delete a key there to force one step. The icon extraction fingerprint includes `Data/IconVisualTags.lua`, so committing an `icons merge` makes the next run redo the extraction (up to about an hour).
+The slow steps (terrain, cities, icon extraction and the extra icons) hash their inputs and run only when the hash differs from `~/.cache/klh/update/fingerprints.json`. `--force` ignores it. Delete a key there to force one step. The icon extraction fingerprint includes `Data/IconVisualTags.lua`, so committing an `icons merge` makes the next run redo the extraction (up to about an hour). `Data/TaxiPaths.lua` (an input of terrain) and `Data/Terrain.lua` (an input of cities) count without their "Generated by" header line, so a header-only change does not rerun the step that reads them.
 
 ### `scripts/data/`
 
 - `sources.json`: the builds and releases the data was last built from (`forever`, `retail`, `questie`, `foreverdb`, `att`). `record <group>` writes the values a successful group noted: `client` records the two client builds, `reputation` records ForeverDB, AllTheThings and QuestieDB. `quests`, `maps` and `icons` own no key. `record` refuses a group that is missing from the report or has a failed check (exit 1); a later `record` of the group replaces its entry, and `all` drops the record section. `record` runs for every group that ran, so the provenance advances even when no data changed; `sources.json` alone is committed as "Record data sources". A refused group's data is committed without it.
 - `open-questions.json` (local, gitignored): questions that survive between runs (id, group, kind, subject, ids, what was tried, hint, question). A run loads them as open items, so an unanswered one comes back every time; a generated item with a stored id merges into the stored entry (its text stays unless the ids differ; ids and tried are joined), so it is not new again.
-- Both files and the fingerprints are written through a temp file.
+- `settled.json` (committed): items settled as no change, so a run does not raise them again, keyed by kind, one entry per id with `verdict`, `source` and `date`. Kinds: `liveness` (quest ids live although AllTheThings lacks them), `handin` (repeatables left without a count on purpose), `faction` (unlisted factions not added on purpose), `books` (books-check lines recorded as disputes, by report item id), `maps` (audit spawns accepted off the walkable terrain, `npc:<id>` or `object:<id>`; a row is left out only when all its spawns are settled). Written only by `settle-known`.
+- The files and the fingerprints are written through a temp file.
 
 ### Open questions are local
 
-`scripts/data/open-questions.json` is gitignored: it lives on the machine that runs the update, never in a commit, and a missing file reads as an empty list. Settling a question means editing that file (remove the entry, sorted by id); the commit carries only the data and doc changes. Each entry's hint still names the doc page and heading that explains the gap, and the answer with its source goes into that page.
+`scripts/data/open-questions.json` is gitignored: it lives on the machine that runs the update, never in a commit, and a missing file reads as an empty list. Settling a question goes through `settle`, `store`, `unstore` and `tried`, never a hand edit; the commit carries only the data and doc changes. Each entry's hint still names the doc page and heading that explains the gap, and the answer with its source goes into that page.
 
 ### The code
 
@@ -233,7 +252,7 @@ The slow steps (terrain, cities, icon extraction and the extra icons) hash their
 - Groups: `client.py`, `quests.py`, `reputation.py`, `maps.py`, `icons.py`, `checks.py`; `record.py` writes `sources.json`.
 - Sources: `wago.py` (tables and CASC files), `questie.py` (release snapshots and diff), `att.py` (AllTheThings; the clone is untrusted text, never imported or run), `builds.py` (provenance), `iconfetch.py` and `iconlists.py` (icon downloads and which files a build lists).
 - Reputation parts: `factions.py`, `liveness.py`, `questrep.py`, `repitems.py`.
-- Support: `report.py` (the report), `questions.py` (stored open questions), `fingerprint.py`, `run.py` (a generator as a subprocess), `compare.py` (changes against HEAD), `paths.py`.
+- Support: `report.py` (the report), `questions.py` (stored open questions), `settled.py` (`settled.json`), `tools.py` (the commands from `settle` to `paths`), `tree.py` (the dirty-tree check), `fingerprint.py`, `run.py` (a generator as a subprocess), `compare.py` (changes against HEAD), `paths.py`.
 
 ### The skills
 

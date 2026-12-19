@@ -67,13 +67,25 @@ def store(path, body):
     return path
 
 
+def missing_mark(build, name):
+    """Present while wago.tools answered 404 for the table, so cached readers skip it the same way."""
+    return paths.cache("wago", build) / (name + ".404")
+
+
 def table(build, name, fetch=None, sleep=time.sleep, clock=time.monotonic):
     url = "%s/db2/%s/csv?build=%s" % (BASE, name, build)
-    body = get(url, fetch, sleep, clock)
+    path = paths.cache("wago", build) / (name + ".csv")
+    try:
+        body = get(url, fetch, sleep, clock)
+    except FileNotFoundError:
+        path.unlink(missing_ok=True)
+        store(missing_mark(build, name), b"")
+        raise
     first = body.split(b"\n", 1)[0]
     if not body.strip() or b"ID" not in first:
         raise ValueError("%s is not a DB2 CSV" % url)
-    return store(paths.cache("wago", build) / (name + ".csv"), body)
+    missing_mark(build, name).unlink(missing_ok=True)
+    return store(path, body)
 
 
 def tables(build, names, **kw):

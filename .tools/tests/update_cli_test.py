@@ -91,7 +91,7 @@ class DetectTest(unittest.TestCase):
             self.assertEqual(proc.returncode, 0, proc.stdout)
         data = json.loads((pathlib.Path(out.name) / "report.json").read_text())
         self.assertEqual(data["icons"]["checks"], [])
-        self.assertEqual(len(data["icons"]["skips"]), 5)
+        self.assertEqual(len(data["icons"]["skips"]), 7)
         self.assertEqual(len(data["other"]["checks"]), 1)
 
 

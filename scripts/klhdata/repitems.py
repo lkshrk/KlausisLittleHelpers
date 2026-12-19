@@ -2,13 +2,13 @@
 import hashlib
 import json
 
-from . import questrep
+from . import questrep, settled
 
 GATES = "docs/rep-finder-gates.md"
 REWARDS = "docs/rep-finder-rewards.md"
 SUBJECTS = {"added": "New reputation quest", "removed": "Removed reputation quest",
             "minRep": "Gate changed", "maxRep": "Gate changed", "rep": "Reward changed",
-            "races": "Races changed", "starts": "Starter changed", "ends": "Starter changed",
+            "races": "Races changed", "starts": "Starter changed", "ends": "Ender changed",
             "objectives": "Objectives changed"}
 
 
@@ -34,7 +34,10 @@ def conflicts(group, output):
 
 
 def unlisted(group, rows):
+    known = settled.ids("faction")
     for r in rows:
+        if r["id"] in known:
+            continue
         research(group, "faction-%d" % r["id"], "Unlisted faction", [r["id"]],
                  "%s (faction %d, parent %d) has QuestieDB reputation quests but is not in the Rep Finder."
                  % (r["name"], r["id"], r["parent"]),
@@ -70,7 +73,7 @@ def changes(group, diff, new, old, names):
 
 
 def hand_ins(group, reader, by_faction, counts, names, stored=()):
-    seen = set()
+    seen = set(settled.ids("handin"))
     for faction, quests in by_faction.items():
         key = "handin-%d" % faction
         taken = {q for item in stored if item.get("group") == "reputation" and item["id"] != key for q in item["ids"]}

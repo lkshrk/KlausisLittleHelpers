@@ -6,9 +6,11 @@ from . import builds, compare, fingerprint, iconfetch, iconlists, paths, questio
 from . import run as proc
 from .client import script
 
-STEPS = ("listfile", "icon catalog", "icon extraction", "wago.tools fallback", "icon sheets")
+STEPS = ("listfile", "icon lists", "icon catalog", "icon tag trim", "icon extraction",
+         "wago.tools fallback", "icon sheets")
 NAMES = "Data/IconNames.lua"
 TAGS = "Data/IconVisualTags.lua"
+SHELF = "scripts/icon-visual/unlisted-tags.tsv"
 EXTRACT_TIMEOUT = 3600
 SUBJECT = "Tag icon sheet"
 
@@ -42,35 +44,17 @@ def sheets(group):
         group.item(id="icons-sheet-" + name, group="icons", kind="research", subject=SUBJECT,
                    ids=ids, hint=str(folder / "sheets" / (name + ".png")), tried=[],
                    question="Tag the %d pictures on this sheet (numbered left to right, top to "
-                            "bottom), then run `icons merge <tags.jsonl>`." % len(hashes))
+                            "bottom), its line carrying \"run\": \"%s\", then run "
+                            "`icons merge <tags.jsonl>`." % (len(hashes), fingerprint.sheet(hashes)))
 
 
-def merged_sheets(journal):
-    """Sheet names in a tags file, read the way icon-visual/merge.py reads them."""
-    found = set()
-
-    def walk(v):
-        if isinstance(v, dict):
-            if isinstance(v.get("sheet"), str) and isinstance(v.get("items"), list):
-                found.add(v["sheet"].zfill(4)[-4:])
-            else:
-                for x in v.values():
-                    walk(x)
-        elif isinstance(v, list):
-            for x in v:
-                walk(x)
-        elif isinstance(v, str) and '"items"' in v and '"sheet"' in v:
-            try:
-                walk(json.loads(v))
-            except ValueError:
-                pass
-
-    for line in Path(journal).read_text(encoding="utf-8", errors="replace").splitlines():
-        try:
-            walk(json.loads(line))
-        except ValueError:
-            pass
-    return found
+def merged_names(output):
+    """Sheet names on merge.py's `merged` line."""
+    for line in output.splitlines():
+        words = line.split()
+        if words[:1] == ["merged"]:
+            return set(words[1:])
+    return set()
 
 
 def merge(report, journal):
@@ -80,23 +64,25 @@ def merge(report, journal):
     if not path.is_file():
         group.check("icon tag merge", False, "no such file: %s" % journal)
         return
-    if proc.step(group, "icon tag merge", script("icon-visual/merge.py", str(path), "--write"),
-                 timeout=600):
-        done = {"icons-sheet-" + name for name in merged_sheets(path)}
-        group.items = [i for i in group.items if i["id"] not in done]
+    code, out = proc.capture(script("icon-visual/merge.py", str(path), "--write"), timeout=600)
+    done = {"icons-sheet-" + name for name in merged_names(out)}
+    group.items = [i for i in group.items if i["id"] not in done]
+    lines = out.splitlines()
+    tail = "\n".join(lines[-40:])
+    if code != 0:
+        bad = [x for x in lines if x.startswith(("bad ", "unparsed "))]
+        tail = ("not merged, their items stay open; fix the file and merge again:\n%s\n%s"
+                % ("\n".join(bad) or "merge.py failed", tail))
+    group.check("icon tag merge", code == 0, tail)
+    if done:
         group.changes = [c for c in group.changes if c["path"] != TAGS]
         compare.note(group, [TAGS])
 
 
-def pictures(group, args):
+def pictures(group, args, by_edition, listed):
     built = extraction(group, args)
     if built is False:
         return False
-    by_edition = iconlists.edition_builds(group)
-    listed = iconlists.listed(group, by_edition)
-    if listed is None:
-        group.skipped("wago.tools fallback", "icon lists unavailable; the encrypted question was left as it was")
-        return True
     ids = iconfetch.untagged()
     fb = iconfetch.fallback(ids, listed, "|".join(by_edition.values()))
     group.check("wago.tools fallback", fb.error is None,
@@ -133,15 +119,27 @@ def run(report, args):
         if steps(group, args):
             sheets(group)
     finally:
-        compare.note(group, [NAMES])
+        compare.note(group, [NAMES, TAGS, SHELF])
+
+
+def catalog(group, listfile, by_edition):
+    builds_args = [a for b in by_edition.values() for a in ("--build", b)]
+    return (proc.step(group, "icon catalog", script("icon-catalog.py", str(listfile), *builds_args),
+                      timeout=600)
+            and proc.step(group, "icon tag trim", script("icon-visual/merge.py", "--trim"), timeout=600))
 
 
 def steps(group, args):
     try:
         listfile = iconfetch.listfile(group)
-        return bool(listfile and proc.step(group, "icon catalog",
-                                           script("icon-catalog.py", str(listfile)), timeout=600)
-                    and pictures(group, args))
+        if not listfile:
+            return False
+        by_edition = iconlists.edition_builds(group)
+        listed = iconlists.listed(group, by_edition)
+        if listed is None:
+            group.skipped("icon catalog", "icon lists unavailable; the catalog was left as it was")
+            return False
+        return bool(catalog(group, listfile, by_edition) and pictures(group, args, by_edition, listed))
     except (OSError, ValueError) as e:
         group.check("icons inputs", False, str(e))
         return False

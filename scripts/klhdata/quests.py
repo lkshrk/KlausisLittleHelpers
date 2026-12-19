@@ -4,7 +4,7 @@ import json
 import re
 import subprocess
 
-from . import builds, client, compare, paths, questie, questions
+from . import builds, client, compare, paths, questie, questions, settled
 from . import run as proc
 
 FILES = ["Data/Writs.lua", "Data/WaylaidCrates.lua"]
@@ -66,8 +66,12 @@ def books(group, toc):
     if lines is None:
         group.check("books-check", False, "\n".join(done.stdout.splitlines()[-40:]))
         return
-    group.check("books-check", True, "\n".join(lines[-40:]) or "no differences")
-    for line in lines:
+    known = settled.ids("books")
+    open_lines = [x for x in lines if book_id(x) not in known]
+    note = "%d settled lines left out (scripts/data/settled.json)\n" % (len(lines) - len(open_lines))
+    group.check("books-check", True, ("" if len(open_lines) == len(lines) else note)
+                + ("\n".join(open_lines[-40:]) or "no differences"))
+    for line in open_lines:
         num = re.match(r"(\d+) ", line)
         group.item(id=book_id(line), group="quests", kind="research",
                    subject="Library book differs from QuestieDB", ids=[int(num.group(1))] if num else [],
@@ -105,6 +109,8 @@ def run(report, args):
         group.check("detect builds", False, str(e))
         return
     forever = client.effective(group, "forever", got, recorded.get("forever"))
+    if not settled.readable(group):
+        return
     if getattr(args, "dry_run", False):
         for name in ("questie diff", "writ data", "books-check"):
             group.skipped(name, "dry run")

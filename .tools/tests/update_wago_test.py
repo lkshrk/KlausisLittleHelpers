@@ -105,6 +105,16 @@ class WagoTest(unittest.TestCase):
         with self.assertRaises(FileNotFoundError):
             wago.table("1", "Spell", fetch=Fake((404, b"no")), sleep=self.sleep, clock=self.clock)
 
+    def test_404_marks_the_table_missing_and_drops_a_stale_copy(self):
+        folder = self.root / "klh" / "wago" / "1"
+        wago.table("1", "Spell", fetch=Fake((200, CSV)), sleep=self.sleep, clock=self.clock)
+        with self.assertRaises(FileNotFoundError):
+            wago.table("1", "Spell", fetch=Fake((404, b"no")), sleep=self.sleep, clock=self.clock)
+        self.assertFalse((folder / "Spell.csv").exists())
+        self.assertTrue(wago.missing_mark("1", "Spell").is_file())
+        wago.table("1", "Spell", fetch=Fake((200, CSV)), sleep=self.sleep, clock=self.clock)
+        self.assertFalse(wago.missing_mark("1", "Spell").exists())
+
     def test_400_file_unavailable_is_file_not_found(self):
         with self.assertRaises(FileNotFoundError):
             wago.casc(5, fetch=Fake((400, b'{"error":"File unavailable"}')),

@@ -47,11 +47,11 @@ None. The feature is always on, on the QoL settings page, and saves nothing.
 
 - Catalog names are English; localized names come only from what the player has.
 - Visual tags exist for icons whose textures could be read from the installed clients; the rest are found by name only.
-- Search returns only icons the native picker offers for the chosen icon type.
+- Search returns only icons the native picker offers for the chosen icon type. The filename and tag tables hold only icons the picker can offer on either client (see [Data and Generators](<Data and Generators.md>), Icon Search catalogs); an icon the picker hands out by path that the table lacks is still matched by its filename.
 
 ## Tests
 
-- `icon_search_test.lua`: both editions' tables, known item and spell aliases, runtime aliases, visual tags (the tagged icon count is pinned there) and restoring the provider.
+- `icon_search_test.lua`: both editions' tables, known item and spell aliases, runtime aliases, visual tags (the named and tagged icon counts are pinned there) and restoring the provider.
 - `icon_picker_lifecycle_test.lua`: the picker hooks (show, rebind, clear, hide).
 
 Nothing of this runs in the live game; the checks below are by hand.

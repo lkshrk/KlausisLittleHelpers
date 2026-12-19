@@ -1,7 +1,7 @@
 """The maps group: terrain and city walks rerun only when their inputs change, plus the audit."""
 import re
 
-from . import builds, compare, fingerprint, paths, questions
+from . import builds, compare, fingerprint, paths, questions, settled
 from . import run as proc
 from .client import script
 
@@ -35,7 +35,11 @@ def inputs(step):
     return files, [forever]
 
 
-def unreached(text):
+HEADERLESS = ("Data/TaxiPaths.lua", "Data/Terrain.lua")
+
+
+def unreached(text, known=frozenset()):
+    """Unreached rows by zone; a row whose every spawn is settled is left out."""
     zones = {}
     rows = text.split(UNREACHED, 1)[-1].splitlines()[2:] if UNREACHED in text else []
     for line in rows:
@@ -43,19 +47,23 @@ def unreached(text):
         if len(cols) != 8 or not cols[3].isdigit():
             continue
         zone, at, _, spawns, _, _, names, ids = cols
+        keys = {"%s:%s" % (k.lower(), n) for k, n in (i.split(":", 1) for i in ids.split(",") if ":" in i)}
+        if keys and keys <= known:
+            continue
         entry = zones.setdefault(zone, {"at": [], "spawns": 0, "names": [], "ids": set()})
         entry["at"].append(at)
         entry["spawns"] += int(spawns)
         entry["names"] += [n.strip() for n in names.split(";") if n.strip()]
-        entry["ids"].update(tuple(i.split(":")) for i in ids.split(",") if ":" in i)
+        entry["ids"].update(tuple(i.split(":")) for i in ids.split(",")
+                            if ":" in i and i.lower() not in known)
     return zones
 
 
 def research(group, text):
-    for zone, e in sorted(unreached(text).items()):
+    for zone, e in sorted(unreached(text, settled.ids("maps")).items()):
         slug = re.sub(r"[^a-z0-9]+", "-", zone.lower()).strip("-")
         found = sorted((k, int(i)) for k, i in e["ids"] if i.isdigit())
-        labels = ", ".join("%s %d" % ("NPC" if k == "Npc" else k.lower(), i) for k, i in found)
+        labels = ", ".join("%s:%d" % (k.lower(), i) for k, i in found)
         question = ("%d quest starter or finisher spawns in %s stand on terrain the walkable "
                     "regions do not reach (region points %s): %s. Names shown are the most "
                     "common, e.g. %s. Which are real spawn points, and do they need a hand link?"
@@ -67,7 +75,7 @@ def research(group, text):
 
 def generate(group, name, argv, timeout, args, save=None):
     files, extra = inputs(name)
-    value = fingerprint.digest(files, extra)
+    value = fingerprint.digest(files, extra, [paths.REPO / f for f in HEADERLESS])
     if not (getattr(args, "force", False) or fingerprint.due(name, value)):
         group.skipped(name, "inputs unchanged")
         return None
@@ -83,6 +91,8 @@ def run(report, args):
         questions.into(group)
     except (OSError, ValueError) as e:
         group.check("open questions", False, str(e))
+    if not settled.readable(group):
+        return
     if getattr(args, "dry_run", False):
         for name in STEPS:
             group.skipped(name, "dry run")

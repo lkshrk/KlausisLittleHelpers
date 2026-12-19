@@ -12,12 +12,12 @@ report = importlib.import_module('klhdata.report')
 update = importlib.import_module('update')
 
 OUT = (
-    "FAIL .tools/tests/icon_search_test.lua: visual catalog coverage: 33400 ~= 33306\n"
+    "FAIL .tools/tests/icon_search_test.lua: visual catalog coverage: 33400 ~= 33220\n"
     "FAIL .tools/tests/other_test.lua: something: 1 ~= 2\n"
     "2 failure(s), 900 assertions passed\n"
 )
 PIN_ONLY = (
-    "FAIL .tools/tests/icon_search_test.lua: visual catalog coverage: 33400 ~= 33306\n"
+    "FAIL .tools/tests/icon_search_test.lua: visual catalog coverage: 33400 ~= 33220\n"
     "1 failure(s), 900 assertions passed\n"
 )
 
@@ -40,7 +40,7 @@ class ChecksTest(unittest.TestCase):
         g = self.run_checks(1, OUT)
         self.assertEqual([i["id"] for i in g.items],
                          ["pin-tools-tests-icon-search-test-lua-tagged-icons"])
-        self.assertIn("33306", g.items[0]["question"])
+        self.assertIn("33220", g.items[0]["question"])
         self.assertIn("33400", g.items[0]["question"])
         failed = [c for c in g.checks if not c["ok"]]
         self.assertEqual(len(failed), 1)
@@ -59,7 +59,7 @@ class ChecksTest(unittest.TestCase):
         self.assertIn("luacheck", g.checks[0]["tail"])
 
     def test_a_pin_needs_its_message_too(self):
-        g = self.run_checks(1, "FAIL .tools/tests/icon_search_test.lua: other: 1 ~= 33306\n")
+        g = self.run_checks(1, "FAIL .tools/tests/icon_search_test.lua: other: 1 ~= 33220\n")
         self.assertEqual(g.items, [])
         self.assertTrue(g.failed)
 

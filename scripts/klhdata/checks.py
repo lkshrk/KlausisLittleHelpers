@@ -11,11 +11,15 @@ FAIL = re.compile(r"^FAIL (\S+): (.*): (-?\d+) ~= (-?\d+)$")
 PINS = [
     {"file": ".tools/tests/icon_search_test.lua", "pattern": r"eq\(tagged, (\d+)",
      "what": "tagged icons", "msg": "visual catalog coverage"},
+    {"file": ".tools/tests/icon_search_test.lua", "pattern": r"eq\(named, (\d+)",
+     "what": "named icons", "msg": "picker icon catalog"},
     {"file": ".tools/tests/data_test.lua", "pattern": r"eq\(#F, (\d+)\)",
      "what": "reputation factions", "msg": "eq"},
     {"file": DOC, "pattern": r"gives (\d+) rows", "what": "recipes", "source": "recipes"},
     {"file": DOC, "pattern": r"visual search terms for ([\d,]+) icon IDs",
      "what": "tagged icons", "source": "tagged"},
+    {"file": DOC, "pattern": r"filenames for ([\d,]+) icon IDs",
+     "what": "named icons", "source": "named"},
     {"file": DOC, "pattern": r"\| Retail [\d.]+ \|[^|]*\|[^|]*\|[^|]*\| (\d+) \|",
      "what": "retail icons", "source": "retail icons"},
     {"file": DOC, "pattern": r"\| Forever [\d.]+ \|[^|]*\|[^|]*\|[^|]*\| (\d+) \|",
@@ -32,6 +36,7 @@ def count(path, pattern, stop=None):
 
 COUNTERS = {
     "recipes": lambda: count("Data/Recipes.lua", r"^        \{"),
+    "named": lambda: count("Data/IconNames.lua", r"\[\d+\]="),
     "tagged": lambda: count("Data/IconVisualTags.lua", r"^\[\d+\]=", "if not ns.IS_FOREVER"),
     "retail icons": lambda: count("Data/IconDisplayNamesRetail.lua", r"^\[\d+\]="),
     "forever icons": lambda: count("Data/IconDisplayNamesForever.lua", r"^\[\d+\]="),
