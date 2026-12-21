@@ -87,7 +87,7 @@ def pictures(group, args, by_edition, listed):
     fb = iconfetch.fallback(ids, listed, "|".join(by_edition.values()))
     group.check("wago.tools fallback", fb.error is None,
                 "%d untagged ids in the listfile; %s" % (len(ids), fb.summary()))
-    iconfetch.update_question(group, fb)
+    iconfetch.drop_question(group)
     if not fb.extra:
         return True
     extra = iconfetch.write_extra(fb)

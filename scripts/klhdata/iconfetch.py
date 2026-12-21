@@ -6,7 +6,6 @@ import os
 import re
 import shutil
 import urllib.request
-from datetime import date
 
 from . import iconlists, iconpack, paths, questions, wago
 
@@ -14,7 +13,6 @@ URL = "https://github.com/wowdev/wow-listfile/releases/latest/download/community
 MIN_SIZE = 1000000
 MAX_CASC = 500
 QUESTION = "icons-encrypted"
-HINT = "docs/4. Deep Dive/Data and Generators.md#Icon Search catalogs"
 EDITIONS = ("wow", "wowf")
 
 
@@ -98,19 +96,13 @@ class Fallback:
         return text + ("; stopped early: %s" % self.error if self.error else "")
 
 
-def previous():
-    return next((i for i in questions.load() if i["id"] == QUESTION), None)
-
-
 def fallback(ids, listed, key):
     fb = Fallback()
     gone = iconlists.known_missing(key)
-    old = previous()
-    late = set(old["ids"]) if old else set()
     fb.outside = sum(1 for i in ids if i not in listed)
     wanted = [i for i in ids if i in listed and not local(i)]
     fb.candidates = [i for i in wanted if i not in gone]
-    todo = sorted(fb.candidates, key=lambda i: (i in late, i))
+    todo = sorted(fb.candidates)
     cache = paths.cache("wago", "casc")
     requests = 0
     for n, i in enumerate(todo):
@@ -134,33 +126,16 @@ def fallback(ids, listed, key):
             fb.encrypted.append(i)
         else:
             fb.add(i, path, listed[i])
-    if fb.missing:
-        iconlists.remember_missing(key, fb.missing)
+    if fb.missing or fb.encrypted:
+        iconlists.remember_missing(key, fb.missing + fb.encrypted)
     return fb
 
 
-def update_question(group, fb):
+def drop_question(group):
     items = questions.load()
-    old = previous()
-    held_over = (set(old["ids"]) if old else set()) & set(fb.candidates)
-    ids = sorted(set(fb.encrypted) | (held_over - fb.examined))
     rest = [i for i in items if i["id"] != QUESTION]
-    if ids:
-        casc = "wago.tools casc %s" % date.today()
-        tried = list(old["tried"]) if old else []
-        if not (old and old["ids"] == ids) and casc not in tried:
-            tried.append(casc)
-        item = {"id": QUESTION, "group": "icons", "kind": "research", "subject": "Encrypted icons",
-                "ids": ids, "tried": tried, "hint": HINT,
-                "question": "These icons are not in the installed clients and wago.tools serves "
-                            "only zero-filled files for them. Is there another source of their "
-                            "pictures, so they can be tagged?"}
-        rest.append(item)
-        group.items = [i for i in group.items if i["id"] != QUESTION]
-        group.item(**item)
-    else:
-        group.items = [i for i in group.items if i["id"] != QUESTION]
-    if sorted(rest, key=lambda i: i["id"]) != sorted(items, key=lambda i: i["id"]):
+    group.items = [i for i in group.items if i["id"] != QUESTION]
+    if len(rest) != len(items):
         questions.save(rest)
 
 

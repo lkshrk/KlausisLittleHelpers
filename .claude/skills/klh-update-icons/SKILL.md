@@ -26,7 +26,7 @@ Each `icons-sheet-<name>` item (subject "Tag icon sheet") is one contact sheet; 
 
 ## 3. Encrypted icons
 
-`icons-encrypted` (in the report) lists icons neither client holds and wago.tools serves only zero-filled. Look for another source of the pictures (`research.md`, Source order) and `tried` each source checked. The tool cannot read one; a source that has them is a decision on how to add them. When the tool drops the entry (its list is empty), nothing is left to do.
+Icons neither client holds and wago.tools serves only zero-filled are skipped: the `wago.tools fallback` line counts them, they stay searchable by name only, and nothing is asked about them (decided 2026-12-21).
 
 ## 4. Counts
 

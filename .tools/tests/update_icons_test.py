@@ -105,7 +105,7 @@ class IconsTest(unittest.TestCase):
     def stored(self):
         return json.loads(self.qfile.read_text())
 
-    def test_decodable_goes_to_extra_and_encrypted_to_question(self):
+    def test_decodable_goes_to_extra_and_encrypted_is_skipped(self):
         g = self.run_group()
         self.assertFalse(g.failed)
         extra = json.loads((self.cache / "klh" / "icon-visual" / "extra.json").read_text())
@@ -115,11 +115,10 @@ class IconsTest(unittest.TestCase):
                          ["icon catalog", "icon tag trim", "icon extraction",
                           "icon extraction (wago.tools files)"])
         self.assertIn("--extra", self.calls[-1][1])
-        (item,) = self.stored()
-        self.assertEqual((item["id"], item["group"], item["ids"]), ("icons-encrypted", "icons", [2]))
-        self.assertEqual(item["subject"], "Encrypted icons")
-        self.assertTrue(item["tried"][0].startswith("wago.tools casc "))
-        self.assertEqual([i["id"] for i in g.items], ["icons-encrypted"])
+        self.assertEqual(self.stored(), [])
+        self.assertEqual(g.items, [])
+        note = [c for c in g.checks if c["name"] == "wago.tools fallback"][0]
+        self.assertIn("1 encrypted", note["tail"])
 
     def test_nothing_untagged_makes_no_sheet_and_clears_question(self):
         self.tags([1, 2, 3])
@@ -137,32 +136,7 @@ class IconsTest(unittest.TestCase):
                  "question": "q", "tried": [], "hint": ""}
         self.qfile.write_text(json.dumps([other]))
         self.run_group()
-        self.assertEqual([i["id"] for i in self.stored()], ["icons-encrypted", "x"])
-
-    def test_decodable_id_leaves_the_question(self):
-        self.run_group()
-        self.casc_result = {2: self.blp}
-        self.run_group()
-        self.assertEqual(self.stored(), [])
-
-    def test_tried_date_is_kept_while_ids_stay_the_same(self):
-        self.run_group()
-        first = self.stored()
-        first[0]["tried"] = ["wago.tools casc 2020-01-01"]
-        self.qfile.write_text(json.dumps(first))
-        self.run_group()
-        self.assertEqual(self.stored()[0]["tried"], ["wago.tools casc 2020-01-01"])
-
-    def test_tried_history_is_kept_when_the_ids_change(self):
-        self.qfile.write_text(json.dumps([{
-            "id": "icons-encrypted", "group": "icons", "kind": "research", "subject": "Encrypted icons",
-            "ids": [2, 9], "question": "q", "tried": ["Wowhead CDN 2026-12-19"], "hint": "h"}]))
-        self.run_group()
-        (item,) = self.stored()
-        self.assertEqual(item["ids"], [2])
-        self.assertEqual(item["tried"][0], "Wowhead CDN 2026-12-19")
-        self.assertTrue(item["tried"][1].startswith("wago.tools casc "))
-        self.assertNotEqual(item["question"], "q")
+        self.assertEqual([i["id"] for i in self.stored()], ["x"])
 
     def test_locally_extracted_id_is_not_fetched(self):
         local = self.cache / "klh" / "icon-visual" / "wowf"
@@ -174,7 +148,7 @@ class IconsTest(unittest.TestCase):
     def test_missing_on_wago_is_not_a_question(self):
         self.casc_result = {1: FileNotFoundError, 2: None}
         g = self.run_group()
-        self.assertEqual(self.stored()[0]["ids"], [2])
+        self.assertEqual(self.stored(), [])
         note = [c for c in g.checks if c["name"] == "wago.tools fallback"][0]
         self.assertIn("1 not on wago.tools", note["tail"])
 
@@ -184,7 +158,6 @@ class IconsTest(unittest.TestCase):
         self.assertEqual(sorted(self.casc_calls), [1, 2])
         note = [c for c in g.checks if c["name"] == "wago.tools fallback"][0]
         self.assertIn("1 listfile-only icons not fetched", note["tail"])
-        self.assertEqual(self.stored()[0]["ids"], [2])
 
     def test_id_only_in_spellmisc_is_fetched_with_that_builds_label(self):
         tables = {"1.60.1.71542": {"ManifestInterfaceData": "ID,FilePath,FileName\n2,Interface\\Icons\\,B.blp\n"},
@@ -202,7 +175,6 @@ class IconsTest(unittest.TestCase):
                 self.run_group()
         extra = json.loads((self.cache / "klh" / "icon-visual" / "extra.json").read_text())
         self.assertEqual(list(extra.values())[0]["members"], [["wow", 1]])
-        self.assertEqual(self.stored()[0]["ids"], [2])
 
     def test_server_error_on_a_table_skips_the_catalog_and_keeps_the_question(self):
         before = [{"id": "icons-encrypted", "group": "icons", "kind": "research",
@@ -254,15 +226,11 @@ class IconsTest(unittest.TestCase):
         self.run_group()
         self.assertIn("icon extraction (wago.tools files)", [c[0] for c in self.calls])
 
-    def test_encrypted_ids_are_requested_last(self):
-        self.qfile.write_text(json.dumps([{
-            "id": "icons-encrypted", "group": "icons", "kind": "research", "subject": "Encrypted icons",
-            "ids": [1], "question": "q", "tried": ["x"], "hint": "h"}]))
-        self.casc_result = {1: None, 2: self.blp}
-        with mock.patch.object(fetch, "MAX_CASC", 1):
-            self.run_group()
-        self.assertEqual(self.casc_calls, [2])
-        self.assertEqual(self.stored()[0]["ids"], [1])
+    def test_encrypted_ids_are_not_asked_again_for_the_same_build(self):
+        self.run_group()
+        self.casc_calls.clear()
+        self.run_group()
+        self.assertNotIn(2, self.casc_calls)
 
     def test_missing_ids_expire_and_bad_files_count_as_empty(self):
         key = "a|b"
@@ -279,28 +247,20 @@ class IconsTest(unittest.TestCase):
         self.run_group()
         self.casc_calls.clear()
         self.run_group()
-        self.assertEqual(self.casc_calls, [2])
+        self.assertEqual(self.casc_calls, [])
 
-    def test_request_bound_is_reported_and_keeps_old_ids(self):
-        self.qfile.write_text(json.dumps([{
-            "id": "icons-encrypted", "group": "icons", "kind": "research", "subject": "Encrypted icons",
-            "ids": [2], "question": "q", "tried": ["x"], "hint": "h"}]))
+    def test_request_bound_is_reported(self):
         with mock.patch.object(fetch, "MAX_CASC", 1):
             g = self.run_group()
         self.assertEqual(self.casc_calls, [1])
-        self.assertEqual(self.stored()[0]["ids"], [2])
         note = [c for c in g.checks if c["name"] == "wago.tools fallback"][0]
         self.assertTrue(note["ok"])
         self.assertIn("stopped at 1 requests, 1 ids left", note["tail"])
 
-    def test_rate_limit_fails_the_check_and_keeps_question(self):
-        self.qfile.write_text(json.dumps([{
-            "id": "icons-encrypted", "group": "icons", "kind": "research", "subject": "Encrypted icons",
-            "ids": [2], "question": "q", "tried": ["x"], "hint": "h"}]))
+    def test_rate_limit_fails_the_check(self):
         with mock.patch.object(fetch.wago, "casc", side_effect=fetch.wago.RateLimited("u")):
             g = self.run_group()
         self.assertTrue(g.failed)
-        self.assertEqual(self.stored()[0]["ids"], [2])
 
     def test_extraction_is_skipped_while_inputs_are_unchanged(self):
         self.tags([1, 2, 3])
