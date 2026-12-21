@@ -4,7 +4,7 @@
 # Turn-in NPC and coordinates: QuestieDB Forever 1.1.3; zone names: AreaTable of build 1.60.1.71037. Empty = not recorded yet.
 # Turn-ins added by hand from Wowhead player comments (Nov 2026): quests 94291, 94326, 94327, 94336, 94351, 94354, 94356, 94360. Quest 94276: QuestieDB master (2026-11-21) lists Mukomonji as finisher. Quest 94352: Wowhead item comment, tower reached via Sanath Lim-Yo's teleport (Azshara 28.1, 50.1).
 # Quests 94338 and 94339 (2026-11-24): NPC names from Wowhead Forever quest comments; coordinates from QuestieDB Forever 1.1.3 NPC spawns (11038, 249235).
-# Quests 94223, 94345 and 94359 (2026-12-21): the finishing object from Wowhead Forever quest pages (End: objects 642320, 619030, 642497) and player comments; coordinates of 94223 from ForeverDB.net (seen in WoW Forever), of 94359 from ForeverDB.net and a Wowhead comment; 94345 has no coordinate yet.
+# Quests 94223, 94345 and 94359 (2026-12-21): the finishing object from Wowhead Forever quest pages (End: objects 642320, 619030, 642497) and player comments; coordinates of 94223 from ForeverDB.net (seen in WoW Forever), of 94359 from ForeverDB.net and a Wowhead comment; of 94345 (2026-12-21) from Wowhead Forever's object map points (84.2, 26.8 and 84.5, 27.0) and QuestieDB's spawn of object 619030 (84.4, 26.8).
 tier	profession	skill	writ_id	writ	quest_id	item_id	item	qty	rep	turnin_npc	turnin_zone	turnin_x	turnin_y
 journeyman	Alchemy	120	264019	Draught of Water Breathing	94219	5996	Elixir of Water Breathing	1	175	Kixxle	Wetlands	50.2	37.74
 journeyman	Alchemy	120	264012	Elixir of Wisdom	94212	3383	Elixir of Wisdom	1	175	Muggol Breezebeard	Arathi Highlands	48.68	55.78
@@ -141,7 +141,7 @@ artisan	Engineering	320	264142	Tranquil Mechanical Yeti	94342	21277	Tranquil Mec
 artisan	Leatherworking	240	264147	Wicked Leather Bracers	94347	15084	Wicked Leather Bracers	1	300	Quartermaster Miranda Breechlock	Eastern Plaguelands	71.79	50.25
 artisan	Leatherworking	250	264151	Frostsaber Boots	94351	15071	Frostsaber Boots	1	300		Winterspring		
 artisan	Leatherworking	250	264150	Runic Leather Bracers	94350	15092	Runic Leather Bracers	1	300	Fallen Adventurer	Western Plaguelands	38.2	72.41
-artisan	Leatherworking	260	264145	Volcanic Breastplate	94345	15053	Volcanic Breastplate	1	300	Scorched Dwarf	Burning Steppes		
+artisan	Leatherworking	260	264145	Volcanic Breastplate	94345	15053	Volcanic Breastplate	1	300	Scorched Dwarf	Burning Steppes	84.4	26.8
 artisan	Leatherworking	265	264148	Chimeric Vest	94348	15075	Chimeric Vest	1	300				
 artisan	Leatherworking	265	264146	Runic Leather Headband	94346	15094	Runic Leather Headband	1	300	Hastings	Deadwind Pass	46.99	75.32
 artisan	Leatherworking	265	264143	Wicked Leather Pants	94343	15087	Wicked Leather Pants	1	300				
