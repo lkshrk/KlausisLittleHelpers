@@ -18,7 +18,7 @@ function C.Problems(Win, ns)
     for _, p in ipairs(Win.placed) do
         local control = p.control
         local class, name = control.class, tostring(control.key)
-        if class == "field" or class == "input" then
+        if class == "field" or class == "input" or class == "list" then
             local face = p.widget.row.face
             if X(p) ~= 0 then Add("row-x", name) end
             if face.points[1][4] ~= K.CONTROL_X then Add("face-x", name) end
@@ -38,8 +38,10 @@ function C.Problems(Win, ns)
         elseif control.kind == "description" and X(p) ~= L.LABEL_X then
             Add("text-x", name)
         end
-        if (class or control.kind == "header") and p.widget.frame.height ~= K.ROW_H then Add("row-height", name) end
-        if class and prev and prev.cell.row + 1 == p.cell.row and Top(p) - Top(prev) ~= K.ROW_H + L.ROW_GAP then
+        local height = class == "list" and p.widget:Height() or K.ROW_H
+        if (class or control.kind == "header") and p.widget.frame.height ~= height then Add("row-height", name) end
+        local prevHeight = prev and prev.control.class == "list" and prev.widget:Height() or K.ROW_H
+        if class and prev and prev.cell.row + 1 == p.cell.row and Top(p) - Top(prev) ~= prevHeight + L.ROW_GAP then
             Add("pitch", name)
         end
         if class and prev and prev.cell.row == p.cell.row and Top(p) ~= Top(prev) then Add("row-top", name) end
@@ -55,7 +57,7 @@ function C.Cut(Win, ns)
     for _, p in ipairs(Win.placed) do
         local w, class = p.widget, p.control.class
         local cut
-        if class == "field" or class == "input" then cut = UI.IsCut(w.row.label, K.LABEL_W)
+        if class == "field" or class == "input" or class == "list" then cut = UI.IsCut(w.row.label, K.LABEL_W)
         elseif class == "toggle" or class == "action" or p.control.kind == "header" then cut = w.label and UI.IsCut(w.label) end
         if cut then out[#out + 1] = "cut: " .. tostring(p.control.key) end
     end
@@ -205,7 +207,7 @@ function C.Design.tip(Win, ns)
         local w, control = p.widget, p.control
         local label = w.label
         local cut
-        if control.class == "field" or control.class == "input" then cut = UI.IsCut(label, K.LABEL_W)
+        if control.class == "field" or control.class == "input" or control.class == "list" then cut = UI.IsCut(label, K.LABEL_W)
         elseif label and (control.class or control.kind == "header") then cut = UI.IsCut(label) end
         local region = cut and Hover(w, control)
         if region and region.scripts.OnEnter then

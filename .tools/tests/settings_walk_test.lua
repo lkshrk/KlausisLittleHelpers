@@ -109,7 +109,37 @@ local function Walk(skinned)
     local good, problem = pcall(function()
         local Win, ns = fx.Win, fx.ns
         eq(Win.contentWidth, 598, run .. ": the real hub page gives 598 px of content")
-        local seen = { slider = 0, dropdown = 0, action = 0, toggle = 0, input = 0, disabledRow = 0, disabledCell = 0, gated = 0 }
+        local backing = { none = {}, one = { "Alt" }, many = {} }
+        for i = 1, 12 do backing.many[i] = "Entry " .. i end
+        local function ListOption(key, order)
+            return { type = "list", order = order, name = "List " .. key, desc = "A probe list",
+                get = function() return backing[key] end,
+                add = function(_, text) table.insert(backing[key], text); return true end,
+                remove = function(_, entry)
+                    for i, v in ipairs(backing[key]) do if v == entry then table.remove(backing[key], i); return true end end
+                    return false
+                end }
+        end
+        local modal = { { text = "Alt", mode = "contains" }, { text = "Bank", mode = "exact" } }
+        local function ModeOption(order)
+            return { type = "list", order = order, name = "List modes", desc = "A probe list with modes",
+                modes = { { value = "contains", text = "Contains" }, { value = "exact", text = "Exact" } },
+                get = function() return modal end,
+                add = function(_, text, mode) table.insert(modal, { text = text, mode = mode }); return true end,
+                remove = function(_, text, mode)
+                    for i, v in ipairs(modal) do if v.text == text and v.mode == mode then table.remove(modal, i); return true end end
+                    return false
+                end,
+                setMode = function(_, text, to) for _, v in ipairs(modal) do if v.text == text then v.mode = to; return true end end return false end }
+        end
+        fx.AddFeature({ key = "ListProbe", title = "List Probe", alwaysOn = true, defaults = {},
+            options = function()
+                return { none = ListOption("none", 1), one = ListOption("one", 2), many = ListOption("many", 3),
+                    modal = ModeOption(4),
+                    after = { type = "toggle", order = 5, name = "After the lists",
+                        get = function() return true end, set = function() end } }
+            end })
+        local seen = { slider = 0, dropdown = 0, action = 0, toggle = 0, input = 0, list = 0, disabledRow = 0, disabledCell = 0, gated = 0 }
         local function Walked(label)
             for _, client in ipairs({ "forever", "retail" }) do
                 fx.SetClient(client)
@@ -126,6 +156,7 @@ local function Walk(skinned)
                         if p.control.class == "action" then seen.action = seen.action + 1 end
                         if p.control.class == "toggle" then seen.toggle = seen.toggle + 1 end
                         if p.control.class == "input" then seen.input = seen.input + 1 end
+                        if p.control.class == "list" then seen.list = seen.list + 1 end
                         if w.row and not w.row.enabled then seen.disabledRow = seen.disabledRow + 1 end
                         if w.hit and w.wash and not (w.enabled and not w.dim) then seen.disabledCell = seen.disabledCell + 1 end
                     end
@@ -146,6 +177,30 @@ local function Walk(skinned)
         for kind, n in pairs(seen) do ok(n > 0, run .. ": the walk meets " .. kind) end
 
         fx.SetClient("forever")
+        Win.Show(nil, { page = "ListProbe" })
+        local counts = { 0, 1, 12 }
+        local lists = {}
+        for at, p in ipairs(Win.placed) do
+            if p.control.class == "list" then lists[#lists + 1] = { at = at, p = p } end
+        end
+        eq(#lists, 4, run .. ": the probe page draws its four lists")
+        for i, item in ipairs(lists) do
+            if i == 4 then break end
+            local p = item.p
+            eq(p.widget:Height(), ns.Widgets.Kit.ROW_H * (1 + counts[i]), run .. ": a list of " .. counts[i] .. " entries is one row taller per entry")
+            local following = Win.placed[item.at + 1]
+            ok(following, run .. ": a row follows list " .. i)
+            eq(following.top, p.top + p.widget:Height() + ns.UI.Layout.ROW_GAP, run .. ": the row after list " .. i .. " starts one gap below its bottom")
+        end
+        local probe = lists[2].p.widget
+        local renders = Win.renders
+        eq(probe.opts.remove("Missing"), false, run .. ": a refused remove reports false")
+        fx.env.RunTimers(1)
+        eq(Win.renders, renders, run .. ": and the page is not rebuilt")
+        eq(probe.opts.add("Second"), true)
+        fx.env.RunTimers(1)
+        ok(Win.renders > renders, run .. ": an accepted add rebuilds the page")
+        probe.opts.remove("Second")
         Win.Show(nil, { page = "profiles" })
         local face
         for _, p in ipairs(Win.placed) do

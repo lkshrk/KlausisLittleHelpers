@@ -89,6 +89,7 @@ ns.FEATURE_CLIENTS = {
     Guidance = "forever",
     Prices = "forever",
     CraftDemand = "forever",
+    MailKeep = "all",
 }
 
 ns.CLIENT_COMMANDS = {

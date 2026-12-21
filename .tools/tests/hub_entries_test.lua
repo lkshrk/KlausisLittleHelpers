@@ -276,7 +276,7 @@ do
     local loaded = {}
     for key in pairs(ns.features) do loaded[#loaded + 1] = key end
     table.sort(loaded)
-    eq(table.concat(loaded, ","), "FarmTracker,IconSearch,MinimapButton,TustUIXPBar", "retail loads four features")
+    eq(table.concat(loaded, ","), "FarmTracker,IconSearch,MailKeep,MinimapButton,TustUIXPBar", "retail loads five features")
     local rows = {}
     for _, group in ipairs(ns.HubHelpers.Groups()) do
         for _, row in ipairs(group.rows) do rows[#rows + 1] = row.key end

@@ -79,7 +79,7 @@ return function(opts)
         for _, f in ipairs({ "Palette", "Textures", "Style", "Button", "IconButton", "Menu", "ScrollArea", "Confirm" }) do
             addon("Core/UI/" .. f .. ".lua")
         end
-        for _, f in ipairs({ "Widgets", "Widgets/Checkbox", "Widgets/Dropdown", "Widgets/Slider", "Widgets/Action", "Widgets/Input" }) do
+        for _, f in ipairs({ "Widgets", "Widgets/Checkbox", "Widgets/Dropdown", "Widgets/Slider", "Widgets/Action", "Widgets/Input", "Widgets/List" }) do
             addon("Core/" .. f .. ".lua")
         end
         addon("Core/Reputation.lua"); addon("Core/Waypoints.lua")

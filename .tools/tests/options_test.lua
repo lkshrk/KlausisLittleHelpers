@@ -142,7 +142,7 @@ eq(ns.OptionsPageId("WritCratePlanner", all), "WritCratePlanner"); eq(ns.Options
 ok(modulePages[ns.OptionsPageId("WritCratePlanner", all)], "the planner's settings page id resolves")
 eq(all.WritCratePlanner.commands[1], "writs")
 
-local SUPPORTED = { group = true, toggle = true, select = true, range = true, execute = true, input = true,
+local SUPPORTED = { group = true, toggle = true, select = true, range = true, execute = true, input = true, list = true,
     description = true, header = true }
 local everySpec, everyKey = {}, {}
 local everyStub = setmetatable({
@@ -189,6 +189,11 @@ local coverage = {
     TurnInRoute = { useHearth = "routewiring_test.lua: route wiring", useTeleports = "routewiring_test.lua: route wiring", autoFly = "routeoptions_wiring_test.lua: option, default and profile reset; routeautofly_test.lua and routeevents_test.lua: guards and flight", terrainPaths = "routeoptions_wiring_test.lua: option, default, profile change and reset; routeterrain_plan_test.lua: on, off and back on change the model TV.Plan uses (no in-game check)", stripStops = "routerows_test.lua: RR.Strip for 1, 2, 3, default 4 and above the stop count; routeoptions_wiring_test.lua: default (no test of the live redraw on change or profile reset; not seen in game)" },
     TustUIXPBar = { showSessionXP = "xpbar_test.lua: display behavior", rateSource = "xpbar_test.lua: rate behavior" },
     SoulstoneReminder = { instances = "soulstonewiring_test.lua: reminder wiring", banner = "soulstonewiring_test.lua: reminder wiring", announce = "soulstonewiring_test.lua: reminder wiring", whisper = "soulstonewiring_test.lua: reminder wiring", sound = "soulstonewiring_test.lua: reminder wiring", placed = "soulstonewiring_test.lua: placed announcements" },
+    MailKeep = {
+        on = "mailkeep_feature_test.lua: default on, the toggle writes the account switch; mailkeep_state_test.lua: off keeps nothing (account-wide, no profile data)",
+        senders = "mailkeep_feature_test.lua: add, duplicate and empty refused, remove; mailkeep_logic_test.lua: bare name and Name-Realm matching",
+        subjects = "mailkeep_feature_test.lua: one list with Contains/Exact modes, add per mode, setMode moves an entry, exact keep in any case, command add and remove; mailkeep_logic_test.lua: case-insensitive plain match, exact, case and spaces ignored",
+    },
     Prices = {
         provider = "prices_test.lua: values, not-installed label, unselectable pick ignored, fallback text, Automatic and fallback for each addon combination, late-loading addon, profile reset; writs_tsm_test.lua: the planner replans on a change (stub APIs, no in-game check)",
         tsmPrice = "prices_test.lua: default, valid stored, invalid rejected with a chat line, disabled without TSM, the source prices items, profile reset",
@@ -203,7 +208,7 @@ local coverage = {
         marketShare = "market_test.lua: market calculation",
     },
 }
-local settingTypes = { toggle = true, range = true, select = true, input = true }
+local settingTypes = { toggle = true, range = true, select = true, input = true, list = true }
 local currentSettings
 local settingsOf = {}
 everyStub.GetSettings = function(key) return settingsOf[key] or currentSettings end
@@ -223,6 +228,17 @@ for _, spec in pairs(featureSpecs) do
                 local path = prefix .. key
                 if arg.type == "group" then
                     checkOptions(arg.args or {}, path .. ".", type(defaults) == "table" and defaults[key] or nil)
+                elseif arg.type == "list" then
+                    seenOptions[path] = true
+                    local entry = inventory[spec.key] and inventory[spec.key][path]
+                    ok(entry ~= nil, spec.key .. "." .. path .. " needs a behavior/profile coverage inventory entry")
+                    local file = entry and entry:match("^([^:]+): .+")
+                    local handle = file and io.open(".tools/tests/" .. file, "r")
+                    ok(handle ~= nil, spec.key .. "." .. path .. " references an existing test")
+                    if handle then handle:close() end
+                    ok(type(arg.get) == "function" and type(arg.add) == "function" and type(arg.remove) == "function", spec.key .. "." .. path .. " has list callbacks")
+                    ok(type(arg.arg) == "table" and arg.arg.feature == spec.key and arg.arg.key == key, spec.key .. "." .. path .. " declares the key it stores")
+                    ok(type(arg.get()) == "table", spec.key .. "." .. path .. " getter reads a list")
                 elseif settingTypes[arg.type] then
                     seenOptions[path] = true
                     local entry = inventory[spec.key] and inventory[spec.key][path]
@@ -237,6 +253,10 @@ for _, spec in pairs(featureSpecs) do
                     local default
                     if type(defaults) == "table" then default = defaults[key] end
                     local elsewhere = type(arg.arg) == "table" and arg.arg.feature
+                    if type(arg.arg) == "table" and arg.arg.global then
+                        elsewhere = nil
+                        default = arg.arg.default
+                    end
                     if elsewhere then
                         local owner = featureSpecs[elsewhere]
                         ok(owner ~= nil and type(owner.defaults) == "table", spec.key .. "." .. path .. " stores in a registered feature")
@@ -317,10 +337,15 @@ local seeded = SettingTargets({
 })
 eq(#seeded, 1, "a second control for one setting is caught")
 eq(seeded[1], "One.x has 2 controls: One:One.x, qol:Two.copy")
+local seededList = SettingTargets({
+    One = { key = "One", options = function() return { x = { type = "list" } } end },
+    Two = { key = "Two", page = "qol", options = function() return { copy = { type = "list", arg = { feature = "One", key = "x" } } } end },
+})
+eq(#seededList, 1, "a second list control for one setting is caught")
 
 local SIDEBAR = {
-    [true] = "General,Route,Reputation,Rep Tracker,Library Books,Writ & Crate Planner,Crafting,Farm Tracker,QoL,About",
-    [false] = "General,Farm Tracker,QoL,About",
+    [true] = "General,Route,Reputation,Rep Tracker,Library Books,Writ & Crate Planner,Crafting,Farm Tracker,Mail,QoL,About",
+    [false] = "General,Farm Tracker,Mail,QoL,About",
 }
 local sharedSettings = ns.GetSettings
 ns.GetSettings = function(key) return key == "Guidance" and { provider = "auto" } or {} end

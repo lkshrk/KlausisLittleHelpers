@@ -7,7 +7,7 @@ local DEFAULT_ORDER = 100
 local SEPARATOR = "."
 local KINDS = { toggle = true, select = true, range = true, execute = true, input = true, list = true, description = true, header = true }
 local SWITCH_LABEL = "Enabled"
-local CLASS = { toggle = "toggle", select = "field", range = "field", input = "input", execute = "action" }
+local CLASS = { toggle = "toggle", select = "field", range = "field", input = "input", list = "list", execute = "action" }
 local INHERITED = { get = true, set = true, func = true, confirm = true, disabled = true, hidden = true }
 local LITERAL_STRING = { name = true, desc = true, fontSize = true, width = true, reason = true }
 
@@ -182,6 +182,7 @@ local function Control(node, kind)
             local func = Member(node, "func")
             if Callable("func", func) then return Call(node, "func", func) end
         end
+    elseif kind == "list" then
         control.items = function() return Value(node, "get") end
         control.modes = option.modes
         local function Caller(field)

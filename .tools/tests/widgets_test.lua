@@ -134,6 +134,7 @@ local ran, err = pcall(function()
 
     local registerSkin
     _G.EllesmereUI = { RegisterSkin = function(_, callback) registerSkin = callback end }
+    addon("Core/Core.lua")
     addon("Core/UI.lua")
     addon("Core/Skin.lua")
     addon("Core/UI/Palette.lua")
@@ -142,7 +143,7 @@ local ran, err = pcall(function()
     addon("Core/UI/Menu.lua")
     addon("Core/OptionsModel.lua")
     addon("Core/UI/WindowButton.lua")
-    for _, f in ipairs({ "UI/Textures", "UI/IconButton", "UI/Confirm", "Widgets", "Widgets/Checkbox", "Widgets/Dropdown", "Widgets/Slider", "Widgets/Action", "Widgets/Input" }) do addon("Core/" .. f .. ".lua") end
+    for _, f in ipairs({ "UI/Textures", "UI/IconButton", "UI/Confirm", "Widgets", "Widgets/Checkbox", "Widgets/Dropdown", "Widgets/Slider", "Widgets/Action", "Widgets/Input", "Widgets/List" }) do addon("Core/" .. f .. ".lua") end
     local W = ns.Widgets
     ok(W, "ns.Widgets exists")
 
@@ -844,6 +845,187 @@ local ran, err = pcall(function()
         local lead = W.Paragraph(Obj("Frame"), { label = "\n\nProfiles text" })
         eq(lead.text.text, "Profiles text", "a leading newline is trimmed")
         eq(W.Paragraph(Obj("Frame"), { label = "\n" }):Height(), 0, "a blank line takes no height")
+    end
+
+    do
+        local plainCreate = _G.CreateFrame
+        local unset = { color = true, idleColor = true, idleAlpha = true, pressed = true, dot = true }
+        _G.CreateFrame = function(...)
+            local o = plainCreate(...)
+            local mt = getmetatable(o)
+            local index = mt.__index
+            mt.__index = function(t, k)
+                if unset[k] then return nil end
+                return index(t, k)
+            end
+            return o
+        end
+        local backing, added, removed = { "Alt", "Bank" }, {}, {}
+        local removeResult = true
+        local function Make(items)
+            backing = items
+            removeResult = true
+            added, removed = {}, {}
+            return W.List(Obj("Frame"), { label = "Senders", desc = "Kept mail",
+                items = function() return backing end,
+                add = function(text) added[#added + 1] = text; backing[#backing + 1] = text; return true end,
+                remove = function(entry)
+                    removed[#removed + 1] = entry
+                    if not removeResult then return false end
+                    for i, v in ipairs(backing) do if v == entry then table.remove(backing, i); break end end
+                    return true
+                end })
+        end
+        local function Shown(list)
+            local n = 0
+            for _, r in ipairs(list.rows) do if r.shown ~= false then n = n + 1 end end
+            return n
+        end
+
+        local list = Make({ "Alt", "Bank" })
+        list:SetWidth(600); list:Refresh()
+        eq(Shown(list), 2, "a list shows one row per entry")
+        eq(list.rows[1].text.text, "Alt"); eq(list.rows[2].text.text, "Bank")
+        eq(list.label.text, "Senders", "the first line is the row label")
+        eq(list.row.face.points[1][4], K.CONTROL_X, "the box sits in the face")
+        eq(list.box.width, K.CONTROL_W)
+
+        list.box:SetText("  Mats ")
+        Fire(list.addButton, "OnClick")
+        eq(added[1], "Mats", "Add hands the trimmed text to add")
+        eq(Shown(list), 3, "the new entry is listed"); eq(list.box:GetText(), "", "the box clears")
+
+        list.box:SetText("Guild"); Fire(list.box, "OnEnterPressed")
+        eq(added[2], "Guild", "Enter adds too"); eq(Shown(list), 4)
+
+        local before = #added
+        list.box:SetText("   "); Fire(list.addButton, "OnClick"); Fire(list.box, "OnEnterPressed")
+        list.box:SetText(""); Fire(list.addButton, "OnClick")
+        eq(#added, before, "an empty or blank box never calls add")
+
+        local refusing = W.List(Obj("Frame"), { label = "R", items = function() return {} end, add = function() return false end })
+        local highlights = {}
+        local function Count(self) highlights[self] = (highlights[self] or 0) + 1 end
+        refusing.box.HighlightText, list.box.HighlightText = Count, Count
+        refusing.box:SetText("dup"); Fire(refusing.addButton, "OnClick")
+        eq(refusing.box:GetText(), "dup", "a refused add keeps the text")
+        eq(highlights[refusing.box], 1, "a refused add highlights the text")
+        list.box:SetText("Fresh"); Fire(list.addButton, "OnClick")
+        eq(highlights[list.box], nil, "an accepted add highlights nothing")
+        table.remove(backing); table.remove(added); list:Refresh()
+
+        Fire(list.rows[1].remove, "OnClick")
+        eq(removed[1], "Alt", "remove names the entry"); eq(Shown(list), 3, "and the entry goes")
+        eq(list.rows[1].text.text, "Bank")
+
+        for _, n in ipairs({ 0, 1, 12 }) do
+            local items = {}
+            for i = 1, n do items[i] = "E" .. i end
+            local l = Make(items)
+            l:SetWidth(600); l:Refresh()
+            eq(l:Height(), K.ROW_H * (1 + n), n .. " entries: one row step each"); eq(l.frame.height, l:Height())
+            eq(Shown(l), n)
+        end
+
+        for _, how in ipairs({ "disabled", "dimmed" }) do
+            local l = Make({ "Alt" })
+            l:Refresh()
+            if how == "disabled" then l:SetEnabled(false) else l:SetDim(true, "Switch on X first.") end
+            l.box:SetText("New"); Fire(l.box, "OnEnterPressed"); Fire(l.addButton, "OnClick")
+            Fire(l.rows[1].remove, "OnClick")
+            eq(#added + #removed, 0, how .. " list does not act")
+            eq(l.box.enabled, false, how .. " box is off"); eq(l.box.mouse, false)
+        end
+
+        local typed = Make({ "Alt", "Bank" })
+        typed:SetWidth(600); typed:Refresh()
+        typed.box:SetFocus(); typed.box:SetText("half")
+        Fire(typed.rows[1].remove, "OnClick")
+        eq(typed.box:GetText(), "half", "removing keeps text typed in the focused box")
+        eq(Shown(typed), 1)
+        typed.box:ClearFocus(); typed.box:SetText("")
+        typed:Refresh()
+        eq(typed.box:GetText(), "half", "text left pending on blur survives a rebuild")
+
+        Fire(typed.box, "OnEscapePressed")
+        eq(typed.box:GetText(), "", "Escape clears the box"); eq(typed.box.focused, false)
+        typed:Refresh()
+        eq(typed.box:GetText(), "", "and nothing stays pending")
+
+        local stuck = Make({ "Alt", "Bank" })
+        stuck:SetWidth(600); stuck:Refresh()
+        removeResult = false
+        local refreshes, refresh = 0, stuck.Refresh
+        stuck.Refresh = function(self) refreshes = refreshes + 1; return refresh(self) end
+        Fire(stuck.rows[1].remove, "OnClick")
+        eq(refreshes, 0, "a refused remove does not redraw")
+        eq(Shown(stuck), 2, "a refused remove leaves the rows alone"); eq(stuck.rows[1].text.text, "Alt")
+
+        local moved = Make({ "Alt" })
+        moved.opts.id = "profileA"
+        moved:SetWidth(600); moved:Refresh()
+        moved.box:SetFocus(); moved.box:SetText("typed")
+        moved.opts.id = "profileB"
+        moved:Refresh()
+        eq(moved.box:GetText(), "", "a focused box under a new key does not carry the old text over")
+
+        local modeItems = {
+            { text = "Raid", mode = "contains" }, { text = "Mats", mode = "exact" },
+        }
+        local mAdded, mRemoved, mSet, setResult = {}, {}, {}, true
+        local ml = W.List(Obj("Frame"), { label = "Subjects", items = function() return modeItems end,
+            modes = { { value = "contains", text = "Contains" }, { value = "exact", text = "Exact" } },
+            add = function(text, mode) mAdded[#mAdded + 1] = { text, mode }; return true end,
+            remove = function(text, mode) mRemoved[#mRemoved + 1] = { text, mode }; return true end,
+            setMode = function(text, to, from)
+                mSet[#mSet + 1] = { text, to, from }
+                if not setResult then return false end
+                for _, e in ipairs(modeItems) do if e.text == text then e.mode = to end end
+                return true
+            end })
+        ml:SetWidth(600); ml:Refresh()
+        eq(ml.modeButton.text:GetText(), "Contains", "the picker shows the default mode")
+        ok(ml.modeButton.arrow ~= nil, "the picker is a dropdown field with an arrow")
+        eq(ml.box.width, K.CONTROL_W - K.BUTTON_W - K.GAP, "the box narrows for the picker")
+        eq(ml.modeButton.width, K.BUTTON_W, "the picker is as wide as Add"); eq(ml.addButton.width, K.BUTTON_W)
+        ml.box:SetText("One"); Fire(ml.addButton, "OnClick")
+        eq(mAdded[1][2], "contains", "Add passes the default mode")
+        Fire(ml.modeButton, "OnClick")
+        local picker = menus[#menus]
+        eq(picker.anchor, ml.modeButton); eq(#picker.items, 2); eq(picker.items[1].isActive, true)
+        picker.items[2].onClick()
+        eq(ml.modeButton.text:GetText(), "Exact", "choosing a mode shows it")
+        ml.box:SetText("Two"); Fire(ml.addButton, "OnClick")
+        eq(mAdded[2][1], "Two"); eq(mAdded[2][2], "exact", "Add passes the chosen mode")
+        eq(ml.rows[1].text.text, "Raid"); eq(ml.rows[1].tag.text.text, "Contains")
+        local tagAt, removeAt = ml.rows[1].tag.points[1], ml.rows[1].remove.points[1]
+        eq(tagAt[1], "LEFT"); eq(tagAt[4], K.CONTROL_W - K.BUTTON_W, "the mode column starts where the picker does")
+        eq(ml.rows[1].tag.width, K.BUTTON_W, "and is as wide as the picker"); eq(ml.rows[1].tag.text.points[1][1], "CENTER", "the mode is centred under it")
+        eq(removeAt[1], "CENTER"); eq(removeAt[4], K.CONTROL_W + K.GAP + K.BUTTON_W / 2, "remove is centred under Add")
+        eq(ml.rows[2].tag.text.text, "Exact", "each row shows its mode")
+        Fire(ml.rows[1].tag, "OnMouseUp")
+        eq(mSet[1][1], "Raid"); eq(mSet[1][2], "exact"); eq(mSet[1][3], "contains", "the label asks for the next mode")
+        eq(ml.rows[1].tag.text.text, "Exact", "an accepted change redraws the row")
+        Fire(ml.rows[2].tag, "OnMouseUp")
+        eq(mSet[2][2], "contains", "the last mode wraps to the first")
+        setResult = false
+        local was = ml.rows[2].tag.text.text
+        Fire(ml.rows[2].tag, "OnMouseUp")
+        eq(ml.rows[2].tag.text.text, was, "a refused change leaves the row alone")
+        Fire(ml.rows[2].remove, "OnClick")
+        eq(mRemoved[1][1], "Mats"); eq(mRemoved[1][2], "contains", "remove passes the mode")
+
+        local fixed = W.List(Obj("Frame"), { label = "F", items = function() return modeItems end,
+            modes = { { value = "contains", text = "Contains" }, { value = "exact", text = "Exact" } },
+            add = function() return true end })
+        fixed:SetWidth(600); fixed:Refresh()
+        eq(fixed.rows[1].tag.mouse, false, "without setMode the label is not clickable")
+        Fire(fixed.rows[1].tag, "OnMouseUp")
+        eq(#mSet, 3, "and does nothing")
+
+        ok(rawget(list, "modeButton") == nil, "a list without modes has no picker"); ok(rawget(list.rows[1], "tag") == nil)
+
+        _G.CreateFrame = plainCreate
     end
 end)
 

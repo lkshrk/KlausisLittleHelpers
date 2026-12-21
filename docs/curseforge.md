@@ -87,6 +87,7 @@ Follows a reputation farm while you play. Open it with `/klh repfarm` (optionall
 - **Writ & Crate Planner** (Forever): a separate planner window beside the auction house. It plans the cheapest writs, crates and receipts for a reputation or Merchant's Favor target from your Auctionator or TradeSkillMaster prices, with a buy-or-wait price check (see Writ & Crate Planner above).
 - **RestedXP Quest Sync** (Forever): keeps your quest tracker on the current RestedXP guide: Questie's, or the game's own (also when another addon restyles it) while Questie's tracker is off.
 - **Soulstone Reminder** (Forever): warns when a soulstone is ready and no healer has one, and can post in group chat when a soulstone lands on a healer (yours only, or any warlock's).
+- **Mail Keep**: keeps mail from listed senders, or whose subject contains listed text or is exactly a listed subject (upper and lower case ignored), out of Open All Mail and TradeSkillMaster's bulk opening. Manage the lists on the Mail settings page or with `/klh mailkeep`.
 - **Layer Change Prompt** (Forever): moves the layer change prompt where you want it (Shift-drag).
 - **Farm Tracker** (retail and Forever): tracks fishing and farming sessions with loot and per-area history. A click on its watcher title opens Dashboard.
 - **Rep Tracker** and **Library Books** (Forever): see their sections above.

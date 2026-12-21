@@ -77,6 +77,7 @@ Core\Widgets\Dropdown.lua
 Core\Widgets\Slider.lua
 Core\Widgets\Action.lua
 Core\Widgets\Input.lua
+Core\Widgets\List.lua
 Core\OptionsModel.lua
 Core\Options.lua
 Core\OptionsSidebar.lua
@@ -264,6 +265,12 @@ Features\Soulstone\SoulstoneGame.lua [AllowLoadGameType camelot]
 Features\Soulstone\SoulstoneBanner.lua [AllowLoadGameType camelot]
 Features\Soulstone\SoulstoneOptions.lua [AllowLoadGameType camelot]
 Features\Soulstone\SoulstoneReminder.lua [AllowLoadGameType camelot]
+Features\MailKeep\MailKeepLogic.lua
+Features\MailKeep\MailKeepState.lua
+Features\MailKeep\MailKeepCount.lua
+Features\MailKeep\MailKeepBlizzard.lua
+Features\MailKeep\MailKeepTsm.lua
+Features\MailKeep\MailKeep.lua
 Features\LayerPrompt\LayerPrompt.lua [AllowLoadGameType camelot]
 Features\MinimapButton\MinimapButton.lua
 Features\FarmTracker\FarmTrackerLogic.lua

@@ -167,6 +167,33 @@ local good, problem = pcall(function()
     eq(z.kind, "input")
     eq(x.get, nil)
 
+    local mailNames, seenInfo = { "Alt" }, {}
+    local hl = { }
+    function hl:Add(info, text) mailNames[#mailNames + 1] = text; seenInfo.add = info[#info]; return true end
+    local listRoot = { type = "group", name = "Root", handler = hl, args = { page = { type = "group", name = "Page", args = {
+        senders = { type = "list", name = "Senders", desc = "Who", order = 1, arg = { feature = "F", key = "senders" },
+            get = function(info) seenInfo.get = info[#info]; return mailNames end,
+            add = "Add",
+            remove = function(info, entry)
+                seenInfo.remove = info.arg.key
+                for i, v in ipairs(mailNames) do if v == entry then table.remove(mailNames, i); return true end end
+                return false
+            end },
+        after = { type = "toggle", name = "After", order = 2 },
+    } } } }
+    local lp = M.Page(listRoot, "page")
+    local senders = ByKey(lp, "senders")
+    eq(senders.kind, "list"); eq(senders.class, "list", "a list option is a list control")
+    eq(senders.label, "Senders"); eq(senders.desc, "Who")
+    eq(senders.items()[1], "Alt", "items reads the option's get"); eq(seenInfo.get, "senders", "with its info")
+    eq(senders.add("Bank"), true, "add reaches a handler method name"); eq(mailNames[2], "Bank"); eq(seenInfo.add, "senders")
+    eq(senders.remove("Alt"), true, "remove reaches the option's function"); eq(seenInfo.remove, "senders", "info carries arg")
+    eq(#mailNames, 1); eq(mailNames[1], "Bank")
+    eq(senders.remove("Nope"), false)
+    eq(senders.run, nil); eq(senders.set, nil, "a list has no set")
+    eq(senders.disabled(), false)
+    eq(lp.controls[2].label, "After", "the control after the list stays after it")
+
     local subHidden, outerOff, disabledInfo = true, false, nil
     local nested = { type = "group", name = "R", args = { pg = { type = "group", name = "P",
         disabled = function(i) disabledInfo = i; return outerOff end, args = {
