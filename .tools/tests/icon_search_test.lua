@@ -76,6 +76,8 @@ P.display = nil
 local spec
 ns.RegisterFeature = function(s) spec = s end
 ns.IconPage = { HubSection = { id = "icons" } }
+addon("Features/IconSearch/PickerHooks.lua")
+addon("Features/IconSearch/EUIPicker.lua")
 addon("Features/IconSearch/IconSearch.lua")
 ok(spec.alwaysOn)
 eq(spec.hub.section, ns.IconPage.HubSection, "the feature registers the Icon Search page")

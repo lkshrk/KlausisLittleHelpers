@@ -1,6 +1,7 @@
 local SKIP = { ["Features/TustUIXPBar/TustUIXPBar.lua"] = true, ["Core/Skin.lua"] = true }
 local EXCEPTIONS = {
     ["Core/Guidance/EllesmereUI.lua"] = "names EllesmereUI addon folders for C_AddOns.IsAddOnLoaded only; reads no EUI global",
+    ["Features/IconSearch/EUIPicker.lua"] = "adds Icon Search to EllesmereUI's icon picker through its public ShowIconPicker, CloseIconPicker and IconPickerShown, only while EllesmereUI is loaded",
     ["Features/Guidance/Guidance.lua"] = "lists the EllesmereUIQoL addon folder as optional so the options show it; reads no EUI global",
 }
 local FORBIDDEN = { "EllesmereUI", "EUI.", "EUI_CLIENT_BLOCKED" }

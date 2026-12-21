@@ -259,6 +259,8 @@ Features\IconSearch\Data.lua
 Features\IconSearch\Index.lua
 Features\IconSearch\UI\Grid.lua
 Features\IconSearch\UI\Page.lua
+Features\IconSearch\PickerHooks.lua
+Features\IconSearch\EUIPicker.lua
 Features\IconSearch\IconSearch.lua
 Features\Soulstone\SoulstoneLogic.lua [AllowLoadGameType camelot]
 Features\Soulstone\SoulstoneGame.lua [AllowLoadGameType camelot]
