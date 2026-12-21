@@ -8,10 +8,9 @@ HINT = "docs/rep-finder-gates.md"
 def dead(by_faction, root):
     every = {q for ids in by_faction.values() for q in ids}
     hits = att.find_quests(every, root)
-    missing = att.missing_quests(root)
 
     def lacking(quest):
-        return quest in missing or all(commented for _, commented in hits.get(quest, []))
+        return all(commented for _, commented in hits.get(quest, []))
 
     return {f: [q for q in ids if lacking(q)] for f, ids in by_faction.items()}
 

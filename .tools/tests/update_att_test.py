@@ -58,6 +58,23 @@ class FindTest(unittest.TestCase):
                          {1: False, 2: True, 3: True, 4: False, 5: False, 6: False, 7: False,
                           8: True, 9: False})
 
+    def test_block_comments_span_lines(self):
+        root = tmp(self)
+        lines = ["q(1),", "--[[Commented out until confirmed", "q(2),", "\tq(3), --]]", "q(4),",
+                 "--[==[ q(5) ]] q(6) ]==] q(7)", "t = '--[[', q(8)", "--[[ q(9)"]
+        put(root, "zones/a.lua", "\n".join(lines) + "\n")
+        got = att.find_quests(set(range(1, 10)), root)
+        self.assertEqual({q: v[0][1] for q, v in got.items()},
+                         {1: False, 2: True, 3: True, 4: False, 5: True, 6: True, 7: False,
+                          8: False, 9: True})
+
+    def test_live_in_a_file_is_not_dead_although_listed_missing(self):
+        root = tmp(self)
+        put(root, "00 - Missing DB/MissingQuests.txt", "q(7649),\nq(7650),\n")
+        put(root, "dungeons & raids/dire maul.lua", "q(7649),\n--[[\nq(7651),\n]]\n")
+        liveness = importlib.import_module('klhdata.liveness')
+        self.assertEqual(liveness.dead({809: [7649, 7650, 7651]}, root), {809: [7650, 7651]})
+
     def test_missing_file_absent(self):
         self.assertEqual(att.missing_quests(tmp(self)), set())
 

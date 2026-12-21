@@ -1,4 +1,5 @@
 """AllTheThings lookups; the clone is untrusted text, never imported or run."""
+import bisect
 import re
 import shutil
 import subprocess
@@ -79,26 +80,33 @@ def ensure():
 PATTERN = re.compile(r"(?:\b(?:q|quest)\(\s*|\bquestID\s*=\s*)(\d+)(?![0-9])")
 
 
-def commented(line, end):
-    """True when a Lua line comment opens before `end`, outside any string."""
-    i = 0
-    while i < end:
-        c = line[i]
-        if c == "-" and line.startswith("--", i):
-            return True
+def comment_spans(text):
+    """(start, end) of every Lua comment in `text`, line and block, outside strings."""
+    spans, i, n = [], 0, len(text)
+    while i < n:
+        c = text[i]
+        if c == "-" and text.startswith("--", i):
+            m = re.match(r"--\[(=*)\[", text[i:])
+            if m:
+                close = text.find("]" + m.group(1) + "]", i + len(m.group(0)))
+                end = n if close < 0 else close + len(m.group(1)) + 2
+            else:
+                close = text.find("\n", i)
+                end = n if close < 0 else close
+            spans.append((i, end))
+            i = end
+            continue
         if c in "\"'":
             i += 1
-            while i < len(line) and line[i] != c:
-                i += 2 if line[i] == "\\" else 1
+            while i < n and text[i] != c and text[i] != "\n":
+                i += 2 if text[i] == "\\" else 1
         elif c == "[":
-            m = re.match(r"\[(=*)\[", line[i:])
+            m = re.match(r"\[(=*)\[", text[i:])
             if m:
-                close = line.find("]" + m.group(1) + "]", i + len(m.group(0)))
-                if close < 0:
-                    return False
-                i = close + len(m.group(1)) + 1
+                close = text.find("]" + m.group(1) + "]", i + len(m.group(0)))
+                i = n if close < 0 else close + len(m.group(1)) + 1
         i += 1
-    return False
+    return spans
 
 
 def find_quests(ids, root):
@@ -111,19 +119,21 @@ def find_quests(ids, root):
         if "00 - Missing DB" in path.relative_to(base).parts:
             continue
         try:
-            lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+            text = path.read_text(encoding="utf-8", errors="replace")
         except OSError:
             continue
         name = str(path.relative_to(root))
-        for line in lines:
-            for hit in PATTERN.finditer(line):
-                qid = int(hit.group(1))
-                if qid not in ids:
-                    continue
-                entry = (name, commented(line, hit.start()))
-                bucket = found.setdefault(qid, [])
-                if entry not in bucket:
-                    bucket.append(entry)
+        spans = comment_spans(text)
+        starts = [start for start, _ in spans]
+        for hit in PATTERN.finditer(text):
+            qid = int(hit.group(1))
+            if qid not in ids:
+                continue
+            k = bisect.bisect_right(starts, hit.start()) - 1
+            entry = (name, k >= 0 and hit.start() < spans[k][1])
+            bucket = found.setdefault(qid, [])
+            if entry not in bucket:
+                bucket.append(entry)
     return found
 
 

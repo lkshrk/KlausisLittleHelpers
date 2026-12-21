@@ -335,24 +335,6 @@
       "date": "2026-12-21"
     },
     {
-      "id": 7649,
-      "verdict": "live (ATT dire maul.lua; Darkspear Islands quests with Wowhead Forever tooltips)",
-      "source": "docs/rep-finder-gates.md#Data update (2026-12-21)",
-      "date": "2026-12-21"
-    },
-    {
-      "id": 7650,
-      "verdict": "live (ATT dire maul.lua; Darkspear Islands quests with Wowhead Forever tooltips)",
-      "source": "docs/rep-finder-gates.md#Data update (2026-12-21)",
-      "date": "2026-12-21"
-    },
-    {
-      "id": 7651,
-      "verdict": "live (ATT dire maul.lua; Darkspear Islands quests with Wowhead Forever tooltips)",
-      "source": "docs/rep-finder-gates.md#Data update (2026-12-21)",
-      "date": "2026-12-21"
-    },
-    {
       "id": 7788,
       "verdict": "kept listed; Questie Forever blacklists it, dropped at run time",
       "source": "docs/rep-finder-gates.md#Battleground factions: 509, 510, 729, 730, 889, 890",
@@ -678,19 +660,19 @@
     },
     {
       "id": 98916,
-      "verdict": "live (ATT dire maul.lua; Darkspear Islands quests with Wowhead Forever tooltips)",
+      "verdict": "live: Forever-only Darkspear Islands quests with Wowhead Forever tooltips",
       "source": "docs/rep-finder-gates.md#Data update (2026-12-21)",
       "date": "2026-12-21"
     },
     {
       "id": 98917,
-      "verdict": "live (ATT dire maul.lua; Darkspear Islands quests with Wowhead Forever tooltips)",
+      "verdict": "live: Forever-only Darkspear Islands quests with Wowhead Forever tooltips",
       "source": "docs/rep-finder-gates.md#Data update (2026-12-21)",
       "date": "2026-12-21"
     },
     {
       "id": 98918,
-      "verdict": "live (ATT dire maul.lua; Darkspear Islands quests with Wowhead Forever tooltips)",
+      "verdict": "live: Forever-only Darkspear Islands quests with Wowhead Forever tooltips",
       "source": "docs/rep-finder-gates.md#Data update (2026-12-21)",
       "date": "2026-12-21"
     }
