@@ -12,6 +12,7 @@ local FOLDERS = {
     Guidance = "Guidance",
     Prices = "Prices",
     CraftDemand = "CraftDemand",
+    ConjuredTrade = "ConjuredTrade",
 }
 
 local KEPT_ON_RETAIL = {

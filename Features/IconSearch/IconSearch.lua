@@ -193,7 +193,7 @@ ns.RegisterFeature({
     title = "Icon Search",
     description = "Search Blizzard's icon pickers by name or appearance, and show each icon's IDs on hover.",
     help = "Search by item or spell name, icon filename, or visual tags such as green potion or purple skull. Clear the search to see the full list again. Hover an icon for its name, icon ID and the spell and item IDs that use it. Open Icon Search in the KLH window to browse every icon and copy its IDs.",
-    page = "qol", pageOrder = 3,
+    page = "qol", pageOrder = 4,
     alwaysOn = true,
     hub = { section = ns.IconPage.HubSection },
     enable = Enable,

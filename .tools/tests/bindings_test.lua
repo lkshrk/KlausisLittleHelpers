@@ -6,23 +6,27 @@ local xml = fh:read("*a")
 fh:close()
 ok(not xml:find("[\128-\255]"), "Bindings.xml is ASCII")
 
-local stack, bindings, rootCount = {}, {}, 0
+local stack, bindings, byName, rootCount = {}, {}, {}, 0
 for close, tag, attrs, selfClose in xml:gsub("<!%-%-.-%-%->", ""):gmatch("<(/?)([%w_]+)([^>]-)(/?)>") do
     if close == "/" then
         eq(table.remove(stack), tag, "closing tag matches: " .. tag)
-    elseif selfClose ~= "/" then
-        if #stack == 0 then rootCount = rootCount + 1 end
-        stack[#stack + 1] = tag
+    else
+        if selfClose ~= "/" then
+            if #stack == 0 then rootCount = rootCount + 1 end
+            stack[#stack + 1] = tag
+        end
         if tag == "Binding" then
             local b = {}
             for k, v in attrs:gmatch('([%w_]+)="([^"]*)"') do b[k] = v end
+            b.selfClose = selfClose == "/"
             bindings[#bindings + 1] = b
+            if b.name then byName[b.name] = b end
         end
     end
 end
 eq(#stack, 0, "every tag is closed"); eq(rootCount, 1, "one root element")
 ok(xml:find("^%s*<Bindings>"), "the root is Bindings")
-eq(#bindings, 3, "three bindings")
+eq(#bindings, 4, "four bindings")
 
 local b = bindings[1]
 eq(b.name, "KLH_TOGGLE_REPFINDER")
@@ -47,6 +51,13 @@ ns.Print = function() end
 assert(loadstring(hubBody or ""))()
 eq(hubToggles, 1, "the binding toggles the hub")
 ns.Hub = nil
+
+local conjured = byName["CLICK KLHConjuredTradeButton:LeftButton"]
+ok(conjured ~= nil, "conjured trade clicks its secure button")
+conjured = conjured or {}
+eq(conjured.category, "BINDING_HEADER_KLH", "the conjured trade binding shares the section")
+eq(_G["BINDING_NAME_CLICK KLHConjuredTradeButton:LeftButton"], "Trade Conjured Items", "conjured trade binding label")
+eq(conjured.selfClose, true, "a click binding has no run line")
 
 local body = xml:match('<Binding name="KLH_TOGGLE_REPFINDER"[^>]*>(.-)</Binding>')
 ok(body ~= nil, "binding has a run line")

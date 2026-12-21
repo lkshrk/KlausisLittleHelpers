@@ -8,4 +8,5 @@
 	<Binding name="KLH_TOGGLE_HUB" category="BINDING_HEADER_KLH">
 		KLH.RunCommand("")
 	</Binding>
+	<Binding name="CLICK KLHConjuredTradeButton:LeftButton" category="BINDING_HEADER_KLH"/>
 </Bindings>

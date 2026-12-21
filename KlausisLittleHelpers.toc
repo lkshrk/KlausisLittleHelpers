@@ -265,6 +265,13 @@ Features\Soulstone\SoulstoneGame.lua [AllowLoadGameType camelot]
 Features\Soulstone\SoulstoneBanner.lua [AllowLoadGameType camelot]
 Features\Soulstone\SoulstoneOptions.lua [AllowLoadGameType camelot]
 Features\Soulstone\SoulstoneReminder.lua [AllowLoadGameType camelot]
+Features\ConjuredTrade\ConjuredTradeData.lua [AllowLoadGameType camelot]
+Features\ConjuredTrade\ConjuredTradeLogic.lua [AllowLoadGameType camelot]
+Features\ConjuredTrade\ConjuredTradeGame.lua [AllowLoadGameType camelot]
+Features\ConjuredTrade\ConjuredTradePick.lua [AllowLoadGameType camelot]
+Features\ConjuredTrade\ConjuredTradeTrade.lua [AllowLoadGameType camelot]
+Features\ConjuredTrade\ConjuredTradeButton.lua [AllowLoadGameType camelot]
+Features\ConjuredTrade\ConjuredTrade.lua [AllowLoadGameType camelot]
 Features\MailKeep\MailKeepLogic.lua
 Features\MailKeep\MailKeepState.lua
 Features\MailKeep\MailKeepCount.lua

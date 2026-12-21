@@ -285,7 +285,7 @@ end
 ns.RegisterFeature({
     key = KEY,
     title = "TustUI Enhanced XP Bar",
-    page = "qol", pageOrder = 4,
+    page = "qol", pageOrder = 5,
     requires = { "Tust_EUI", "EllesmereUI" },
     alwaysOn = true,
     description = "Adds session XP and an all-time XP/hour to TustUI's Enhanced XP Bar.",

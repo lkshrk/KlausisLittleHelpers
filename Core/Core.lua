@@ -89,6 +89,7 @@ ns.FEATURE_CLIENTS = {
     Guidance = "forever",
     Prices = "forever",
     CraftDemand = "forever",
+    ConjuredTrade = "forever",
     MailKeep = "all",
 }
 

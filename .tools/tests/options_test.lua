@@ -189,6 +189,7 @@ local coverage = {
     TurnInRoute = { useHearth = "routewiring_test.lua: route wiring", useTeleports = "routewiring_test.lua: route wiring", autoFly = "routeoptions_wiring_test.lua: option, default and profile reset; routeautofly_test.lua and routeevents_test.lua: guards and flight", terrainPaths = "routeoptions_wiring_test.lua: option, default, profile change and reset; routeterrain_plan_test.lua: on, off and back on change the model TV.Plan uses (no in-game check)", stripStops = "routerows_test.lua: RR.Strip for 1, 2, 3, default 4 and above the stop count; routeoptions_wiring_test.lua: default (no test of the live redraw on change or profile reset; not seen in game)" },
     TustUIXPBar = { showSessionXP = "xpbar_test.lua: display behavior", rateSource = "xpbar_test.lua: rate behavior" },
     SoulstoneReminder = { instances = "soulstonewiring_test.lua: reminder wiring", banner = "soulstonewiring_test.lua: reminder wiring", announce = "soulstonewiring_test.lua: reminder wiring", whisper = "soulstonewiring_test.lua: reminder wiring", sound = "soulstonewiring_test.lua: reminder wiring", placed = "soulstonewiring_test.lua: placed announcements" },
+    ConjuredTrade = { water = "conjuredtrade_feature_test.lua: amounts", food = "conjuredtrade_feature_test.lua: amounts" },
     MailKeep = {
         on = "mailkeep_feature_test.lua: default on, the toggle writes the account switch; mailkeep_state_test.lua: off keeps nothing (account-wide, no profile data)",
         senders = "mailkeep_feature_test.lua: add, duplicate and empty refused, remove; mailkeep_logic_test.lua: bare name and Name-Realm matching",
@@ -423,7 +424,7 @@ for _, forever in ipairs({ true, false }) do
     end
     if forever then
         eq(Headers("general"), "Waypoints,Prices,Minimap Button", "General's groups in order")
-        eq(Headers("qol"), "Soulstone Reminder,Layer Change Prompt,Icon Search,TustUI Enhanced XP Bar,RestedXP Quest Sync", "QoL's helpers in order")
+        eq(Headers("qol"), "Soulstone Reminder,Conjured Trade,Layer Change Prompt,Icon Search,TustUI Enhanced XP Bar,RestedXP Quest Sync", "QoL's helpers in order")
         for key, used in pairs({ TurnInRoute = "Guidance", RepFinder = "Guidance", Books = "Guidance", WritCratePlanner = "Prices" }) do
             local line = root.args[key].args["uses_" .. used]
             ok(line and line.type == "description", key .. " names its shared choice in one description line")
