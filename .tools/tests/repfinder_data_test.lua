@@ -171,4 +171,7 @@ for _, id in ipairs({ 509, 510, 730, 729, 890, 889 }) do eq(byId[id].notLive, ni
 eq(ns.Data.RepQuestFixes[97281].startItem, 277661, "A Simmering Storm starts from the Dull Storm Orb")
 eq(ns.Data.RepQuestFixes[97183].quest.npc, 14566, "the Ancient Equine Spirit offers Blessed Arcanite Barding")
 ok(H[14338] and H[14338].entrance == H[14368].entrance, "Knot Thimblejack is entered through Dire Maul")
-eq(H[4508].entrance, nil, "Razorfen Kraul has no sourced entrance")
+eq(H[4508].entrance.mapID, 1413, "Razorfen Kraul is entered in the Barrens")
+eq(H[4508].entrance.instanceID, 47, "the Razorfen Kraul entrance leads into Razorfen Kraul")
+eq(H[12238].entrance.mapID, 1443, "Maraudon is entered in Desolace")
+eq(H[12238].entrance.instanceID, 349, "the Maraudon entrance leads into Maraudon")

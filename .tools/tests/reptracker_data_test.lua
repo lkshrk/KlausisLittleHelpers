@@ -16,8 +16,8 @@ local function notLive(id, only)
     end
 end
 
--- Inside another faction's notLive range (Brood of Nozdormu 9250-9271), but a quest of this faction only.
-local OWN_FACTION = { [9259] = 21, [9266] = 577, [9267] = 470, [9268] = 369 }
+-- Inside another faction's notLive range (Brood of Nozdormu 9250-9271, Zandalar 8041-8240), but a quest of this faction only.
+local OWN_FACTION = { [9259] = 21, [9266] = 577, [9267] = 470, [9268] = 369, [8222] = 909 }
 for id, faction in pairs(OWN_FACTION) do
     ok(notLive(id) ~= nil and notLive(id) ~= faction, id .. " sits in another faction's range (stale entry otherwise)")
     ok(counts[id] ~= nil, id .. " is a table quest")
