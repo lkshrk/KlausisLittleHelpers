@@ -1,12 +1,11 @@
 local core = { Data = {} }
-assert(loadfile("Core/Schema.lua"))("KlausisLittleHelpers", core)
-assert(loadfile("Core/Core.lua"))("KlausisLittleHelpers", core)
+addonInto("Core/Core.lua", core)
 eq(core.FEATURE_CLIENTS.Books, "forever", "Library Books runs on Forever only")
 
 local tocOrder, tocIndex = {}, 0
 for line in io.lines("KlausisLittleHelpers.toc") do
     tocIndex = tocIndex + 1
-    tocOrder[line:gsub("%s+$", "")] = tocIndex
+    tocOrder[(line:gsub("%s+%[AllowLoadGameType [%a, ]+%]%s*$", ""):gsub("%s+$", ""))] = tocIndex
 end
 ok(tocOrder["Features\\Books\\Books.lua"], "Books.lua is in the TOC")
 ok((tocOrder["Features\\Books\\Books.lua"] or 0) > (tocOrder["Features\\Books\\Route.lua"] or math.huge), "Books.lua loads after Route.lua")
@@ -282,12 +281,12 @@ window:Show()
 
 local function FreshBooks(hub)
     local fresh = { Hub = hub, Data = { Books = ns.Data.Books }, RouteTravel = ns.RouteTravel, RouteState = ns.RouteState,
-        RoutePlanner = ns.RoutePlanner, Print = ns.Print, Waypoints = { OnChanged = function() end, OnProviderChanged = function() end, MapKnown = ns.Waypoints.MapKnown }, Plain = ns.Plain, QuestieReady = ns.QuestieReady, OnQuestieReady = ns.OnQuestieReady }
+        RoutePlanner = ns.RoutePlanner, Print = ns.Print, Waypoints = { OnChanged = function() end, OnProviderChanged = function() end, MapKnown = ns.Waypoints.MapKnown }, QuestieReady = ns.QuestieReady, OnQuestieReady = ns.OnQuestieReady }
     local freshSpec
     fresh.RegisterFeature = function(s) freshSpec = s end
     fresh.RegisterSlashCommand = function() end
     for _, path in ipairs({ "Features/Books/Logic.lua", "Features/Books/Route.lua", "Features/Books/Books.lua" }) do
-        assert(loadfile(path))("KlausisLittleHelpers", fresh)
+        addonInto(path, fresh)
     end
     freshSpec.enable()
     return fresh.Books, frames[#frames]

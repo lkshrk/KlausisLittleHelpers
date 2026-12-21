@@ -83,12 +83,18 @@ env.Fire(shelf, "OnClick"); eq(#calls.kind, 0, "a shelf header click does nothin
 eq(view.grid.contentHeight, -Y(rows[7]) + rows[7].height)
 ok(Anchor(view.grid, "BOTTOMRIGHT")[5] > 0, "the list keeps a bottom margin above the window edge")
 eq(view.headline.maxLines, 2, "the summary may wrap to two lines"); ok(view.headline.wordWrap ~= false)
-local room = ns.RepFinder.UI.Layout.WIDTH - 2 * ns.RepFinder.UI.Layout.PAD - 4 - 220 - 8 - 22 - 8 - view.search.width - 12 - Anchor(view.title, "TOPLEFT")[4]
+local room = ns.RepFinder.UI.Layout.WIDTH - 2 * ns.RepFinder.UI.Layout.PAD - 4 - view.filter:GetWidth() - 8 - 22 - 8 - view.search.width - 12 - Anchor(view.title, "TOPLEFT")[4]
 local longest = "Rep Finder: Questie has no reputation quests for these factions. Update Questie or KLH."
 ok(#longest * 5 <= room * 2, "the longest notice fits in two summary lines")
 ok(10 + 22 + 4 + 2 * 12 <= ns.RepFinder.UI.Layout.HEAD_HEIGHT, "two summary lines stay in the header")
 eq(Anchor(view.filter, "RIGHT")[2], view.hide, "the toggle right of the filter")
 eq(Anchor(view.search, "RIGHT")[2], view.filter, "the search box left of the filter")
+ok(view.filter:GetWidth() >= ns.RepFinder.UI.Layout.BAR_WIDTH, "the filter is at least one bar width")
+eq(view.search.width, view.filter:GetWidth(), "the search box matches the filter button")
+local filterWidth = view.filter:GetWidth()
+view.filter:SetWidth(filterWidth + 30); view.filter:GetScript("OnSizeChanged")(view.filter)
+eq(view.search.width, filterWidth + 30, "a wider filter widens the search box")
+view.filter:SetWidth(filterWidth); view.filter:GetScript("OnSizeChanged")(view.filter)
 
 local trow = rows[3]
 env.Fire(trow, "OnClick"); eq(calls.open[1], 576, "a row click reaches onOpen")

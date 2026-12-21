@@ -56,6 +56,20 @@ function L.RewardCostsOf(fm)
     return ns.Data.RepRewardCosts and ns.Data.RepRewardCosts[fm.faction.id]
 end
 
+function L.RewardItemIds(fm, into)
+    local ids = into or {}
+    local costs = L.RewardCostsOf(fm)
+    for _, group in ipairs(L.RewardGroupsOf(fm) or {}) do
+        for _, item in ipairs(group.items) do
+            ids[item] = true
+            for _, cost in ipairs(costs and costs[item] or {}) do
+                if cost.kind == "item" then ids[cost.id] = true end
+            end
+        end
+    end
+    return ids
+end
+
 function L.NextCatalogReward(catalog, reaction, free)
     for _, group in ipairs(L.RaceGroups(L.RewardGroups(catalog), free)) do
         if group.reaction > (reaction or 0) then return group end

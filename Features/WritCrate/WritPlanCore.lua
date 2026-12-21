@@ -104,7 +104,7 @@ function P.BankText(plan, bundleOf, onQuest)
         local n = from[id]
         if listed[id] or not (n and n > 0) then return end
         listed[id] = true
-        parts[#parts + 1] = ("%d %s"):format(n, ItemName(id, name))
+        parts[#parts + 1] = ("%s %s"):format(P.FormatNumber(n), ItemName(id, name))
     end
     for _, t in ipairs(Terms(plan, bundleOf, onQuest)) do part(t.itemID, t.name) end
     local rest = {}

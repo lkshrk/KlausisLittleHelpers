@@ -119,14 +119,19 @@ end
 
 TS.WritCount = WritCount
 
+local writsByQuest, writsFrom
+
 local function WritDone(id)
     if InLog(id) then return false end
-    for _, writ in ipairs(ns.Data.Writs or {}) do
-        if writ.questID == id then
-            return (Bags()[writ.writID] or 0) < 1
+    if writsByQuest == nil or writsFrom ~= ns.Data.Writs then
+        writsByQuest, writsFrom = {}, ns.Data.Writs
+        for _, writ in ipairs(ns.Data.Writs or {}) do
+            if writsByQuest[writ.questID] == nil then writsByQuest[writ.questID] = writ.writID end
         end
     end
-    return true
+    local writID = writsByQuest[id]
+    if not writID then return true end
+    return (Bags()[writID] or 0) < 1
 end
 
 function TS.Register(modules)

@@ -60,6 +60,7 @@ function Store.Encode(e, words)
     for i = #parts + 1, 13 do parts[i] = "" end
     parts[14] = Put(e.potential)
     parts[15] = Put(e.loss)
+    parts[16] = Put(e.farmed)
     return (table.concat(parts, SEP):gsub(SEP .. "+$", ""))
 end
 
@@ -90,7 +91,8 @@ function Store.Decode(text, words)
     local tier = Get(p[1])
     if not tier or tier ~= math.floor(tier) or tier < T.SETUP or tier > T.PASS then return nil end
     local e = { tier = tier, gold = Get(p[2]), profit = Get(p[3]), cost = Get(p[4]), saleRate = Get(p[5]), soldPerDay = Get(p[6]),
-        cooldown = Get(p[7]), missing = Get(p[9]), potential = Get(p[14]), loss = Get(p[15]) }
+        cooldown = Get(p[7]), missing = Get(p[9]), potential = Get(p[14]), loss = Get(p[15]),
+        farmed = Get(p[16]) }
     local flags = p[8] or ""
     e.learned = flags:find(FLAGS.learned, 1, true) ~= nil
     e.capped = flags:find(FLAGS.capped, 1, true) and true or nil
@@ -105,15 +107,15 @@ function Store.Decode(text, words)
     return e
 end
 
-function Store.Signature(sort, texts)
+function Store.Signature(sort, texts, matCost)
     if type(texts) ~= "table" then return nil end
     local h, n = 5381, 0
-    for _, name in ipairs(L.Sources(sort)) do
-        local text = D.Strings.Inlined(name, texts) or "?"
-        text = name .. "=" .. text .. SEP
+    local function Feed(text)
         n = n + #text
         for i = 1, #text do h = (h * 33 + text:byte(i)) % MODULUS end
     end
+    for _, name in ipairs(L.Sources(sort)) do Feed(name .. "=" .. (D.Strings.Inlined(name, texts) or "?") .. SEP) end
+    if matCost then Feed("matcost=" .. matCost .. SEP) end
     return ("%d:%.0f"):format(n, h)
 end
 

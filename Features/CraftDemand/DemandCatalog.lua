@@ -11,31 +11,45 @@ local function Data()
     return type(data) == "table" and type(data.list) == "table" and data or nil
 end
 
+local function Add(row)
+    local item = row[3]
+    local recipes = byItem[item]
+    if not recipes then
+        recipes = {}
+        byItem[item] = recipes
+    end
+    recipes[#recipes + 1] = row
+    local entry = { spell = row[1], profession = row[2], item = item, name = row[5], cooldown = type(row[7]) == "number" and row[7] or nil,
+        teach = type(row.teach) == "table" and ns.Plain.Number(row.teach[1]) or nil, recipes = recipes }
+    entry.quality = type(row.q) == "number" and row.q or nil
+    entry.group = entry.cooldown and type(row.group) == "number" and row.group or nil
+    if entry.group then
+        groups[entry.group] = groups[entry.group] or {}
+        table.insert(groups[entry.group], entry)
+    end
+    entries[#entries + 1] = entry
+end
+
 local function Build()
     entries, byItem, mark, groups = {}, {}, "0:0", {}
     local data = Data()
     if not data then return end
     local sum = 0
     for _, row in ipairs(data.list) do
-        local item = row[3]
-        sum = (sum + (ns.Plain.Number(row[1]) or 0) + (ns.Plain.Number(item) or 0)) % 2147483648
-        local recipes = byItem[item]
-        if not recipes then
-            recipes = {}
-            byItem[item] = recipes
+        if row.bop ~= true then
+            Add(row)
+            sum = (sum + (ns.Plain.Number(row[1]) or 0) + (ns.Plain.Number(row[3]) or 0)) % 2147483648
         end
-        recipes[#recipes + 1] = row
-        local entry = { spell = row[1], profession = row[2], item = item, name = row[5], cooldown = type(row[7]) == "number" and row[7] or nil,
-            teach = type(row.teach) == "table" and ns.Plain.Number(row.teach[1]) or nil, recipes = recipes }
-        entry.quality = type(row.q) == "number" and row.q or nil
-        entry.group = entry.cooldown and type(row.group) == "number" and row.group or nil
-        if entry.group then
-            groups[entry.group] = groups[entry.group] or {}
-            table.insert(groups[entry.group], entry)
-        end
-        entries[#entries + 1] = entry
+    end
+    for item in pairs(type(data.bound) == "table" and data.bound or {}) do
+        sum = (sum + (ns.Plain.Number(item) or 0)) % 2147483648
     end
     mark = ("%d:%d"):format(#entries, sum)
+end
+
+function Catalog.Bound(item)
+    local data = Data()
+    return data ~= nil and type(data.bound) == "table" and data.bound[item] == true
 end
 
 function Catalog.Entries()
@@ -51,6 +65,20 @@ end
 function Catalog.Recipes(item)
     if not byItem then Build() end
     return byItem[item]
+end
+
+function Catalog.Knows(spell)
+    local api = _G.C_SpellBook
+    if type(spell) ~= "number" or type(api) ~= "table" or type(api.IsSpellKnown) ~= "function" then return false end
+    local ok, known = pcall(api.IsSpellKnown, spell)
+    return ok and ns.Plain.Flag(known) == true
+end
+
+function Catalog.Known(recipes)
+    for _, recipe in ipairs(type(recipes) == "table" and recipes or {}) do
+        if type(recipe) == "table" and Catalog.Knows(recipe[1]) then return true end
+    end
+    return false
 end
 
 function Catalog.Sharing(entry)

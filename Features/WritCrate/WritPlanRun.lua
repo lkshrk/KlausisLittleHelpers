@@ -10,6 +10,9 @@ local CALC_TIP = "Still adding up AH listings."
 local STALE_TIP = "Progress changed - search again."
 local PICK_TIP = "Pick an option first: click one of the results."
 
+local CALC = "KLH_WritCalc"
+P.CALC_KEY = CALC
+
 local state = { mode = "rep", view = { closed = {} } }
 local depth = { ahOpen = false }
 local view, last, completed, shown, shownScanning, shownStale
@@ -88,7 +91,7 @@ function P.DrawState(r)
         summary.text = (summary.text and summary.text .. "\n" or "") .. text
         if summary.quests then summary.tail = (summary.tail ~= "" and summary.tail .. "\n" or "") .. text end
     end
-    local busy = r.progress ~= nil or r.waiting == true
+    local busy = P.Busy(r)
     local list, noList = P.ListTexts()
     return {
         createLabel = list.label, createHint = list.tip,
@@ -104,6 +107,19 @@ end
 
 local function Ready()
     return view ~= nil and view.Ready()
+end
+
+function P.Busy(r)
+    return r ~= nil and (r.progress ~= nil or r.waiting == true or r.calculating == true)
+end
+
+--- Runs fn as the one calculation job; onDone(value) only when it finishes uncancelled, P.Cancel on an error.
+function P.RunCalc(fn, onDone)
+    ns.Async.Cancel(CALC)
+    ns.Async.Run(CALC, fn, function(good, value)
+        if good then onDone(value) else P.Cancel() end
+    end)
+    return ns.Async.Running(CALC)
 end
 
 local function Show(r)
@@ -218,14 +234,24 @@ Render = function()
         Show(last)
         return
     end
-    local r = P.Calculate(nil, nil, state.mode, TargetText(), state.pick)
-    r.priceCheck = P.PriceCheck(r, ns.GetSettings(KEY))
-    r.stamp = { cur = cur }
-    r.savedPlan = savedPlan
-    last = r
-    Show(r)
-    P.StartDepth(r)
-    if not depth.run then P.FinishResult(r, Now()) end
+    P.StopDepth()
+    local mode, pick, targetText = state.mode, state.pick, TargetText()
+    local running = P.RunCalc(function()
+        local r = P.Calculate(nil, nil, mode, targetText, pick)
+        r.priceCheck = P.PriceCheck(r, ns.GetSettings(KEY))
+        return r
+    end, function(r)
+        r.stamp = { cur = cur }
+        r.savedPlan = savedPlan
+        last = r
+        Show(r)
+        P.StartDepth(r)
+        if not depth.run then P.FinishResult(r, Now()) end
+    end)
+    if running then
+        last = { calculating = true, mode = mode, standing = ns.WritState.Standing(), cands = { unpriced = {} }, input = {} }
+        Show(last)
+    end
 end
 
 function P.SetMode(mode)
@@ -264,7 +290,7 @@ function P.StandingItems()
 end
 
 function P.SearchClick()
-    if last and (last.progress or last.waiting) then P.Cancel() else P.Search() end
+    if P.Busy(last) then P.Cancel() else P.Search() end
 end
 
 function P.Search()
@@ -295,7 +321,7 @@ end
 
 function P.StopAll()
     P.StopDepth()
-    if last and (last.progress or last.waiting) then
+    if P.Busy(last) then
         RestoreCompleted()
     end
     P.CancelNames()
@@ -304,7 +330,7 @@ end
 function P.Open()
     if not depth.ahOpen and not last and completed then RestoreCompleted() end
     if depth.ahOpen or last ~= completed then RefreshInputs() end
-    if last and not last.progress then Show(last) else ShowIdle() end
+    if last and not last.progress and not last.calculating then Show(last) else ShowIdle() end
 end
 
 function P.OnAHOpened()
@@ -318,7 +344,7 @@ end
 function P.OnAHClosed()
     depth.ahOpen = false
     P.MarkStale()
-    if last and (last.progress or last.waiting) then P.Cancel()
+    if P.Busy(last) then P.Cancel()
     elseif not last and completed then RestoreCompleted() end
     if view and view.IsShown() and shown then
         if last then Show(last) else ShowIdle() end

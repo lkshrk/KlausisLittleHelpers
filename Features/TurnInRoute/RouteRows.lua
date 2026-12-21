@@ -106,6 +106,8 @@ function RR.Strip(view)
     return list
 end
 
+RR.PLANNING = "Planning the route..."
+
 function RR.View(legs, ctx)
     local blocks, current = {}, nil
     for _, leg in ipairs(legs) do
@@ -127,7 +129,7 @@ function RR.View(legs, ctx)
             end
         end
     end
-    local view = { blocks = blocks, paused = ctx.paused, guidance = ctx.guidance, sourceOf = ctx.sourceOf }
+    local view = { blocks = blocks, paused = ctx.paused, guidance = ctx.guidance, sourceOf = ctx.sourceOf, planning = ctx.planning or nil }
     if not ctx.strip then view.doneBlocks = doneBlocks end
     view.words, view.refreshTip = ctx.words, Word(ctx.words, "refreshTip")
     if #blocks == 0 then
@@ -137,6 +139,7 @@ function RR.View(legs, ctx)
         else
             view.message = { text = Word(ctx.words, "empty") }
         end
+        if ctx.planning then view.message = { text = RR.PLANNING } end
         return view
     end
     view.state, view.count, view.stopTip = "active", RR.Count(#blocks), RR.STOP_TIP
@@ -159,6 +162,7 @@ function RR.View(legs, ctx)
         end
     end
     if ctx.paused then view.banner = "Paused until you leave the instance" end
+    if ctx.planning then view.banner = RR.PLANNING end
     for _, block in ipairs(blocks) do
         local leg, stop = block.leg, block.leg.stop
         block.current = leg == current

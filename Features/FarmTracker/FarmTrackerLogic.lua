@@ -111,18 +111,18 @@ function L.Lines(view)
         lines[#lines + 1] = L.SessionLine("Gold", ns.UI.FormatMoney(view.sGold or 0), ns.UI.FormatMoney(view.aGold or 0))
     end
     if view.kind == "fish" then
-        lines[#lines + 1] = L.SessionLine("Failed", string.format("%d", view.sFailed or 0), string.format("%d", view.aFailed or 0))
+        lines[#lines + 1] = L.SessionLine("Failed", ns.Numbers.Format(view.sFailed or 0), ns.Numbers.Format(view.aFailed or 0))
     end
-    lines[#lines + 1] = L.SessionLine("Totals", string.format("%d", view.sTotal or 0), string.format("%d", view.aTotal or 0))
+    lines[#lines + 1] = L.SessionLine("Totals", ns.Numbers.Format(view.sTotal or 0), ns.Numbers.Format(view.aTotal or 0))
     local percents = view.showPercent ~= false
     for _, row in ipairs(view.rows or {}) do
         local colour = _G.ITEM_QUALITY_COLORS and _G.ITEM_QUALITY_COLORS[row.quality]
         local hex = colour and colour.hex or "|cffffffff"
-        local cells = { "(", string.format("%d", row.sCount) }
-        if percents then cells[#cells + 1] = " : "; cells[#cells + 1] = string.format("%.1f%%", row.sPct) end
+        local cells = { "(", ns.Numbers.Format(row.sCount) }
+        if percents then cells[#cells + 1] = " : "; cells[#cells + 1] = ns.Numbers.Decimal(row.sPct, 1) .. "%" end
         cells[#cells + 1] = ", "
-        cells[#cells + 1] = string.format("%d", row.aCount)
-        if percents then cells[#cells + 1] = " : "; cells[#cells + 1] = string.format("%.1f%%", row.aPct) end
+        cells[#cells + 1] = ns.Numbers.Format(row.aCount)
+        if percents then cells[#cells + 1] = " : "; cells[#cells + 1] = ns.Numbers.Decimal(row.aPct, 1) .. "%" end
         cells[#cells + 1] = ")"
         lines[#lines + 1] = { name = hex .. row.name .. "|r", cells = cells }
     end

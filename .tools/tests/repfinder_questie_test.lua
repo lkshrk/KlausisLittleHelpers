@@ -12,7 +12,7 @@ local h = fx.Install(db, states)
 h.done[102] = true
 addon("Core/Reputation.lua"); addon("Core/Core.lua"); addon("Core/UI.lua"); addon("Features/RepFinder/Data/Factions.lua"); addon("Features/RepFinder/Data/QuestFixes.lua")
 for _, f in ipairs({ "Standing", "Requirements", "Chains", "Grouping", "PostRace" }) do addon("Features/RepFinder/Logic/" .. f .. ".lua") end
-addon("Features/RepFinder/Givers.lua"); addon("Core/QuestItemCounts.lua"); addon("Features/RepFinder/Questie.lua"); addon("Features/RepFinder/Professions.lua")
+addon("Features/RepFinder/Givers.lua"); addon("Core/QuestItemCounts.lua"); addon("Features/RepFinder/IndexCache.lua"); addon("Features/RepFinder/Questie.lua"); addon("Features/RepFinder/Professions.lua"); addon("Features/RepFinder/Model.lua")
 local countsDB = { global = { RepTracker = { counts = { [100] = { [900] = 10 } } } } }
 ns.GetDB = function() return countsDB end
 local R = ns.RepFinder
@@ -373,6 +373,8 @@ eq(R.StepRep(140, 576), nil, "a notLive quest has no data"); eq(R.StepRep(144, 5
 local ctxRep = R.ChainContext(ns.Data.RepFactions[6]).rep
 eq(ctxRep(140), nil, "the chain context's rep skips notLive quests like StepRep")
 ns.Data.RepFactions[6].notLive = nil
+eq(ctxRep(140), nil, "a context answers each quest once per build")
+ctxRep = R.ChainContext(ns.Data.RepFactions[6]).rep
 for _, id in ipairs({ 102, 140, 144, 145, 146, 147, 999 }) do
     local a, al = ctxRep(id)
     local b, bl = R.StepRep(id, 576)

@@ -10,7 +10,7 @@ R.UI.Style = S
 setmetatable(S, { __index = function(_, k) return ns.UI.Style and ns.UI.Style[k] end })
 
 R.UI.Layout = {
-    WIDTH = 800, NAV_TOP = 8, NAV_GAP = 4, NAV_SIZE = 22, HOME_WIDTH = 86,
+    WIDTH = 800, NAV_TOP = 8, NAV_GAP = 4, NAV_SIZE = 22, HOME_WIDTH = 86, VIEW_WIDTH = 88, BAR_WIDTH = 180,
     HEAD_TOP = 38, HEAD_HEIGHT = 64, DIVIDER_X = 33, DIVIDER_Y = 102, DIVIDER_W = 733, DIVIDER_H = 16, CONTENT_TOP = 122,
     TILE_PAD = 14, HEAD_GAP = 16, SECTION_GAP = 14, COLUMN_GAP = 16,
 }

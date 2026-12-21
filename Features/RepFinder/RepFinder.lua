@@ -1,27 +1,56 @@
 local _, ns = ...
 
 local KEY = "RepFinder"
+local PREBUILD_DELAY = 45
 
 local R = ns.RepFinder or {}
 ns.RepFinder = R
 
-function R.Render()
+function R.ShortError(err)
+    if type(err) ~= "string" then return "unknown error" end
+    return (err:gsub("^[^\n]-:%d+: ", "")):sub(1, 80)
+end
+
+local function Draw(good, model)
     local win = R.window
-    if not win then return end
-    R.ForgetVendorLocations()
-    win.stale = false
-    R.outdated = false
-    local good, model = pcall(R.BuildModel)
-    if not good then
-        R.view.faction = nil
-        win:Render({ notice = ("Rep Finder: couldn't read Questie (%s)."):format(R.ShortError(model)) })
-        local handler = _G.geterrorhandler
-        if handler then handler()(model) end
-    else
+    if not win then
+        if good and R.RealModel(model) then R.model = model else R.outdated = true end
+        if ns.Hub then ns.Hub.Refresh() end
+        return
+    end
+    if good then
         R.Reconcile(model)
         win:Render(model)
+    else
+        R.view.faction = nil
+        win:Render({ notice = ("Rep Finder: couldn't read Questie (%s)."):format(R.ShortError(model)) })
     end
     if ns.Hub then ns.Hub.Refresh() end
+end
+
+local function Built(good, model)
+    R.Memo(false)
+    local again = R.again
+    R.again = nil
+    if again then C_Timer.After(0, R.QueueRefresh) end
+    Draw(good, model)
+end
+
+function R.Render(quiet)
+    local win = R.window
+    R.ForgetVendorLocations()
+    if win then win.stale = false end
+    R.outdated = false
+    if ns.Async.Running(R.BUILD) then R.again = true else ns.Async.Run(R.BUILD, R.BuildModel, Built) end
+    if win and ns.Async.Running(R.BUILD) then
+        if win.model and quiet == true then return end
+        if win.model then
+            R.Reconcile(win.model)
+            win:Render(win.model)
+        else
+            Draw(true, R.LoadingModel())
+        end
+    end
 end
 
 function R.Redraw()
@@ -36,10 +65,13 @@ local waiting
 
 function R.ShowPage(target)
     local win = R.window
-    local current = win and win.open and not win.stale and win.model and win.model.loading == false
+    local adopted = win and not win.model and R.model
+    if adopted then win.model, R.model = R.model, nil end
+    local current = win and (win.open or adopted and not R.outdated) and not win.stale and win.model and win.model.loading == false
     if not (win and win.open) then R.SelectionOpened() end
     if win then win.open = true end
-    if not current then R.Retime() end
+    local joining = win and not win.model and ns.Async.Running(R.BUILD)
+    if not current and not joining then R.RetimeIfMoved() end
     if R.connected and not R.index and not waiting then
         waiting = true
         R.StartIndex(function()
@@ -49,7 +81,24 @@ function R.ShowPage(target)
         if not R.building then waiting = false end
     end
     if type(target) == "table" and target.faction then R.OpenFaction(target.faction) end
-    if current then R.Redraw() else R.Render() end
+    if current then R.Redraw()
+    elseif joining then Draw(true, R.LoadingModel())
+    else R.Render() end
+end
+
+local function Fresh()
+    return R.RealModel(R.CachedModel()) ~= nil or ns.Async.Running(R.BUILD)
+end
+
+function R.Prebuild()
+    if not R.connected or Fresh() then return end
+    ns.UI.Defer("KLH_RepFinderPrebuild", function()
+        local function Build()
+            if R.index and not Fresh() then R.Render() end
+        end
+        if R.index then return Build() end
+        R.StartIndex(Build, true)
+    end)
 end
 
 function R.Toggle()
@@ -58,18 +107,27 @@ end
 
 local MOST_LISTED = 2
 
+local function Starts(model)
+    if model.starts then return model.starts end
+    local list = {}
+    for _, fm in ipairs(model.factions or {}) do
+        for id in pairs(fm.recs or {}) do list[#list + 1] = { fm = fm, id = id } end
+    end
+    return list
+end
+
 local function HeldItemLines(model, lines)
     local found, seen = {}, {}
-    for _, fm in ipairs(model.factions or {}) do
-        local faction = ns.Plain.Text(fm.faction and fm.faction.name)
-        for id, rec in pairs(fm.recs or {}) do
-            local item = rec.startItem
-            if item and not seen[id] and rec.canStart and not rec.inProgress and (ns.Plain.Number(item.have) or 0) > 0 then
-                seen[id] = true
-                found[#found + 1] = { id = id, text = ns.Plain.Text(item.name) or "Quest item", iconFile = item.icon,
-                    detail = "Starts " .. tostring(rec.name) .. (faction and (" (" .. faction .. ")") or ""),
-                    section = "reputation", target = { faction = fm.faction.id } }
-            end
+    for _, start in ipairs(Starts(model)) do
+        local fm, id = start.fm, start.id
+        local rec = fm.recs and fm.recs[id]
+        local item = rec and rec.startItem
+        if item and not seen[id] and rec.canStart and not rec.inProgress and (ns.Plain.Number(item.have) or 0) > 0 then
+            seen[id] = true
+            local faction = ns.Plain.Text(fm.faction and fm.faction.name)
+            found[#found + 1] = { id = id, text = ns.Plain.Text(item.name) or "Quest item", iconFile = item.icon,
+                detail = "Starts " .. tostring(rec.name) .. (faction and (" (" .. faction .. ")") or ""),
+                section = "reputation", target = { faction = fm.faction.id } }
         end
     end
     table.sort(found, function(a, b)
@@ -98,10 +156,10 @@ local function HubToday()
             return a.name < b.name
         end)
         local parts = {}
-        for i = 1, math.min(#listed, MOST_LISTED) do parts[i] = listed[i].name .. " (" .. listed[i].n .. ")" end
+        for i = 1, math.min(#listed, MOST_LISTED) do parts[i] = listed[i].name .. " (" .. ns.Numbers.Format(listed[i].n) .. ")" end
         lines[1] = {
             text = "Reputation quests", detail = #parts > 0 and "Most: " .. table.concat(parts, ", ") or nil,
-            value = tostring(available), icon = "hubReputation", section = "reputation",
+            value = ns.Numbers.Format(available), icon = "hubReputation", section = "reputation",
         }
     end
     HeldItemLines(model, lines)
@@ -167,6 +225,9 @@ ns.RegisterFeature({
         R.WatchEvents()
         R.WatchChainNames()
         R.RegisterRoutes()
+        if R.connected then
+            ns.OnQuestieReady("KLH_RepFinderPrebuild", function() C_Timer.After(PREBUILD_DELAY, R.Prebuild) end, ns.QuestieLoaded)
+        end
     end,
     onReset = function()
         R.SessionStart()

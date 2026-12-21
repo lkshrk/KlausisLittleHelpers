@@ -81,18 +81,7 @@ function U.MacroBody(kind)
 end
 
 function U.ScanBags()
-    local C = _G.C_Container
-    local items = {}
-    if not (C and C.GetContainerNumSlots and C.GetContainerItemInfo) then return items end
-    for _, bag in ipairs((ns.WritState.ContainerIDs(_G))) do
-        for slot = 1, C.GetContainerNumSlots(bag) or 0 do
-            local info = C.GetContainerItemInfo(bag, slot)
-            if info and info.itemID then
-                items[#items + 1] = { bag = bag, slot = slot, itemID = info.itemID, count = info.stackCount or 1 }
-            end
-        end
-    end
-    return items
+    return ns.Bags.List()
 end
 
 local buttons = {}
@@ -146,10 +135,34 @@ local function Arm(kind, b, items)
     return c
 end
 
+local BAG_DELAY = 0.5
+local NONE = {}
+local crateIDs, queued
+
+--- Both buttons need a crate, so without one in the bags there is nothing to scan.
+function U.CratesHeld()
+    crateIDs = crateIDs or EmptyCrateIDs()
+    for id in pairs(crateIDs) do
+        if ns.Bags.Count(id) > 0 then return true end
+    end
+    return false
+end
+
 local function Update()
     if InCombatLockdown() then return end
-    local items = U.ScanBags()
-    for kind, b in pairs(buttons) do Arm(kind, b, items) end
+    local items = U.CratesHeld() and U.ScanBags() or NONE
+    for kind, b in pairs(buttons) do
+        if items ~= NONE or b.aim then Arm(kind, b, items) end
+    end
+end
+
+local function QueueUpdate()
+    if queued then return end
+    queued = true
+    C_Timer.After(BAG_DELAY, function()
+        queued = false
+        Update()
+    end)
 end
 
 local function Build(kind)
@@ -203,7 +216,10 @@ function U.Init()
                 if unit == "player" then busyUntil = 0 end
                 return
             end
-            if event == "BAG_UPDATE_DELAYED" then busyUntil = 0 end
+            if event == "BAG_UPDATE_DELAYED" then
+                busyUntil = 0
+                return QueueUpdate()
+            end
             Update()
         end)
         Update()

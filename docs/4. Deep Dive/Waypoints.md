@@ -33,7 +33,7 @@ A provider registers with `Wp.Register(spec)`: `key`, `label`, `order`, `caps = 
 | Function | Behavior |
 |---|---|
 | `Wp.Providers()` | Rows `{ key, label, available, reason, missing }` in order. |
-| `Wp.Provider()` | The chosen provider if available, else the first available, else nil. |
+| `Wp.Provider()` | The chosen provider if available, else the first available, else nil. The provider order is sorted once per `Wp.Register`; availability is asked on every call (TomTom keeps its version check per version string). |
 | `Wp.Chosen()` | The setting and whether it fell back. |
 | `Wp.Can(cap)`, `Wp.Reason(key)` | A capability of the resolved provider; why a provider is unavailable. |
 | `Wp.ManyMarksReason()` | Why a many-marks action is off: "<provider> shows one waypoint at a time. Choose TomTom in the General settings.", the TomTom update reason, or "Install TomTom to mark many places.". |
@@ -41,7 +41,8 @@ A provider registers with `Wp.Register(spec)`: `key`, `label`, `order`, `caps = 
 | `Wp.ProviderChanged()` | Re-resolves and notifies; called by the Waypoints feature. |
 | `Wp.MapKnown(mapID)` | Whether `C_Map.GetMapInfo` has the map, memoised per map for the session. False for a secret or missing id or a missing info; a secret info counts as known for that call and is not memoised. |
 | `Wp.Unmarked(targets)` | The targets (`{ mapID, x, y, title }`) the provider's `exists` does not know; all of them when it has no `marks`. |
-| `Wp.AddAll(targets, deferKey, onDone)` | One `ns.UI.Defer` batch under the required `deferKey` that marks the unmarked targets through a `marks` provider; nothing without one. `onDone` runs only when it ran deferred. |
+| `Wp.AddAll(targets, deferKey, onDone)` | One `ns.UI.Defer` batch under the required `deferKey` that marks the unmarked targets through a `marks` provider; nothing without one. The marks go through `Wp.Spread` (job `KLH_WaypointsAdd_<deferKey>`): what fits in the frame at once, the rest over the next frames, stopping when the provider changes. `onDone` runs only when it ran deferred or spread past its first frame. Test: `waypoints_spread_test.lua`. |
+| `Wp.Spread(key, items, each, onDone)` | Calls `each(item)` for every item as the `ns.Async` job `key`, as many a frame as fit (`Yield(true)` per item); a new call on the key replaces a running one. Returns the sum of the numbers `each` returned in this frame; `onDone(inline)` at the end. While a spread runs, `Wp.OnChanged` owners are held and hear its marks once, when every spread has ended. `Wp.AddAll` and the route's `W.MarkLegs` use it. Tests: `waypoints_spread_test.lua`, per caller `repfinder_markall_spread_test.lua` and `books_marks_spread_test.lua`. |
 | `Wp.Show(point, title, opts)` | The provider's `show`, with the arrow unless a route is active or the provider's arrow is busy; then prints "<title>: marked with <provider>." (or that nothing can mark it). Deferred under `opts.deferKey`, which is required. It never opens the world map: `OpenWorldMap` from addon code taints it (`ADDON_ACTION_BLOCKED` on `SetPassThroughButtons` at the next map opening in combat). |
 | `Wp.OnChanged(owner, fn)` | Provider `added` and `removed` events; each owner's `fn` is coalesced to one `C_Timer.After(0)` call per frame. |
 | `Wp.Listen(owner, handlers)`, `Wp.Watch()` | Sink events `added`, `removed`, `arrived`, `arrow` and `reloaded`, fanned out to each owner under `pcall` after the core's own change notice. A provider keeps one sink, so owners listen here and never call `watch`. |

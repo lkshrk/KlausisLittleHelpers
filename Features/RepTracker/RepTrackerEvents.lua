@@ -131,14 +131,19 @@ local function Diff(id, readable, amount)
     E.Redraw()
 end
 
+local function Tracking()
+    return E.Store().session ~= nil
+end
+
 local function OnUpdateFaction()
-    if updatePending then return end
+    if updatePending or not Tracking() then return end
     updatePending = true
     _G.C_Timer.After(0, function()
         updatePending = false
         local ids = {}
         local session = E.Store().session
-        if session and session.faction then ids[#ids + 1] = session.faction end
+        if not session then return end
+        if session.faction then ids[#ids + 1] = session.faction end
         for id in pairs(snapshot) do
             if not session or id ~= session.faction then ids[#ids + 1] = id end
         end
@@ -147,6 +152,7 @@ local function OnUpdateFaction()
 end
 
 local function OnChat(text)
+    if not Tracking() then return end
     local name, amount = L.ParseFactionMessage(text, _G)
     if not name then return end
     local id = names[name]
@@ -202,7 +208,7 @@ local HANDLERS = {
     UPDATE_FACTION = OnUpdateFaction,
     FACTION_STANDING_CHANGED = function(id)
         id = Number(id)
-        if id then Diff(id, true) end
+        if id and Tracking() then Diff(id, true) end
     end,
     CHAT_MSG_COMBAT_FACTION_CHANGE = OnChat,
     QUEST_COMPLETE = function() S.QuestDialog(rt, E.Now()) end,

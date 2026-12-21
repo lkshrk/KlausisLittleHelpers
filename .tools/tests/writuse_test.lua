@@ -89,3 +89,42 @@ do
     eq(#NamedFrames(fx, "KLHFillCrateButton"), 1)
     fx.Done()
 end
+
+do
+    local fx = Build({ atlases = "all", feature = true, ahOpen = false, noOpen = true })
+    local W, env = fx.ns.WritUse, fx.env
+    local crate = fx.ns.Data.UnlabeledCrate.itemID
+    local held, bag, scans = {}, {}, 0
+    local oldItem = _G.C_Item or {}
+    _G.C_Item = setmetatable({ GetItemCount = function(id) return held[id] or 0 end }, { __index = oldItem })
+    _G.C_Container = {
+        GetContainerNumSlots = function(b) return b == 0 and #bag or 0 end,
+        GetContainerItemInfo = function(b, slot) return b == 0 and bag[slot] or nil end,
+    }
+    local scan = W.ScanBags
+    W.ScanBags = function() scans = scans + 1; return scan() end
+    fx.Enable()
+    local receiptButton = NamedFrames(fx, "KLHApplyReceiptButton")[1]
+    eq(scans, 0, "no crate held: the buttons do not scan the bags")
+    for _ = 1, 3 do env.FireEvent("BAG_UPDATE_DELAYED") end
+    env.RunTimers(1)
+    eq(scans, 0, "bag updates without a crate scan nothing")
+
+    held[crate] = 1
+    bag[1] = { itemID = 262902, stackCount = 1 }
+    bag[2] = { itemID = crate, stackCount = 1 }
+    for _ = 1, 3 do env.FireEvent("BAG_UPDATE_DELAYED") end
+    eq(scans, 0, "bag updates wait a moment")
+    env.RunTimers(1)
+    eq(scans, 1, "three bag updates, one scan")
+    ok(receiptButton.aim ~= nil, "receipt button armed on the crate")
+    env.FireEvent("PLAYER_REGEN_ENABLED")
+    eq(scans, 2, "leaving combat rescans at once")
+
+    held[crate], bag[1], bag[2] = nil, nil, nil
+    env.FireEvent("BAG_UPDATE_DELAYED")
+    env.RunTimers(1)
+    eq(scans, 2, "the crate gone: no scan")
+    eq(receiptButton.aim, nil, "and the button is disarmed")
+    fx.Done()
+end

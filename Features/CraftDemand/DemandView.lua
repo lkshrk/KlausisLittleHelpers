@@ -6,7 +6,6 @@ local F = D.Format
 local View = {}
 D.View = View
 
-View.ROW_CAP = 200
 View.MINE_LABEL, View.ALL_LABEL = "My professions", "All professions"
 View.LEARNED = {
     { key = D.ALL, text = "All recipes", short = "All" },
@@ -25,7 +24,8 @@ local VALUES = {
     profit = function(_, e) return L.Signed(e) end,
     gold = function(_, e) return e.tier == PASS and e.gold or e.potential end,
 }
-local counted = {}
+local counted, ordered = {}, {}
+local FOLDED = {}
 
 function View.Filter()
     local choice = D.Profession()
@@ -114,28 +114,44 @@ local function Single(set)
     return n == 1
 end
 
+local function SetKey(set)
+    if not set then return "*" end
+    local keys = {}
+    for id in pairs(set) do keys[#keys + 1] = tostring(id) end
+    table.sort(keys)
+    return table.concat(keys, ",")
+end
+
+local function Ordered(m, info, set, learned, words)
+    local key = { info, info.done, info.flags, SetKey(set), learned, m.order.key, m.order.dir, table.concat(words, " ") }
+    local same = ordered.key ~= nil
+    for i = 1, #key do
+        if not same or ordered.key[i] ~= key[i] then same = false break end
+    end
+    if same then return ordered.lists end
+    local lists, order = {}, { value = VALUES[m.order.key], desc = m.order.dir == "desc" }
+    for _, r in ipairs(L.Ordered(info, function(r, e) return Keeps(set, learned, r, e) and View.Named(r.name, words) end, order)) do
+        local e = info.evals[r]
+        local section = L.Section(e)
+        lists[section] = lists[section] or {}
+        lists[section][#lists[section] + 1] = { kind = "row", entry = r, e = e }
+    end
+    ordered = { key = key, lists = lists }
+    return lists
+end
+
 local function Sections(m, info, set, learned)
-    local lists = {}
-    local order = { value = VALUES[m.order.key], desc = m.order.dir == "desc" }
     local words = View.Words(m.search)
     local searching = #words > 0
-    for _, r in ipairs(L.Ordered(info, function(r, e) return Keeps(set, learned, r, e) and View.Named(r.name, words) end, order)) do
-        local key = L.Section(info.evals[r])
-        lists[key] = lists[key] or {}
-        lists[key][#lists[key] + 1] = r
-    end
-    local room = View.ROW_CAP
+    local lists = Ordered(m, info, set, learned, words)
     for _, key in ipairs(L.SECTIONS) do
         local list = lists[key]
         if list then
-            local section = { key = key, title = View.SECTIONS[key], count = #list, collapsed = not searching and D.Collapsed(key),
-                locked = searching, rows = {} }
+            local collapsed = not searching and D.Collapsed(key)
+            local section = { key = key, title = View.SECTIONS[key], count = #list, collapsed = collapsed, locked = searching,
+                rows = collapsed and FOLDED or list }
             m.found = m.found + #list
-            if not section.collapsed then
-                for i = 1, math.min(room, #list) do section.rows[i] = View.Row(list[i], info.evals[list[i]]) end
-                room = room - #section.rows
-                m.shown, m.listed = m.shown + #list, m.listed + #section.rows
-            end
+            m.listed = m.listed + #section.rows
             m.sections[#m.sections + 1] = section
         end
     end
@@ -149,7 +165,7 @@ function View.Model()
     local single = Single(set)
     if single and key == "profession" then key, dir = D.ORDER, D.ORDERS[D.ORDER] end
     local m = { sort = sort, profile = L.Profile(sort), choice = choice, label = label, learned = learned, single = single,
-        order = { key = key, dir = dir }, search = D.Search(), found = 0, sections = {}, matched = 0, passed = 0, shown = 0, listed = 0, done = 0, total = 0 }
+        order = { key = key, dir = dir }, search = D.Search(), found = 0, sections = {}, matched = 0, passed = 0, listed = 0, done = 0, total = 0 }
     if not D.Tsm.Available() then
         m.state = "notsm"
         return m
@@ -186,7 +202,7 @@ end
 
 function View.Count()
     local passed = View.Passed()
-    if passed then return tostring(passed), "green" end
+    if passed then return ns.Numbers.Format(passed), "green" end
 end
 
 function View.State()

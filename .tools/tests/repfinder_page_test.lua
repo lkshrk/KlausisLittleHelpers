@@ -4,7 +4,7 @@ local env = F.Install()
 addon("Core/UI.lua"); addon("Core/Skin.lua")
 for _, f in ipairs({ "Palette", "Textures", "Style", "ZoneHeader", "HideToggle", "EmptyState", "MarkButton", "IconButton", "ScrollArea", "Section", "RequirementLine" }) do addon("Core/UI/" .. f .. ".lua") end
 addon("Core/Reputation.lua"); addon("Features/RepFinder/Logic/Standing.lua"); addon("Features/RepFinder/Logic/Grouping.lua"); addon("Features/RepFinder/State.lua")
-addon("Core/Waypoints.lua"); addon("Core/Guidance/TomTom.lua"); addon("Core/Guidance/Game.lua"); addon("Features/RepFinder/Map.lua"); addon("Features/RepFinder/Vendors.lua"); addon("Features/RepFinder/MapMarks.lua"); setfenv(assert(loadfile(".tools/tests/repfinder_givers_load.lua")), getfenv(1))()
+addon("Core/Waypoints.lua"); addon("Core/Guidance/TomTom.lua"); addon("Core/Guidance/Game.lua"); addon("Features/RepFinder/Map.lua"); addon("Features/RepFinder/Vendors.lua"); addon("Features/RepFinder/RewardItems.lua"); addon("Features/RepFinder/MapMarks.lua"); setfenv(assert(loadfile(".tools/tests/repfinder_givers_load.lua")), getfenv(1))()
 for _, f in ipairs({ "Style", "Crest", "TopFrame", "QuestRow", "StepRow", "QuestList", "ItemEntry", "DetailBody", "DetailMapButton", "DetailPage", "VendorLine", "RewardsPage", "PageActions", "WritLink", "FactionPage" }) do
     addon("Features/RepFinder/UI/" .. f .. ".lua")
 end
@@ -44,12 +44,18 @@ local fm = { faction = { id = 576, name = "Timbermaw Hold", home = "Timbermaw Ho
     groups = { zones = { { name = "Felwood", quests = { a } }, { name = "Azshara", quests = { b } } }, repeatable = { c }, later = { d } } }
 local view = { selected = { [576] = 100 }, expanded = { [100] = true } }
 a.chain = { { id = 99, name = "Q99", state = "done" }, { id = 100, name = "Q100", state = "current" } }
+local prefetched, realPrefetch = {}, R.RewardItems.Prefetch
+R.RewardItems.Prefetch = function(ids) prefetched[#prefetched + 1] = ids end
 page:Update(fm, view)
+eq(#prefetched, 1, "opening a faction loads its rewards in the background")
+page:Update(fm, view)
+eq(#prefetched, 1, "a redraw of the same faction does not queue them again")
+R.RewardItems.Prefetch = realPrefetch
 ok(page.questsButton and page.rewardsButton, "faction navigation includes view buttons")
 eq(anchor(page.rewardsButton, "TOPRIGHT")[2], page, "rewards button anchors to the right of the page")
 eq(anchor(page.rewardsButton, "TOPRIGHT")[4], -14, "rewards button aligns with the right gutter")
 eq(anchor(page.rewardsButton, "TOPRIGHT")[5], -R.UI.Layout.NAV_TOP, "on the nav row's line, like Factions and the arrows")
-eq(page.questsButton.width, 78); eq(page.rewardsButton.width, 78, "one width for both view buttons")
+eq(page.questsButton.width, 88); eq(page.rewardsButton.width, 88, "one width for both view buttons"); eq(page.writLink:GetWidth(), 88, "and the Plan writs button beside them")
 eq(page.questsButton.height, 22); eq(page.rewardsButton.height, 22)
 eq(anchor(page.questsButton, "RIGHT")[2], page.rewardsButton, "quests button sits left of rewards")
 for _, btn in ipairs({ page.questsButton, page.rewardsButton, page.markAll, page.home }) do
@@ -431,5 +437,34 @@ local zero = setmetatable({ standing = { label = "Neutral", reaction = 4, cur = 
 sk:Update(zero, view); near(sk.bar.value, 0); eq(sk.barBg.shown, true, "an empty bar still shows its track")
 near(sk.barBg.colorTexture[1], 0.9, "the EUI track in the standing colour"); eq(sk.barBg.colorTexture[4], 0.25)
 _G.EllesmereUI = nil
+
+do
+    local sel = { selected = { [576] = 101 }, expanded = {} }
+    page:Show(); page:Update(fm, sel)
+    local measured = 0
+    for _, row in ipairs(page.rows) do
+        for _, fs in ipairs({ row.title, row.sub, row.subState, row.rep, row.repSlot }) do
+            fs.GetUnboundedStringWidth = function(self) measured = measured + 1; return #(self.text or "") * 5 end
+        end
+    end
+    page:Update(fm, sel)
+    local perRow = measured / #page.rows
+    ok(perRow <= 4, "a pooled row measures its text once per update (" .. perRow .. ")")
+    local kept, builds, realBuild = page.rows, 0, page.BuildList
+    page.BuildList = function(...) builds = builds + 1; return realBuild(...) end
+    sel.selected[576] = 102
+    page:Reselect(sel)
+    eq(builds, 0, "a selection change repaints without rebuilding the list")
+    eq(page.rows, kept, "and keeps the rows")
+    local byId = {}
+    for _, row in ipairs(page.rows) do byId[row.rec.id] = row end
+    eq(byId[102].selected, true, "the clicked row is selected"); eq(byId[101].selected, false, "the old one is not")
+    eq(byId[102].hl.shown, true, "and lit"); eq(byId[101].hl.shown, false)
+    eq(page.detail.rec, c, "the detail shows the new quest")
+    page.BuildList = realBuild
+    for _, row in ipairs(page.rows) do
+        for _, fs in ipairs({ row.title, row.sub, row.subState, row.rep, row.repSlot }) do fs.GetUnboundedStringWidth = nil end
+    end
+end
 for k, v in pairs(saved) do _G[k] = v end
 env.Restore()

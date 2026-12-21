@@ -92,7 +92,7 @@ function Src.Collect(keys, carry, routedKeys)
         if source and not ns.RouteMix.Enabled(key) then
             off[#off + 1] = source.title
         elseif source then
-            local good, stops, missing, kept = pcall(source.collect)
+            local good, stops, missing, kept = ns.Async.Try(source.collect)
             if good and stops == nil and type(missing) == "string" then
                 reasons[#reasons + 1] = (carry or routedKeys and routedKeys[key]) and type(kept) == "string" and kept or missing
                 failedKeys[#failedKeys + 1] = key
@@ -165,9 +165,85 @@ local function Plural(n, one, many)
     return n == 1 and one or many
 end
 
+local function Snapshot(legs)
+    local snap = {}
+    for i, leg in ipairs(legs) do snap[i] = { leg, leg.done } end
+    return snap
+end
+
+local function Intact(snap, legs)
+    if #snap ~= #legs then return false end
+    for i, entry in ipairs(snap) do
+        if legs[i] ~= entry[1] or legs[i].done ~= entry[2] then return false end
+    end
+    return true
+end
+
+local function SameRoute(plan, legs)
+    local function Set(stops)
+        local set, n = {}, 0
+        for _, stop in ipairs(stops) do
+            for k, id in ipairs(stop.questIds) do
+                set[id .. "|" .. tostring(stop.sourceKeys and stop.sourceKeys[k] or "")] = true
+                n = n + 1
+            end
+        end
+        return set, n
+    end
+    local planned, remaining = {}, {}
+    for _, leg in ipairs(plan.route) do planned[#planned + 1] = leg.stop end
+    for _, leg in ipairs(legs) do
+        if not leg.done then remaining[#remaining + 1] = leg.stop end
+    end
+    local a, na = Set(planned)
+    local b, nb = Set(remaining)
+    if na ~= nb then return false end
+    for key in pairs(a) do
+        if not b[key] then return false end
+    end
+    return true
+end
+
+local PLAN_JOB = "KLH_RoutePlan"
+local plans = {}
+
+local function PlanningChanged()
+    local RP = ns.RoutePlanner
+    if RP and RP.Redraw then RP.Redraw() end
+    if ns.Hub then ns.Hub.Refresh() end
+end
+
+function Src.Planning()
+    return #plans > 0 or ns.Async.Running(PLAN_JOB)
+end
+
+-- One plan at a time, in order: a plan started while another runs waits for it.
+function Src.Queue(fn)
+    plans[#plans + 1] = fn
+    if ns.Async.Running(PLAN_JOB) then return end
+    PlanningChanged()
+    ns.Async.Run(PLAN_JOB, function()
+        while plans[1] do
+            local good, err = ns.Async.Try(table.remove(plans, 1))
+            if not good then
+                local handler = _G.geterrorhandler
+                if handler then handler()(err) end
+            end
+        end
+    end, PlanningChanged)
+end
+
+function Src.CancelPlans()
+    local was = Src.Planning()
+    wipe(plans)
+    ns.Async.Cancel(PLAN_JOB)
+    if was then PlanningChanged() end
+end
+
 function Src.PlanSources(keys, settings, done, getSettings, opts)
     settings, opts = settings or {}, opts or {}
     local Mix, RP, St = ns.RouteMix, ns.RoutePlanner, ns.RouteState
+    local seen = RP.Seen and RP.Seen()
     local g = Mix.Gather(keys, opts)
     local adding, planKeys, stops, unknown, failed, off, fresh = g.adding, g.planKeys, g.stops, g.unknown, g.failed, g.off, g.fresh
     local words = Src.Words(planKeys)
@@ -186,7 +262,7 @@ function Src.PlanSources(keys, settings, done, getSettings, opts)
     else
         local plan = Mix.Cap(TV.Plan(stops, { hearth = settings.useHearth, teleports = settings.useTeleports }))
         plan.count, plan.unknown = plan.count + unknown, plan.unknown + unknown
-        if g.recollect and Mix.SameRoute(plan, St.legs) then
+        if g.recollect and SameRoute(plan, St.legs) then
             Mix.SetLeftOut(plan.leftOut)
             St.SetMeta(planKeys)
             St.Save()
@@ -206,15 +282,16 @@ function Src.PlanSources(keys, settings, done, getSettings, opts)
                 message = n == 1 and ("Can't reach the 1 %s from here."):format(noun[1]) or ("Can't reach any of the %d %s from here."):format(n, noun[2])
             end
         else
-            local oldKeys, snapshot = St.Meta().keys, Mix.Snapshot(St.legs)
+            local oldKeys, snapshot = St.Meta().keys, Snapshot(St.legs)
             St.SetMeta(planKeys)
             if Mix.Guard(RP.Start, plan, { waypoints = settings.waypoints or "add" }) then
                 Mix.SetLeftOut(plan.leftOut)
                 started = true
+                if seen ~= (RP.Seen and RP.Seen()) then RP.SweepDone() end
             else
                 St.SetMeta(oldKeys)
                 message = "Couldn't start the route."
-                if not Mix.Intact(snapshot, St.legs) then
+                if not Intact(snapshot, St.legs) then
                     RP.Abort()
                     message = message .. " The old route was stopped."
                 end

@@ -115,7 +115,7 @@ return function(opts)
     local R = ns.RepFinder
     SetG("TomTom", TT({ AddWaypoint = function() end }))
     SetG("C_Map", { GetMapInfo = function(id) return { mapID = id, name = "Map " .. id } end })
-    R.RewardItems = { Get = function(id) return "Reward " .. id, 123, 3 end, Retry = function() end, Failed = function() return false end }
+    R.RewardItems = { Prefetch = function() end, Get = function(id) return "Reward " .. id, 123, 3 end, Retry = function() end, Failed = function() return false end }
     ns.Data.RepRewardVendors = { [576] = { { npc = 11557, name = "Meilosh" }, { npc = 2, name = "Nowhere" } } }
     SetG("UnitFactionGroup", function() return "Alliance" end)
     R.LocateNpc = function(id, name)

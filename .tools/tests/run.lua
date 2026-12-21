@@ -31,31 +31,41 @@ local function NewEnv()
         return env.find(list, field, value, pred) ~= nil
     end
     env.ns = { Data = {} }
-    env.addon = function(path)
+    env.addonInto = function(path, target)
         local chunk, err = loadfile(path)
         if not chunk then fail("load " .. path, err) return end
         if path == "Core/Core.lua" then
-            assert(loadfile("Core/Schema.lua"))("KlausisLittleHelpers", env.ns)
+            assert(loadfile("Core/Schema.lua"))("KlausisLittleHelpers", target)
         end
-        if not env.ns.Plain and path ~= "Core/Plain.lua" then
-            assert(loadfile("Core/Plain.lua"))("KlausisLittleHelpers", env.ns)
+        if not target.Async and path ~= "Core/Async.lua" then
+            assert(loadfile("Core/Async.lua"))("KlausisLittleHelpers", target)
         end
-        if not env.ns.Tsm and path ~= "Core/Tsm.lua" then
-            assert(loadfile("Core/Tsm.lua"))("KlausisLittleHelpers", env.ns)
+        if not target.Plain and path ~= "Core/Plain.lua" then
+            assert(loadfile("Core/Plain.lua"))("KlausisLittleHelpers", target)
         end
-        if not env.ns.Prices and path:sub(1, 11) ~= "Core/Prices" and path ~= "Core/Tsm.lua" and path ~= "Core/Plain.lua" then
+        if not target.Numbers and path ~= "Core/Numbers.lua" then
+            assert(loadfile("Core/Numbers.lua"))("KlausisLittleHelpers", target)
+        end
+        if not target.Bags and path ~= "Core/Bags.lua" and path ~= "Core/Plain.lua" then
+            assert(loadfile("Core/Bags.lua"))("KlausisLittleHelpers", target)
+        end
+        if not target.Tsm and path ~= "Core/Tsm.lua" then
+            assert(loadfile("Core/Tsm.lua"))("KlausisLittleHelpers", target)
+        end
+        if not target.Prices and path:sub(1, 11) ~= "Core/Prices" and path ~= "Core/Tsm.lua" and path ~= "Core/Plain.lua" then
             for _, core in ipairs({ "Core/Prices.lua", "Core/Prices/Auctionator.lua", "Core/Prices/Tsm.lua" }) do
-                assert(loadfile(core))("KlausisLittleHelpers", env.ns)
+                assert(loadfile(core))("KlausisLittleHelpers", target)
             end
         end
-        if not env.ns.QuestieReady and path ~= "Core/Questie.lua" then
-            assert(loadfile("Core/Questie.lua"))("KlausisLittleHelpers", env.ns)
+        if not target.QuestieReady and path ~= "Core/Questie.lua" then
+            assert(loadfile("Core/Questie.lua"))("KlausisLittleHelpers", target)
         end
-        if not env.ns.ItemSources and path ~= "Core/ItemSources.lua" and path ~= "Core/Questie.lua" and path ~= "Core/Plain.lua" then
-            assert(loadfile("Core/ItemSources.lua"))("KlausisLittleHelpers", env.ns)
+        if not target.ItemSources and path ~= "Core/ItemSources.lua" and path ~= "Core/Questie.lua" and path ~= "Core/Plain.lua" then
+            assert(loadfile("Core/ItemSources.lua"))("KlausisLittleHelpers", target)
         end
-        chunk("KlausisLittleHelpers", env.ns)
+        chunk("KlausisLittleHelpers", target)
     end
+    env.addon = function(path) env.addonInto(path, env.ns) end
     return env
 end
 

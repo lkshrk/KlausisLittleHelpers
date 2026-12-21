@@ -71,7 +71,7 @@ function Teach.Click(tool)
     end
     if Wp.Can("marks") then
         items[#items + 1] = { divider = true }
-        items[#items + 1] = { text = "Mark all", onClick = function() Wp.AddAll(targets, "KLH_CraftSources") end }
+        items[#items + 1] = { text = "Mark all", onClick = function() Wp.AddAll(targets, "KLH_CraftSources_" .. tool.item) end }
     end
     Teach.menuOwner = tool
     UI.DropdownMenu(tool, items)

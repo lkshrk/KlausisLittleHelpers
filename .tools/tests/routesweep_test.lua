@@ -96,6 +96,10 @@ _G.WorldMapFrame = { IsShown = function() return false end, ScrollContainer = {}
 feature.enable()
 eq(watched.QUEST_ACCEPTED and watched.BAG_UPDATE_DELAYED and watched.QUEST_TURNED_IN and watched.QUEST_REMOVED, true, "the sweep events are watched")
 timers = {}
+local writData = ns.Data.Writs
+ns.Data.Writs = nil
+eq(ns.RouteSources.Get("writs").done(700), true, "no writ data: a writ stop is done")
+ns.Data.Writs = writData
 
 local function Point(kind, name, x, y)
     return { kind = kind, name = name, zone = "Zone", mapID = 1, x = x, y = y, wx = x * 1000, wy = y * 1000, instance = 0 }
@@ -142,12 +146,14 @@ RP.Abort()
 
 inLog[1], inLog[2], inLog[3] = 1, 2, 3
 Start({ 1, 2, 3 }, { "quests", "quests", "quests" })
+RunTimers()
 inLog[2] = nil
 Fire("QUEST_ACCEPTED"); Fire("BAG_UPDATE_DELAYED"); Fire("QUEST_REMOVED", 99)
 eq(#timers, 1, "three events in one frame queue one sweep")
 RunTimers()
 eq(Ids(), "1,3", "and it drops the quest that left the log")
 RP.Abort()
+RunTimers()
 Fire("BAG_UPDATE_DELAYED")
 eq(#timers, 0, "no route, no sweep")
 

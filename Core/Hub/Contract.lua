@@ -102,7 +102,9 @@ local function Num(v)
 end
 
 local function Text(v)
-    return Str(v) or (Num(v) and tostring(v)) or nil
+    local n = not Str(v) and Num(v)
+    if n and n == math.floor(n) then return ns.Numbers.Format(n) end
+    return Str(v) or (n and tostring(n)) or nil
 end
 
 local function Tbl(v)

@@ -14,7 +14,7 @@ local h = fx.Install(db, states); h.done[303] = true
 addon("Core/Reputation.lua"); addon("Core/Core.lua"); addon("Core/UI.lua"); addon("Features/RepFinder/Data/Factions.lua"); addon("Features/RepFinder/Data/QuestFixes.lua")
 addon("Features/RepFinder/Data/Hints.lua")
 for _, f in ipairs({ "Standing", "Requirements", "Chains", "Grouping", "PostRace" }) do addon("Features/RepFinder/Logic/" .. f .. ".lua") end
-for _, f in ipairs({ "Givers", "Questie", "Professions", "ChainNames", "Currencies", "Model", "RepQuests" }) do addon("Features/RepFinder/" .. f .. ".lua") end
+for _, f in ipairs({ "Givers", "IndexCache", "Questie", "Professions", "ChainNames", "Currencies", "Model", "RepQuests" }) do addon("Features/RepFinder/" .. f .. ".lua") end
 local R, L = ns.RepFinder, ns.RepFinderLogic
 local list = ns.Data.RepFactions
 list[#list + 1] = { id = GZ, name = "Gadgetzan", group = "classic", start = 3000, kin = "steamwheedle" }
@@ -54,7 +54,7 @@ eq(L.FirstQuest({ zones = {}, repeatable = {}, later = {}, professions = {}, sha
 
 ns.RoutePlanner = { TravelTimes = function(points) local t = {}; for i in ipairs(points) do t[i] = 60 end; return t end }
 ns.GetSettings = function() return {} end
-R.RewardItems = { Get = function() return "Reward" end }
+R.RewardItems = { Prefetch = function() end, Get = function() return "Reward" end }
 R.Connect(_G.QuestieLoader)
 R.StartIndex(function() end); h.Flush()
 R.index = { [GZ] = { 300, 301, 303, 307 }, [BB] = { 300, 301, 302, 303, 305, 307 }, [576] = { 305 }, [SW] = { 306 }, [IF] = { 306 } }

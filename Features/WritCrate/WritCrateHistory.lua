@@ -12,6 +12,11 @@ H.TIER_COLOR = {
 H.TIER_ICON = { cheap = "writCheap", high = "writHigh", dontbuy = "writDontBuy" }
 H.TIER_LABEL = { cheap = "Cheap", ok = "OK", high = "High", dontbuy = "Don't buy" }
 
+local function Yield(check)
+    local A = ns.Async
+    if A then A.Yield(check) end
+end
+
 local function Finite(n)
     return type(n) == "number" and n == n and n ~= math.huge and n ~= -math.huge
 end
@@ -140,6 +145,7 @@ function H.TypicalPrices(history, today, windowDays, fallback, halfLife)
     local first = today - windowDays
     local prices, seen, days = {}, {}, 0
     for id, price in pairs(fallback) do
+        Yield(true)
         local lows = {}
         for day, low in pairs(history[id] or {}) do
             if Finite(day) and day >= first and day < today and ValidPrice(low) then
@@ -173,6 +179,7 @@ function H.DayPrices(history, today, windowDays, fallback)
     local out = {}
     local last = {}
     for day = first, today - 1 do
+        Yield(true)
         local any = false
         local prices, provenance = {}, {}
         for id, price in pairs(fallback) do

@@ -289,6 +289,11 @@ local good, problem = pcall(function()
     itemNames[row.writID] = "Ordre"
     Fire("GET_ITEM_INFO_RECEIVED", row.writID, true)
     eq(#lists, 1, "list built once the names arrive")
+    local function Listening()
+        for _, f in ipairs(frames) do if f.events.GET_ITEM_INFO_RECEIVED then return true end end
+        return false
+    end
+    eq(Listening(), false, "the item-info listener is gone once the names arrived")
     eq(tabClicks, 0, "AH closed: no tab switch")
     local joined = table.concat(lists[1].terms, ";")
     ok(joined:find("Ordrex1", 1, true) and joined:find("Couteaux1", 1, true), joined)
@@ -298,6 +303,7 @@ local good, problem = pcall(function()
     eq(#requested, 2); eq(#lists, 1)
     for _, fn in ipairs(timers) do fn() end
     eq(#lists, 2, "timeout builds the list with data names")
+    eq(Listening(), false, "and after the timeout")
 
     _G.AuctionHouseFrame = { IsShown = function() return true end }
     _G.AuctionatorTabs_Shopping = { Click = function() tabClicks = tabClicks + 1 end }

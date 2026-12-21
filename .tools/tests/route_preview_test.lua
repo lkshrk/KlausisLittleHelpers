@@ -123,7 +123,7 @@ B.RegisterRoutes()
 
 local R = { MapPoint = function(npc) return npc, npc.name end, HintFor = function() end, QuestName = function(id) return "Quest " .. id end }
 ns.RepFinder = R
-addon("Features/RepFinder/RouteGivers.lua")
+addon("Features/RepFinder/Givers.lua"); addon("Features/RepFinder/State.lua"); addon("Features/RepFinder/RouteGivers.lua")
 R.RegisterRoutes()
 R.index = {}
 R.window = { model = { loading = false, byId = { [576] = {} } } }
@@ -136,7 +136,7 @@ local hasIndex, built = true, false
 local turnIns = {}
 for i, quest in ipairs({ 7001, 7002, 7003 }) do turnIns[i] = { quests = { quest }, items = { { 100 + i, 10 } }, rep = 10 } end
 ns.RepTrackerItems = {
-    Built = function() return built end, TurnIns = function(id) return built and id == 576 and turnIns or nil end,
+    Built = function() return built end, Failed = function() return false end, TurnIns = function(id) return built and id == 576 and turnIns or nil end,
     BuildNow = function() built = hasIndex; return built end,
 }
 ns.RepTrackerEvents = {

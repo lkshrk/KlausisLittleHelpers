@@ -54,14 +54,23 @@ end
 function R.RewardItems.Retry(id)
     if states[id] == "failed" then states[id] = nil end
 end
+local function Enqueue(id)
+    if states[id] or Info(id) then return false end
+    Listen()
+    states[id] = "queued"
+    queue[#queue + 1] = id
+    return true
+end
+function R.RewardItems.Prefetch(ids)
+    local added = false
+    for id in pairs(ids) do added = Enqueue(id) or added end
+    if added then Pump() end
+end
 function R.RewardItems.Get(id)
     local name, icon, quality = Info(id)
     if name then return name, icon, quality end
     if states[id] == "failed" or states[id] == "ready" then return "Item unavailable" end
-    if not states[id] then
-        Listen()
-        states[id] = "queued"
-        queue[#queue + 1] = id
+    if Enqueue(id) then
         Pump()
         name, icon, quality = Info(id)
         if name then return name, icon, quality end

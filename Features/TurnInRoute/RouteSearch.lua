@@ -38,18 +38,19 @@ local function HeapPop(hd, hv, size)
 end
 
 -- A ground edge with `hold` ends a walk: a free vertex is never a pass-through hub between two ground edges.
-function G.Dijkstra(vertices, edges, source)
+function G.Dijkstra(vertices, edges, source, hd, hv)
     local n = #vertices
-    local dist, prev, via, done, last = {}, {}, {}, {}, {}
+    local dist, prev, via, last = {}, {}, {}, {}
     for s = 1, 2 * n do dist[s] = math.huge end
     dist[source] = 0
-    local hd, hv, size = {}, {}, 0
+    local size = 0
+    hd, hv = hd or {}, hv or {}
     if dist[source] < math.huge then size = HeapPush(hd, hv, size, 0, source) end
     while size > 0 do
+        ns.Async.Yield()
         local best, s
         best, s, size = HeapPop(hd, hv, size)
-        if not done[s] and best == dist[s] then
-            done[s] = true
+        if best == dist[s] then
             local held = s > n
             for _, edge in ipairs(edges[held and s - n or s]) do
                 if not (held and edge.step == "ground") then
@@ -72,9 +73,9 @@ function G.Dijkstra(vertices, edges, source)
 end
 
 function G.KeyCosts(vertices, edges, keys)
-    local cost, searches = {}, {}
+    local cost, searches, hd, hv = {}, {}, {}, {}
     for a = 1, keys do
-        local dist, prev, via = G.Dijkstra(vertices, edges, a)
+        local dist, prev, via = G.Dijkstra(vertices, edges, a, hd, hv)
         cost[a] = {}
         for b = 1, keys do cost[a][b] = dist[b] end
         searches[a] = { prev = prev, via = via, dist = cost[a] }

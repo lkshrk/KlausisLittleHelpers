@@ -11,10 +11,17 @@ function L.FactionsFor(side)
     return out
 end
 
+local factionIndex, byIdList, byIdCount = {}, nil, 0
+
 function L.FactionById(id)
-    for _, faction in ipairs(ns.Data.RepFactions) do
-        if faction.id == id then return faction end
+    local list = ns.Data.RepFactions
+    if list ~= byIdList or #list ~= byIdCount then
+        factionIndex, byIdList, byIdCount = {}, list, #list
+        for _, faction in ipairs(list) do
+            if factionIndex[faction.id] == nil then factionIndex[faction.id] = faction end
+        end
     end
+    return factionIndex[id]
 end
 
 function L.IsLive(faction, questId)
@@ -37,11 +44,13 @@ end
 local UNKNOWN = {}
 
 local kinById, kinList, kinCount = {}, nil, 0
+local sharedCache = setmetatable({}, { __mode = "k" })
 
 local function KinOf(id)
     local list = ns.Data.RepFactions or {}
     if list ~= kinList or #list ~= kinCount then
         kinById, kinList, kinCount = {}, list, #list
+        sharedCache = setmetatable({}, { __mode = "k" })
         for _, faction in ipairs(list) do
             if kinById[faction.id] == nil then kinById[faction.id] = faction.kin or false end
         end
@@ -49,9 +58,7 @@ local function KinOf(id)
     return kinById[id] or nil
 end
 
-function L.SharedFrom(factionId, rewards)
-    local kin = KinOf(factionId)
-    if not kin or type(rewards) ~= "table" then return nil end
+local function SharedFromOf(factionId, rewards, kin)
     local amounts = {}
     for _, reward in ipairs(rewards) do
         local id, amount = type(reward) == "table" and reward[1], type(reward) == "table" and reward[2]
@@ -64,6 +71,22 @@ function L.SharedFrom(factionId, rewards)
         end
     end
     return bestId
+end
+
+function L.SharedFrom(factionId, rewards)
+    local kin = KinOf(factionId)
+    if not kin or type(rewards) ~= "table" then return nil end
+    local byFaction = sharedCache[rewards]
+    if not byFaction then
+        byFaction = {}
+        sharedCache[rewards] = byFaction
+    end
+    local hit = byFaction[factionId]
+    if hit == nil then
+        hit = SharedFromOf(factionId, rewards, kin) or false
+        byFaction[factionId] = hit
+    end
+    return hit or nil
 end
 
 L.KIN_PLACES = { steamwheedle = "towns" }

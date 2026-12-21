@@ -1,7 +1,7 @@
 local CORE = { "Palette", "Textures", "Style", "Button", "IconButton", "ScrollArea", "ZoneHeader", "HideToggle", "EmptyState", "Window",
-    "ProgressBar", "Grid", "TitleBand", "Panel", "TwoLineRow", "TableRow", "FilterButton", "Menu", "SearchBox" }
-local FILES = { "DemandConfig", "DemandStrings", "DemandCooldown", "DemandFormat", "DemandRemaining", "DemandLogic", "DemandState", "DemandTsm", "DemandCatalog", "DemandStore", "DemandScan", "DemandTooltip",
-    "DemandView", "UI/TeachTool", "UI/SearchHead", "UI/Page", "CraftDemand" }
+    "ProgressBar", "Grid", "TitleBand", "Panel", "ScrollBar", "ScrollList", "TwoLineRow", "TableRow", "FilterButton", "Menu", "SearchBox" }
+local FILES = { "DemandConfig", "DemandStrings", "DemandCooldown", "DemandFormat", "DemandRemaining", "DemandMaterials", "DemandLogic", "DemandState", "DemandTsm", "DemandCatalog", "DemandStore", "DemandScan", "DemandTooltip",
+    "DemandView", "UI/TeachTool", "UI/SearchHead", "UI/RecipeList", "UI/Page", "CraftDemand" }
 local PROFESSIONS = { [171] = "Alchemy", [197] = "Tailoring", [165] = "Leatherworking" }
 local LINES = { 171, 197, 165 }
 local LONG = "A recipe whose name is far longer than any real one so that the row has to cut its title short "
@@ -18,7 +18,7 @@ local STATES = {
     none = { recipes = 1, profession = 165 },
     folded = { recipes = 12, profession = 165, noPass = true },
     full = { recipes = 40, open = true, profession = "all" },
-    capped = { recipes = 40, open = true, profession = "all", cap = 30 },
+    huge = { recipes = 2300, open = true, profession = "all" },
     long = { recipes = 12, open = true, profession = "all", long = true },
     scanning = { recipes = 40, open = true, profession = "all", hold = true },
     setup = { recipes = 12, profession = "all", invalid = { reggold = true, regprofit = true } },
@@ -137,11 +137,11 @@ return function(opts)
         char.order = nil
         if not fx.keepScans then char.scans = nil end
         char.collapsed = st.open and { fail = false, loss = false, nodata = false } or nil
-        D.View.ROW_CAP = st.cap or 200
         D.Catalog.Reset()
         D.Scan.Refresh()
     end
     function fx.Flush() env.RunTimers() end
+
     function fx.Scanned()
         local n = 0
         for _, asked in ipairs(fx.tsm.asked) do
@@ -172,7 +172,7 @@ return function(opts)
     end
     function fx.Done()
         eq(#errors, 0, "crafting_page_fixture: errors under the hub's error handler: " .. tostring(errors[1]))
-        D.Scan.STEP = 40
+        D.Scan.STEP = 200
         for name, v in pairs(saved) do _G[name] = v[1] end
         saved = {}
         env.Restore()

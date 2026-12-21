@@ -16,13 +16,6 @@ local function Info(spell)
     return type(info) == "table" and info or nil
 end
 
-local function Known(spell)
-    local api = _G.C_SpellBook
-    if type(api) ~= "table" or type(api.IsSpellKnown) ~= "function" then return false end
-    local ok, known = pcall(api.IsSpellKnown, spell)
-    return ok and ns.Plain.Flag(known)
-end
-
 function R.Read(spell, now)
     local info = type(spell) == "number" and type(now) == "number" and Info(spell)
     if not info then return nil end
@@ -34,7 +27,7 @@ function R.Read(spell, now)
         if left > length then left = left - WRAP end
         if left > 0 and left <= length then return "running", left end
     end
-    return Known(spell) and "ready" or "unknown"
+    return D.Catalog.Knows(spell) and "ready" or "unknown"
 end
 
 function R.Spell(recipes, seconds)

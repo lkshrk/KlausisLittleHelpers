@@ -22,6 +22,7 @@ local function Notify()
 end
 
 local function Refresh()
+    RT.lastModel, RT.lastFaction = nil, nil
     ns.UI.Watcher.Refresh()
     Notify()
 end
@@ -176,6 +177,8 @@ end
 
 local function View()
     local m = RT.Model()
+    local session = RT.Current()
+    RT.lastModel, RT.lastFaction = m, m and session and session.faction
     if m then return ns.RepTrackerLines.View(m) end
     local elapsed = S.Elapsed(E.Store(), E.Now())
     return { summary = { ns.FarmLogic.ElapsedLine(elapsed) }, rows = {} }

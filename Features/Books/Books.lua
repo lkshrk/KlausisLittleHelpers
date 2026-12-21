@@ -43,8 +43,7 @@ function B.Facts()
     }
     for _, book in ipairs(data.list) do
         ReadQuest(facts, book.quest)
-        local count = Plain(C_Item.GetItemCount(book.item, true))
-        facts.items[book.item] = type(count) == "number" and count or 0
+        facts.items[book.item] = ns.Bags.Count(book.item, "bank")
     end
     for _, m in ipairs(data.milestones or {}) do ReadQuest(facts, m.quest) end
     return facts

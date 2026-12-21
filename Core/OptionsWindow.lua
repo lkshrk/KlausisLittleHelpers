@@ -8,7 +8,7 @@ local MARK_SECONDS = 3
 local WHEEL_STEP, SCROLL_INSET, CLIP_PAD = 40, 6, 2
 
 local WIDGET = { toggle = "Checkbox", select = "Dropdown", range = "Slider", execute = "Action",
-    input = "Input", header = "Header", description = "Paragraph" }
+    input = "Input", list = "List", header = "Header", description = "Paragraph" }
 
 local GRID = { toggle = true, action = true }
 
@@ -91,10 +91,22 @@ function Win.DropPending()
     ns.Widgets.Kit.Pending = {}
 end
 
+local function Notify(f)
+    return function(...)
+        local done = f(...)
+        if done then Changed() end
+        return done
+    end
+end
+
 local function Opts(control)
     local opts = setmetatable({}, { __index = control })
     if control.set then opts.set = function(value) control.set(value); Changed() end end
     if control.run then opts.run = function() control.run(); Changed() end end
+    if control.add then
+        opts.add, opts.remove = Notify(control.add), Notify(control.remove)
+        if control.setMode then opts.setMode = Notify(control.setMode) end
+    end
     return opts
 end
 

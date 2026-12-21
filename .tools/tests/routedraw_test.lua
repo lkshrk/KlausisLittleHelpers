@@ -40,7 +40,8 @@ local function Frame()
 end
 _G.CreateFrame = function() return Frame() end
 _G.UIParent = Frame()
-_G.hooksecurefunc = function() end
+local hooks = {}
+_G.hooksecurefunc = function(_, method, fn) hooks[method] = fn end
 _G.C_Timer = { After = function(_, fn) fn() end }
 _G.LibStub = nil
 _G.QuestieLoader = nil
@@ -49,6 +50,7 @@ _G.WorldMapFrame = {
     IsShown = function() return true end,
     GetMapID = function() return 1 end,
     HookScript = function(self, _, fn) self.onShow = fn end,
+    OnMapChanged = function() end, OnCanvasScaleChanged = function() end, OnFrameSizeChanged = function() end,
 }
 
 local good, problem = pcall(function()
@@ -69,6 +71,8 @@ local good, problem = pcall(function()
     end
     local before = #frames
     V.Init({ Font = Label }, hbd)
+    eq(hooks.OnCanvasScaleChanged, V.QueueSettled, "a zoom waits for the scale to settle")
+    eq(hooks.OnMapChanged, V.QueueDraw, "a map change draws on the next frame")
     local lineLayer, markerLayer = frames[before + 1], frames[before + 2]
     local other = Frame()
     other:SetFrameLevel(2923)
@@ -243,43 +247,75 @@ local good, problem = pcall(function()
     eq(#path, 2, "a walk with a known path is drawn as its joined pieces, not as a bow")
     eq(path[1].x2, 100); eq(path[1].y2, -50); eq(path[2].x1, 100); eq(path[2].x2, 300, "from point to point")
     eq(path[1].color[1], 1); eq(path[1].thickness, 3, "in the ground colour and width")
-    eq(asked[#asked], true, "the first step of a draw may be built")
+    for _, build in ipairs(asked) do eq(build, false, "the draw only reads the path cache, it never builds") end
     answer = false
     V.Draw()
     eq(#LastShown(), 16, "a walk nothing is known about keeps the bow")
-    local draws = 0
-    ns.RoutePath.Points = function()
-        draws = draws + 1
-        if draws == 1 then return nil end
+    local built = 0
+    ns.RoutePath.Points = function(_, build)
+        if build ~= false then built = built + 1 end
+        if built == 0 then return nil end
         return { 0, 0, 100, 50, 200, 50, 300, 0 }
     end
     V.Draw()
-    eq(draws, 2, "a step not built in time is drawn through its nodes and the draw runs again")
-    eq(#LastShown(), 3, "which shows the built line")
-    draws = 0
-    ns.RoutePath.Points = function()
-        draws = draws + 1
+    eq(built, 1, "a step not built yet is built once, by the paths job")
+    eq(#LastShown(), 3, "and the draw shows the built line")
+    built = 0
+    ns.RoutePath.Points = function(_, build)
+        if build ~= false then built = built + 1 end
         local points = { 0, 0, 100, 50, 300, 0 }
-        points.coarse = draws < 3 or nil
+        points.coarse = built < 3 or nil
         return points
     end
     V.Draw()
-    eq(draws, 3, "a line still coarse is drawn as it is and the draw runs again until it is refined")
+    eq(built, 3, "the paths job refines a coarse line until it is done")
     eq(#LastShown(), 2)
-    local clock = 0
-    _G.debugprofilestop = function()
-        clock = clock + 5
-        return clock
+
+    local clock, timers, cache, draws = 0, {}, {}, 0
+    _G.debugprofilestop = function() clock = clock + 5; return clock end
+    _G.C_Timer = { After = function(_, fn) timers[#timers + 1] = fn end }
+    ns.RoutePath.Points = function(step, build)
+        if build ~= false then cache[step] = { 0, 0, 100, 50, 300, 0 } end
+        return cache[step]
     end
-    asked = {}
-    ns.RoutePath.Points = function(_, build)
-        asked[#asked + 1] = build
-        return { 0, 0, 300, 0 }
-    end
-    V.Attach({ { stop = P(300, 0), steps = { walk, walk, walk } } }, function() return true end)
+    local function Walk() return { kind = "ground", from = P(0, 0), to = P(300, 0) } end
+    V.Attach({ { stop = P(300, 0), steps = { Walk(), Walk(), Walk() } } }, function() return true end)
+    local draw = V.Draw
+    V.Draw = function() draws = draws + 1; return draw() end
     V.Draw()
-    eq(asked[1], true); eq(asked[3], false, "once the draw has spent its time, later steps are only read")
+    eq(#LastShown(), 4, "a frame builds one step; the others are drawn through their nodes meanwhile")
+    local ticks = 0
+    while #timers > 0 and ticks < 50 do
+        ticks = ticks + 1
+        table.remove(timers, 1)()
+    end
+    ok(ticks >= 2, "the paths are built over several frames: " .. ticks)
+    eq(#LastShown(), 6, "and the map redraws with every built line")
+    ok(draws >= 2, "the job redraws the map when it is done")
+
+    draws = 0
+    V.QueueSettled(); V.QueueSettled(); V.QueueSettled()
+    while #timers > 0 do table.remove(timers, 1)() end
+    eq(draws, 1, "a zoom draws once, after the scale has settled")
+    V.Draw = draw
     _G.debugprofilestop = nil
+    _G.C_Timer = { After = function(_, fn) fn() end }
+
+    local hides = 0
+    for _, l in ipairs(made) do
+        local hide = l.Hide
+        l.Hide = function(self) hides = hides + 1; return hide(self) end
+    end
+    V.Draw()
+    eq(hides, 0, "a redraw with the same lines hides none of them")
+    _G.WorldMapFrame.IsShown = function() return false end
+    V.Draw()
+    eq(#LastShown(), 0, "closing the map hides the route")
+    hides = 0
+    V.Draw()
+    V.Draw()
+    eq(hides, 0, "while the map is closed a route change touches no line")
+    _G.WorldMapFrame.IsShown = function() return true end
     ns.RoutePath = nil
     eq(V.Clip(-10, 0, -5, 0, 0, 0, 10, 10), nil, "fully outside")
     local a, b = V.Clip(-10, 5, 20, 5, 0, 0, 10, 10)

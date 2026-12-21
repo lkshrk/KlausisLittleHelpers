@@ -67,5 +67,23 @@ local empty = UI.FilterButton(UIParent, { label = "Show", choices = {}, onPick =
 empty:SetState("a")
 eq(empty.text, "Show", "no choices: the bare label"); eq(empty.filterKey, nil)
 
+local same = {}
+local short = UI.FilterButton(UIParent, { label = "A", group = same, choices = { { key = "a", text = "x" } }, onPick = function() end })
+local long = UI.FilterButton(UIParent, { label = "A", group = same, choices = { { key = "a", text = ("x"):rep(30) } }, onPick = function() end })
+local alone = UI.FilterButton(UIParent, { label = "A", choices = { { key = "a", text = "x" } }, onPick = function() end })
+short:SetState("a"); long:SetState("a"); alone:SetState("a")
+eq(#same, 2); eq(short:GetWidth(), long:GetWidth(), "buttons of one group share the widest one's width")
+ok(alone:GetWidth() < long:GetWidth(), "a button outside the group keeps its own width")
+local growing = { { key = "a", text = "x" } }
+local pair = {}
+local first = UI.FilterButton(UIParent, { label = "A", group = pair, choices = function() return growing end, onPick = function() end })
+local second = UI.FilterButton(UIParent, { label = "A", group = pair, choices = { { key = "a", text = "x" } }, onPick = function() end })
+first:SetState("a"); second:SetState("a")
+local before = first:GetWidth()
+growing[1].text = ("x"):rep(30)
+second:SetState("a")
+ok(second:GetWidth() > before, "a member's longer choice widens the group")
+eq(first:GetWidth(), second:GetWidth(), "every member is refit, not only the one set")
+
 UI.DropdownMenu, UI.ShowLinesTooltip = realDropdown, realTip
 env.Restore()

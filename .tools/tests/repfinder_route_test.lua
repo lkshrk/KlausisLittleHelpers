@@ -109,7 +109,7 @@ local completed = {}
 local REASON = "Rep givers are not loaded yet. Open the Reputation page, then add them again."
 local function Fails(fn) local stops, reason = fn(); return stops == nil and reason == REASON end
 rawset(C_QuestLog, "IsQuestFlaggedCompleted", function(id) return completed[id] == true end)
-addon("Features/RepFinder/Givers.lua"); addon("Features/RepFinder/Map.lua"); addon("Features/RepFinder/MapMarks.lua"); addon("Features/RepFinder/RouteGivers.lua")
+addon("Features/RepFinder/Givers.lua"); addon("Features/RepFinder/State.lua"); addon("Features/RepFinder/Map.lua"); addon("Features/RepFinder/MapMarks.lua"); addon("Features/RepFinder/RouteGivers.lua")
 local R = ns.RepFinder
 local Src, Mix = ns.RouteSources, ns.RouteMix
 R.RegisterRoutes()
@@ -249,13 +249,21 @@ Reset({ 529 }); R.index = {}
 R.window = { model = Real(Fm(529, { Q(10, 0.1) })) }
 eq(source.count(), 1); R.outdated = true
 eq(source.count(), nil, "an outdated model reads as not loaded")
-local builds = 0
+local builds, refreshes, prebuilds = 0, 0, 0
+local realQueue, realPrebuild = R.QueueRefresh, R.Prebuild
+R.QueueRefresh = function() refreshes = refreshes + 1 end
+R.Prebuild = function() prebuilds = prebuilds + 1 end
 R.BuildModel = function() builds = builds + 1; return Real(Fm(529, { Q(10, 0.1), Q(11, 0.2) })) end
-eq(#source.collect(), 2, "collect builds a fresh model on a click"); eq(builds, 1)
+eq(#source.collect(), 1, "collect reads the last model while it is outdated"); eq(builds, 0, "and never builds one in the click")
+eq(refreshes, 1, "it queues the background rebuild instead")
 R.window, R.outdated = nil, false
-eq(source.count(), nil, "no page, no count"); eq(#source.collect(), 2, "collect builds without a page"); eq(builds, 2)
+eq(source.count(), nil, "no page, no count"); ok(Fails(source.collect), "without any model collect cannot read")
+eq(builds, 0, "and still builds nothing in the click")
+while timers[1] do table.remove(timers, 1)() end
+eq(prebuilds, 1, "it starts the background build for the next add")
 R.index = nil
 ok(Fails(source.collect), "without the index collect cannot read")
+R.QueueRefresh, R.Prebuild = realQueue, realPrebuild
 
 Reset({ 529, 530 }); R.index = {}
 R.window = { model = Real(Fm(529, { Q(10, 0.1), Q(11, 0.2) }), Fm(530, { Q(10, 0.1), Q(12, 0.3) })) }

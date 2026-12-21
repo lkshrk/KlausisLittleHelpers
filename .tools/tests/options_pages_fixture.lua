@@ -104,13 +104,18 @@ return function(opts)
         for line in toc:lines() do
             local path = line:match("^(Features\\%S+%.lua)")
             if path then
-                local loaded, why = pcall(assert(loadfile((path:gsub("\\", "/")))), "KlausisLittleHelpers", stub)
+                local loaded, why = pcall(addonInto, (path:gsub("\\", "/")), stub)
                 ok(loaded, path .. " loads: " .. tostring(why))
             end
         end
         toc:close()
         ns.GetSettings = stub.GetSettings
         fx.Settings = stub.GetSettings
+        function fx.AddFeature(spec)
+            ns.FEATURE_CLIENTS[spec.key] = "all"
+            everySpec[spec.key] = spec
+            everyKey[#everyKey + 1] = spec.key
+        end
         local forever = true
         local ctx = { isLoaded = function(name) return not fx.missing[name] end, settings = stub.GetSettings, profiles = profiles,
             title = function(name) return name end }

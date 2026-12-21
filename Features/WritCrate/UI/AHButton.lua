@@ -39,7 +39,11 @@ local function RefreshHub()
     if ns.Hub then ns.Hub.Refresh() end
 end
 
+local MARKET = "KLH_WritMarket"
+P.MARKET_KEY = MARKET
+
 function P.ForgetMarket()
+    ns.Async.Cancel(MARKET)
     market = nil
     RefreshHub()
 end
@@ -71,14 +75,15 @@ end
 
 function P.RefreshMarket()
     if not depth.ahOpen or P.Scanning() then return end
-    local ok, result = pcall(function()
+    ns.Async.Cancel(MARKET)
+    ns.Async.Run(MARKET, function()
         local settings = Settings()
         return P.MarketIndex(ns.WritState.Snapshot(settings), settings)
+    end, function(good, result)
+        market = good and result or nil
+        P.PaintMarket()
+        RefreshHub()
     end)
-    market = ok and result or nil
-    if not ok then _G.geterrorhandler()(result) end
-    P.PaintMarket()
-    RefreshHub()
 end
 
 function P.MarketResult()

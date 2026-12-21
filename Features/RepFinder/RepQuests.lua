@@ -48,6 +48,7 @@ function RepQuests.Repeatables(factionID)
     if not faction or faction.noQuests or not R.index then return out end
     local fixes = ns.Data.RepQuestFixes
     for _, id in ipairs(R.index[factionID] or {}) do
+        ns.Async.Yield()
         local rep = R.StepRep(id, factionID)
         local entry = rep and rep > 0 and R.Static(id)
         local shared = entry and ns.RepFinderLogic.SharedFrom(factionID, entry.data[F_REP])

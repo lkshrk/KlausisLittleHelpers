@@ -6,6 +6,23 @@ local P = ns.WritPlanner
 local Terms = P.Terms
 local Unit = P.Unit
 
+local HISTORY_CHUNK = 8
+
+--- provider.history in chunks, so a running job can pause between them.
+function P.History(provider, ids)
+    if #ids <= HISTORY_CHUNK then return provider.history(ids) end
+    local out, chunk = {}, {}
+    for i, id in ipairs(ids) do
+        chunk[#chunk + 1] = id
+        if #chunk == HISTORY_CHUNK or i == #ids then
+            for k, v in pairs(provider.history(chunk)) do out[k] = v end
+            chunk = {}
+            ns.Async.Yield(true)
+        end
+    end
+    return out
+end
+
 local function HalfLife(settings)
     local n = settings.halfLife
     if type(n) ~= "number" or n ~= n or n < 1 or n > 21 then return 4 end
@@ -70,7 +87,7 @@ function P.PriceCheck(r, settings, history)
     for id in pairs(prices) do ids[#ids + 1] = id end
     local provider = ns.Prices.Provider()
     if not history and not (provider and provider.history) then return SourceCheck(r, settings, provider) end
-    history = history or provider.history(ids)
+    history = history or P.History(provider, ids)
     if not next(history) then return { reason = "none" } end
     local today = P.Today()
     local typical, anyDays = H.TypicalPrices(history, today, settings.historyDays, prices, HalfLife(settings))
@@ -139,6 +156,7 @@ local function IndexAt(input, prices, which, share, cache)
     if not cache[prices] then
         local writs, crates = MarketSources(copy)
         cache[prices] = { rep = writs, favor = crates }
+        ns.Async.Yield(true)
     end
     return P.TopMean(cache[prices][which], share)
 end
@@ -153,7 +171,7 @@ function P.MarketIndex(input, settings, history, today)
     local provider = ns.Prices.Provider()
     local noHistory = not history and not (provider and provider.history)
     local usualPrices = noHistory and ns.Prices.UsualPrices(neutral.prices, provider) or nil
-    history = history or (noHistory and {}) or provider.history(ids)
+    history = history or (noHistory and {}) or P.History(provider, ids)
     today = today or P.Today()
     local dayPrices = next(history) and H.DayPrices(history, today, settings.historyDays, neutral.prices) or {}
     local out, cache = {}, {}
@@ -179,6 +197,7 @@ function P.MarketIndex(input, settings, history, today)
             else
                 local daily, low, high = {}, nil, nil
                 for _, d in ipairs(dayPrices) do
+                    ns.Async.Yield(true)
                     local u, _, sources = IndexAt(neutral, d.prices, which, share, cache)
                     if u then
                         ---@cast sources -nil

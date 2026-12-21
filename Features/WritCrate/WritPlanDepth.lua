@@ -17,6 +17,7 @@ local LIVE_MIN_QTY = P.LIVE_MIN_QTY
 
 function P.StopDepth()
     depth.run = nil
+    ns.Async.Cancel(P.CALC_KEY)
     if depth.queue then depth.queue:Cancel() end
 end
 
@@ -78,28 +79,29 @@ end
 
 local Fetch
 
-local function Round(run, closed)
-    if depth.run ~= run then return end
-    local D = ns.WritDepth
-    while true do
-        run.rounds = run.rounds + 1
-        local needs = RNeeds(run.latest)
-        local prices = D.EffectivePrices(needs, run.listings, run.scan)
-        local nr = P.Calculate(prices, run.base, state.mode, P.CurrentTarget(), state.pick)
-        run.seen[#run.seen + 1] = nr
-        if not Planned(nr) then break end
-        local nextNeeds = RNeeds(nr)
-        local missing = NeedIDs(nextNeeds, run.listings, run.tried, run.minQty)
-        if run.rounds >= MAX_ROUNDS or SameNeeds(needs, nextNeeds) then break end
-        run.latest = nr
-        if #missing > 0 then
-            if closed or not depth.ahOpen then break end
-            Fetch(run, missing)
-            return
-        end
-    end
+local function EndRound(run)
     depth.run = nil
     FinishDepth(run)
+end
+
+local function Round(run, closed)
+    if depth.run ~= run then return end
+    run.rounds = run.rounds + 1
+    local needs = RNeeds(run.latest)
+    local prices = ns.WritDepth.EffectivePrices(needs, run.listings, run.scan)
+    local mode, target, pick = state.mode, P.CurrentTarget(), state.pick
+    P.RunCalc(function() return P.Calculate(prices, run.base, mode, target, pick) end, function(nr)
+        if depth.run ~= run then return end
+        run.seen[#run.seen + 1] = nr
+        if not Planned(nr) then return EndRound(run) end
+        local nextNeeds = RNeeds(nr)
+        local missing = NeedIDs(nextNeeds, run.listings, run.tried, run.minQty)
+        if run.rounds >= MAX_ROUNDS or SameNeeds(needs, nextNeeds) then return EndRound(run) end
+        run.latest = nr
+        if #missing == 0 then return Round(run, closed) end
+        if closed or not depth.ahOpen then return EndRound(run) end
+        Fetch(run, missing)
+    end)
 end
 
 Fetch = function(run, ids)

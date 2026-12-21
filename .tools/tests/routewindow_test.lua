@@ -127,10 +127,10 @@ _G.wipe = function(t) for k in pairs(t) do t[k] = nil end return t end
 local meta = { keys = { 'quests' } }
 ns.RouteState = { legs = {}, Meta = function() return meta end, SetMeta = function(keys) meta = { keys = keys } end,
     Start = noop, SetStart = noop, Waypoints = noop, SetWaypoints = noop, Save = noop }
-ns.RouteSources = { Get = function() end, Words = ns.RouteSources.Words, WaypointSteps = function() return {} end }
+ns.RouteSources = { Get = function() end, Words = ns.RouteSources.Words, WaypointSteps = function() return {} end, Planning = function() return false end }
 ns.RouteMix = { LeftOut = function() return 0 end, Add = noop, SetLeftOut = noop, SetMessage = noop, QuestLogDriven = function() return true end }
-ns.RouteView = { Attach = noop, Init = noop, Draw = noop }
-ns.RouteWaypoints = { Attach = noop, Init = noop, Guided = function() return false end, Marks = function() return false end,
+ns.RouteView = { Attach = noop, Init = noop, Draw = noop, QueueDraw = noop, PreparePaths = noop }
+ns.RouteWaypoints = { Attach = noop, Init = noop, MarkLegs = function() return 0 end, Guided = function() return false end, Marks = function() return false end,
     Guidance = noop, NewRoute = noop, RemoveRoute = noop, ArrowLeg = noop,
     FollowArrow = noop, Navigable = function() return false end }
 ns.RoutePause = { Attach = noop, IsPaused = function() return false end, Clear = noop, Update = noop, PassEntrances = noop }

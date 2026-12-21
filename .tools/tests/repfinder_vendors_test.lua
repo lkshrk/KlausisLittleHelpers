@@ -8,7 +8,7 @@ local good, problem = pcall(function()
     addon("Features/RepFinder/Givers.lua"); addon("Features/RepFinder/Map.lua"); addon("Features/RepFinder/RewardQuest.lua"); addon("Features/RepFinder/Vendors.lua")
     for _, f in ipairs({ "Style", "VendorLine", "RewardsPage" }) do addon("Features/RepFinder/UI/" .. f .. ".lua") end
     local R, UI = ns.RepFinder, ns.UI
-    R.RewardItems = { Get = function(id) return "Reward " .. id, 123, 3 end, Retry = function() end, Failed = function() return false end }
+    R.RewardItems = { Prefetch = function() end, Get = function(id) return "Reward " .. id, 123, 3 end, Retry = function() end, Failed = function() return false end }
     ns.GetSettings = function() return {} end
     ns.Data = {
         RepRewardCosts = {},

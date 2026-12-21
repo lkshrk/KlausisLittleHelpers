@@ -5,7 +5,7 @@ for _, f in ipairs({ "Palette", "Textures", "Style", "ZoneHeader", "HideToggle",
 addon("Core/Reputation.lua"); addon("Core/Waypoints.lua"); addon("Features/RepFinder/Logic/Standing.lua")
 for _, f in ipairs({ "Givers", "Map", "Professions", "RewardQuest", "State", "Vendors", "UI/Style", "UI/VendorLine", "UI/RewardsPage" }) do addon("Features/RepFinder/" .. f .. ".lua") end
 local R, UI = ns.RepFinder, ns.UI
-R.RewardItems = { Get = function(id) return "Reward " .. id, 123, 3 end, Retry = function() end, Failed = function() return false end }
+R.RewardItems = { Prefetch = function() end, Get = function(id) return "Reward " .. id, 123, 3 end, Retry = function() end, Failed = function() return false end }
 local done = {}
 _G.C_QuestLog = { IsQuestFlaggedCompleted = function(id) return done[id] == true end }
 _G.C_Item = { GetItemCount = function() return 0 end }

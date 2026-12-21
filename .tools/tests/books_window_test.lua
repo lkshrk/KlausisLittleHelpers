@@ -142,7 +142,7 @@ do
     eq(mark:IsEnabled(), false); eq(Lines(mark, env)[2], "Every book is already marked.")
 
     local route = win.header.route
-    eq(route.width, 88); eq(route:GetText(), "Route"); eq(route.height, 22)
+    eq(route.width, 88); eq(route:GetText(), "Route"); eq(route.height, 22); eq(fx.win.header.markAll.width, 88, "Mark all matches Route beside it")
     tip = Lines(route, env)
     eq(tip[1], "Add to the route"); eq(tip[2], "Adds every book left on this continent or on all.")
     ok(not Has(tip, "Replaces the current route."))
@@ -294,7 +294,7 @@ do
     local shown = fx.shows[#fx.shows]
     eq(shown.point.x, row.book.spots[1].x, "the pin shows the book's spot")
     local add = fx.adds[#fx.adds]
-    eq(add.key, "KLH_BooksPin", "the pin adds under its own defer key")
+    eq(add.key, "KLH_BooksPin_" .. row.book.quest, "the pin adds under a defer key of its book")
     local path = false
     for _, t in ipairs(add.targets) do if t.x == row.book.path.x and t.y == row.book.path.y then path = true end end
     ok(path, "with TomTom the pin also marks the path")

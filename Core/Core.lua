@@ -67,6 +67,11 @@ function ns.Print(msg)
     print("|cff0cd29dKLH:|r " .. tostring(msg))
 end
 
+function ns.Trim(text)
+    if type(text) ~= "string" then return "" end
+    return text:match("^%s*(.-)%s*$")
+end
+
 -- A feature missing from this table loads on no client.
 ns.FEATURE_CLIENTS = {
     TustUIXPBar = "all",
@@ -84,6 +89,15 @@ ns.FEATURE_CLIENTS = {
     Guidance = "forever",
     Prices = "forever",
     CraftDemand = "forever",
+}
+
+ns.CLIENT_COMMANDS = {
+    rep = "RepFinder",
+    repfarm = "RepTracker",
+    books = "Books",
+    writs = "WritCratePlanner",
+    soulstone = "SoulstoneReminder",
+    demand = "CraftDemand",
 }
 
 function ns.ClientAllows(key, isForever)
@@ -291,7 +305,7 @@ local function OnSlash(msg)
         return
     end
     local fn = commands[name:lower()]
-    local ownerKey = commandOwner[name:lower()]
+    local ownerKey = commandOwner[name:lower()] or ns.CLIENT_COMMANDS[name:lower()]
     local owner = ns.features[ownerKey or ""]
     local missing = owner and ns.MissingAddons(owner, AddonLoaded) or {}
     if fn then

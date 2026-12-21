@@ -96,9 +96,13 @@ class DetectTest(unittest.TestCase):
 
 
 class ClientTest(unittest.TestCase):
-    def run_client(self, installed, recorded, step_ok=None, dry=False, tables=None):
+    def run_client(self, installed, recorded, step_ok=None, dry=False, tables=None, cache=None):
         d = tempfile.TemporaryDirectory()
         self.addCleanup(d.cleanup)
+        if cache is None:
+            cache = pathlib.Path(d.name) / "cache"
+            (cache / "klh" / "foreverdb" / "1.60.1.71542" / "items-detail").mkdir(parents=True)
+            (cache / "klh" / "foreverdb" / "current.json").write_text(json.dumps({"build": "1.60.1.71542", "complete": True}))
         rep = report.Report(d.name)
         calls = []
 
@@ -117,7 +121,8 @@ class ClientTest(unittest.TestCase):
             return pathlib.Path("/nonexistent/%s" % build)
 
         sources = dict(recorded, questie="1.1.15")
-        with mock.patch.object(client.builds, "installed",
+        with mock.patch.dict(os.environ, {"XDG_CACHE_HOME": str(cache)}), \
+                mock.patch.object(client.builds, "installed",
                                side_effect=lambda p, *a: installed[p]), \
                 mock.patch.object(client.builds, "load_sources", return_value=sources), \
                 mock.patch.object(client.wago, "tables", side_effect=fake_tables), \
@@ -135,6 +140,22 @@ class ClientTest(unittest.TestCase):
         self.assertEqual(fetched, ["1.60.1.71542", "12.1.7.71586"])
         self.assertFalse(g.failed)
         self.assertEqual(g.used, {"forever": "1.60.1.71542", "retail": "12.1.7.71586"})
+
+    def test_recipes_read_the_foreverdb_items_of_its_own_build(self):
+        cache = tempfile.TemporaryDirectory()
+        self.addCleanup(cache.cleanup)
+        installed = {"wowf": "1.60.1.71542", "wow": "12.1.7.71586"}
+        recorded = {"forever": "1.60.1.71542", "retail": "12.1.7.71586"}
+        root = pathlib.Path(cache.name) / "klh" / "foreverdb"
+        g, calls, _ = self.run_client(installed, recorded, cache=cache.name)
+        self.assertNotIn("--items", calls[0][1], "no ForeverDB cache")
+        self.assertTrue(g.failed, "and the report says so")
+        items = root / "1.60.1.71346" / "items-detail"
+        items.mkdir(parents=True)
+        (root / "current.json").write_text(json.dumps({"build": "1.60.1.71346", "complete": True}))
+        g, calls, _ = self.run_client(installed, recorded, cache=cache.name)
+        self.assertEqual(calls[0][1][-2:], ["--items", str(items)], "ForeverDB's build, not the client's")
+        self.assertFalse(g.failed)
 
     def test_stops_after_failing_step(self):
         g, calls, _ = self.run_client(

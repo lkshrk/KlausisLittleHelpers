@@ -3,14 +3,42 @@ local _, ns = ...
 local R = ns.RepFinder or {}
 ns.RepFinder = R
 
-local travel, retime = {}, true
+local travel, retime, asked = {}, true, 0
+local RETIME_AFTER = 600
+local timedAt
+
+function R.Memo(on)
+    R.memo = on and { state = {}, standing = {}, gates = {} } or nil
+end
+
+function R.TrackGates(...)
+    local gates = R.memo and R.memo.gates
+    for i = 1, select("#", ...) do
+        local pair = select(i, ...)
+        if gates and type(pair) == "table" and type(pair[1]) == "number" and type(pair[2]) == "number" then
+            gates[pair[1]] = gates[pair[1]] or {}
+            gates[pair[1]][pair[2]] = true
+        end
+    end
+end
 
 local function GiverKey(giver)
     return giver.mapID .. ":" .. giver.x .. ":" .. giver.y
 end
 
 function R.Retime()
-    retime = true
+    retime, asked = true, asked + 1
+end
+
+local function Where()
+    local api = _G.C_Map
+    local map = api and api.GetBestMapForUnit and ns.Plain.Number(api.GetBestMapForUnit("player"))
+    return map, _G.GetTime and _G.GetTime() or 0
+end
+
+function R.RetimeIfMoved()
+    local map, now = Where()
+    if not timedAt or map ~= timedAt.map or now - timedAt.time > RETIME_AFTER then R.Retime() end
 end
 
 function R.TravelTime(giver)
@@ -18,7 +46,10 @@ function R.TravelTime(giver)
 end
 
 function R.UpdateTravel(givers)
-    local fresh = retime and {} or travel
+    local since, fresh, full = asked, {}, retime
+    if not retime then
+        for key, time in pairs(travel) do fresh[key] = time end
+    end
     local byKey, keys = {}, {}
     for _, giver in pairs(givers) do
         local key = GiverKey(giver)
@@ -35,7 +66,7 @@ function R.UpdateTravel(givers)
             points[i] = { mapID = giver.mapID, x = giver.x, y = giver.y }
         end
         local settings = ns.GetSettings("TurnInRoute")
-        local ok, times = pcall(ns.RoutePlanner.TravelTimes, points, { hearth = settings.useHearth, teleports = settings.useTeleports })
+        local ok, times = ns.Async.Try(ns.RoutePlanner.TravelTimes, points, { hearth = settings.useHearth, teleports = settings.useTeleports })
         if ok and times == nil then return end
         if not ok then
             geterrorhandler()(times)
@@ -43,7 +74,30 @@ function R.UpdateTravel(givers)
         end
         for i, key in ipairs(keys) do fresh[key] = times and tonumber(times[i]) or math.huge end
     end
-    travel, retime = fresh, false
+    travel = fresh
+    if asked == since then retime = false end
+    if full then
+        local map, now = Where()
+        timedAt = { map = map, time = now }
+    end
+end
+
+function R.ChainContext(faction)
+    local set = {}
+    for _, id in ipairs(R.index and faction and R.index[faction.id] or {}) do set[id] = true end
+    local factionId = faction and faction.id
+    local prevs, nexts, names, reps = {}, {}, {}, {}
+    local function Once(cache, fn)
+        return function(id)
+            if cache[id] == nil then cache[id] = fn(id) or false end
+            return cache[id] or nil
+        end
+    end
+    return { prev = Once(prevs, function(id) return R.PrevQuest(id, set) end), next = Once(nexts, R.NextQuest), name = Once(names, R.QuestName),
+        completed = R.Completed, steps = {}, rep = function(id)
+            if not reps[id] then reps[id] = { R.StepRepFor(id, faction, factionId) } end
+            return reps[id][1], reps[id][2]
+        end }
 end
 
 local function Outside(id, set)
@@ -100,6 +154,7 @@ local function Extras(faction, recs, set, ctx, chainCtx, onlyCompleted)
     local L = ns.RepFinderLogic
     local extra, completed = {}, {}
     for id, chain in pairs(ParentChains(recs, set)) do
+        ns.Async.Yield(true)
         local x = (not onlyCompleted or chainCtx.completed(id)) and L.IsLive(faction, id) and R.Record(id, faction.id, set)
         if x then
             x.outside = true
@@ -124,6 +179,36 @@ local function Discovered(id)
     return type(data) == "table" and type(data.name) == "string" and data.name ~= ""
 end
 
+local function Snapshot(gates)
+    local out = {}
+    for factionId, at in pairs(gates or {}) do out[factionId] = { value = R.Standing(factionId), at = at } end
+    return out
+end
+
+function R.StandingCrossed(model)
+    for factionId, gate in pairs(model.gates or {}) do
+        local now = R.Standing(factionId)
+        for value in pairs(now ~= gate.value and gate.at or {}) do
+            if (now >= value) ~= (gate.value >= value) then return true end
+        end
+    end
+    for _, fm in ipairs(model.factions or {}) do
+        local data = not fm.currency and C_Reputation.GetFactionDataByID(fm.faction.id)
+        if data and fm.standing and data.reaction ~= nil and data.reaction ~= fm.standing.reaction then return true end
+    end
+    return false
+end
+
+function R.UpdateStandings(model)
+    local L = ns.RepFinderLogic
+    for _, fm in ipairs(model.factions or {}) do
+        if not fm.currency then
+            fm.standing = L.Standing(C_Reputation.GetFactionDataByID(fm.faction.id), fm.faction.start)
+            fm.discovered = Discovered(fm.faction.id)
+        end
+    end
+end
+
 local function RaceFields(fm)
     local races = ns.Data.RepRewardRaces and ns.Data.RepRewardRaces[fm.faction.id]
     if not races then return end
@@ -146,6 +231,10 @@ local function FallbackModel(message, indexing)
     end
     R.AddCurrencies(model, model.factions)
     return model
+end
+
+function R.LoadingModel()
+    return FallbackModel("Loading quests from Questie...", true)
 end
 
 local function AllShared(rec, lookup)
@@ -178,9 +267,17 @@ function R.BuildModel()
     if R.notice then return FallbackModel(R.notice) end
     if R.building or not R.index then return FallbackModel("Loading quests from Questie...", R.building and true or nil) end
     local L = ns.RepFinderLogic
-    local ctx = { level = UnitLevel("player"), standing = R.Standing, factionName = ns.Reputation.FactionName, questName = R.QuestName }
+    R.Memo(true)
+    local names = {}
+    local function FactionName(id)
+        if names[id] == nil then names[id] = ns.Reputation.FactionName(id) or false end
+        return names[id] or nil
+    end
+    local ctx = { level = UnitLevel("player"), standing = R.Standing, factionName = FactionName, questName = R.QuestName }
     local list, givers = {}, {}
+    local Yield = ns.Async.Yield
     for _, faction in ipairs(L.FactionsFor(UnitFactionGroup("player"))) do
+        Yield(true)
         local recs, total, done, completed = R.FactionQuests(faction)
         completed = completed or {}
         local chainCtx = R.ChainContext(faction)
@@ -190,12 +287,16 @@ function R.BuildModel()
         local lacking = L.InheritProfessions(recs)
         local array = {}
         for _, rec in pairs(recs) do
+            Yield(true)
             Decorate(rec, ctx, chainCtx)
             array[#array + 1] = rec
             if rec.giver then givers[#givers + 1] = rec.giver end
             givers[#givers + 1] = DropPoint(rec)
         end
-        for _, rec in pairs(completed) do Decorate(rec, ctx, chainCtx) end
+        for _, rec in pairs(completed) do
+            Yield(true)
+            Decorate(rec, ctx, chainCtx)
+        end
         local extra, completedExtra = Extras(faction, recs, set, ctx, chainCtx)
         local _, finishedExtra = Extras(faction, completed, set, ctx, chainCtx, true)
         for id, rec in pairs(finishedExtra) do completed[id] = rec end
@@ -236,8 +337,9 @@ function R.BuildModel()
     end
     R.UpdateTravel(givers)
     local model = { loading = false, factions = {}, byId = {}, available = 0, repeatableNow = 0 }
-    local fms, today, seen = {}, R.Today(), { available = {}, repeatableNow = {} }
+    local fms, starts, today, seen = {}, {}, R.Today(), { available = {}, repeatableNow = {} }
     for _, f in ipairs(list) do
+        Yield(true)
         for _, rec in ipairs(f.array) do
             rec.time = R.TravelTime(rec.giver)
             rec.dropTime = DropPoint(rec) and R.TravelTime(rec.dropFrom) or nil
@@ -256,11 +358,7 @@ function R.BuildModel()
         }
         RaceFields(fm)
         local nextGroup = L.NextCatalogReward(fm.rewards, standing.reaction, fm.raceFree)
-        if nextGroup then
-            local names = {}
-            for i, id in ipairs(nextGroup.items) do names[i] = R.RewardItems.Get(id) end
-            fm.next = { standing = nextGroup.standing, items = names }
-        end
+        if nextGroup then fm.next = { standing = nextGroup.standing, items = nextGroup.items } end
         fm.repNow = L.RepNow(fm)
         fm.discovered = Discovered(f.faction.id)
         fm.upcoming = L.Upcoming(f.faction, today)
@@ -268,10 +366,16 @@ function R.BuildModel()
         fm.exalted = standing.reaction == L.STANDINGS[#L.STANDINGS][2]
         fms[#fms + 1] = fm
         model.byId[f.faction.id] = fm
+        for id, rec in pairs(fm.recs or {}) do
+            if rec.startItem and rec.canStart and not rec.inProgress then starts[#starts + 1] = { fm = fm, id = id } end
+        end
         Distinct(model, "available", groups.availableIds, seen)
         Distinct(model, "repeatableNow", groups.repeatableIds, seen)
     end
     R.AddCurrencies(model, fms)
     model.factions = L.OrderFactions(fms)
+    model.starts = starts
+    model.gates = Snapshot(R.memo and R.memo.gates)
+    R.Memo(false)
     return model
 end

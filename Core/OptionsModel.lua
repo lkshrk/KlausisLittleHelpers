@@ -5,7 +5,7 @@ ns.OptionsModel = M
 
 local DEFAULT_ORDER = 100
 local SEPARATOR = "."
-local KINDS = { toggle = true, select = true, range = true, execute = true, input = true, description = true, header = true }
+local KINDS = { toggle = true, select = true, range = true, execute = true, input = true, list = true, description = true, header = true }
 local SWITCH_LABEL = "Enabled"
 local CLASS = { toggle = "toggle", select = "field", range = "field", input = "input", execute = "action" }
 local INHERITED = { get = true, set = true, func = true, confirm = true, disabled = true, hidden = true }
@@ -182,6 +182,16 @@ local function Control(node, kind)
             local func = Member(node, "func")
             if Callable("func", func) then return Call(node, "func", func) end
         end
+        control.items = function() return Value(node, "get") end
+        control.modes = option.modes
+        local function Caller(field)
+            return function(...)
+                local member = Member(node, field)
+                if Callable(field, member) then return Call(node, field, member, ...) end
+            end
+        end
+        control.add, control.remove = Caller("add"), Caller("remove")
+        if option.setMode ~= nil then control.setMode = Caller("setMode") end
     elseif kind ~= "description" and kind ~= "header" then
         control.get = function() return Value(node, "get") end
         control.set = function(value)

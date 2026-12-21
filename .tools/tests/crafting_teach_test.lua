@@ -1,9 +1,8 @@
 local Build = setfenv(assert(loadfile(".tools/tests/crafting_page_fixture.lua")), getfenv(1))()
+local List = assert(loadfile(".tools/tests/crafting_list.lua"))()
 
 local function RowOf(panel, name)
-    for _, frame in ipairs(panel.rows) do
-        if frame.ShowColumn and frame:Cell("name"):GetText() == name then return frame end
-    end
+    return List.Find(panel, function(frame) return frame.ShowColumn and frame:Cell("name"):GetText() == name end)
 end
 
 local function Is(fs, UI, name)
@@ -28,16 +27,16 @@ do
     eq(RowOf(panel, "Recipe 10"):Cell("gold"):GetText(), "13s", "capped by the cooldown like a passing row")
     eq(RowOf(panel, "Recipe 3"):Cell("gold"):GetText(), "-", "no profit keeps the dash")
     local order = {}
-    for _, frame in ipairs(panel.rows) do
+    List.Each(panel, function(frame)
         if frame.ShowColumn then order[#order + 1] = frame:Cell("name"):GetText() end
-    end
+    end)
     eq(table.concat(order, ","):match("Recipe 5,(.-),Recipe 11"), "Recipe 6,Recipe 2,Recipe 10", "failing rows order by it by default")
     eq(page.model.passed, 3, "the pass count does not change"); eq(page.model.sections[2].count, 3)
     env.Fire(panel.columnLabels[6].columnHead, "OnClick")
     order = {}
-    for _, frame in ipairs(panel.rows) do
+    List.Each(panel, function(frame)
         if frame.ShowColumn then order[#order + 1] = frame:Cell("name"):GetText() end
-    end
+    end)
     eq(table.concat(order, ","):match("Recipe 9,(.-),Recipe 11"), "Recipe 10,Recipe 2,Recipe 6", "and Gold/day ascending reverses them")
     local e = D.Store.Unpack(fx.charData.craftDemand.scans.regular, D.Catalog.Entries(), "regular").byItem[1002]
     eq(e.potential, 20000, "the value is stored with the scan")
@@ -128,8 +127,8 @@ do
     eq(#shows, 1); eq(linked[2], "link:" .. row4.item, "Ctrl+click without a located source keeps the game's modified click")
     env.Fire(row4, "OnLeave")
     local plain
-    for _, row in ipairs(page.panel.pool) do
-        if row:IsShown() and not row.teachTool:IsShown() then plain = row break end
+    for _, row in ipairs(List.Frames(page.panel)) do
+        if row.teachTool and not row.teachTool:IsShown() then plain = row break end
     end
     ok(plain, "a learned or trainer recipe row")
     env.Fire(plain, "OnEnter")
@@ -149,7 +148,7 @@ do
     menu.items[2].onClick()
     eq(#shows, 2); eq(shows[2].title, "Bert (Item 7012)"); eq(shows[2].point.mapID, 1420)
     menu.items[4].onClick()
-    eq(#adds, 1); eq(adds[1].key, "KLH_CraftSources"); eq(#adds[1].targets, 2); eq(adds[1].targets[1].title, "Anna (Item 7012)")
+    eq(#adds, 1); eq(adds[1].key, "KLH_CraftSources_7012"); eq(#adds[1].targets, 2); eq(adds[1].targets[1].title, "Anna (Item 7012)")
     eq(adds[1].targets[2].mapID, 1420)
     marks, menu = false, nil
     env.Fire(tool, "OnClick")
@@ -172,13 +171,13 @@ do
     local panel = page.panel
     local function LossRows()
         local out, on = {}, false
-        for _, frame in ipairs(panel.rows) do
+        List.Each(panel, function(frame)
             if not frame.ShowColumn then
                 on = frame.label:GetText() == "No profit"
             elseif on then
                 out[#out + 1] = frame:Cell("name"):GetText() .. " " .. frame:Cell("profit"):GetText()
             end
-        end
+        end)
         return table.concat(out, ",")
     end
     eq(LossRows(), "Recipe 11 none,Recipe 3 none,Recipe 7 none", "without TSM's saved text the loss is unknown")
@@ -190,9 +189,7 @@ do
     end
     env.Fire(page.band.refresh, "OnClick"); env.RunTimers()
     eq(LossRows(), "Recipe 11 0c,Recipe 7 -3s,Recipe 3 -1.2g", "the smallest loss first by default")
-    for _, frame in ipairs(panel.rows) do
-        if frame.ShowColumn and frame:Cell("name"):GetText() == "Recipe 3" then ok(Is(frame:Cell("profit"), UI, "red"), "in red") end
-    end
+    ok(Is(RowOf(panel, "Recipe 3"):Cell("profit"), UI, "red"), "in red")
     env.Fire(panel.columnLabels[5].columnHead, "OnClick")
     eq(panel.columnLabels[5]:GetText(), "Profit"); eq(LossRows(), "Recipe 11 0c,Recipe 7 -3s,Recipe 3 -1.2g", "Profit descending: a loss sorts as a negative number")
     env.Fire(panel.columnLabels[5].columnHead, "OnClick")

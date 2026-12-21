@@ -5,6 +5,18 @@ local R = ns.RepFinder or {}
 ns.RepFinder = R
 
 R.view = { faction = nil, selected = {}, expanded = {}, search = nil }
+R.BUILD = "KLH_RepFinderBuild"
+
+function R.CachedModel()
+    return R.window and R.window.model or R.model
+end
+
+function R.CurrentModel()
+    local model = R.CachedModel()
+    if not model then return end
+    if R.outdated and R.QueueRefresh then R.QueueRefresh() end
+    return model
+end
 
 function R.Settings()
     return ns.GetSettings("RepFinder")

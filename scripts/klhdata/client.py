@@ -45,8 +45,19 @@ def fetch(group, build, names):
     return None
 
 
-def steps(forever, retail, fdir, rdir):
-    return [("recipes", script("recipes-data.py", forever, str(fdir))),
+def recipe_items(group):
+    build = builds.foreverdb_build()
+    folder = build and paths.cache("foreverdb") / build / "items-detail"
+    if folder and folder.is_dir():
+        return ["--items", str(folder)]
+    group.check("foreverdb items", False, "no ForeverDB item records%s, so crafted items the client lacks get no binding; "
+                "run foreverdb.py fetch, then recipes-data.py --unknown piped into foreverdb.py fetch-items"
+                % (" for build %s" % build if build else ""))
+    return []
+
+
+def steps(forever, retail, fdir, rdir, items=()):
+    return [("recipes", script("recipes-data.py", forever, str(fdir), *items)),
             ("taxi", script("taxi-data.py", forever, str(fdir))),
             ("icon names forever", script("icon-display-names.py", "forever", forever, str(fdir))),
             ("icon names retail", script("icon-display-names.py", "retail", retail, str(rdir))),
@@ -72,7 +83,7 @@ def run(report, args):
     rdir = fdir and fetch(group, retail, DISPLAY_RETAIL)
     if not rdir:
         return
-    for name, argv in steps(forever, retail, fdir, rdir):
+    for name, argv in steps(forever, retail, fdir, rdir, recipe_items(group)):
         if not proc.step(group, name, argv, timeout=1800):
             break
     else:

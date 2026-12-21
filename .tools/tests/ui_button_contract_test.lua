@@ -2,7 +2,7 @@ local SHARED = "^Core/UI/"
 local RAW_BUTTONS = {
     ["Core/Options.lua"] = { 1, "Blizzard AddOns panel entry, native settings look" },
     ["Core/Widgets/Checkbox.lua"] = { 1, "the checkbox hit area over its whole cell" },
-    ["Core/Widgets/Dropdown.lua"] = { 1, "dropdown field face over the surface" },
+    ["Core/Widgets.lua"] = { 1, "K.DropdownFace: the dropdown field face over the surface (settings dropdowns, list mode picker)" },
     ["Core/OptionsSidebar.lua"] = { 1, "settings category rows" },
     ["Features/RepFinder/UI/Style.lua"] = { 1, "page arrows, skinned as buttons" },
     ["Features/RepFinder/UI/QuestRow.lua"] = { 3, "quest rows, rep hover box, loss icon hover" },
@@ -14,11 +14,15 @@ local RAW_BUTTONS = {
     ["Features/Books/UI/BookRow.lua"] = { 1, "book rows" },
     ["Features/TurnInRoute/RouteStopRow.lua"] = { 1, "route stop rows" },
     ["Core/Hub/Rail.lua"] = { 2, "rail lines (section and running) and the +N more slot" },
-    ["Features/WritCrate/WritCrateUse.lua"] = { 1, "secure action button" },
     ["Features/WritCrate/UI/OptionRow.lua"] = { 1, "plan option rows" },
     ["Features/WritCrate/UI/Controls.lua"] = { 3, "target host skinned as a button, standing arrow inside it, the standing line click area" },
 }
-local TEMPLATED_RAW = { ["Core/Options.lua"] = true, ["Features/WritCrate/WritCrateUse.lua"] = true }
+local TEMPLATED_RAW = { ["Core/Options.lua"] = true }
+local SECURE = 'CreateFrame%("Button",[^\n]-"SecureActionButtonTemplate"%)'
+
+local function Unsecured(text)
+    return (text:gsub(SECURE, ""))
+end
 local SKIN_API = "Core/Skin.lua"
 
 local function Sources()
@@ -39,19 +43,22 @@ local function Count(text, pattern)
 end
 
 local function RawFinding(path, text)
+    text = Unsecured(text)
     local raw = Count(text, 'CreateFrame%("Button"') + Count(text, 'CreateFrame%("CheckButton"')
     local allowed = RAW_BUTTONS[path]
     return raw ~= (allowed and allowed[1] or 0)
 end
 ok(RawFinding("Core/Hub/Seed.lua", 'local b = CreateFrame("Button", nil, p)'), "seeded: an unlisted raw button in a Hub file is flagged")
 ok(not RawFinding("Core/Hub/Seed.lua", "local b = 1"), "and a clean one is not")
+ok(not RawFinding("Features/Seed.lua", 'local b = CreateFrame("Button", NAME, UIParent, "SecureActionButtonTemplate")'), "a secure action button is exempt by category")
+ok(RawFinding("Features/Seed.lua", 'local s = CreateFrame("Button", NAME, UIParent, "SecureActionButtonTemplate")\nlocal b = CreateFrame("Button", nil, p)'), "seeded: a raw button beside a secure one is still flagged")
 
 local seen = {}
 for _, path in ipairs(Sources()) do
     local f = io.open(path, "r")
     ok(f, path .. " readable")
     if f and not path:find(SHARED) then
-        local text = f:read("*a")
+        local text = Unsecured(f:read("*a"))
         local raw = Count(text, 'CreateFrame%("Button"') + Count(text, 'CreateFrame%("CheckButton"')
         local allowed = RAW_BUTTONS[path]
         if raw > 0 or allowed then

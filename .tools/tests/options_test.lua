@@ -93,7 +93,7 @@ ns.FEATURE_CLIENTS.A, ns.FEATURE_CLIENTS.B = "forever", "retail"
 
 eq(ns.RequiresText({ "A", "B" }, function(n) return n == "B" and "|cffff0000Bee|r" or "" end), "Requires: A, Bee")
 
-assert(loadfile("Core/OptionsModel.lua"))("KlausisLittleHelpers", ns)
+addon("Core/OptionsModel.lua")
 local function valid(tab, name)
     local entries = ns.OptionsModel.Entries(tab)
     ok(#entries > 0, name .. " has entries")
@@ -114,8 +114,7 @@ local stub = setmetatable({
     UI = { Layout = ns.UI.Layout }, Data = {}, RoutePlanner = {}, WritState = {}, WritSearch = {}, WritPage = { HubSection = { id = "writs" } },
 }, { __index = ns })
 for _, path in ipairs({ "Features/TustUIXPBar/TustUIXPBar.lua", "Features/QuestSync/QuestieRXPSync.lua", "Features/TurnInRoute/RouteStopRow.lua", "Features/TurnInRoute/RoutePage.lua", "Features/TurnInRoute/TurnInRouteSources.lua", "Features/TurnInRoute/TurnInRoute.lua", "Features/WritCrate/WritCratePlanner.lua" }) do
-    local chunk = assert(loadfile(path))
-    chunk("KlausisLittleHelpers", stub)
+    addonInto(path, stub)
 end
 eq(#specs, 4)
 local pageOf = {}
@@ -153,8 +152,7 @@ local toc = assert(io.open("KlausisLittleHelpers.toc", "r"))
 for line in toc:lines() do
     local path = line:match("^(Features\\%S+%.lua)")
     if path then
-        local chunk = assert(loadfile((path:gsub("\\", "/"))))
-        local loaded, why = pcall(chunk, "KlausisLittleHelpers", everyStub)
+        local loaded, why = pcall(addonInto, (path:gsub("\\", "/")), everyStub)
         ok(loaded, path .. " loads: " .. tostring(why))
     end
 end
@@ -209,6 +207,7 @@ local settingTypes = { toggle = true, range = true, select = true, input = true 
 local currentSettings
 local settingsOf = {}
 everyStub.GetSettings = function(key) return settingsOf[key] or currentSettings end
+everyStub.GetDB = function() return { global = {} } end
 checkSettingsContract = function(featureSpecs, inventory, report)
 for feature in pairs(inventory) do
     report(featureSpecs[feature] ~= nil and type(featureSpecs[feature].options) == "function", feature .. " inventory feature is current")

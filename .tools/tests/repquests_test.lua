@@ -17,7 +17,7 @@ local db = {
 local h = fx.Install(db, { [204] = 6 })
 addon("Core/Reputation.lua"); addon("Core/Core.lua"); addon("Core/UI.lua"); addon("Features/RepFinder/Data/Factions.lua"); addon("Features/RepFinder/Data/QuestFixes.lua")
 for _, f in ipairs({ "Standing", "Requirements", "Chains", "Grouping", "PostRace" }) do addon("Features/RepFinder/Logic/" .. f .. ".lua") end
-addon("Features/RepFinder/Givers.lua"); addon("Features/RepFinder/Questie.lua"); addon("Features/RepFinder/Professions.lua"); addon("Features/RepFinder/RepQuests.lua")
+addon("Features/RepFinder/Givers.lua"); addon("Features/RepFinder/IndexCache.lua"); addon("Features/RepFinder/Questie.lua"); addon("Features/RepFinder/Professions.lua"); addon("Features/RepFinder/RepQuests.lua")
 local R = ns.RepFinder
 R.Connect(_G.QuestieLoader)
 ns.Data.RepQuestFixes = { [210] = { maxRep = { 609, 3000 } }, [211] = { maxRep = { 576, 1 } }, [212] = { minRep = { 609, 9000 } } }

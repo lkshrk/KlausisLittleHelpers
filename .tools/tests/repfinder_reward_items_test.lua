@@ -70,6 +70,28 @@ eventFrame.scripts.OnEvent(eventFrame, "ITEM_DATA_LOAD_RESULT", 101, false)
 eq(items.Get(101), "Loading item...", "late failure cannot fail a retry")
 timers[timerStart + 2]()
 eq(#requests, beforeLate, "stale timeout cannot affect retry")
+addon("Features/RepFinder/RewardItems.lua")
+items = ns.RepFinder.RewardItems
+requests, info = {}, { [201] = "Cached" }
+_G.C_Item.RequestLoadItemDataByID = function(id) requests[#requests + 1] = id end
+local ids = { [201] = true }
+for id = 202, 211 do ids[id] = true end
+items.Prefetch(ids)
+eq(#requests, 8, "prefetch loads in the background, eight at a time")
+local cached = false
+for _, id in ipairs(requests) do if id == 201 then cached = true end end
+ok(not cached, "an item the client already has is not requested")
+items.Prefetch(ids)
+eq(#requests, 8, "a second prefetch adds nothing")
+eq(items.Get(202), "Loading item...", "a prefetched item reads as loading")
+eq(#requests, 8, "and is not requested again")
+info[202] = "Early"
+eventFrame.scripts.OnEvent(eventFrame, "ITEM_DATA_LOAD_RESULT", 202, true)
+eq(items.Get(202), "Early", "the row finds it loaded")
+eq(#requests, 9, "a finished load starts the next queued one")
+items.Prefetch({})
+eq(#requests, 9, "an empty prefetch does nothing")
+
 _G.C_Timer = oldTimer
 _G.CreateFrame = old
 _G.C_Item = nil

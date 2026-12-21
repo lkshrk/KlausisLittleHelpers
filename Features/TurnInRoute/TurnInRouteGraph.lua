@@ -20,6 +20,7 @@ function G.FlightTimes(nodes, paths, speed)
         end
     end
     for m = 1, k do
+        ns.Async.Yield()
         local viaM = time[m]
         for i = 1, k do
             local toM = time[i][m]
@@ -100,9 +101,11 @@ function G.GroundEdges(vertices, speed, detour, gated, walk)
         edges[a], free[a] = {}, Free(v, gated)
         stay[a] = gated and (free[a] or (walk ~= nil and not v.node and v.kind ~= "gate")) or nil
     end
+    local Yield = ns.Async.Yield
     for a = 1, #vertices do
         local va = vertices[a]
         for b = a + 1, #vertices do
+            Yield()
             local vb = vertices[b]
             local yards = va.instance == vb.instance and walk and walk(va, vb)
             if yards == nil and (free[a] or free[b] or Shares(va, vb)) then
@@ -248,6 +251,7 @@ local function Exact(cost, keys)
     for mask = 1, full do dp[mask], from[mask] = {}, {} end
     for j = 1, m do dp[pow[j - 1]][j] = cost[keys[1]][keys[j + 1]] end
     for mask = 1, full do
+        ns.Async.Yield()
         local row = dp[mask]
         for j = 1, m do
             local here = row[j]

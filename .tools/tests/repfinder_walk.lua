@@ -36,6 +36,7 @@ function W.Visible(o, root)
 end
 
 local KINDS = {
+    { "iconCell", function(o) return o.klhKind == "iconCell" end },
     { "columnHeader", function(o) return o.columnHeader end },
     { "cellHit", function(o) return o.cellHit end },
     { "tableRow", function(o) return o.ShowColumn and o.SetRowWidth end },

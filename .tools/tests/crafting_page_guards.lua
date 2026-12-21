@@ -1,11 +1,12 @@
 -- Runs in the calling test's environment (setfenv): ok, eq and the fixtures' globals are that file's.
 local HUB = assert(loadfile(".tools/tests/hub_walk_lists.lua"))()
 local Build = setfenv(assert(loadfile(".tools/tests/crafting_page_fixture.lua")), getfenv(1))()
+local List = assert(loadfile(".tools/tests/crafting_list.lua"))()
 local GRID = assert(loadfile(".tools/tests/hub_grid.lua"))()
 local Checks = assert(loadfile(".tools/tests/layout_panel_checks.lua"))()
 
-local STATES = { "typical", "outdated", "passing", "mine", "single", "unlearned", "one", "none", "folded", "full", "capped", "long", "scanning", "setup", "notsm" }
-local ROWS = { typical = 16, outdated = 16, passing = 7, mine = 12, single = 8, unlearned = 4, one = 2, none = 0, folded = 3, full = 44, capped = 34, long = 16, scanning = 14,
+local STATES = { "typical", "outdated", "passing", "mine", "single", "unlearned", "one", "none", "folded", "full", "long", "scanning", "setup", "notsm" }
+local ROWS = { typical = 16, outdated = 16, passing = 7, mine = 12, single = 8, unlearned = 4, one = 2, none = 0, folded = 3, full = 44, long = 16, scanning = 14,
     setup = 0, notsm = 0 }
 local ACTIONS = { setup = 3, notsm = 0 }
 local HOVER_FLOOR = { notsm = 0 }
@@ -34,7 +35,7 @@ function G.Design(ctx)
     local lists = Lists(W)
     local fx = Run({ atlases = "all" }, "typical")
     local L = fx.ns.UI.Layout
-    local row = fx.page.panel.rows[2]
+    local row = List.Frames(fx.page.panel)[2]
     row:SetHeight(30)
     local found = table.concat(Controls(fx.page, W.Allow({ { "tableRow", "seed" }, { "zoneHeader", "seed" } }), L), "; ")
     ok(found:find("tableRow at " .. row:GetWidth() .. "x30", 1, true), "seeded: a 30 px recipe row is flagged: " .. found)
@@ -102,13 +103,14 @@ function G.Tooltips(ctx)
         fx.Done()
     end
     local seed = Run({}, "typical")
-    local row = seed.page.panel.rows[3]
+    local row = List.Frames(seed.page.panel)[3]
     local enter = row.scripts.OnEnter
     row:SetScript("OnEnter", function() end)
     local _, quiet = Hover(seed.page, seed.env.Fire, seed.ns.UI, W.Allow({}), W.Allow({}), W.Allow({}))
     local want = Hoverable(seed.page, W, false)
     ok(quiet < want, "seeded: a silent recipe row drops the count under the derived bar: " .. quiet .. " of " .. want)
     row:SetScript("OnEnter", enter)
+    seed.page.panel.list.box:SetScrollPercentage(1)
     local seedBad = table.concat((Hover(seed.page, seed.env.Fire, seed.ns.UI, W.Allow({}), W.Allow({}), W.Allow({}))), "; ")
     ok(seedBad:find("item tooltip on tableRow", 1, true), "seeded: without its entry the row's item tooltip is flagged: " .. seedBad)
     ok(seedBad:find("teachTool item tooltip on iconButton", 1, true), "seeded: without its entry the teaching item tool is flagged: " .. seedBad)
@@ -186,7 +188,7 @@ local function Columns(fx)
     end
     local sp = search.points[1]
     local right
-    for _, row in ipairs(panel.rows) do
+    for _, row in ipairs(List.Frames(panel)) do
         if row.ShowColumn then
             local _, col = row:Cell(fx.page.model.single and "learned" or "profession")
             right = inset + col.x
@@ -220,7 +222,7 @@ local function Columns(fx)
             bad[#bad + 1] = "name head at " .. at[4]
         end
         if head.arrow:IsShown() then sorted = sorted + 1 end
-        for _, row in ipairs(key and key ~= "name" and panel.rows or {}) do
+        for _, row in ipairs(key and key ~= "name" and List.Frames(panel) or {}) do
             if row.ShowColumn then
                 local _, col = row:Cell(key)
                 local x = inset + col.x + (side == "RIGHT" and col.w or 0)
@@ -233,6 +235,28 @@ local function Columns(fx)
     return bad
 end
 
+local function ListProblems(panel, L)
+    local list, bad, i, prevBottom = panel.list, {}, 0, nil
+    local width = list:ContentWidth()
+    list:ForEachFrame(function(child)
+        i = i + 1
+        local f = child.row or child.header
+        local hp, fp = child:GetParent().points[1], f.points[1]
+        local top = -hp[5] - fp[5]
+        if fp[1] ~= "TOPLEFT" or fp[2] ~= child or fp[4] ~= 0 then bad[#bad + 1] = "row " .. i .. " not on the left edge of its slot" end
+        if prevBottom then
+            local want = prevBottom + (child.header and L.GROUP_GAP or L.ROW_GAP)
+            if top ~= want then bad[#bad + 1] = ("row %d at y %s, want %s"):format(i, top, want) end
+        elseif list.box:GetScrollPercentage() == 0 and top ~= 0 then
+            bad[#bad + 1] = "first row at y " .. top
+        end
+        if f:GetWidth() ~= width then bad[#bad + 1] = ("row %d %s wide, want %s"):format(i, f:GetWidth(), width) end
+        prevBottom = top + f:GetHeight()
+    end)
+    if i > math.floor(list.box:GetHeight() / (L.HEADER_H + L.ROW_GAP)) + 2 then bad[#bad + 1] = i .. " row frames for a " .. list.box:GetHeight() .. " px list" end
+    return bad
+end
+
 local function LayoutSeeds(fx, ctx)
     local UI, W = fx.ns.UI, ctx.W
     local panel = fx.page.panel
@@ -241,11 +265,25 @@ local function LayoutSeeds(fx, ctx)
     local found = table.concat(GRID.Judge("crafting", fx.page, UI, nil, W.Allow({})), "; ")
     ok(found:find("recipes", 1, true) ~= nil, "seeded: the Recipes panel 1 px down is flagged: " .. found)
     sp[5] = sp[5] + 1
-    local rp = panel.rows[4].points[1]
+    local rp = List.Frames(panel)[4].points[1]
     rp[5] = rp[5] - 3
-    found = table.concat(Checks.PanelProblems(panel, ctx, UI.Layout, UI), "; ")
+    found = table.concat(ListProblems(panel, UI.Layout), "; ")
     ok(found:find("row 4", 1, true) ~= nil, "seeded: a recipe row 3 px down is flagged: " .. found)
     rp[5] = rp[5] + 3
+    eq(#ListProblems(panel, UI.Layout), 0, "restored: the list rhythm")
+    local narrow = List.Frames(panel)[2]
+    local w = narrow:GetWidth()
+    narrow:SetWidth(w - 1)
+    found = table.concat(ListProblems(panel, UI.Layout), "; ")
+    ok(found:find("row 2 " .. (w - 1) .. " wide, want " .. w, 1, true) ~= nil, "seeded: a recipe row 1 px narrower is flagged: " .. found)
+    narrow:SetWidth(w)
+    local box = panel.list.box
+    local h = box:GetHeight()
+    box:SetHeight(h / 2)
+    found = table.concat(ListProblems(panel, UI.Layout), "; ")
+    ok(found:find("row frames for a " .. (h / 2) .. " px list", 1, true) ~= nil, "seeded: more frames than a half-height list holds are flagged: " .. found)
+    box:SetHeight(h)
+    eq(#ListProblems(panel, UI.Layout), 0, "restored: width and frame count")
     eq(#BandOf(fx, ctx), 0, "the band passes before the seed")
     local pp = ctx.Point(fx.page.band.refresh, "RIGHT")
     pp[4] = -4
@@ -300,7 +338,9 @@ function G.Layout(ctx)
         local panel = fx.page.panel
         local f = GRID.Judge("crafting", fx.page, UI, nil, rhythm)
         ok(#f == 0, what .. ": the grid guard: " .. table.concat(f, "; "))
-        eq(#panel.rows, ROWS[state], what .. ": headers and rows drawn")
+        eq(panel.list:Count(), ROWS[state], what .. ": headers and rows listed")
+        local list = ListProblems(panel, UI.Layout)
+        ok(#list == 0, what .. ": recipe list: " .. table.concat(list, "; "))
         eq(panel.empty:IsShown(), ROWS[state] == 0, what .. ": the empty state shows only without rows")
         local bad = Checks.PanelProblems(panel, ctx, UI.Layout, UI)
         ok(#bad == 0, what .. ", recipes: " .. table.concat(bad, "; "))

@@ -38,7 +38,7 @@ local function QuestCount(left, page)
     page.countHit:SetScript("OnEnter", function(self)
         local fm = page.fm
         if fm and not fm.questsUnavailable then
-            UI.ShowTooltip(self, ("%d of %d quests completed"):format(fm.done or 0, fm.total or 0))
+            UI.ShowTooltip(self, ("%s of %s quests completed"):format(UI.FormatNumber(fm.done or 0), UI.FormatNumber(fm.total or 0)))
         end
     end)
     page.countHit:SetScript("OnLeave", function() UI.HideTooltip() end)
@@ -105,7 +105,7 @@ function R.UI.QuestList(page, handlers)
     local function AddRows(state, recs, fm, view)
         for _, rec in ipairs(recs) do
             local row = area:Acquire("row", NewRow)
-            row:SetRowWidth(state.width)
+            row:SetRowWidth(state.width, true)
             row:Update(rec, fm, view)
             page.rows[#page.rows + 1] = row
             Place(state, row, 0, row:GetHeight(), "row:" .. rec.id)

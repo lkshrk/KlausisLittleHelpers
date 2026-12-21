@@ -91,7 +91,8 @@ end
 
 -- saved routes without keys cannot refresh through their sources
 function T.Replan()
-    RP.PlanSources(AllKeys(), ns.GetSettings(KEY), Announce, function() return ns.GetSettings(KEY) end)
+    local keys = AllKeys()
+    ns.RouteSources.Queue(function() RP.PlanSources(keys, ns.GetSettings(KEY), Announce, function() return ns.GetSettings(KEY) end) end)
 end
 
 local function RouteTurnIns()

@@ -15,6 +15,11 @@ PINS = [
      "what": "named icons", "msg": "picker icon catalog"},
     {"file": ".tools/tests/data_test.lua", "pattern": r"eq\(#F, (\d+)\)",
      "what": "reputation factions", "msg": "eq"},
+    {"file": ".tools/tests/recipes_data_test.lua", "pattern": r"eq\(bound, (\d+)",
+     "what": "bop recipes", "msg": "bop rows"},
+    {"file": ".tools/tests/recipes_data_test.lua", "pattern": r"eq\(farmed, (\d+)",
+     "what": "bound materials", "msg": "bound materials"},
+    {"file": DOC, "pattern": r"marks the (\d+) rows", "what": "bop recipes", "source": "bop"},
     {"file": DOC, "pattern": r"gives (\d+) rows", "what": "recipes", "source": "recipes"},
     {"file": DOC, "pattern": r"visual search terms for ([\d,]+) icon IDs",
      "what": "tagged icons", "source": "tagged"},
@@ -36,6 +41,7 @@ def count(path, pattern, stop=None):
 
 COUNTERS = {
     "recipes": lambda: count("Data/Recipes.lua", r"^        \{"),
+    "bop": lambda: count("Data/Recipes.lua", r"^        \{.*, bop = true \},$"),
     "named": lambda: count("Data/IconNames.lua", r"\[\d+\]="),
     "tagged": lambda: count("Data/IconVisualTags.lua", r"^\[\d+\]=", "if not ns.IS_FOREVER"),
     "retail icons": lambda: count("Data/IconDisplayNamesRetail.lua", r"^\[\d+\]="),

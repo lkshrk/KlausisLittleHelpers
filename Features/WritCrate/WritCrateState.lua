@@ -157,35 +157,10 @@ local function CharData()
     return ns.CharData(CHAR_KEY)
 end
 
-function W.ContainerIDs(env)
-    local E = type(env.Enum) == "table" and env.Enum.BagIndex or {}
-    local first = E.Backpack or env.BACKPACK_CONTAINER or 0
-    local last = first + (env.NUM_TOTAL_EQUIPPED_BAG_SLOTS or env.NUM_BAG_SLOTS or 4)
-    local bags, bank = {}, { E.Bank }
-    for id = first, last do bags[#bags + 1] = id end
-    local i = 1
-    while E["CharacterBankTab_" .. i] do
-        bank[#bank + 1] = E["CharacterBankTab_" .. i]
-        i = i + 1
-    end
-    return bags, bank
-end
-
 local function CountBags(ids, into)
-    local C = _G.C_Container
-    if not C or not C.GetContainerNumSlots or not C.GetContainerItemInfo then return 0 end
-    local slots = 0
-    for _, bag in ipairs(ids) do
-        local n = C.GetContainerNumSlots(bag) or 0
-        slots = slots + n
-        for slot = 1, n do
-            local info = C.GetContainerItemInfo(bag, slot)
-            if info and info.itemID then
-                into[info.itemID] = (into[info.itemID] or 0) + (info.stackCount or 1)
-            end
-        end
-    end
-    return slots
+    return ns.Bags.Each(ids, function(_, _, itemID, count)
+        into[itemID] = (into[itemID] or 0) + (count or 1)
+    end)
 end
 
 function W.Observed()
@@ -200,21 +175,19 @@ end
 
 function W.BagCounts()
     local out = {}
-    CountBags((W.ContainerIDs(_G)), out)
+    CountBags(nil, out)
     return out
 end
 
 function W.SealedCounts(sealed)
-    local item = _G.C_Item
     local out = {}
-    if not (item and item.GetItemCount) then return out end
-    for itemID in pairs(sealed or {}) do out[itemID] = item.GetItemCount(itemID) or 0 end
+    for itemID in pairs(sealed or {}) do out[itemID] = ns.Bags.Count(itemID) end
     return out
 end
 
 function W.ScanBank()
     local bank = {}
-    local _, ids = W.ContainerIDs(_G)
+    local ids = ns.Bags.Bank()
     -- No slots means the bank is not readable right now; keep the last scan.
     if CountBags(ids, bank) == 0 then return end
     bank.scannedAt = _G.time and _G.time() or 0
@@ -233,7 +206,7 @@ function W.Snapshot(settings)
     if level and level > 0 then input.level = level end
 
     input.bags = {}
-    CountBags((W.ContainerIDs(_G)), input.bags)
+    CountBags(nil, input.bags)
     for itemID, n in pairs(input.bags) do input.owned[itemID] = n end
     if settings and settings.countBank then
         local bank = CharData().bank

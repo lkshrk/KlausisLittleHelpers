@@ -37,6 +37,15 @@ local function BuildClose(f)
     return b
 end
 
+local function Special(name, on)
+    local list = _G.UISpecialFrames
+    if not name or type(list) ~= "table" then return end
+    for i = #list, 1, -1 do
+        if list[i] == name then table.remove(list, i) end
+    end
+    if on then list[#list + 1] = name end
+end
+
 function UI.Window(opts)
     opts = opts or {}
     local P = UI.Palette
@@ -115,7 +124,13 @@ function UI.Window(opts)
     end)
     f:RestorePosition()
     f:Hide()
-    if opts.keyboard ~= false then f:RegisterEvent("PLAYER_REGEN_ENABLED") end
+    if opts.keyboard ~= false then
+        f:RegisterEvent("PLAYER_REGEN_ENABLED")
+        if opts.name then
+            f:RegisterEvent("PLAYER_REGEN_DISABLED")
+            if InCombat() then Special(opts.name, true) end
+        end
+    end
     f:SetScript("OnShow", function(self)
         if opts.keyboard ~= false and not InCombat() then
             self:EnableKeyboard(true)
@@ -124,7 +139,10 @@ function UI.Window(opts)
         if opts.onShow then opts.onShow() end
     end)
     if opts.keyboard ~= false then
-    f:SetScript("OnEvent", function(self)
+    f:SetScript("OnEvent", function(self, event)
+        -- In combat OnKeyDown is skipped, so the game's own Escape closes the window instead.
+        Special(opts.name, event == "PLAYER_REGEN_DISABLED")
+        if event == "PLAYER_REGEN_DISABLED" then return end
         if self:IsShown() then
             self:EnableKeyboard(true)
             self:SetPropagateKeyboardInput(true)

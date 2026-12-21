@@ -1,9 +1,8 @@
 local Build = setfenv(assert(loadfile(".tools/tests/crafting_page_fixture.lua")), getfenv(1))()
+local List = assert(loadfile(".tools/tests/crafting_list.lua"))()
 
 local function RowOf(panel, name)
-    for _, frame in ipairs(panel.rows) do
-        if frame.ShowColumn and frame:Cell("name"):GetText() == name then return frame end
-    end
+    return List.Find(panel, function(frame) return frame.ShowColumn and frame:Cell("name"):GetText() == name end)
 end
 
 local function Flat(lines)
@@ -117,6 +116,17 @@ do
     eq(table.concat(D.Catalog.Sharing(entries[5]), ","), "Recipe 10", "recipes of one cooldown category share it")
     eq(#D.Catalog.Sharing(entries[1]), 0, "a category on a recipe without a cooldown counts for nothing")
     eq(table.concat(D.View.Row(entries[10], { tier = 0 }).cd.others, ","), "Recipe 5", "the row carries the other recipes")
+    local mark = D.Catalog.Mark()
+    list[10].bop = true
+    D.Catalog.Reset()
+    entries = D.Catalog.Entries()
+    eq(#entries, #list - 1, "a recipe whose item binds on pickup is left out")
+    for _, entry in ipairs(entries) do ok(entry.name ~= "Recipe 10", "no entry for it") end
+    eq(D.Catalog.Recipes(list[10][3]), nil, "no recipes for its item, so no tooltip block")
+    eq(#D.Catalog.Sharing(entries[5]), 0, "and no cooldown shared with it")
+    ok(D.Catalog.Mark() ~= mark, "a stored scan of the old list is outdated")
+    list[10].bop = nil
+    D.Catalog.Reset()
 
     UI.ShowLinesTooltip, UI.ShowItemTooltip, UI.HideTooltip = realLines, realItem, realHide
     fx.Done()

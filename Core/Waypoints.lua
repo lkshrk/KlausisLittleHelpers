@@ -7,6 +7,7 @@ local owners, order, pending, mapKnown = {}, {}, {}, {}
 
 local providers, providerOwners, providerOrder = {}, {}, {}
 local lastProvider, seeded = nil, false
+local sorted
 
 function Wp.Register(spec)
     assert(spec and spec.key and spec.caps, "Waypoints.Register needs key and caps")
@@ -21,17 +22,19 @@ function Wp.Register(spec)
             "an arrow provider needs arrowEmpty and clearArrow")
     end
     providers[spec.key] = spec
+    sorted = nil
 end
 
 local function Sorted()
-    local list = {}
-    for _, spec in pairs(providers) do list[#list + 1] = spec end
-    table.sort(list, function(a, b)
+    if sorted then return sorted end
+    sorted = {}
+    for _, spec in pairs(providers) do sorted[#sorted + 1] = spec end
+    table.sort(sorted, function(a, b)
         local oa, ob = a.order or 99, b.order or 99
         if oa ~= ob then return oa < ob end
         return a.key < b.key
     end)
-    return list
+    return sorted
 end
 
 function Wp.Providers()
@@ -123,8 +126,19 @@ local function Notify(owner)
     end)
 end
 
+local holds, held = {}, false
+
 local function Changed()
+    if next(holds) and not (InCombatLockdown and InCombatLockdown()) then held = true; return end
     for _, owner in ipairs(order) do Notify(owner) end
+end
+
+local function Release(key)
+    holds[key] = nil
+    if held and not next(holds) then
+        held = false
+        Changed()
+    end
 end
 
 local listeners, listenerOrder = {}, {}
@@ -192,18 +206,51 @@ function Wp.Unmarked(targets)
     return out
 end
 
+-- Calls each(item) for every item, as many a frame as fit, as the ns.Async job `key` (a new call replaces a running one).
+-- Returns the sum of each's numbers in this frame; onDone(inline) runs at the end, inline when that was this frame.
+-- OnChanged owners hear the job's marks once, when it ends.
+function Wp.Spread(key, items, each, onDone)
+    local count, inline = 0, true
+    ns.Async.Cancel(key)
+    holds[key] = true
+    local function One(item)
+        local n = each(item)
+        if inline and type(n) == "number" then count = count + n end
+    end
+    -- The first item runs at once even when combat holds the job's first slice back.
+    if items[1] ~= nil then
+        local good, err = ns.Async.Try(One, items[1])
+        if not good then
+            local handler = _G.geterrorhandler and _G.geterrorhandler()
+            if handler then handler(err) end
+        end
+    end
+    ns.Async.Run(key, function()
+        for i = 2, #items do
+            One(items[i])
+            ns.Async.Yield(true)
+        end
+    end, function()
+        Release(key)
+        if onDone then onDone(inline) end
+    end)
+    inline = false
+    return count
+end
+
 function Wp.AddAll(targets, deferKey, onDone)
     assert(deferKey, "Waypoints.AddAll needs a deferKey")
     local inline = true
     ns.UI.Defer(deferKey, function()
         WatchAll()
         local spec = Wp.Provider()
-        if spec and spec.caps.marks then
-            for _, t in ipairs(targets) do
-                if not spec.exists(t, t.title) then spec.mark(t, t.title, {}) end
-            end
+        if not (spec and spec.caps.marks) then
+            if onDone and not inline then onDone() end
+            return
         end
-        if onDone and not inline then onDone() end
+        Wp.Spread("KLH_WaypointsAdd_" .. deferKey, targets, function(t)
+            if Wp.Provider() == spec and not spec.exists(t, t.title) then spec.mark(t, t.title, {}) end
+        end, function() if onDone and not inline then onDone() end end)
     end)
     inline = false
 end

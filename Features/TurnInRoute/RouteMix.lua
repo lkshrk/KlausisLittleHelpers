@@ -66,9 +66,13 @@ function Mix.SetRestoring(on)
     restoring = on
 end
 
+-- Its own coroutine: an ns.Async.Yield inside runs on and never reaches a surrounding job across xpcall.
 function Mix.Guard(fn, ...)
     local args = { ... }
-    return xpcall(function() return fn(unpack(args)) end, function(err) Handler(err); return err end)
+    local co = coroutine.create(function()
+        return xpcall(function() return fn(unpack(args)) end, function(err) Handler(err); return err end)
+    end)
+    return select(2, coroutine.resume(co))
 end
 
 function Mix.Batch(fn, ...)
@@ -341,45 +345,6 @@ function Mix.Gather(keys, opts)
     return g
 end
 
-function Mix.Snapshot(legs)
-    local snap = {}
-    for i, leg in ipairs(legs) do snap[i] = { leg, leg.done } end
-    return snap
-end
-
-function Mix.Intact(snap, legs)
-    if #snap ~= #legs then return false end
-    for i, entry in ipairs(snap) do
-        if legs[i] ~= entry[1] or legs[i].done ~= entry[2] then return false end
-    end
-    return true
-end
-
-function Mix.SameRoute(plan, legs)
-    local function Set(stops)
-        local set, n = {}, 0
-        for _, stop in ipairs(stops) do
-            for k, id in ipairs(stop.questIds) do
-                set[id .. "|" .. tostring(stop.sourceKeys and stop.sourceKeys[k] or "")] = true
-                n = n + 1
-            end
-        end
-        return set, n
-    end
-    local planned, remaining = {}, {}
-    for _, leg in ipairs(plan.route) do planned[#planned + 1] = leg.stop end
-    for _, leg in ipairs(legs) do
-        if not leg.done then remaining[#remaining + 1] = leg.stop end
-    end
-    local a, na = Set(planned)
-    local b, nb = Set(remaining)
-    if na ~= nb then return false end
-    for key in pairs(a) do
-        if not b[key] then return false end
-    end
-    return true
-end
-
 local queued
 
 function Mix.Add(keys, done)
@@ -387,14 +352,21 @@ function Mix.Add(keys, done)
     queued.keys = Mix.Union(queued.keys, keys)
     if done then queued.dones[#queued.dones + 1] = done end
     ns.UI.Defer("KLH_RouteAdd", function()
-        local job = queued
-        if not job then return end
-        queued = nil
-        local last = #job.dones
-        xpcall(function()
+        if not queued or queued.waiting then return end
+        queued.waiting = true
+        ns.RouteSources.Queue(function()
+            local job = queued
+            if not job then return end
+            queued = nil
+            local last = #job.dones
             ns.RoutePlanner.PlanSources(job.keys, ns.GetSettings("TurnInRoute"), function(message, started)
                 for i, fn in ipairs(job.dones) do Mix.Guard(fn, message, started, i < last) end
             end, function() return ns.GetSettings("TurnInRoute") end, { add = true })
-        end, function(err) Handler(err); return err end)
+        end)
     end)
+end
+
+function Mix.CancelAdd()
+    queued = nil
+    ns.RouteSources.CancelPlans()
 end

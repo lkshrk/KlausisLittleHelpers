@@ -18,15 +18,18 @@ Core\Core.lua
 Core\Bindings.lua
 Core\Schema.lua
 Core\Plain.lua
-Core\Tsm.lua
-Core\Prices.lua
-Core\Prices\Auctionator.lua
-Core\Prices\Tsm.lua
-Core\Questie.lua
-Core\ItemSources.lua
+Core\Numbers.lua
+Core\Bags.lua
+Core\Async.lua
+Core\Tsm.lua [AllowLoadGameType camelot]
+Core\Prices.lua [AllowLoadGameType camelot]
+Core\Prices\Auctionator.lua [AllowLoadGameType camelot]
+Core\Prices\Tsm.lua [AllowLoadGameType camelot]
+Core\Questie.lua [AllowLoadGameType camelot]
+Core\ItemSources.lua [AllowLoadGameType camelot]
 Core\Reputation.lua
 Core\GlobalPatterns.lua
-Core\QuestItemCounts.lua
+Core\QuestItemCounts.lua [AllowLoadGameType camelot]
 Core\UI.lua
 Core\Skin.lua
 Core\UI\Palette.lua
@@ -38,6 +41,8 @@ Core\UI\Button.lua
 Core\UI\IconButton.lua
 Core\UI\WindowButton.lua
 Core\UI\ScrollArea.lua
+Core\UI\ScrollBar.lua
+Core\UI\ScrollList.lua
 Core\UI\ProgressBar.lua
 Core\UI\ListRow.lua
 Core\UI\GroupHeader.lua
@@ -85,170 +90,176 @@ Core\Hub\Today.lua
 Core\Hub\TodayReady.lua
 Core\Hub\TodayRunning.lua
 Core\Hub\Helpers.lua
-Data\TaxiPaths.lua
-Data\Teleports.lua
-Data\ZoneGates.lua
-Data\Terrain.lua
-Data\Cities.lua
+Data\TaxiPaths.lua [AllowLoadGameType camelot]
+Data\Teleports.lua [AllowLoadGameType camelot]
+Data\ZoneGates.lua [AllowLoadGameType camelot]
+Data\Terrain.lua [AllowLoadGameType camelot]
+Data\Cities.lua [AllowLoadGameType camelot]
 Data\IconNames.lua
 Data\IconVisualTags.lua
 Data\IconSearchLower.lua
 Data\IconDisplayNamesRetail.lua [AllowLoadGameType standard]
 Data\IconDisplayNamesForever.lua [AllowLoadGameType camelot]
-Data\Writs.lua
-Data\WaylaidCrates.lua
+Data\Writs.lua [AllowLoadGameType camelot]
+Data\WaylaidCrates.lua [AllowLoadGameType camelot]
 Data\Recipes.lua [AllowLoadGameType camelot]
-Features\WritCrate\WritCrateSearch.lua
-Features\WritCrate\WritCrateQuests.lua
-Features\WritCrate\WritCrateState.lua
+Features\WritCrate\WritCrateSearch.lua [AllowLoadGameType camelot]
+Features\WritCrate\WritCrateQuests.lua [AllowLoadGameType camelot]
+Features\WritCrate\WritCrateState.lua [AllowLoadGameType camelot]
 Features\TustUIXPBar\TustUIXPBar.lua
-Features\QuestSync\QuestieRXPSync.lua
-Features\CraftDemand\DemandConfig.lua
-Features\CraftDemand\DemandStrings.lua
-Features\CraftDemand\DemandCooldown.lua
-Features\CraftDemand\DemandFormat.lua
-Features\CraftDemand\DemandRemaining.lua
-Features\CraftDemand\DemandLogic.lua
-Features\CraftDemand\DemandState.lua
-Features\CraftDemand\DemandTsm.lua
-Features\CraftDemand\DemandCatalog.lua
-Features\CraftDemand\DemandStore.lua
-Features\CraftDemand\DemandScan.lua
-Features\CraftDemand\DemandTooltip.lua
-Features\CraftDemand\DemandView.lua
-Features\CraftDemand\UI\TeachTool.lua
-Features\CraftDemand\UI\SearchHead.lua
-Features\CraftDemand\UI\Page.lua
-Features\CraftDemand\CraftDemand.lua
-Features\Guidance\Guidance.lua
-Features\Prices\Prices.lua
-Features\TurnInRoute\TurnInRouteGraph.lua
-Features\TurnInRoute\RouteSearch.lua
-Features\TurnInRoute\RouteDraw.lua
-Features\TurnInRoute\RouteGuide.lua
-Features\TurnInRoute\RouteWaypoints.lua
-Features\TurnInRoute\RoutePause.lua
-Features\TurnInRoute\RouteTerrainGrid.lua
-Features\TurnInRoute\RouteTerrainField.lua
-Features\TurnInRoute\RouteTerrainNear.lua
-Features\TurnInRoute\RouteTerrain.lua
-Features\TurnInRoute\RouteCities.lua
-Features\TurnInRoute\RoutePath.lua
-Features\TurnInRoute\RoutePathCity.lua
-Features\TurnInRoute\RouteZones.lua
-Features\TurnInRoute\RouteTravel.lua
-Features\TurnInRoute\RouteState.lua
-Features\TurnInRoute\RouteSources.lua
-Features\TurnInRoute\RouteMix.lua
-Features\TurnInRoute\RouteAutoFly.lua
-Features\TurnInRoute\RouteRows.lua
-Features\TurnInRoute\RouteLeg.lua
-Features\TurnInRoute\RouteWindow.lua
-Features\TurnInRoute\RouteStopRow.lua
-Features\TurnInRoute\RouteSourcesPanel.lua
-Features\TurnInRoute\RouteStopItems.lua
-Features\TurnInRoute\RouteStopColumns.lua
-Features\TurnInRoute\RouteCurrentStop.lua
-Features\TurnInRoute\RouteStart.lua
-Features\TurnInRoute\RouteStopsPanel.lua
-Features\TurnInRoute\RoutePage.lua
-Features\TurnInRoute\RoutePlanner.lua
-Features\TurnInRoute\RouteStop.lua
-Features\TurnInRoute\RouteProgress.lua
-Features\TurnInRoute\TurnInRouteSources.lua
-Features\TurnInRoute\TurnInRoute.lua
-Features\Books\Data\Books.lua
-Features\Books\Logic.lua
-Features\Books\Route.lua
-Features\Books\UI\Header.lua
-Features\Books\UI\BookRow.lua
-Features\Books\UI\HintBlock.lua
-Features\Books\UI\Page.lua
-Features\Books\Books.lua
-Features\RepFinder\Data\Factions.lua
-Features\RepFinder\Data\Currencies.lua
-Features\RepFinder\Data\Rewards.lua
-Features\RepFinder\Data\RewardVendors.lua
-Features\RepFinder\Data\QuestFixes.lua
-Features\RepFinder\Data\Hints.lua
-Features\RepFinder\Logic\Standing.lua
-Features\RepFinder\Logic\Requirements.lua
-Features\RepFinder\Logic\Chains.lua
-Features\RepFinder\Logic\Grouping.lua
-Features\RepFinder\Logic\PostRace.lua
-Features\RepFinder\Givers.lua
-Features\RepFinder\Questie.lua
-Features\RepFinder\Professions.lua
-Features\RepFinder\RepQuests.lua
-Features\RepFinder\ChainNames.lua
-Features\RepFinder\RewardItems.lua
-Features\RepFinder\Currencies.lua
-Features\RepFinder\Model.lua
-Features\RepFinder\State.lua
-Features\RepFinder\Map.lua
-Features\RepFinder\RewardQuest.lua
-Features\RepFinder\Vendors.lua
-Features\RepFinder\MapMarks.lua
-Features\RepFinder\RouteGivers.lua
-Features\RepFinder\UI\Style.lua
-Features\RepFinder\UI\Crest.lua
-Features\RepFinder\UI\TopFrame.lua
-Features\RepFinder\UI\FactionRow.lua
-Features\RepFinder\UI\HubFactions.lua
-Features\RepFinder\UI\SearchBox.lua
-Features\RepFinder\UI\FilterButton.lua
-Features\RepFinder\UI\PageActions.lua
-Features\RepFinder\UI\WritLink.lua
-Features\RepFinder\UI\Overview.lua
-Features\RepFinder\UI\QuestRow.lua
-Features\RepFinder\UI\StepRow.lua
-Features\RepFinder\UI\QuestList.lua
-Features\RepFinder\UI\ItemEntry.lua
-Features\RepFinder\UI\DetailBody.lua
-Features\RepFinder\UI\DetailMapButton.lua
-Features\RepFinder\UI\DetailPage.lua
-Features\RepFinder\UI\VendorLine.lua
-Features\RepFinder\UI\RewardsPage.lua
-Features\RepFinder\UI\FactionPage.lua
-Features\RepFinder\UI\Page.lua
-Features\RepFinder\Events.lua
-Features\RepFinder\RepFinder.lua
-Features\RepTracker\Data\TurnInCounts.lua
-Features\RepTracker\RepTrackerLogic.lua
-Features\RepTracker\RepTrackerTurnIns.lua
-Features\RepTracker\RepTrackerState.lua
-Features\RepTracker\RepTrackerLines.lua
-Features\RepTracker\RepTrackerEvents.lua
-Features\RepTracker\RepTrackerItems.lua
-Features\RepTracker\RepTrackerRoute.lua
-Features\RepTracker\RepTracker.lua
-Features\RepTracker\RepTrackerHub.lua
-Features\WritCrate\WritCrateHistory.lua
-Features\WritCrate\WritCrateDepth.lua
-Features\WritCrate\WritCrateUse.lua
-Features\WritCrate\WritPlanCore.lua
-Features\WritCrate\WritPlanOptions.lua
-Features\WritCrate\WritPlanPrice.lua
-Features\WritCrate\WritPlanRows.lua
-Features\WritCrate\WritPlanText.lua
-Features\WritCrate\WritPlanRun.lua
-Features\WritCrate\WritPlanDepth.lua
-Features\WritCrate\WritPlanList.lua
-Features\WritCrate\WritPlanEvents.lua
-Features\WritCrate\UI\AHHost.lua
-Features\WritCrate\UI\AHButton.lua
-Features\WritCrate\UI\Layout.lua
-Features\WritCrate\UI\OptionRow.lua
-Features\WritCrate\UI\LineRow.lua
-Features\WritCrate\UI\Controls.lua
-Features\WritCrate\UI\PlanPane.lua
-Features\WritCrate\UI\Page.lua
-Features\WritCrate\WritCratePlanner.lua
+Features\QuestSync\QuestieRXPSync.lua [AllowLoadGameType camelot]
+Features\CraftDemand\DemandConfig.lua [AllowLoadGameType camelot]
+Features\CraftDemand\DemandStrings.lua [AllowLoadGameType camelot]
+Features\CraftDemand\DemandCooldown.lua [AllowLoadGameType camelot]
+Features\CraftDemand\DemandFormat.lua [AllowLoadGameType camelot]
+Features\CraftDemand\DemandRemaining.lua [AllowLoadGameType camelot]
+Features\CraftDemand\DemandMaterials.lua [AllowLoadGameType camelot]
+Features\CraftDemand\DemandLogic.lua [AllowLoadGameType camelot]
+Features\CraftDemand\DemandState.lua [AllowLoadGameType camelot]
+Features\CraftDemand\DemandTsm.lua [AllowLoadGameType camelot]
+Features\CraftDemand\DemandCatalog.lua [AllowLoadGameType camelot]
+Features\CraftDemand\DemandStore.lua [AllowLoadGameType camelot]
+Features\CraftDemand\DemandScan.lua [AllowLoadGameType camelot]
+Features\CraftDemand\DemandTooltip.lua [AllowLoadGameType camelot]
+Features\CraftDemand\DemandView.lua [AllowLoadGameType camelot]
+Features\CraftDemand\UI\TeachTool.lua [AllowLoadGameType camelot]
+Features\CraftDemand\UI\SearchHead.lua [AllowLoadGameType camelot]
+Features\CraftDemand\UI\RecipeList.lua [AllowLoadGameType camelot]
+Features\CraftDemand\UI\Page.lua [AllowLoadGameType camelot]
+Features\CraftDemand\CraftDemand.lua [AllowLoadGameType camelot]
+Features\Guidance\Guidance.lua [AllowLoadGameType camelot]
+Features\Prices\Prices.lua [AllowLoadGameType camelot]
+Features\TurnInRoute\TurnInRouteGraph.lua [AllowLoadGameType camelot]
+Features\TurnInRoute\RouteSearch.lua [AllowLoadGameType camelot]
+Features\TurnInRoute\RouteDraw.lua [AllowLoadGameType camelot]
+Features\TurnInRoute\RouteGuide.lua [AllowLoadGameType camelot]
+Features\TurnInRoute\RouteWaypoints.lua [AllowLoadGameType camelot]
+Features\TurnInRoute\RoutePause.lua [AllowLoadGameType camelot]
+Features\TurnInRoute\RouteTerrainGrid.lua [AllowLoadGameType camelot]
+Features\TurnInRoute\RouteTerrainField.lua [AllowLoadGameType camelot]
+Features\TurnInRoute\RouteTerrainNear.lua [AllowLoadGameType camelot]
+Features\TurnInRoute\RouteTerrain.lua [AllowLoadGameType camelot]
+Features\TurnInRoute\RouteCities.lua [AllowLoadGameType camelot]
+Features\TurnInRoute\RoutePath.lua [AllowLoadGameType camelot]
+Features\TurnInRoute\RoutePathCity.lua [AllowLoadGameType camelot]
+Features\TurnInRoute\RouteZones.lua [AllowLoadGameType camelot]
+Features\TurnInRoute\RouteTravel.lua [AllowLoadGameType camelot]
+Features\TurnInRoute\RouteState.lua [AllowLoadGameType camelot]
+Features\TurnInRoute\RouteSources.lua [AllowLoadGameType camelot]
+Features\TurnInRoute\RouteMix.lua [AllowLoadGameType camelot]
+Features\TurnInRoute\RouteAutoFly.lua [AllowLoadGameType camelot]
+Features\TurnInRoute\RouteRows.lua [AllowLoadGameType camelot]
+Features\TurnInRoute\RouteLeg.lua [AllowLoadGameType camelot]
+Features\TurnInRoute\RouteWindow.lua [AllowLoadGameType camelot]
+Features\TurnInRoute\RouteStopRow.lua [AllowLoadGameType camelot]
+Features\TurnInRoute\RouteSourcesPanel.lua [AllowLoadGameType camelot]
+Features\TurnInRoute\RouteStopItems.lua [AllowLoadGameType camelot]
+Features\TurnInRoute\RouteStopColumns.lua [AllowLoadGameType camelot]
+Features\TurnInRoute\RouteCurrentStop.lua [AllowLoadGameType camelot]
+Features\TurnInRoute\RouteStart.lua [AllowLoadGameType camelot]
+Features\TurnInRoute\RouteStopsPanel.lua [AllowLoadGameType camelot]
+Features\TurnInRoute\RoutePage.lua [AllowLoadGameType camelot]
+Features\TurnInRoute\RoutePlanner.lua [AllowLoadGameType camelot]
+Features\TurnInRoute\RouteStop.lua [AllowLoadGameType camelot]
+Features\TurnInRoute\RouteProgress.lua [AllowLoadGameType camelot]
+Features\TurnInRoute\TurnInRouteSources.lua [AllowLoadGameType camelot]
+Features\TurnInRoute\TurnInRoute.lua [AllowLoadGameType camelot]
+Features\Books\Data\Books.lua [AllowLoadGameType camelot]
+Features\Books\Logic.lua [AllowLoadGameType camelot]
+Features\Books\Route.lua [AllowLoadGameType camelot]
+Features\Books\UI\Header.lua [AllowLoadGameType camelot]
+Features\Books\UI\BookRow.lua [AllowLoadGameType camelot]
+Features\Books\UI\HintBlock.lua [AllowLoadGameType camelot]
+Features\Books\UI\Page.lua [AllowLoadGameType camelot]
+Features\Books\Books.lua [AllowLoadGameType camelot]
+Features\RepFinder\Data\Factions.lua [AllowLoadGameType camelot]
+Features\RepFinder\Data\Currencies.lua [AllowLoadGameType camelot]
+Features\RepFinder\Data\Rewards.lua [AllowLoadGameType camelot]
+Features\RepFinder\Data\RewardVendors.lua [AllowLoadGameType camelot]
+Features\RepFinder\Data\QuestFixes.lua [AllowLoadGameType camelot]
+Features\RepFinder\Data\Hints.lua [AllowLoadGameType camelot]
+Features\RepFinder\Logic\Standing.lua [AllowLoadGameType camelot]
+Features\RepFinder\Logic\Requirements.lua [AllowLoadGameType camelot]
+Features\RepFinder\Logic\Chains.lua [AllowLoadGameType camelot]
+Features\RepFinder\Logic\Grouping.lua [AllowLoadGameType camelot]
+Features\RepFinder\Logic\PostRace.lua [AllowLoadGameType camelot]
+Features\RepFinder\Givers.lua [AllowLoadGameType camelot]
+Features\RepFinder\IndexCache.lua [AllowLoadGameType camelot]
+Features\RepFinder\Questie.lua [AllowLoadGameType camelot]
+Features\RepFinder\Professions.lua [AllowLoadGameType camelot]
+Features\RepFinder\RepQuests.lua [AllowLoadGameType camelot]
+Features\RepFinder\ChainNames.lua [AllowLoadGameType camelot]
+Features\RepFinder\RewardItems.lua [AllowLoadGameType camelot]
+Features\RepFinder\Currencies.lua [AllowLoadGameType camelot]
+Features\RepFinder\Model.lua [AllowLoadGameType camelot]
+Features\RepFinder\State.lua [AllowLoadGameType camelot]
+Features\RepFinder\Map.lua [AllowLoadGameType camelot]
+Features\RepFinder\RewardQuest.lua [AllowLoadGameType camelot]
+Features\RepFinder\Vendors.lua [AllowLoadGameType camelot]
+Features\RepFinder\MapMarks.lua [AllowLoadGameType camelot]
+Features\RepFinder\RouteGivers.lua [AllowLoadGameType camelot]
+Features\RepFinder\UI\Style.lua [AllowLoadGameType camelot]
+Features\RepFinder\UI\Crest.lua [AllowLoadGameType camelot]
+Features\RepFinder\UI\TopFrame.lua [AllowLoadGameType camelot]
+Features\RepFinder\UI\FactionRow.lua [AllowLoadGameType camelot]
+Features\RepFinder\UI\HubFactions.lua [AllowLoadGameType camelot]
+Features\RepFinder\UI\SearchBox.lua [AllowLoadGameType camelot]
+Features\RepFinder\UI\FilterButton.lua [AllowLoadGameType camelot]
+Features\RepFinder\UI\PageActions.lua [AllowLoadGameType camelot]
+Features\RepFinder\UI\WritLink.lua [AllowLoadGameType camelot]
+Features\RepFinder\UI\Overview.lua [AllowLoadGameType camelot]
+Features\RepFinder\UI\QuestRow.lua [AllowLoadGameType camelot]
+Features\RepFinder\UI\StepRow.lua [AllowLoadGameType camelot]
+Features\RepFinder\UI\QuestList.lua [AllowLoadGameType camelot]
+Features\RepFinder\UI\ItemEntry.lua [AllowLoadGameType camelot]
+Features\RepFinder\UI\DetailBody.lua [AllowLoadGameType camelot]
+Features\RepFinder\UI\DetailMapButton.lua [AllowLoadGameType camelot]
+Features\RepFinder\UI\DetailPage.lua [AllowLoadGameType camelot]
+Features\RepFinder\UI\VendorLine.lua [AllowLoadGameType camelot]
+Features\RepFinder\UI\RewardsPage.lua [AllowLoadGameType camelot]
+Features\RepFinder\UI\FactionPage.lua [AllowLoadGameType camelot]
+Features\RepFinder\UI\Page.lua [AllowLoadGameType camelot]
+Features\RepFinder\Events.lua [AllowLoadGameType camelot]
+Features\RepFinder\RepFinder.lua [AllowLoadGameType camelot]
+Features\RepTracker\Data\TurnInCounts.lua [AllowLoadGameType camelot]
+Features\RepTracker\RepTrackerLogic.lua [AllowLoadGameType camelot]
+Features\RepTracker\RepTrackerTurnIns.lua [AllowLoadGameType camelot]
+Features\RepTracker\RepTrackerState.lua [AllowLoadGameType camelot]
+Features\RepTracker\RepTrackerLines.lua [AllowLoadGameType camelot]
+Features\RepTracker\RepTrackerEvents.lua [AllowLoadGameType camelot]
+Features\RepTracker\RepTrackerItems.lua [AllowLoadGameType camelot]
+Features\RepTracker\RepTrackerRoute.lua [AllowLoadGameType camelot]
+Features\RepTracker\RepTracker.lua [AllowLoadGameType camelot]
+Features\RepTracker\RepTrackerHub.lua [AllowLoadGameType camelot]
+Features\WritCrate\WritCrateHistory.lua [AllowLoadGameType camelot]
+Features\WritCrate\WritCrateDepth.lua [AllowLoadGameType camelot]
+Features\WritCrate\WritCrateUse.lua [AllowLoadGameType camelot]
+Features\WritCrate\WritPlanCore.lua [AllowLoadGameType camelot]
+Features\WritCrate\WritPlanOptions.lua [AllowLoadGameType camelot]
+Features\WritCrate\WritPlanPrice.lua [AllowLoadGameType camelot]
+Features\WritCrate\WritPlanRows.lua [AllowLoadGameType camelot]
+Features\WritCrate\WritPlanText.lua [AllowLoadGameType camelot]
+Features\WritCrate\WritPlanRun.lua [AllowLoadGameType camelot]
+Features\WritCrate\WritPlanDepth.lua [AllowLoadGameType camelot]
+Features\WritCrate\WritPlanList.lua [AllowLoadGameType camelot]
+Features\WritCrate\WritPlanEvents.lua [AllowLoadGameType camelot]
+Features\WritCrate\UI\AHHost.lua [AllowLoadGameType camelot]
+Features\WritCrate\UI\AHButton.lua [AllowLoadGameType camelot]
+Features\WritCrate\UI\Layout.lua [AllowLoadGameType camelot]
+Features\WritCrate\UI\OptionRow.lua [AllowLoadGameType camelot]
+Features\WritCrate\UI\LineRow.lua [AllowLoadGameType camelot]
+Features\WritCrate\UI\Controls.lua [AllowLoadGameType camelot]
+Features\WritCrate\UI\PlanPane.lua [AllowLoadGameType camelot]
+Features\WritCrate\UI\Page.lua [AllowLoadGameType camelot]
+Features\WritCrate\WritCratePlanner.lua [AllowLoadGameType camelot]
 Features\IconSearch\Index.lua
 Features\IconSearch\IconSearch.lua
-Features\Soulstone\SoulstoneLogic.lua
-Features\Soulstone\SoulstoneReminder.lua
-Features\LayerPrompt\LayerPrompt.lua
+Features\Soulstone\SoulstoneLogic.lua [AllowLoadGameType camelot]
+Features\Soulstone\SoulstoneGame.lua [AllowLoadGameType camelot]
+Features\Soulstone\SoulstoneBanner.lua [AllowLoadGameType camelot]
+Features\Soulstone\SoulstoneOptions.lua [AllowLoadGameType camelot]
+Features\Soulstone\SoulstoneReminder.lua [AllowLoadGameType camelot]
+Features\LayerPrompt\LayerPrompt.lua [AllowLoadGameType camelot]
 Features\MinimapButton\MinimapButton.lua
 Features\FarmTracker\FarmTrackerLogic.lua
 Features\FarmTracker\FarmTrackerLoot.lua

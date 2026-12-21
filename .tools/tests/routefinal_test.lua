@@ -162,6 +162,23 @@ ok(Keys():find("repgivers", 1, true) and not Keys():find("repitems", 1, true), "
 giverStops = { Stop(901) }
 T.Replan()
 eq(Ids(), "901repgivers", "Replan replans the keys already in the route"); ok(not Keys():find("repitems", 1, true), Keys())
+do
+    local clock = 0
+    _G.debugprofilestop = function() clock = clock + 3; return clock end
+    ns.RouteSources.Queue(function() for _ = 1, 10 do ns.Async.Yield(true) end end)
+    giverStops = { Stop(902) }
+    T.Replan()
+    local waited = Ids() == "901repgivers"
+    for _ = 1, 100 do
+        if #timers == 0 then break end
+        local due = timers
+        timers = {}
+        for _, fn in ipairs(due) do fn() end
+    end
+    _G.debugprofilestop = nil
+    ok(waited, "Replan waits for a plan that is running")
+    eq(Ids(), "902repgivers", "and replans after it")
+end
 RP.Abort()
 
 -- a source's ended callback runs when the route ends, not on a replacement

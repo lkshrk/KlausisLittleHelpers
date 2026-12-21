@@ -19,7 +19,7 @@ eq(Over("Features/WritCrate/Seed.lua", ("x\n"):rep(400)), false, "400 lines fit"
 local used = {}
 local toc = assert(io.open("KlausisLittleHelpers.toc", "r"))
 for line in toc:lines() do
-    local rel = line:match("^(Features\\WritCrate\\[%w_\\]+%.lua)%s*$")
+    local rel = line:match("^(Features\\WritCrate\\[%w_\\]+%.lua)%s*$") or line:match("^(Features\\WritCrate\\[%w_\\]+%.lua) %[AllowLoadGameType %a+%]%s*$")
     if rel then
         local path = rel:gsub("\\", "/")
         local f = assert(io.open(path, "rb"), path)

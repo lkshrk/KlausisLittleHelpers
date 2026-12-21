@@ -182,7 +182,7 @@ local function InScope(path)
 end
 local files = {}
 for line in io.lines("KlausisLittleHelpers.toc") do
-    local path = line:gsub("\r$", ""):gsub("\\", "/")
+    local path = line:gsub("\r$", ""):gsub("%s+%[AllowLoadGameType [%a, ]+%]$", ""):gsub("\\", "/")
     if InScope(path) then files[#files + 1] = path end
 end
 ok(InScope("Core/Hub/Seed.lua"), "seeded: a Core/Hub file is in scope")

@@ -9,6 +9,19 @@ local sink, watched, listener = nil, nil, {}
 local reported, arriving = setmetatable({}, { __mode = "k" }), setmetatable({}, { __mode = "k" })
 local own = setmetatable({}, { __mode = "k" })
 
+local versionOk = {}
+
+local function Supported(version)
+    local known = versionOk[version or false]
+    if known ~= nil then return known end
+    local major, minor, suffix = tostring(version or ""):match("^v?(%d+)%.(%d+)%.%d+(.*)$")
+    major, minor = tonumber(major), tonumber(minor)
+    local channel = suffix and (suffix == "" or suffix == "-release" or suffix == "-beta" or suffix:match("^%-beta%.%d+$"))
+    known = (channel and major and (major > 4 or (major == 4 and minor >= 4))) and true or false
+    versionOk[version or false] = known
+    return known
+end
+
 local function Available()
     local TomTom, addons = _G.TomTom, _G.C_AddOns
     if not TomTom then return false, "Install TomTom.", true end
@@ -16,11 +29,7 @@ local function Available()
     if type(addons.IsAddOnLoaded) == "function" and not addons.IsAddOnLoaded("TomTom") then
         return false, "Update TomTom to 4.4.0 or newer."
     end
-    local version = addons.GetAddOnMetadata("TomTom", "Version")
-    local major, minor, suffix = tostring(version or ""):match("^v?(%d+)%.(%d+)%.%d+(.*)$")
-    major, minor = tonumber(major), tonumber(minor)
-    local channel = suffix and (suffix == "" or suffix == "-release" or suffix == "-beta" or suffix:match("^%-beta%.%d+$"))
-    local supported = channel and major and (major > 4 or (major == 4 and minor >= 4))
+    local supported = Supported(addons.GetAddOnMetadata("TomTom", "Version"))
     if supported then
         for _, method in ipairs(METHODS) do
             if type(TomTom[method]) ~= "function" then supported = false; break end

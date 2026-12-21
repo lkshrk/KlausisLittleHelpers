@@ -149,7 +149,7 @@ return function(opts)
             local p = place.provider
             local guidance = p and { label = p.label, arrow = p.caps.arrow == true, arrowName = p.arrowName or p.label }
             return ns.RouteRows.View(legs, { arrowLeg = legs[arrow], words = words, empty = true, sourceOf = Src.Get,
-                guidance = guidance, paused = place.paused, finished = place.finished }), words
+                guidance = guidance, paused = place.paused, finished = place.finished, planning = Src.Planning() }), words
         end
         function rp.AddSources(k, done) calls.add[#calls.add + 1] = { keys = k, done = done } end
         function rp.SkipLeg(leg) calls.skip[#calls.skip + 1] = leg end

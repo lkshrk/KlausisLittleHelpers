@@ -28,7 +28,7 @@ ns.RepTrackerEvents = {
     Store = function() return { observed = observed } end,
 }
 ns.RepTrackerItems = {
-    Built = function() return built end, TurnIns = function(id) return built and turnIns[id] or nil end,
+    Built = function() return built end, Failed = function() return false end, TurnIns = function(id) return built and turnIns[id] or nil end,
     BuildNow = function() calls.builtNow = calls.builtNow + 1; if hasIndex then built = true end; return built end,
 }
 ns.Data.RepFactions = { { id = 576, name = "Timbermaw Hold" } }
@@ -172,3 +172,51 @@ local before = calls.handIn
 source.done(7001); RP.Restore(); RP.SweepDone()
 eq(calls.handIn, before, "done, restore and sweep never look up hand-ins")
 eq(errors, 0)
+
+do
+    RT.Reset(); built, hasIndex = true, true
+    turnIns[576] = { Option(7001, { { 100, 10 } }), Option(7002, { { 100, 1 } }), Option(7003, { { 100, 1 } }), Option(7004, { { 100, 1 } }) }
+    local clock, savedClock, every = 0, _G.debugprofilestop, ns.Async.CHECK_EVERY
+    _G.debugprofilestop = function() return clock end
+    ns.Async.CHECK_EVERY = 1
+    local handIn = ns.RepQuests.HandIn
+    ns.RepQuests.HandIn = function(id) clock = clock + 3; return handIn(id) end
+    local first = calls.handIn
+    local got, why = source.collect()
+    eq(got, nil, "hand-in places that do not fit one frame are looked up over later frames"); ok(why ~= nil)
+    ok(calls.handIn - first < 4, "the first frame stops at its budget")
+    while timers[1] do RunTimers() end
+    eq(calls.handIn - first, 4, "every hand-in is placed")
+    ok(source.collect() ~= nil, "then collect reads them")
+    _G.debugprofilestop, ns.Async.CHECK_EVERY, ns.RepQuests.HandIn = savedClock, every, handIn
+end
+
+do
+    RT.Reset(); built, hasIndex = true, true
+    turnIns[576] = { Option(7001, { { 100, 10 } }), Option(7002, { { 100, 1 } }) }
+    local clock, savedClock, every = 0, _G.debugprofilestop, ns.Async.CHECK_EVERY
+    _G.debugprofilestop = function() return clock end
+    ns.Async.CHECK_EVERY = 1
+    local handIn = ns.RepQuests.HandIn
+    ns.RepQuests.HandIn = function(id) clock = clock + 5; return handIn(id) end
+    refreshes = 0
+    eq(source.count(), nil, "count before the places are known"); RunTimers()
+    ok(ns.Async.Running("KLH_RepHandInPlaces"), "the places job runs over frames")
+    eq(source.count(), nil); eq(#timers, 1, "a count while the job runs schedules no second prepare")
+    while timers[1] do RunTimers() end
+    eq(refreshes, 1, "the hub is refreshed once, when the places are known")
+    ok(source.count() ~= nil, "then count reads them")
+
+    RT.Reset()
+    errors, refreshes = 0, 0
+    ns.RepQuests.HandIn = function() error("broken giver") end
+    source.count(); RunTimers()
+    while timers[1] do RunTimers() end
+    eq(errors, 1, "a failing places job is reported once")
+    for _ = 1, 3 do source.count(); RunTimers() end
+    eq(errors, 1, "and not retried on later counts")
+    eq(#timers, 0, "nothing is scheduled after the failure")
+    eq(refreshes, 0, "and the hub is not redrawn over and over")
+    _G.debugprofilestop, ns.Async.CHECK_EVERY, ns.RepQuests.HandIn = savedClock, every, handIn
+    RT.Reset()
+end

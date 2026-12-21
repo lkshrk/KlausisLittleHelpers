@@ -84,7 +84,7 @@ function B.CreatePage(host, width, height)
         end,
         onPin = function(book, point, others)
             Wp.Show(point, point.title or book.name, { deferKey = MAP_KEY })
-            if Wp.Can("marks") and others and #others > 0 then Wp.AddAll(others, PIN_KEY) end
+            if Wp.Can("marks") and others and #others > 0 then Wp.AddAll(others, PIN_KEY .. "_" .. book.quest) end
         end,
         onPlace = function(point, title)
             Wp.Show(point, title, { deferKey = MAP_KEY })

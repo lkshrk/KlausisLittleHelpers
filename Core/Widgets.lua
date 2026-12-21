@@ -9,9 +9,27 @@ local DEFAULT_WIDTH = 200
 local TEXT_PAD = 4
 local NOTE_GAP = 8
 
-local K = { ROW_H = UI.Layout.HEADER_H, FACE_H = 22, CONTROL_X = 280, CONTROL_W = 220, TRACK_W = 164, VALUE_W = 48 }
+local K = { ROW_H = UI.Layout.HEADER_H, FACE_H = 22, CONTROL_X = 280, CONTROL_W = 220, TRACK_W = 164, VALUE_W = 48,
+    BUTTON_W = 80, GAP = 4, INSET = 6 }
 K.LABEL_W = K.CONTROL_X - UI.Layout.LABEL_X - UI.Layout.GROUP_GAP
 K.Pending = {}
+
+function K.Draft(w, box, base, onHidden)
+    local function Key() return w.opts.id or w.opts.key or w end
+    local draft = { Key = Key }
+    function draft.Get() return K.Pending[Key()] end
+    function draft.Clear() K.Pending[Key()] = nil end
+    box:SetScript("OnEditFocusLost", function(self)
+        if not self:IsVisible() then
+            draft.Clear()
+            if onHidden then onHidden() end
+            return
+        end
+        local text = self:GetText()
+        K.Pending[Key()] = text ~= base() and text or nil
+    end)
+    return draft
+end
 W.Kit = K
 
 function K.CellWidth(contentWidth, columns)
@@ -248,6 +266,31 @@ function K.Surface(frame)
     frame.surfaceEdge = { OnLooksChanged = function() edge:SetColor(UI.RuleColor()) end }
     UI.OnLooksChanged(frame.surfaceEdge)
     UI.SkinReplaces(frame, fill, edge)
+end
+
+function K.DropdownFace(parent, width)
+    local inset, arrowSize = K.INSET, UI.Layout.SMALL_ICON
+    local face = CreateFrame("Button", nil, parent)
+    face:SetSize(width, K.FACE_H)
+    if face.SetMotionScriptsWhileDisabled then face:SetMotionScriptsWhileDisabled(true) end
+    K.Surface(face)
+    local arrow = face:CreateTexture(nil, "OVERLAY")
+    arrow:SetPoint("RIGHT", face, "RIGHT", -inset, 0)
+    local text = UI.Style.Text(face, "body", "white")
+    text:SetPoint("LEFT", face, "LEFT", inset, 0)
+    text:SetWordWrap(false)
+    face.room = width - inset - arrowSize - inset - inset
+    UI.SkinReplaces(face, arrow)
+    UI.SkinDropdown(face)
+    face.text, face.arrow = text, arrow
+    function face:PaintArrow()
+        local own = not UI.IsSkinBordered(self)
+        arrow:SetShown(UI.Textures.ApplyOrDot(arrow, "dropdownArrow", arrowSize) and own)
+        arrow:SetAlpha(UI.IDLE_ALPHA)
+    end
+    face:SetScript("OnEnter", function(self) if self:IsEnabled() then arrow:SetAlpha(1) end end)
+    face:SetScript("OnLeave", function() arrow:SetAlpha(UI.IDLE_ALPHA) end)
+    return face
 end
 
 function K.EditBox(parent)

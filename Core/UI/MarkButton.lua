@@ -13,7 +13,8 @@ function UI.MarkButton(parent, opts)
         return lines
     end
 
-    local b = Style.Button(parent, { width = WIDTH, template = "UIMenuButtonStretchTemplate",
+    local width = opts.width or WIDTH
+    local b = Style.Button(parent, { width = width, template = "UIMenuButtonStretchTemplate",
         tooltip = Tip,
         onClick = function()
             if opts.state() and opts.onClick then opts.onClick() end
@@ -22,7 +23,7 @@ function UI.MarkButton(parent, opts)
     local function Centre()
         local group = b.pin:GetWidth() + ICON_GAP + UI.TextWidth(b.measure)
         b.pin:ClearAllPoints()
-        b.pin:SetPoint("LEFT", b, "LEFT", (WIDTH - group) / 2, 0)
+        b.pin:SetPoint("LEFT", b, "LEFT", (width - group) / 2, 0)
     end
 
     local face = Style.ButtonFace(b, function()
@@ -40,7 +41,7 @@ function UI.MarkButton(parent, opts)
 
     function b:Refresh()
         local active, _, n = opts.state()
-        self.count:SetText(tostring(n or 0))
+        self.count:SetText(UI.FormatNumber(n or 0))
         self:SetActive(active and true or false)
         Centre()
     end

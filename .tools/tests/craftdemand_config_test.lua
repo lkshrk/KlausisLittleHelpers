@@ -16,8 +16,8 @@ for _ in pairs(C) do top = top + 1 end
 for _ in pairs(C.profiles) do profiles = profiles + 1 end
 eq(top, 1, "profiles only: no threshold, rate or factor"); eq(profiles, 3)
 
-local FILES = { "DemandConfig", "DemandStrings", "DemandCooldown", "DemandFormat", "DemandRemaining", "DemandLogic", "DemandState", "DemandTsm", "DemandCatalog", "DemandStore", "DemandScan", "DemandTooltip",
-    "DemandView", "UI/TeachTool", "UI/SearchHead", "UI/Page", "CraftDemand" }
+local FILES = { "DemandConfig", "DemandStrings", "DemandCooldown", "DemandFormat", "DemandRemaining", "DemandMaterials", "DemandLogic", "DemandState", "DemandTsm", "DemandCatalog", "DemandStore", "DemandScan", "DemandTooltip",
+    "DemandView", "UI/TeachTool", "UI/SearchHead", "UI/RecipeList", "UI/Page", "CraftDemand" }
 local FIELDS = { "minSaleRate", "minSoldPerDay", "minROI", "minProfit", "postCap", "marketShare", "cooldowns", "postDays",
     "depositRate", "priceWarnRatio" }
 local MEASURES = { "saleRate", "soldPerDay", "gold", "profit", "cost", "loss" }

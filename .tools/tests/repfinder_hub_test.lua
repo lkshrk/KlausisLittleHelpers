@@ -178,7 +178,7 @@ do
 
     HF.Open("other"); h.Flush()
     builds = 0
-    local function Burst() env.FireEvent("BAG_UPDATE_DELAYED"); env.FireEvent("UPDATE_FACTION"); env.FireEvent("BAG_UPDATE_DELAYED") end
+    local function Burst() env.FireEvent("QUEST_ACCEPTED"); env.FireEvent("QUEST_REMOVED"); env.FireEvent("QUEST_ACCEPTED") end
     local hubRefresh, refreshes = Hub.Refresh, 0
     Hub.Refresh = function(...) refreshes = refreshes + 1; return hubRefresh(...) end
     Burst()
@@ -218,7 +218,7 @@ do
     HF.Open("other"); h.Flush()
     builds = 0
     for _ = 1, 9 do
-        env.FireEvent("BAG_UPDATE_DELAYED")
+        env.FireEvent("QUEST_ACCEPTED")
         env.RunTimers(0.5)
     end
     eq(builds, 0, "a stream of events for 4.5 seconds rebuilds nothing in the background yet")
@@ -226,14 +226,14 @@ do
     eq(builds, 1, "and one rebuild follows once the stream's window ends")
     env.RunTimers(20)
     eq(builds, 1, "with no more after the stream ends")
-    env.FireEvent("UPDATE_FACTION"); env.RunTimers(4)
+    env.FireEvent("QUEST_REMOVED"); env.RunTimers(4)
     eq(builds, 1, "a later event waits for its own 5 second window")
     env.RunTimers(1.5)
     eq(builds, 2)
 
     HF.Open("reputation"); h.Flush()
     builds = 0
-    env.FireEvent("BAG_UPDATE_DELAYED"); env.RunTimers(0.4)
+    env.FireEvent("QUEST_ACCEPTED"); env.RunTimers(0.4)
     eq(builds, 0, "the shown page still waits its half second")
     env.RunTimers(0.2)
     eq(builds, 1, "and refreshes then")

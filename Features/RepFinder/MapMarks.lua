@@ -11,7 +11,14 @@ local function RedrawShown()
     if R.window and R.window:IsShown() and R.Redraw then R.Redraw() end
 end
 
-Wp.OnChanged(R, RedrawShown)
+function R.RefreshMarks()
+    local page = R.window and R.window:IsShown() and R.window.page
+    if not (page and page:IsShown() and page.fm) then return end
+    page.markAll:Refresh()
+    page.detail.mapButton:Update(page.detail.rec)
+end
+
+Wp.OnChanged(R, R.RefreshMarks)
 Wp.OnProviderChanged(R, RedrawShown)
 
 local function TargetOf(rec)

@@ -1,16 +1,61 @@
 local K = {}
 
-K.FILES = { "DemandConfig", "DemandStrings", "DemandCooldown", "DemandFormat", "DemandRemaining", "DemandLogic", "DemandState", "DemandTsm", "DemandCatalog", "DemandStore", "DemandScan", "DemandTooltip",
-    "DemandView", "UI/TeachTool", "UI/SearchHead", "UI/Page", "CraftDemand" }
+K.FILES = { "DemandConfig", "DemandStrings", "DemandCooldown", "DemandFormat", "DemandRemaining", "DemandMaterials", "DemandLogic", "DemandState", "DemandTsm", "DemandCatalog", "DemandStore", "DemandScan", "DemandTooltip",
+    "DemandView", "UI/TeachTool", "UI/SearchHead", "UI/RecipeList", "UI/Page", "CraftDemand" }
 
 local ALIASES = { cost = "crafting", rate = "dbregionsalerate * 1000", sold = "dbregionsoldperday * 1000" }
 local SCALED = { rate = true, sold = true }
+
+local function Arith(text)
+    if not text:match("^[%d%.%s%+%-%*/%(%)]+$") or not text:match("%d") then return nil end
+    local fn = loadstring("return " .. text)
+    local ok, v = pcall(fn)
+    return ok and type(v) == "number" and v or nil
+end
+
+local function Number(v)
+    return v == math.floor(v) and ("%d"):format(v) or tostring(v)
+end
+
+-- Folds KLH's material texts into numbers so a fake answers by the plain text: "(2 * matprice(i:20))" -> "600".
+function K.Fold(source, items)
+    local text = source:gsub("(%a+)%(i:(%d+)%)", function(word, id)
+        local entry = items and items[tonumber(id)]
+        local v = entry and entry[word]
+        return type(v) == "number" and Number(v) or nil
+    end)
+    local changed = true
+    while changed do
+        changed = false
+        text = text:gsub("min%(([^()]*)%)", function(args)
+            local least
+            for part in args:gmatch("[^,]+") do
+                local v = Arith(part)
+                if not v then return nil end
+                least = least and math.min(least, v) or v
+            end
+            changed = true
+            return Number(least)
+        end)
+        text = text:gsub("([%w_]?)(%([^()]*%))", function(before, group)
+            if before ~= "" then return nil end
+            local v = Arith(group)
+            if not v then return nil end
+            changed = true
+            return Number(v)
+        end)
+    end
+    return text
+end
 
 function K.Tsm(items, opts)
     opts = opts or {}
     local api = { asked = {}, validated = {}, items = items, invalid = opts.invalid or {} }
     function api.GetCustomPriceValue(source, item)
         api.asked[#api.asked + 1] = source .. "|" .. tostring(item)
+        source = K.Fold(source, api.items)
+        local folded = Arith(source)
+        if folded then return folded end
         local id = tonumber(tostring(item):match("^i:(%d+)$"))
         local entry = id and api.items[id]
         if not entry then return nil, "no value" end

@@ -12,6 +12,24 @@ local function Then(fn)
     end
 end
 
+local function OpenKeys()
+    local keys = {}
+    for key in pairs(R.view.expanded or {}) do keys[#keys + 1] = tostring(key) end
+    table.sort(keys)
+    return table.concat(keys, "\n")
+end
+
+local function Select(win, fn)
+    return function(...)
+        local before = OpenKeys()
+        fn(...)
+        local page, model = win.page, win.model
+        local current = model and model.byId and model.byId[R.view.faction]
+        if OpenKeys() == before and page:IsShown() and page.fm and page.fm == current then return page:Reselect(R.view) end
+        R.Redraw()
+    end
+end
+
 function R.UI.CreatePage(host, width, height)
     local win = CreateFrame("Frame", nil, host)
     win:SetAllPoints(host)
@@ -61,10 +79,10 @@ function R.UI.CreatePage(host, width, height)
         onStep = Then(Step), stepName = StepName,
         onHome = Then(function() R.ShowOverview() end),
         onCollapse = Then(function(key, on) R.SetCollapsed(key, on) end),
-        onSelect = Then(function(rec) R.SelectRow(R.view.faction, rec, win.model and win.model.byId[R.view.faction]) end),
-        onSelectStep = Then(function(rec) R.SelectStep(R.view.faction, rec.id) end),
+        onSelect = Select(win, function(rec) R.SelectRow(R.view.faction, rec, win.model and win.model.byId[R.view.faction]) end),
+        onSelectStep = Select(win, function(rec) R.SelectStep(R.view.faction, rec.id) end),
         onChain = Then(function(rec) R.ToggleChain(R.view.faction, rec, win.model and win.model.byId[R.view.faction]) end),
-        onMarkAll = Then(function(fm) R.MarkAll(fm, R.Redraw) end),
+        onMarkAll = function(fm) R.MarkAll(fm, R.RefreshMarks) end,
         onMap = Then(function(rec) R.ShowOnMap(rec) end),
         onPrereqMap = Then(function(req) R.ShowPrereqOnMap(req) end),
         onRewardQuest = Then(function(info, action)
@@ -91,17 +109,10 @@ function R.UI.CreatePage(host, width, height)
     return win
 end
 
-function R.CurrentModel()
-    local model = R.window and R.window.model
-    if not model then return end
-    if R.outdated and R.QueueRefresh then R.QueueRefresh() end
-    return model
-end
-
 function R.HubCount()
     local model = R.CurrentModel()
     local n = model and model.available
-    if type(n) == "number" and n > 0 then return tostring(n) end
+    if type(n) == "number" and n > 0 then return ns.Numbers.Format(n) end
 end
 
 function R.RefreshActions()

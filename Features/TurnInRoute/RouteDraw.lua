@@ -11,7 +11,8 @@ local MAX_FRAME_LEVEL = 9900
 local DOT_LENGTH, DOT_GAP = 4, 5
 local CLIP_MARGIN = 50
 local BOW, BOW_PIECES = 0.1, 16
-local PATH_MS = 8
+local SETTLE = 0.15
+local PATHS_JOB = "KLH_RoutePaths"
 local GROUND_COLOR = { 1, 0.82, 0, 0.9 }
 local FLIGHT_COLOR = { 0.4, 0.73, 1, 0.9 }
 local BOAT_COLOR = { 0.3, 0.9, 0.8, 0.9 }
@@ -19,7 +20,8 @@ local UI, HBD
 local lineFrame, markerFrame
 local markers = {}
 local lines = {}
-local drawPending = false
+local shownLines, shownMarkers = 0, 0
+local drawPending, scaleToken = false, 0
 local raisedMap
 local legs = {}
 local RouteStart = function() return nil end
@@ -122,6 +124,8 @@ local function PlaceMarkers(mapID, w, h, scale)
             end
         end
     end
+    for slot = #clusters + 1, shownMarkers do markers[slot]:Hide() end
+    shownMarkers = #clusters
     for slot, cluster in ipairs(clusters) do
         local marker = Marker(slot, MarkerText(cluster.numbers))
         -- Kept at a constant screen size; offsets are in the marker's own (scaled) units.
@@ -153,13 +157,46 @@ local function Line(i)
     return line
 end
 
+local function HideAll()
+    for i = 1, shownLines do lines[i]:Hide() end
+    for i = 1, shownMarkers do markers[i]:Hide() end
+    shownLines, shownMarkers = 0, 0
+end
+
+local function Unbuilt()
+    local Path = ns.RoutePath
+    for _, leg in ipairs(Path and legs or {}) do
+        for _, step in ipairs(not leg.done and leg.steps or {}) do
+            if step.kind == "ground" then
+                local points = Path.Points(step, false)
+                if points == nil or (points and points.coarse) then return step end
+            end
+        end
+    end
+end
+
+-- Builds the map paths of the route in the background; the map draws what is there and redraws as more arrives.
+function V.PreparePaths()
+    if ns.Async.Running(PATHS_JOB) or not Unbuilt() then return end
+    ns.Async.Run(PATHS_JOB, function()
+        local step, built = Unbuilt(), 0
+        while step do
+            local points
+            repeat
+                points = ns.RoutePath.Points(step, true)
+                ns.Async.Yield(true)
+            until not (points and points.coarse)
+            built = built + 1
+            if built % 4 == 0 and _G.WorldMapFrame:IsShown() then V.QueueDraw() end
+            step = Unbuilt()
+        end
+    end, function() V.QueueDraw() end)
+end
+
 function V.Draw()
     if not lineFrame then return end
-    for _, marker in ipairs(markers) do marker:Hide() end
-    for _, line in ipairs(lines) do line:Hide() end
-    if not (RouteStart() and _G.WorldMapFrame:IsShown()) then return end
-    local mapID = _G.WorldMapFrame:GetMapID()
-    if not mapID then return end
+    local mapID = RouteStart() and _G.WorldMapFrame:IsShown() and _G.WorldMapFrame:GetMapID()
+    if not mapID then return HideAll() end
     if mapID ~= raisedMap then
         RaiseLayers(_G.WorldMapFrame.ScrollContainer.Child)
         raisedMap = mapID
@@ -169,6 +206,7 @@ function V.Draw()
     if scale <= 0 then scale = 1 end
     local thickness = LINE_THICKNESS / scale
     local used = 0
+    V.PreparePaths()
     local function Piece(x1, y1, x2, y2, color)
         used = used + 1
         local line = Line(used)
@@ -226,8 +264,7 @@ function V.Draw()
             px, py = qx, qy
         end
     end
-    local Path, Clock = ns.RoutePath, _G.debugprofilestop or function() return 0 end
-    local started, waiting = Clock(), false
+    local Path = ns.RoutePath
     local function Here(point) return ToMap(point.wx or 0, point.wy or 0, point.instance, mapID, true) ~= nil end
     for _, leg in ipairs(legs) do
         if not leg.done then
@@ -247,8 +284,8 @@ function V.Draw()
                     Segment(from.wx, from.wy, to.wx, to.wy, BOAT_COLOR, true, from.instance, to.instance)
                 elseif step.kind == "ground" and Here(from) then
                     local points = false
-                    if Path then points = Path.Points(step, Clock() - started < PATH_MS) end
-                    if points == nil then points, waiting = Path.Nodes(step), true elseif points and points.coarse then waiting = true end
+                    if Path then points = Path.Points(step, false) end
+                    if points == nil then points = Path.Nodes(step) end
                     if points then
                         for p = 1, #points - 3, 2 do
                             Segment(points[p], points[p + 1], points[p + 2], points[p + 3], GROUND_COLOR, false, from.instance)
@@ -260,8 +297,9 @@ function V.Draw()
             end
         end
     end
+    for i = used + 1, shownLines do lines[i]:Hide() end
+    shownLines = used
     PlaceMarkers(mapID, w, h, scale)
-    if waiting then V.QueueDraw() end
 end
 
 function V.QueueDraw()
@@ -270,6 +308,15 @@ function V.QueueDraw()
     C_Timer.After(0, function()
         drawPending = false
         V.Draw()
+    end)
+end
+
+-- A zoom changes the scale on every frame of its animation; draw once it has settled.
+function V.QueueSettled()
+    scaleToken = scaleToken + 1
+    local token = scaleToken
+    C_Timer.After(SETTLE, function()
+        if token == scaleToken then V.Draw() end
     end)
 end
 
@@ -283,9 +330,10 @@ function V.Init(ui, hbd)
         markerFrame = CreateFrame("Frame", nil, canvas)
         markerFrame:SetAllPoints(canvas)
         markerFrame:SetFrameLevel(LINE_FRAME_LEVEL + 5)
-        for _, method in ipairs({ "OnMapChanged", "OnCanvasScaleChanged", "OnFrameSizeChanged" }) do
+        for _, method in ipairs({ "OnMapChanged", "OnFrameSizeChanged" }) do
             if _G.WorldMapFrame[method] then hooksecurefunc(_G.WorldMapFrame, method, V.QueueDraw) end
         end
+        if _G.WorldMapFrame.OnCanvasScaleChanged then hooksecurefunc(_G.WorldMapFrame, "OnCanvasScaleChanged", V.QueueSettled) end
         _G.WorldMapFrame:HookScript("OnShow", function()
             raisedMap = nil
             V.QueueDraw()

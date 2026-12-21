@@ -42,10 +42,10 @@ local function Needed(b)
     return Widest(b) + PAD + (b.arrow and ARROW + ARROW_GAP or 0)
 end
 
-local function Fit(b)
+local function Place(b, needed)
     local label = b:GetFontString()
     local arrow = b.arrow and ARROW + ARROW_GAP or 0
-    local width = math.max(b.minWidth, math.min(b.maxWidth, Needed(b)))
+    local width = math.max(b.minWidth, math.min(b.maxWidth, needed))
     b:SetWidth(width)
     if b.arrow then
         local w, h = UI.Textures.DrawDims("foldClosed", ARROW)
@@ -60,12 +60,27 @@ local function Fit(b)
     label:SetPoint("CENTER", b, "CENTER", -arrow / 2, 0)
 end
 
+local function Fit(b)
+    local needed = Needed(b)
+    for _, other in ipairs(b.group or {}) do
+        if other ~= b then needed = math.max(needed, Needed(other)) end
+    end
+    for _, other in ipairs(b.group or {}) do
+        if other ~= b then Place(other, needed) end
+    end
+    Place(b, needed)
+end
+
 function UI.FilterButton(parent, opts)
     local b
     b = UI.Style.Button(parent, { text = opts.label, width = opts.min or PAD, template = "UIMenuButtonStretchTemplate",
         onClick = function(self) b:Open(self) end })
     b.label, b.choices, b.minWidth, b.maxWidth = opts.label, opts.choices, opts.min or 0, opts.max or math.huge
     b.bandDropdown, b.strict, b.Needed = true, opts.strict, Needed
+    if type(opts.group) == "table" then
+        b.group = opts.group
+        b.group[#b.group + 1] = b
+    end
     local label = b:GetFontString()
     if label then
         label:SetWordWrap(false)

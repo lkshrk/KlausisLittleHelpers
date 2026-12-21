@@ -7,7 +7,7 @@ R.UI = R.UI or {}
 local DETAIL = "Writ & Crate Planner: the cheapest writs and crates for this reputation."
 
 function R.UI.WritLink(parent)
-    local b = R.UI.Style.Button(parent, { text = "Plan writs", width = 88, template = "UIMenuButtonStretchTemplate",
+    local b = R.UI.Style.Button(parent, { text = "Plan writs", width = R.UI.Layout.VIEW_WIDTH, template = "UIMenuButtonStretchTemplate",
         tooltip = function() return { { left = "Plan writs", gold = true }, { left = DETAIL, grey = true } } end,
         onClick = function() ns.WritPlanner.OpenWindow(true) end })
     local label = b:GetFontString()

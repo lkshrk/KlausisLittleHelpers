@@ -153,7 +153,7 @@ local function SetStatus(row, fm, state)
     end
     local n = state == "available" and fm.available or state == "progress" and fm.inProgress
         or state == "repeatable" and fm.repeatableNow or nil
-    row.count:SetText(n and tostring(n) or "")
+    row.count:SetText(n and UI.FormatNumber(n) or "")
     row.count:SetShown(n ~= nil)
     row.dash:SetShown(state == "none" or state == "nodata")
     row.rep:SetText(state == "available" and R.UI.RepText(fm.repNow or 0) or "")
@@ -164,7 +164,7 @@ end
 local function CurrencyTooltip(row, fm)
     local lines = { { left = fm.faction.name or "", gold = true } }
     local held = R.UI.CurrencyText(fm.currency)
-    lines[#lines + 1] = { left = held and (held .. " held") or "Amount unknown" }
+    lines[#lines + 1] = { left = held and (UI.FormatNumber(held) .. " held") or "Amount unknown" }
     local note = fm.faction.note
     if note and note ~= "" then lines[#lines + 1] = { left = note, grey = true } end
     UI.ShowLinesTooltip(row, lines)

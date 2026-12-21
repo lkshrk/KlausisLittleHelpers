@@ -100,6 +100,7 @@ classDiagram
 | `ns.AddonLoaded(name)` | `C_AddOns.IsAddOnLoaded` or the older `IsAddOnLoaded`. |
 | `ns.StripColors(s)` | Removes colour codes, texture and atlas tags and extra spaces. |
 | `ns.Print(msg)` | Chat line with a green "KLH:" prefix. |
+| `ns.Trim(text)` | The text without surrounding whitespace; `""` for a non-string. |
 
 ## Implementation Notes
 
@@ -158,6 +159,14 @@ Future versions require consecutive registered steps and synthetic fixtures with
 
 These are not part of the registry, but several features use them. `ns.UI` and the components in `Core/UI/` are described in [UI](<UI.md>).
 
+### `ns.Bags` (`Core/Bags.lua`)
+
+The one place items are counted and bags are walked. `Bags.Count(itemID, where)` is `C_Item.GetItemCount` through `ns.Plain`, counting the bags (`where` nil or `"bags"`), bags and bank (`"bank"`) or bags and reagent bank (`"reagents"`); an unknown place is an error; it returns the count, 0 when it is missing, secret or the API absent, and a second value telling whether it was readable (the Rep Finder rewards pane shows an unreadable count as unknown, not 0); the route (hearthstone, teleport reagents, stop items), Rep Finder, Rep Tracker, Library Books, Soulstone Reminder and the Writ & Crate Planner count through it, the rewards pane too. `Bags.Carried()` returns the carried bag ids (backpack to the last equipped bag, `NUM_TOTAL_EQUIPPED_BAG_SLOTS`, which counts a reagent bag slot where the client has one) and `Bags.Bank()` the bank containers (`Enum.BagIndex.Bank` and the character bank tabs); both are built once from the globals and handed out as copies. `Bags.Each(ids, fn)` walks the given containers (nil = carried) and calls `fn(bag, slot, itemID, count, locked, info)` for each occupied slot: a secret info table or item id skips the slot, a secret or missing count is nil, a secret lock is nil (unknown), and `info` is the raw table for any other field, which the caller cleans through `ns.Plain` (Icon Search reads the link and icon). It returns the number of slots read, so 0 means the containers are not readable (the bank when closed). `Bags.List(ids, keep)` collects `{ bag, slot, itemID, count, locked }` records, only for slots where `keep(itemID, count, locked, info)` is true when given: the Writ & Crate Planner lists its crates and receipts with it; the Writ planner's counts and Icon Search's links and icons use `Each`. Listed after `Core/Numbers.lua`; the test runner preloads it. Tests: `bags_test.lua`, `bags_scan_test.lua` (no `GetItemCount` or container read outside `Core/Bags.lua`, seeded).
+
+### `ns.Numbers` (`Core/Numbers.lua`)
+
+The one number formatter. `Numbers.Format(n)` rounds half up and groups thousands with the client's `LARGE_NUMBER_SEPERATOR` (Blizzard's spelling; "," in English, "." in German, a comma when missing); `Numbers.Decimal(n, places)` adds the client's `DECIMAL_SEPERATOR`; `Numbers.Plural(n, one, many)` fills `many`'s `%d` with `Format(n)`. Non-numbers and infinities come back through `tostring`. `UI.FormatNumber`, `UI.FormatDecimal` and `UI.Plural` alias these, so pure modules call `ns.Numbers` without `ns.UI`. Listed after `Core/Plain.lua`; the test runner preloads it. Ids users copy (Icon Search ids, item, quest and spell ids), TSM expressions, saved keys and edit box values stay raw. Tests: `numbers_test.lua` (both separators, rounding, negatives), `numbers_scan_test.lua` (no `"%d of %d"` and no `tostring` of a count field in `Core/` and `Features/`, named exceptions, seeded).
+
 ### `ns.Plain` (`Core/Plain.lua`)
 
 The one secret-value guard. Every value from a game API that may be secret goes through it before any comparison, index or arithmetic.
@@ -170,6 +179,19 @@ The one secret-value guard. Every value from a game API that may be secret goes 
 | `Flag(v)` | True only for a plain `true`. |
 
 Each returns exactly one value. Listed in the TOC after `Core/Schema.lua`; the test runner preloads it into every `ns`. Pure logic that takes `secret` as a parameter keeps that seam instead of calling `ns.Plain`.
+
+### `ns.Async` (`Core/Async.lua`)
+
+Runs long work as a coroutine in slices of about `Async.BUDGET` (4) ms a frame, so it never freezes the game. Listed after `Core/Plain.lua`; the test runner preloads it.
+
+| Function | Behavior |
+|---|---|
+| `Run(key, fn, onDone)` | Starts `fn` as a job and runs its first slice at once (in combat after combat); each next slice follows through `C_Timer.After(0)`. When the job ends, `onDone(true, result)` or `onDone(false, err)`; an error also goes to `geterrorhandler()`. Starting a running key runs nothing at once: the key runs once more after the current job, with the latest `fn` and `onDone`. |
+| `Yield()` | Called from long loops. Yields only inside a job the runner is resuming, once the slice's budget is spent; the clock (`debugprofilestop`) is read at most every `Async.CHECK_EVERY` (32) calls. Everywhere else, and without `debugprofilestop` (most offline tests), it does nothing, so synchronous callers are unchanged. |
+| `Running(key)`, `Waiting(key)`, `Cancel(key)` | Whether a job runs; whether its next slice waits for the end of combat; drop it (its next slice and `onDone` never run). |
+| `Left(me)`, `Spend(ms, me)`, `Release(me)` | The frame's shared budget for work outside a job, by consumer name: what `me` may spend now, charging what it spent, and leaving the share when it is done. A frame is one `GetTime()` value; without `GetTime` (most offline tests) every slice gets the full budget. |
+
+Lua 5.1 cannot yield across `pcall`, a metamethod or a C function (`table.sort` comparators, `gsub` callbacks): nothing on the path from a job's function to a `Yield` may be inside one. `Async.Yield(true)` reads the clock on every call, for loops whose every step may be slow (one Questie record). Jobs and named consumers share one budget per frame, fairly: each gets what is left of `BUDGET` this frame less a share (`BUDGET` over the consumers active this frame) for every consumer that has not run yet, but never less than its own share less what it already spent, so a heavy job cannot crowd another down to its minimum. Active are the running jobs not waiting out combat, the consumers that ran in the last `Async.STALE` (0.5) seconds and every one that spent time this frame, an ended job too. A job started inside another gets only what its parent's slice has left, and only the outermost slice is charged to the frame, so nested time counts once; a slice with nothing left still runs up to its first clock check, so no job starves. In combat every slice, the first one from `Run` too, waits for the end of combat (`ns.UI.Defer`); `Wp.Spread` runs its first item outside the job so a route's first leg is still marked at once. A job's `onDone` runs outside the job (`Yield` there does nothing), and `Try` forwards a `Yield` only when it runs in the job's own coroutine; elsewhere it behaves like `pcall`. When a rerun is queued, the finished job's result is dropped (at most once in a row, so steady reruns still deliver). `Async.Try(fn, ...)` is the job-safe `pcall`: it returns `true, results` or `false, err`, and a `Yield` inside it still pauses the job. The checkpoints today: the Rep Finder's model build (`R.BuildModel`, `R.FactionQuests`) and the Turn-in Route's travel search (`TV.TravelTimes`, `G.GroundEdges`, `G.FlightTimes`, `G.Dijkstra`, `RT.Bind`, the terrain near search). Outside jobs, the Craft Demand scan and relearn pass size each slice by `Left(me)` and charge `Spend(ms, me)` as `KLH_CraftDemandScan` and `KLH_CraftDemandRelearn`, and `Release` their share when they end. Test: `async_test.lua`.
 
 ### Questie readiness (`Core/Questie.lua`)
 

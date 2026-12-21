@@ -5,17 +5,26 @@ local S = ns.WritSearch
 
 local floor, ceil, huge = math.floor, math.ceil, math.huge
 
-local function solve(items, target, step)
+local function Yield()
+    local A = ns.Async
+    if A then A.Yield(true) end
+end
+
+local function solve(items, target, step, keep)
     local K = ceil(target / step)
     local dp = {}
     for k = 0, K do dp[k] = huge end
     dp[0] = 0
-    local layers = {}
+    local layers = keep and {} or nil
     for i = 1, #items do
+        Yield()
         local item = items[i]
         local g = floor(item.gain / step + 0.5)
-        local take = {}
-        layers[i] = take
+        local take
+        if layers then
+            take = {}
+            layers[i] = take
+        end
         if g > 0 then
             local cost = item.cost
             if item.unbounded then
@@ -23,14 +32,20 @@ local function solve(items, target, step)
                     local c = dp[k] + cost
                     local n = k + g
                     if n > K then n = K end
-                    if c < dp[n] then dp[n] = c; take[n] = k end
+                    if c < dp[n] then
+                        dp[n] = c
+                        if take then take[n] = k end
+                    end
                 end
             else
                 for k = K - 1, 0, -1 do
                     local c = dp[k] + cost
                     local n = k + g
                     if n > K then n = K end
-                    if c < dp[n] then dp[n] = c; take[n] = k end
+                    if c < dp[n] then
+                        dp[n] = c
+                        if take then take[n] = k end
+                    end
                 end
             end
         end
@@ -49,7 +64,7 @@ end
 function S.Cover(items, target, step)
     local result = { picks = {}, cost = 0, gain = 0, short = 0 }
     if target <= 0 then return result end
-    local dp, layers, K = solve(items, target, step)
+    local dp, layers, K = solve(items, target, step, true)
     local k = K
     while k > 0 and dp[k] == huge do k = k - 1 end
     local counts = {}
@@ -169,11 +184,18 @@ local function withoutEmpties(crates, ownedEmpty, used)
     return out
 end
 
-function S.RepPlan(writs, target, receipts)
+--- cover: a table kept across calls on the same writs with falling targets; it reuses the first call's cover table.
+function S.RepPlan(writs, target, receipts, cover)
     local plan = { lines = {}, cost = 0, gain = 0, short = 0, zones = 0, target = target }
     if target <= 0 then return plan end
-    local items = writItems(writs)
-    local best = S.CoverTable(items, target, REP_STEP)
+    local items, best
+    if cover and cover.best and cover.writs == writs and cover.target >= target then
+        items, best = cover.items, cover.best
+    else
+        items = writItems(writs)
+        best = S.CoverTable(items, target, REP_STEP)
+        if cover then cover.writs, cover.target, cover.items, cover.best = writs, target, items, best end
+    end
     local kmax = #best
     while kmax > 0 and best[kmax] == huge do kmax = kmax - 1 end
 
@@ -264,16 +286,16 @@ function S.RepPlan(writs, target, receipts)
     return plan
 end
 
-local function zoneCount(writs, counts)
-    local seen, n = {}, 0
+local function zoneUsers(writs, counts)
+    local users, n = {}, 0
     for i = 1, #writs do
-        local z, c = writs[i].zone or writs[i], counts[i] or 0
-        if c > 0 and not seen[z] then
-            seen[z] = true
-            n = n + 1
+        local z = writs[i].zone or writs[i]
+        if (counts[i] or 0) > 0 then
+            if not users[z] then n = n + 1 end
+            users[z] = (users[z] or 0) + 1
         end
     end
-    return n
+    return users, n
 end
 
 function S.Tiebreak(plan, writs, threshold)
@@ -297,31 +319,34 @@ function S.Tiebreak(plan, writs, threshold)
     if plan.short > 0 or not next(counts) then return plan end
 
     local limit = plan.cheapestCost * (1 + threshold)
-    local zones = zoneCount(writs, counts)
+    local users, zones = zoneUsers(writs, counts)
     while true do
         local bestOut, bestIn, bestDelta
         for out = 1, #writs do
-            local c = counts[out] or 0
-            if c > 0 then
+            local wOut = writs[out]
+            local zOut = wOut.zone or wOut
+            if counts[out] == 1 and users[zOut] == 1 then
+                Yield()
                 for into, w in ipairs(writs) do
-                    local delta = w.cost - writs[out].cost
-                    local gain = plan.gain - writs[out].rep + w.rep
-                    if (counts[into] or 0) == 0 and gain >= plan.target and rest.cost + writCost + delta <= limit
+                    local zInto = w.zone or w
+                    local delta = w.cost - wOut.cost
+                    if (counts[into] or 0) == 0 and zInto ~= zOut and users[zInto]
+                        and plan.gain - wOut.rep + w.rep >= plan.target and rest.cost + writCost + delta <= limit
                         and (not bestDelta or delta < bestDelta) then
-                        counts[out], counts[into] = c - 1, (counts[into] or 0) + 1
-                        local fewer = zoneCount(writs, counts) < zones
-                        counts[out], counts[into] = c, counts[into] - 1
-                        if fewer then bestOut, bestIn, bestDelta = out, into, delta end
+                        bestOut, bestIn, bestDelta = out, into, delta
                     end
                 end
             end
         end
         if not bestOut then break end
+        local zOut, zIn = writs[bestOut].zone or writs[bestOut], writs[bestIn].zone or writs[bestIn]
         counts[bestOut] = counts[bestOut] - 1
         counts[bestIn] = (counts[bestIn] or 0) + 1
+        users[zOut] = nil
+        users[zIn] = users[zIn] + 1
+        zones = zones - 1
         writCost = writCost + bestDelta
         plan.gain = plan.gain - writs[bestOut].rep + writs[bestIn].rep
-        zones = zoneCount(writs, counts)
     end
 
     local lines = {}

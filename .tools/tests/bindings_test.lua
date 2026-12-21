@@ -74,8 +74,8 @@ local function Client(forever)
     local savedBuild, savedKLH = _G.GetBuildInfo, _G.KLH
     _G.GetBuildInfo = function() return "1", "2", "3", forever and 16001 or 120001 end
     local fresh = {}
-    assert(loadfile("Core/Core.lua"))("KlausisLittleHelpers", fresh)
-    assert(loadfile("Core/Bindings.lua"))("KlausisLittleHelpers", fresh)
+    addonInto("Core/Core.lua", fresh)
+    addonInto("Core/Bindings.lua", fresh)
     _G.GetBuildInfo, _G.KLH = savedBuild, savedKLH
     fresh.printed = {}
     fresh.Print = function(msg) fresh.printed[#fresh.printed + 1] = msg end

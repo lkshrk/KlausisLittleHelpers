@@ -7,7 +7,7 @@ local BOX_SIZE = 14
 local LABEL_GAP = 8
 
 local function Label(g)
-    return ("%s (%d)"):format(g.text:upper(), g.count)
+    return ("%s (%s)"):format(g.text:upper(), UI.FormatNumber(g.count))
 end
 
 local function Paint(g, hover)

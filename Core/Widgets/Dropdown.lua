@@ -2,8 +2,6 @@ local _, ns = ...
 local UI = ns.UI
 local W, K = ns.Widgets, ns.Widgets.Kit
 
-local INSET = 6
-local ARROW = UI.Layout.SMALL_ICON
 local PLACEHOLDER = "Choose..."
 
 local function KeyOrder(a, b)
@@ -31,19 +29,9 @@ function W.Dropdown(parent, opts)
     local w
     local row = K.Row(parent, { reason = function() return w:Reason() end })
     w = K.New(opts, row, K.ROW_H)
-    local face = CreateFrame("Button", nil, row.face)
+    local face = K.DropdownFace(row.face, K.CONTROL_W)
     face:SetPoint("LEFT", row.face, "LEFT", 0, 0)
-    face:SetSize(K.CONTROL_W, K.FACE_H)
-    if face.SetMotionScriptsWhileDisabled then face:SetMotionScriptsWhileDisabled(true) end
-    K.Surface(face)
-    local arrow = face:CreateTexture(nil, "OVERLAY")
-    arrow:SetPoint("RIGHT", face, "RIGHT", -INSET, 0)
-    local text = UI.Style.Text(face, "body", "white")
-    text:SetPoint("LEFT", face, "LEFT", INSET, 0)
-    text:SetWordWrap(false)
-    local room = K.CONTROL_W - INSET - ARROW - INSET - INSET
-    UI.SkinReplaces(face, arrow)
-    UI.SkinDropdown(face)
+    local arrow, text, room = face.arrow, face.text, face.room
     w.row, w.label, w.button, w.text, w.arrow = row, row.label, face, text, arrow
 
     local function Current()
@@ -72,9 +60,7 @@ function W.Dropdown(parent, opts)
         K.Paint(self)
         face:SetEnabled(self:Live())
         K.MouseWhileLive(self, face)
-        local own = not UI.IsSkinBordered(face)
-        arrow:SetShown(UI.Textures.ApplyOrDot(arrow, "dropdownArrow", ARROW) and own)
-        arrow:SetAlpha(UI.IDLE_ALPHA)
+        face:PaintArrow()
     end
 
     face:SetScript("OnClick", function(self)
@@ -85,13 +71,6 @@ function W.Dropdown(parent, opts)
                 onClick = function() w:Commit(c.key, menuOpts) end }
         end
         if #items > 0 or UI.IsMenuOpen(self) then UI.DropdownMenu(self, items) end
-    end)
-    face:SetScript("OnEnter", function()
-        if not w:Live() then return end
-        arrow:SetAlpha(1)
-    end)
-    face:SetScript("OnLeave", function()
-        arrow:SetAlpha(UI.IDLE_ALPHA)
     end)
     K.RowHover(row, face)
     face:HookScript("OnEnter", function()

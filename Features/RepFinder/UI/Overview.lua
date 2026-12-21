@@ -14,7 +14,7 @@ local TITLE_TOP, SUMMARY_GAP, BAR_GAP, NO_MATCH_TOP, MESSAGE_RIGHT = 10, 4, Lay.
 
 local function Headline(n, repeatables)
     if n == 0 and repeatables > 0 then return "Only repeatable quests to pick up now" end
-    local count = n == 0 and "No quests" or n == 1 and "1 quest" or (n .. " quests")
+    local count = n == 0 and "No quests" or n == 1 and "1 quest" or (UI.FormatNumber(n) .. " quests")
     return count .. " to pick up now"
 end
 
@@ -31,6 +31,8 @@ local function TopBar(view, handlers)
     view.filter:SetPoint("RIGHT", view.hide, "LEFT", -BAR_GAP, 0)
     view.search = R.UI.SearchBox(view.nav, function(text) R.UI.Call(handlers, "onSearch", text) end)
     view.search:SetPoint("RIGHT", view.filter, "LEFT", -BAR_GAP, 0)
+    view.filter:HookScript("OnSizeChanged", function(f) view.search:SetWidth(f:GetWidth()) end)
+    view.search:SetWidth(view.filter:GetWidth())
     view.headline = S.Text(head, "small")
     view.headline:SetPoint("TOPLEFT", view.title, "BOTTOMLEFT", 0, -SUMMARY_GAP)
     view.headline:SetPoint("RIGHT", head, "RIGHT", -MESSAGE_RIGHT, 0)

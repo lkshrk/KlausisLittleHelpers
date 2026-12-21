@@ -124,9 +124,13 @@ function P.Summary(r)
         add(GREY .. "Its auction house scan is still running; the search starts when it is done.|r")
         return { text = table.concat(lines, "\n") }
     end
+    if r.calculating then
+        add("|cffffd100Working out the cheapest plan...|r")
+        return { text = table.concat(lines, "\n") }
+    end
     if r.progress then
         add("|cffffd100Adding up AH listings...|r")
-        add(GREY .. ("%d of %d items"):format(r.progress[1], r.progress[2]) .. "|r")
+        add(GREY .. ("%s of %s items"):format(P.FormatNumber(r.progress[1]), P.FormatNumber(r.progress[2])) .. "|r")
         return { text = table.concat(lines, "\n") }
     end
     if r.idle then
@@ -191,7 +195,9 @@ end
 
 local function TrendText(trend)
     if not trend then return "Insufficient reliable history" end
-    return ("%+.1f%%/day (%d days, %d-day span)"):format(trend.pctPerDay, trend.count, trend.span)
+    local pct = ns.UI.FormatDecimal(trend.pctPerDay, 1)
+    if pct:sub(1, 1) ~= "-" then pct = "+" .. pct end
+    return ("%s%%/day (%d days, %d-day span)"):format(pct, trend.count, trend.span)
 end
 
 function P.PlanLines(r, o, title)
@@ -222,7 +228,7 @@ function P.PlanLines(r, o, title)
         end
     end
     if plan.zones and r.mode ~= "favor" then stat("Zones", tostring(plan.zones)) end
-    if o.buys then stat("Items to buy", tostring(o.buys)) end
+    if o.buys then stat("Items to buy", P.FormatNumber(o.buys)) end
     local favor = plan.favor
     if favor then
         stat("Favor for receipts", P.FormatNumber(favor.need))
@@ -300,7 +306,7 @@ function P.MarketLines(mi)
                 end
             end
             if (m.total or 0) > 0 then
-                lines[#lines + 1] = { left = "  Counted", right = ("%d of %d %s"):format(m.count, m.total,
+                lines[#lines + 1] = { left = "  Counted", right = ("%s of %s %s"):format(P.FormatNumber(m.count), P.FormatNumber(m.total),
                     which == "rep" and "writs" or "crates"), label = true }
             end
             if m.best and #m.best > 0 then

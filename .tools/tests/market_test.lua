@@ -143,3 +143,20 @@ for _, row in ipairs(stale) do
     end
 end
 ok(staleFound, "fixture includes carried price")
+
+local calls = 0
+local fake = { history = function(list)
+    calls = calls + 1
+    local out = {}
+    for _, id in ipairs(list) do if id % 3 > 0 then out[id] = { [1] = id } end end
+    return out
+end }
+local all = {}
+for id = 1, 30 do all[id] = id end
+local merged = P.History(fake, all)
+local n = 0
+for id, days in pairs(merged) do n = n + 1; eq(days[1], id) end
+eq(n, 20, "chunked history keeps every item with history")
+ok(calls > 1, "and asks the provider in chunks")
+calls = 0
+eq(P.History(fake, { 1, 2 })[2][1], 2); eq(calls, 1, "a short list is one call")

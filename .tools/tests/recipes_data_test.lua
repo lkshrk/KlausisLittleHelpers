@@ -79,3 +79,25 @@ for _, row in ipairs(R.list) do
 end
 ok(rated > 1000 and common > 500, "common items and items without client data carry no quality")
 eq(bySpell[22967].q, 5, "Smelt Elementium makes a legendary bar"); eq(bySpell[2329].q, nil, "a common elixir")
+
+local bound = 0
+for _, row in ipairs(R.list) do
+    if row.bop ~= nil then
+        bound = bound + 1
+        eq(row.bop, true, "bop is only ever true: " .. row[1])
+    end
+end
+eq(bound, 386, "bop rows")
+eq(bySpell[8770].bop, true, "Robe of Power binds when picked up"); eq(bySpell[7421].bop, true, "and Runed Copper Rod")
+local used = {}
+for _, row in ipairs(R.list) do
+    for i = 1, #row[6], 2 do used[row[6][i]] = true end
+end
+local farmed = 0
+for item, flag in pairs(R.bound) do
+    farmed = farmed + 1
+    eq(flag, true); ok(used[item], "a bound material is a reagent: " .. item)
+end
+eq(farmed, 17, "bound materials"); eq(R.bound[12662], true, "Demonic Rune binds when picked up")
+eq(R.bound[14256], nil, "Felcloth can be sold"); eq(R.bound[14341], nil, "and Rune Thread")
+eq(moon.bop, nil, "Mooncloth does not bind"); eq(bySpell[18406].bop, nil, "Runecloth Robe binds when equipped")

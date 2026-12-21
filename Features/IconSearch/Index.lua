@@ -98,14 +98,6 @@ function S.Names()
     if _G.GetInventoryItemLink and _G.GetInventoryItemTexture then
         for i = 1, 19 do Item(_G.GetInventoryItemLink("player", i), _G.GetInventoryItemTexture("player", i)) end
     end
-    local C = C_Container
-    if C and C.GetContainerNumSlots and C.GetContainerItemInfo then
-        for bag = 0, 5 do
-            for slot = 1, ns.Plain.Number(C.GetContainerNumSlots(bag)) or 0 do
-                local info = C.GetContainerItemInfo(bag, slot)
-                if not ns.Plain.IsSecret(info) and info then Item(info.hyperlink, info.iconFileID) end
-            end
-        end
-    end
+    ns.Bags.Each(nil, function(_, _, _, _, _, info) Item(info.hyperlink, ns.Plain.Value(info.iconFileID)) end)
     return names
 end

@@ -127,10 +127,13 @@ eq(#added, 3); eq(done, 1, "the caller redraws after the deferred add")
 eq(tomtom.registrations, 4, "the provider callbacks are registered once each")
 ok(tomtom.callbacks.WaypointAdded, "a waypoint added elsewhere refreshes the count too")
 
-local redraws, shown = 0, true
-R.window = { IsShown = function() return shown end }
+local redraws, shown, fullRedraws = 0, true, 0
+local detailRec = { id = 1 }
+R.window = { IsShown = function() return shown end, page = { fm = {}, IsShown = function() return true end,
+    markAll = { Refresh = function() redraws = redraws + 1 end },
+    detail = { rec = detailRec, mapButton = { Update = function(_, rec) eq(rec, detailRec, "the detail pin refreshes for its quest") end } } } }
 local savedRedraw = R.Redraw
-R.Redraw = function() redraws = redraws + 1 end
+R.Redraw = function() fullRedraws = fullRedraws + 1 end
 timers = {}
 tomtom.onRemoved("WaypointRemoved", { 1 })
 eq(redraws, 0, "the redraw waits for the next frame")
@@ -149,6 +152,7 @@ eq(redraws, 2, "a hidden window is not redrawn")
 shown = true
 tomtom.onRemoved("WaypointRemoved", { 1 }); RunTimers()
 eq(redraws, 3, "after a skipped redraw the next callback redraws again")
+eq(fullRedraws, 0, "a waypoint change refreshes the mark state without rebuilding the quest list")
 R.window, R.Redraw = nil, savedRedraw
 
 local plain = { AddWaypoint = function(_, m, x, y, o) added[#added + 1] = { handle = { m, x, y, o.title } }; return added[#added].handle end }

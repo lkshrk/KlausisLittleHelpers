@@ -33,6 +33,10 @@ def vendor_row(i):
     return dict(FIXTURES['vendor'], id=i, reputationFaction={'id': 72 if i % 2 else 99, 'name': 'X'})
 
 
+def asked(fake):
+    return [c[0].rsplit('/', 1)[1] for c in fake.calls]
+
+
 class Fake:
     def __init__(self, module, build='1.60.1.71139', quests=250, vendors=120, script=None):
         self.module = module
@@ -62,6 +66,12 @@ class Fake:
             if quest_id in self.missing:
                 return 404, {}, b'{"error":{"code":"not_found"}}'
             return 200, {}, json.dumps({'data': dict(quest_row(quest_id), name='Detail %d' % quest_id), 'meta': meta}).encode()
+        if path.startswith('items/'):
+            item_id = int(path.split('/')[1])
+            if item_id in self.missing:
+                return 404, {}, b'{"error":{"code":"not_found"}}'
+            bonding = 'Binds when picked up' if item_id % 2 else 'Binds when equipped'
+            return 200, {}, json.dumps({'data': {'id': item_id, 'name': 'Item %d' % item_id, 'bonding': bonding}, 'meta': meta}).encode()
         total = self.sizes[path]
         offset, limit = int(params['offset']), int(params['limit'])
         make = quest_row if path == 'quests' else vendor_row
@@ -392,7 +402,7 @@ class ForeverDbTest(unittest.TestCase):
         self.assertTrue(urls[1].endswith('/quests/94316'))
         fake.calls.clear()
         self.run_ids(fake, [94316, 81730, 96027])
-        self.assertEqual([c[0].rsplit('/', 1)[1] for c in fake.calls], ['meta', '96027'])
+        self.assertEqual(asked(fake), ['meta', '96027'])
 
     def test_fetch_quests_dry_run_counts(self):
         fake = Fake(self.module)
@@ -546,7 +556,7 @@ class ForeverDbTest(unittest.TestCase):
         fake.calls.clear()
         code, out, _ = self.run_ids(fake, [1, 2, 3])
         self.assertEqual(code, 0)
-        self.assertEqual([c[0].rsplit('/', 1)[1] for c in fake.calls], ['meta', '2'])
+        self.assertEqual(asked(fake), ['meta', '2'])
 
     def test_fetch_quests_needs_the_key(self):
         err = io.StringIO()
@@ -555,6 +565,63 @@ class ForeverDbTest(unittest.TestCase):
         self.assertEqual(raised.exception.code, 2)
         self.assertIn('vault-env --pairs foreverdb-api-key FOREVERDB_API_KEY --', err.getvalue())
 
+
+    def run_items(self, fake, ids, dry_run=False):
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            code = self.module.fetch_items(fake.client(self.cache), ids, dry_run)
+        return code, out.getvalue(), err.getvalue()
+
+    def test_fetch_items_caches_details_and_skips_cached(self):
+        fake = Fake(self.module)
+        fake.missing.add(9)
+        code, out, _ = self.run_items(fake, [3, 4, 9])
+        self.assertEqual(code, 0)
+        root = self.cache / '1.60.1.71139' / 'items-detail'
+        self.assertEqual(sorted(p.name for p in root.glob('*.json')), ['3.json', '4.json', 'missing.json'])
+        self.assertIn('not found: 9', out)
+        self.assertTrue(fake.calls[1][0].endswith('/items/3'))
+        fake.calls.clear()
+        self.run_items(fake, [3, 4, 9, 5])
+        self.assertEqual(asked(fake), ['meta', '5'], 'cached and known missing ids are not asked again')
+        self.assertFalse((self.cache / '1.60.1.71139' / 'quests-detail').exists(), 'items never land among quests')
+
+    def test_fetch_items_dry_run_counts(self):
+        fake = Fake(self.module)
+        self.run_items(fake, [1])
+        fake.calls.clear()
+        code, out, _ = self.run_items(fake, [1, 2, 3], dry_run=True)
+        self.assertEqual(code, 0)
+        self.assertIn('requests: 3', out)
+        self.assertEqual(len(fake.calls), 1)
+
+    def test_item_bonding_reads_the_cache(self):
+        fake = Fake(self.module)
+        fake.missing.add(9)
+        self.run_items(fake, [3, 4, 9])
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(self.module.main(['item-bonding', '3', '4', '9', '8'], {}, self.cache), 0)
+        self.assertEqual(out.getvalue(), '3\tBinds when picked up\n4\tBinds when equipped\n9\tnot found\n8\tnot cached\n')
+
+    def test_fetch_items_needs_the_key(self):
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err), self.assertRaises(SystemExit) as stop:
+            self.module.main(['fetch-items', '3'], {}, self.cache)
+        self.assertEqual(stop.exception.code, 2)
+        self.assertIn('FOREVERDB_API_KEY', err.getvalue())
+
+    def test_a_damaged_item_file_is_skipped_and_fetched_again(self):
+        fake = Fake(self.module)
+        self.run_items(fake, [3, 4])
+        root = self.cache / '1.60.1.71139' / 'items-detail'
+        (root / '3.json').write_text('{"data": ')
+        found, missing = self.module.item_bondings(root)
+        self.assertEqual(found, {4: 'Binds when equipped'}, 'the damaged record reads as not cached')
+        fake.calls.clear()
+        self.run_items(fake, [3, 4])
+        self.assertEqual(asked(fake), ['meta', '3'])
+        self.assertEqual(self.module.item_bondings(root)[0][3], 'Binds when picked up')
 
 if __name__ == '__main__':
     unittest.main()

@@ -12,10 +12,10 @@ local savedHandler = rawget(_G, "geterrorhandler")
 addon("Core/Reputation.lua"); addon("Core/Core.lua"); addon("Core/UI.lua"); addon("Features/RepFinder/Data/Factions.lua"); addon("Features/RepFinder/Data/QuestFixes.lua")
 addon("Features/RepFinder/Data/Hints.lua")
 for _, f in ipairs({ "Standing", "Requirements", "Chains", "Grouping", "PostRace" }) do addon("Features/RepFinder/Logic/" .. f .. ".lua") end
-addon("Features/RepFinder/Givers.lua"); addon("Features/RepFinder/Questie.lua"); addon("Features/RepFinder/Professions.lua"); addon("Features/RepFinder/ChainNames.lua"); addon("Features/RepFinder/Currencies.lua"); addon("Features/RepFinder/Model.lua")
+addon("Features/RepFinder/Givers.lua"); addon("Features/RepFinder/IndexCache.lua"); addon("Features/RepFinder/Questie.lua"); addon("Features/RepFinder/Professions.lua"); addon("Features/RepFinder/ChainNames.lua"); addon("Features/RepFinder/Currencies.lua"); addon("Features/RepFinder/Model.lua")
 local R = ns.RepFinder
 ns.Data.RepRewards = { [576] = { [5] = { 123 } } }
-R.RewardItems = { Get = function() return "Verified reward" end }
+R.RewardItems = { Prefetch = function() end, Get = function() return "Verified reward" end }
 
 R.notice = "Questie unavailable"
 local fallback = R.BuildModel()

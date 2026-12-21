@@ -8,10 +8,11 @@ D.Tsm = Tsm
 local Core = ns.Tsm
 local Call = Core.Call
 
-Tsm.Available, Tsm.Value, Tsm.Valid, Tsm.Texts = Core.Available, Core.Value, Core.Valid, Core.Texts
+Tsm.Available, Tsm.Value, Tsm.Valid, Tsm.Texts, Tsm.MatCost = Core.Available, Core.Value, Core.Valid, Core.Texts, Core.MatCost
+Tsm.DataTimes = Core.DataTimes
 
 function Tsm.Reader()
-    return { value = Tsm.Value, valid = Tsm.Valid, texts = Tsm.Texts }
+    return { value = Tsm.Value, valid = Tsm.Valid, texts = Tsm.Texts, matCost = Tsm.MatCost }
 end
 
 function Tsm.Setup()

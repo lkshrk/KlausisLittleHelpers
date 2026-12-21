@@ -60,6 +60,7 @@ end
 
 local function PlanReason(keys)
     if not ns.RoutePlanner.Ready() then return BLOCKED end
+    if ns.RouteSources.Planning() then return ns.RouteRows.PLANNING end
     if #keys == 0 then return "Nothing ready to route." end
 end
 
@@ -88,8 +89,10 @@ local function Plan()
 end
 
 local function BandText(view, p, ready, sources, blocked)
+    if view.planning and view.state ~= "active" then return "Planning route", "ordering the stops" end
     if view.state == "active" then
         local main = "Stop " .. (p and p.index or 1) .. " of " .. (p and p.total or #view.blocks)
+        if view.planning then return main, "planning" end
         if view.paused then return main, "paused" end
         if p and p.seconds then return main, "about " .. ns.RouteStopsPanel.Minutes(p.seconds) .. " left" end
         return main, ns.RouteRows.Count(#view.blocks)

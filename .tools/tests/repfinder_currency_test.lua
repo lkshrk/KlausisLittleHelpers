@@ -5,9 +5,9 @@ local savedHandler, savedCurrency, savedSecret = rawget(_G, "geterrorhandler"), 
 addon("Core/Reputation.lua"); addon("Core/Core.lua"); addon("Core/UI.lua"); addon("Core/Waypoints.lua")
 for _, f in ipairs({ "Factions", "Currencies", "QuestFixes", "Hints" }) do addon("Features/RepFinder/Data/" .. f .. ".lua") end
 for _, f in ipairs({ "Standing", "Requirements", "Chains", "Grouping", "PostRace" }) do addon("Features/RepFinder/Logic/" .. f .. ".lua") end
-for _, f in ipairs({ "Givers", "Questie", "Professions", "ChainNames", "Currencies", "Model", "Map", "Vendors" }) do addon("Features/RepFinder/" .. f .. ".lua") end
+for _, f in ipairs({ "Givers", "IndexCache", "Questie", "Professions", "ChainNames", "Currencies", "Model", "Map", "Vendors" }) do addon("Features/RepFinder/" .. f .. ".lua") end
 local R, L = ns.RepFinder, ns.RepFinderLogic
-R.RewardItems = { Get = function() return "Reward" end }
+R.RewardItems = { Prefetch = function() end, Get = function() return "Reward" end }
 
 local reputationIds = {}
 local realRep = _G.C_Reputation.GetFactionDataByID
@@ -79,6 +79,14 @@ eq(items, 36, "every item is a reward row")
 local cost = fm.currency.costs[272437][1]
 eq(cost.kind, "currency"); eq(cost.id, 3469); eq(cost.amount, 125)
 eq(L.RewardCostsOf(fm)[272151][1].amount, 5)
+do
+    local ids = L.RewardItemIds({ currency = { groups = { { items = { 1, 2 } } },
+        costs = { [2] = { { kind = "item", id = 3 }, { kind = "money", amount = 5 }, { kind = "currency", id = 4 } } } } })
+    ok(ids[1] and ids[2] and ids[3], "reward items and item costs are listed")
+    ok(not ids[4] and not ids[5], "money and currency costs are not items")
+    local into = { [9] = true }
+    eq(L.RewardItemIds({ currency = { groups = {}, costs = {} } }, into), into, "ids add into a given set")
+end
 eq(#L.RewardGroupsOf(m.byId[576]), #L.RewardGroups(m.byId[576].rewards), "a faction keeps its standing groups")
 
 local kinds = L.OVERVIEW_KINDS

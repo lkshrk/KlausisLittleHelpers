@@ -109,7 +109,7 @@ function R.UI.ChainRepLines(rec, fm)
         { left = rec.chainName or rec.name or "", gold = true },
         { left = "Still to earn: " .. R.UI.RepText(sum.remaining) },
         { left = "Whole chain: " .. R.UI.RepText(sum.total) },
-        { left = ("%d of %d quests completed"):format(sum.done or 0, sum.count or 0) },
+        { left = ("%s of %s quests completed"):format(UI.FormatNumber(sum.done or 0), UI.FormatNumber(sum.count or 0)) },
     }
     if (sum.unknown or 0) > 0 then
         lines[#lines + 1] = { left = R.UI.Plural(sum.unknown, "1 quest without reward data", "%d quests without reward data"), grey = true }
@@ -313,10 +313,10 @@ function R.UI.QuestRow(parent, handlers)
         self.chainButton:Refresh()
     end
 
-    function row:SetRowWidth(w)
+    function row:SetRowWidth(w, later)
         self.width = w
         self:SetWidth(w)
-        if self.rec then Layout(self) end
+        if self.rec and not later then Layout(self) end
     end
     function row:Update(rec, fm, view)
         self.rec, self.fm = rec, fm
@@ -332,7 +332,8 @@ function R.UI.QuestRow(parent, handlers)
         self.title:SetText((chain and rec.chainName) or rec.name or "")
         local r, g, b = S.DifficultyColor(Level(rec))
         self.title:SetTextColor(r, g, b, 1)
-        self.hlColor = { r, g, b }
+        self.hlColor = self.hlColor or {}
+        self.hlColor[1], self.hlColor[2], self.hlColor[3] = r, g, b
         SetLine2(self, rec)
         local rep = chain and rec.chainRep.remaining or OwnRep(rec, factionId)
         self.rep:SetText(R.UI.RepText(rep))

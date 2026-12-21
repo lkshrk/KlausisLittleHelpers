@@ -70,7 +70,7 @@ function UI.ZoneHeader(parent, onToggle)
         self.key = key
         self.collapsed = collapsed and true or false
         self.label:SetText(text or "")
-        self.count:SetText(count and tostring(count) or "")
+        self.count:SetText(count and (type(count) == "number" and UI.FormatNumber(count) or tostring(count)) or "")
         Refresh(self)
     end
 

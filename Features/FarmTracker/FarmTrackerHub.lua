@@ -20,7 +20,7 @@ function FT.HubRunning()
         entry.detail = "Paused"
     else
         local n = ns.FarmLogic.ItemTotal(session)
-        entry.detail = n .. " " .. (fish and (n == 1 and "catch" or "catches") or (n == 1 and "item" or "items"))
+        entry.detail = ns.Numbers.Format(n) .. " " .. (fish and (n == 1 and "catch" or "catches") or (n == 1 and "item" or "items"))
     end
     return entry
 end

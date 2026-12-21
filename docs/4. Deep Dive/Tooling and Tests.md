@@ -74,7 +74,7 @@ After checking that the library folders exist, these steps all run even after a 
 
 ### `scripts/test.sh`
 
-There are 138 `.tools/tests/*_test.lua` files. `.tools/tests/run.lua` loads each test file into its own environment. The environment inherits `_G` and adds `eq(a, b, msg)`, `ok(cond, msg)`, `find(list, field, value, pred)`, `has(...)`, a fresh `ns = { Data = {} }`, and `addon(path)`, which runs a repository file with `("KlausisLittleHelpers", ns)` as its varargs (`Core/Core.lua` also loads `Core/Schema.lua` first). Failures print `FAIL ...` to stderr; every failing assertion in a file is reported, then the runner exits with 1. Success prints `PASS <files> files, <assertions> assertions`.
+`.tools/tests/run.lua` loads each test file into its own environment. The environment inherits `_G` and adds `eq(a, b, msg)`, `ok(cond, msg)`, `find(list, field, value, pred)`, `has(...)`, a fresh `ns = { Data = {} }`, and `addon(path)`, which runs a repository file with `("KlausisLittleHelpers", ns)` as its varargs (`Core/Core.lua` also loads `Core/Schema.lua` first; the shared Core modules such as `ns.Plain`, `ns.Bags` and `ns.Prices` are preloaded when missing), and `addonInto(path, namespace)`, the same into a namespace the test builds itself. Failures print `FAIL ...` to stderr; every failing assertion in a file is reported, then the runner exits with 1. Success prints `PASS <files> files, <assertions> assertions`.
 
 Every test file starts from the same globals: the runner snapshots `_G` before the first file and, after each file (even when it errors), removes the top-level keys the file added and restores the ones it replaced. A field changed inside a shared global table is not restored; tests restore those themselves or through `frames.lua`, whose `AfterFile` hook the runner calls. `runner_test.lua` runs a seeded leaking file through the runner to prove this.
 
@@ -224,6 +224,7 @@ The literals, button-contract and typescale scans cover the board part files: `G
 - `typescale_test.lua`: no font call outside `UI.Style` in the Rep Finder, `Features/Books/`, `Features/WritCrate/UI/`, `Core/Hub/` and `Core/UI`, and the built windows (the hub window with the Books page, its empty state too, and with the Writs page) use only the five text roles.
 - `ui_watcher_test.lua`: an item row's hover wash is white at `UI.HOVER_ALPHA` over the full row on the HIGHLIGHT layer (never locked on), and every summary tooltip with a title starts gold, with a seeded white title that must be flagged.
 - `standalone_test.lua`: no EllesmereUI reference outside the two allowed files.
+- `toc_gating_test.lua`: every file of a feature that `ns.FEATURE_CLIENTS` marks `"forever"` carries `[AllowLoadGameType camelot]` in the TOC (retail never compiles it), no gated file belongs to an `"all"` feature, and no ungated file reads an `ns` table that only gated files define (listed guarded reads excepted; seeded by the TOC itself). `check-toc.lua` and the TOC-reading tests strip the tag.
 
 ### `scripts/curseforge.py [--check]`
 

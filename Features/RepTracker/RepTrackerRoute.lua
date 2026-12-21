@@ -7,13 +7,16 @@ local KEY = "repitems"
 local NOT_LOADED = "Rep hand-ins are not loaded yet. Open the Reputation page, then add them again."
 local STAYS = "Rep hand-ins are not loaded yet; their stops stay."
 
-local Number = ns.Plain.Number
 
-local places, prepared, pending = {}, false, false
+local places, prepared, pending, failedOn = {}, false, false, nil
 
 function RR.Reset()
-    places, prepared, pending = {}, false, false
+    ns.Async.Cancel("KLH_RepHandInPlaces")
+    places, prepared, pending, failedOn = {}, false, false, nil
 end
+
+local function IndexRef() return ns.RepFinder and ns.RepFinder.index or false end
+local function PlacesFailed() return failedOn ~= nil and failedOn == IndexRef() end
 
 local function Routed()
     local data = ns.CharData("repTracker")
@@ -21,17 +24,12 @@ local function Routed()
     return data.routed
 end
 
-local function Bags(itemID)
-    local get = _G.C_Item and _G.C_Item.GetItemCount
-    return get and Number(get(itemID, false)) or 0
-end
-
 local function BagCache()
     return ns.RouteMix.Memo("repitems.bags", function() return {} end)
 end
 
 local function Bagged(cache, itemID)
-    if cache[itemID] == nil then cache[itemID] = Bags(itemID) end
+    if cache[itemID] == nil then cache[itemID] = ns.Bags.Count(itemID) end
     return cache[itemID]
 end
 
@@ -45,17 +43,34 @@ local function Place(quest)
     return { mapID = point.mapID, x = point.x, y = point.y, title = title, hint = hint and hint.text }
 end
 
-local function Prepare()
+local PLACES = "KLH_RepHandInPlaces"
+
+local function Places()
     local I = ns.RepTrackerItems
-    if not I.BuildNow() then return false end
     for _, faction in ipairs(ns.Data.RepFactions or {}) do
         for _, t in ipairs(I.TurnIns(faction.id) or {}) do
             local quest = t.quests[1]
+            ns.Async.Yield(true)
             if quest and not places[quest] then places[quest] = Place(quest) end
         end
     end
-    prepared = true
-    return true
+end
+
+local function Prepare()
+    if PlacesFailed() or not ns.RepTrackerItems.BuildNow() then return false end
+    if not ns.Async.Running(PLACES) then
+        ns.Async.Run(PLACES, Places, function(ok)
+            if not ok then failedOn = IndexRef() return end
+            if prepared then return end
+            prepared = true
+            if ns.Hub then ns.Hub.Refresh() end
+        end)
+    end
+    return prepared
+end
+
+local function Busy()
+    return ns.Async.Running("KLH_RepTurnIns") or ns.Async.Running(PLACES) or PlacesFailed() or ns.RepTrackerItems.Failed()
 end
 
 local function Plan()
@@ -145,12 +160,11 @@ end
 local function Count()
     if not prepared then
         local R = ns.RepQuests
-        if R and R.HasIndex() and not pending then
+        if R and R.HasIndex() and not pending and not Busy() then
             pending = true
             _G.C_Timer.After(0, function()
                 pending = false
                 Prepare()
-                if ns.Hub then ns.Hub.Refresh() end
             end)
         end
         return nil

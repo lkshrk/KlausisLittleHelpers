@@ -126,9 +126,14 @@ local function Fire(event, ...) env.FireEvent(event, ...) end
 local function Header() return W.Frame().header.text end
 local function Settle() env.RunTimers(0) end
 
+local ownSide = 0
+for _, f in ipairs(ns.Data.RepFactions) do
+    if f.side == nil or f.side == "Alliance" then ownSide = ownSide + 1 end
+end
+ok(ownSide < #ns.Data.RepFactions, "the data has factions of the other side")
 ns.RunCommand("repfarm")
 ok(RT.Current() ~= nil, "/klh repfarm starts a session")
-eq(buildCalls, #ns.Data.RepFactions, "a session start builds every data faction's turn-ins")
+eq(buildCalls, ownSide, "a session start builds the turn-ins of every faction of the player's side")
 eq(W.Shown(), "rep"); ok(W.Frame():IsShown())
 eq(Header(), "Reputation - waiting for a kill")
 ok(Ticker() ~= nil, "a session runs a ticker")
@@ -148,7 +153,7 @@ secretText = nil
 factions[576].standing = 9055
 Fire("CHAT_MSG_COMBAT_FACTION_CHANGE", "Reputation with Timbermaw Hold increased by 5.")
 eq(RT.Current().faction, 576, "a readable chat gain sets the faction")
-eq(buildCalls, #ns.Data.RepFactions, "setting a cached faction rebuilds nothing")
+eq(buildCalls, ownSide, "setting a cached faction rebuilds nothing")
 eq(RT.Current().manual, false)
 eq(RT.Current().factions[576].gain, 55)
 Fire("UPDATE_FACTION"); Settle()
@@ -718,6 +723,7 @@ do
     local model = { name = "Argent Dawn", hasTurnIns = true, value = 1250, turnIns = { { items = { { 21377, 5 } }, quests = { 8466 }, rep = 50 } }, sAfter = 0, observed = {},
         held = { [21377] = 14 }, looted = {}, itemNames = { [21377] = { name = "Deadwood Headdress Feather" } } }
     RT.Model = function() return model end
+    RT.MODE.view()
     local icon
     for _, f in ipairs(ns.Data.RepFactions) do if f.id == 529 then icon = f.icon end end
     ok(icon ~= nil, "Argent Dawn has an icon")
@@ -754,7 +760,17 @@ do
     model.turnIns = {}
     model.value = 0
     eq(hub.today(), nil, "nil at 0")
-    RT.Model, I.TurnIns, ns.RoutePlanner = realModel, realTurnIns, realPlanner
+    model.value = 1250
+    ok(hub.today() ~= nil)
+    I.TurnIns = function() return {} end
+    live.faction = 576
+    eq(hub.today(), nil, "a model drawn for another faction is not shown")
+    live.faction = 529
+    ok(hub.today() ~= nil)
+    RT.SetFaction(576)
+    eq(RT.lastFaction == 529 and RT.lastModel ~= nil, false, "a faction switch forgets the drawn model")
+    RT.SetFaction(529)
+    RT.Model, I.TurnIns, ns.RoutePlanner, RT.lastModel = realModel, realTurnIns, realPlanner, nil
 
     refreshed = 0
     RT.TogglePause()
@@ -826,5 +842,67 @@ do
     eq(#reports, 2, "an extra count unlike the table is reported too")
     ok(reports[2]:find("says 3.", 1, true), "with the declared extra count")
     counts[999001], ns.Print = nil, realPrint
+end
+do
+    if RT.Current() then RT.Stop() end
+    local reads, realData = 0, C_Reputation.GetFactionDataByID
+    _G.C_Reputation.GetFactionDataByID = function(id) reads = reads + 1; return realData(id) end
+    Fire("UPDATE_FACTION"); Settle()
+    Fire("CHAT_MSG_COMBAT_FACTION_CHANGE", "Reputation with Timbermaw Hold increased by 5.")
+    Fire("FACTION_STANDING_CHANGED", 576)
+    eq(reads, 0, "without a session a rep event reads no faction")
+    _G.C_Reputation.GetFactionDataByID = realData
+end
+do
+    questieReady, emptyIndex = true, false
+    Boot()
+    local clock, savedClock, every = 0, _G.debugprofilestop, ns.Async.CHECK_EVERY
+    _G.debugprofilestop = function() return clock end
+    ns.Async.CHECK_EVERY = 1
+    local repeatables = ns.RepQuests.Repeatables
+    ns.RepQuests.Repeatables = function(id) clock = clock + 3; return repeatables(id) end
+    buildCalls = 0
+    local frames, after = 0, C_Timer.After
+    _G.C_Timer.After = function(d, fn) frames = frames + 1; return after(d, fn) end
+    ok(not ns.RepTrackerItems.BuildNow(), "the turn-in build does not finish in one frame")
+    ok(buildCalls > 0 and buildCalls < 5, "it stops when the frame's budget is spent: " .. buildCalls)
+    Settle()
+    _G.C_Timer.After = after
+    ok(frames > 2, "and continues over later frames")
+    ok(ns.RepTrackerItems.Built(), "until every faction of the player's side is built")
+    _G.debugprofilestop, ns.Async.CHECK_EVERY, ns.RepQuests.Repeatables = savedClock, every, repeatables
+end
+do
+    questieReady, emptyIndex = true, false
+    Boot()
+    local I = ns.RepTrackerItems
+    local clock, savedClock, every = 0, _G.debugprofilestop, ns.Async.CHECK_EVERY
+    _G.debugprofilestop = function() return clock end
+    ns.Async.CHECK_EVERY = 1
+    local repeatables, refreshBags, savedHub = ns.RepQuests.Repeatables, I.RefreshBags, ns.Hub
+    ns.RepQuests.Repeatables = function(id) clock = clock + 3; return repeatables(id) end
+    local bagSweeps, hubRefreshes = 0, 0
+    I.RefreshBags = function(...) bagSweeps = bagSweeps + 1; return refreshBags(...) end
+    ns.Hub = { Refresh = function() hubRefreshes = hubRefreshes + 1 end }
+    I.BuildNow(); I.BuildNow(); I.BuildNow()
+    Settle()
+    ok(I.Built(), "the turn-ins are built")
+    eq(bagSweeps, 1, "requests queued while the build runs finish once")
+    eq(hubRefreshes, 1, "the hub is refreshed when the build ends")
+
+    Boot()
+    I = ns.RepTrackerItems
+    local errors, handler = 0, _G.geterrorhandler
+    _G.geterrorhandler = function() return function() errors = errors + 1 end end
+    ns.RepQuests.Repeatables = function() error("broken index") end
+    I.BuildNow(); Settle()
+    eq(errors, 1, "a failing turn-in build is reported")
+    ok(I.Failed(), "and remembered")
+    ok(not I.BuildNow(), "a later click does not rebuild"); I.EnsureTurnIns(576); I.Poll(1e6); Settle()
+    eq(errors, 1, "nor do polls and events while the index is the same")
+    I.SessionStarted(); I.BuildNow(); Settle()
+    eq(errors, 2, "a new session tries again")
+    _G.geterrorhandler, ns.Hub = handler, savedHub
+    _G.debugprofilestop, ns.Async.CHECK_EVERY, ns.RepQuests.Repeatables = savedClock, every, repeatables
 end
 env.Restore()

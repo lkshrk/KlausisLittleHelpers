@@ -36,9 +36,9 @@ local function ShortNote(line, r)
     local items = LineItems(line, r)
     for i = 1, 2 do
         local mark = items[i] and marks[items[i]]
-        if mark and mark.atScan then return " " .. ORANGE .. ("(only %d listed at last scan)"):format(mark.short) .. "|r" end
+        if mark and mark.atScan then return " " .. ORANGE .. ("(only %s listed at last scan)"):format(P.FormatNumber(mark.short)) .. "|r" end
         if mark and mark.short == 0 then return " " .. ORANGE .. "(none listed)|r" end
-        if mark and mark.short then return " " .. ORANGE .. ("(only %d listed)"):format(mark.short) .. "|r" end
+        if mark and mark.short then return " " .. ORANGE .. ("(only %s listed)"):format(P.FormatNumber(mark.short)) .. "|r" end
     end
     return ""
 end
@@ -48,10 +48,10 @@ local function BaseEntry(line, r)
     if line.kind == "writ" then
         local tip = ("Requests %d %s. Turn in to %s"):format(ref.qty or 1, P.ItemLabel(ref.itemID, ref.item or "?"), ref.npc or "?")
         if ref.x and ref.y then tip = tip .. (" in %s (%.1f, %.1f)."):format(ref.zone or "?", ref.x, ref.y) else tip = tip .. "." end
-        return { text = P.WritName(ref) .. OwnedNote(line, r.input), right = P.FormatMoney(line.cost), extra = ("+%d"):format(line.gain),
+        return { text = P.WritName(ref) .. OwnedNote(line, r.input), right = P.FormatMoney(line.cost), extra = ("+%s"):format(P.FormatNumber(line.gain)),
             tooltip = tip, itemID = ref.writID }
     elseif line.kind == "crate" then
-        local text = ("%dx %s"):format(line.count, P.CrateName(ref)) .. (line.owned and (" " .. GREY .. "(owned)|r") or "")
+        local text = ("%sx %s"):format(P.FormatNumber(line.count), P.CrateName(ref)) .. (line.owned and (" " .. GREY .. "(owned)|r") or "")
         local bundle = r.bundleOf[ref]
         local tip = bundle and ("Fill each with %d %s."):format(bundle.count, P.ItemLabel(bundle.itemID, bundle.name)) or nil
         if line.confirmed == false then
@@ -62,7 +62,7 @@ local function BaseEntry(line, r)
             tooltip = tip, itemID = ref.itemID }
     end
     return {
-        text = ("%dx Forged Delivery Receipt"):format(line.count),
+        text = ("%sx Forged Delivery Receipt"):format(P.FormatNumber(line.count)),
         right = P.FormatMoney(line.cost), extra = ("+%s"):format(P.FormatNumber(line.gain)),
         tooltip = RECEIPT_TIP, itemID = ns.Data.DeliveryReceipt,
     }
@@ -70,7 +70,7 @@ end
 
 local function BankNote(line)
     if not line.fromBank then return "" end
-    return " " .. ORANGE .. ("(%d from bank)"):format(line.fromBank) .. "|r"
+    return " " .. ORANGE .. ("(%s from bank)"):format(P.FormatNumber(line.fromBank)) .. "|r"
 end
 
 local function LineEntry(line, r)
@@ -80,7 +80,7 @@ local function LineEntry(line, r)
 end
 
 local function Plural(n, word)
-    return ("%d %s%s"):format(n, word, n == 1 and "" or "s")
+    return ("%s %s%s"):format(P.FormatNumber(n), word, n == 1 and "" or "s")
 end
 P.Plural = Plural
 
@@ -159,7 +159,7 @@ function P.ReceiptSteps(g, r)
                 or "Fill each and turn it in at the camp for Favor."
             if line.confirmed == false then tip = tip .. "\n" .. CRATE_TIP end
             rows[#rows + 1] = {
-                text = ("%dx %s"):format(line.count, P.CrateName(line.ref)) .. (line.owned and (" " .. GREY .. "(owned)|r") or "")
+                text = ("%sx %s"):format(P.FormatNumber(line.count), P.CrateName(line.ref)) .. (line.owned and (" " .. GREY .. "(owned)|r") or "")
                     .. (line.confirmed == false and UNCONFIRMED or "") .. BankNote(line) .. ShortNote(line, r),
                 right = P.FormatMoney(line.cost), extra = ("+%s Favor"):format(P.FormatNumber(line.gain)), tooltip = tip,
                 itemID = line.ref.itemID,
@@ -169,18 +169,18 @@ function P.ReceiptSteps(g, r)
     local bought = receipt.bought or 0
     if bought > 0 then
         local name = receipt.crateRef and P.CrateName(receipt.crateRef) or "Waylaid Crate"
-        rows[#rows + 1] = { text = ("%dx %s"):format(bought, name) .. " " .. GREY .. "(empty)|r" .. ShortNote(receipt, r),
+        rows[#rows + 1] = { text = ("%sx %s"):format(P.FormatNumber(bought), name) .. " " .. GREY .. "(empty)|r" .. ShortNote(receipt, r),
             right = P.FormatMoney(receipt.cost), tooltip = "Empty crates to put the receipts on.",
             itemID = receipt.crateRef and receipt.crateRef.itemID }
     end
     local own = (receipt.count or 0) - bought
     if own > 0 then
-        rows[#rows + 1] = { text = ("%dx empty crate%s you have"):format(own, own == 1 and "" or "s") .. BankNote(receipt),
+        rows[#rows + 1] = { text = ("%sx empty crate%s you have"):format(P.FormatNumber(own), own == 1 and "" or "s") .. BankNote(receipt),
             tooltip = "Empty crates you already carry take a receipt each." }
     end
     local need = favor and favor.need or (receipt.count or 0) * 15
     rows[#rows + 1] = {
-        text = ("%dx Forged Delivery Receipt"):format(receipt.count or 0),
+        text = ("%sx Forged Delivery Receipt"):format(P.FormatNumber(receipt.count or 0)),
         extra = ("+%s"):format(P.FormatNumber(receipt.gain or 0)),
         tooltip = SCRIBE_TIP:format(P.FormatNumber(need), Plural(receipt.count or 0, "Forged Delivery Receipt")),
         itemID = ns.Data.DeliveryReceipt,
@@ -193,7 +193,7 @@ function P.ReceiptSteps(g, r)
 end
 
 local function GroupTitle(g)
-    return ("%s (%d)"):format(g.title, g.count)
+    return ("%s (%s)"):format(g.title, P.FormatNumber(g.count))
 end
 P.GroupTitle = GroupTitle
 

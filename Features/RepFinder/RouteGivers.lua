@@ -27,7 +27,7 @@ local Real = R.RealModel
 
 local function Cached()
     if R.outdated then return nil end
-    return Real(R.window and R.window.model)
+    return Real(R.CachedModel())
 end
 
 local plans = setmetatable({}, { __mode = "k" })
@@ -48,11 +48,11 @@ end
 
 local function Collect()
     if #R.RouteFactions() == 0 then return {}, 0 end
-    local model = Cached()
+    local model = Real(R.CachedModel())
+    if R.outdated and R.QueueRefresh then R.QueueRefresh() end
     if not model then
-        if not R.index then return nil, NOT_LOADED, STAYS end
-        model = Real(R.BuildModel())
-        if not model then return nil, NOT_LOADED, STAYS end
+        if R.Prebuild then C_Timer.After(0, R.Prebuild) end
+        return nil, NOT_LOADED, STAYS
     end
     local data = Store()
     local out, unknown = {}, 0
@@ -146,7 +146,7 @@ end
 function R.RemoveFactionFromRoute(id)
     local data = Store()
     data.routeFactions[id] = nil
-    local offered, model = {}, R.window and Real(R.window.model)
+    local offered, model = {}, Real(R.CachedModel())
     for _, other in ipairs(R.RouteFactions()) do
         local fm = model and model.byId and model.byId[other]
         if fm then

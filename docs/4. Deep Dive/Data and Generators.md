@@ -13,7 +13,7 @@ local _, ns = ...
 if ns.IS_FOREVER == false then return end
 ```
 
-On retail those files return before building their tables. Icon Search instead loads its shared filename table and the current edition's display-name table. `retaildata_test.lua` loads them with `ns.IS_FOREVER = false` and checks that `ns.TaxiPaths`, `ns.Transports`, `ns.Teleports`, `ns.Data.Writs` and `ns.Data.WaylaidCrates` stay nil.
+On retail those files return before building their tables. Icon Search instead loads its shared filename string and the current edition's display-name and id strings (see Icon Search catalogs, Packed format). `retaildata_test.lua` loads them with `ns.IS_FOREVER = false` and checks that `ns.TaxiPaths`, `ns.Transports`, `ns.Teleports`, `ns.Data.Writs` and `ns.Data.WaylaidCrates` stay nil.
 
 ## Responsibilities
 
@@ -75,9 +75,14 @@ python3 -I scripts/icon-catalog.py <community-listfile.csv> --build 1.60.1.71542
 python3 -I scripts/icon-visual/merge.py --trim
 ```
 
+#### Packed format
+
+
+
 `merge.py --trim` keeps `Data/IconVisualTags.lua` to the catalog's IDs. Tags of IDs the catalog drops move to `scripts/icon-visual/unlisted-tags.tsv` (id, `all` or `wowf`, tags) and return when a later build lists the icon again, so no tagging work is lost. The update tool runs both after downloading the listfile and the tables.
 
 The two `Data/IconDisplayNames*.lua` files add English item and spell aliases. They map each positive icon file ID to a NUL-separated string of distinct, lowercase names; UTF-8 bytes outside ASCII are escaped in the Lua source. The inactive edition returns before creating its table. Filtering searches the string for the current icon, not each separate name or every DB2 row.
+
 
 Download the English CSV exports of `Item`, `ItemSparse`, `SpellMisc`, and `SpellName` from `https://wago.tools/db2/<table>/csv?build=<build>` into a fresh directory for each build. Name them `<table>.csv`. Then run from the checkout:
 
@@ -136,7 +141,7 @@ The Rep Finder files are not behind the retail guard; the feature itself is Fore
 
 ### `Data/Recipes.lua`
 
-Loaded on WoW Forever only (`[AllowLoadGameType camelot]`). `ns.Data.Recipes = { professions = { [skillLine] = name }, list = { row }, byItem = { [itemID] = { list indexes } } }`. A row is `{ spell, profession, item, quantity, name, { reagent, count, ... }, cooldown, teach = { item, ... }, group = cooldown category, q = quality }`: the spell id, the profession's skill line, the item one craft makes and how many, the English spell name, the reagents as a flat list of item and count pairs, and as seventh value the cooldown in seconds for a recipe with a cooldown of an hour or more (Mooncloth 342000). `teach` lists the items that teach the recipe, lowest id first (Mooncloth: 14526, Pattern: Mooncloth); a trainer recipe has none. 1846 rows have one. Rows are sorted by spell id; an item several recipes make has several rows. Build 1.60.1.71542 gives 2307 rows over nine professions (Alchemy 171, Blacksmithing 164, Cooking 185, Enchanting 333, Engineering 202, First Aid 129, Leatherworking 165, Mining 186, Tailoring 197). It is the client's table, not a verified list of obtainable recipes: it holds unused and test records.
+Loaded on WoW Forever only (`[AllowLoadGameType camelot]`). `ns.Data.Recipes = { professions = { [skillLine] = name }, bound = { [itemID] = true }, list = { row }, byItem = { [itemID] = { list indexes } } }`. A row is `{ spell, profession, item, quantity, name, { reagent, count, ... }, cooldown, teach = { item, ... }, group = cooldown category, q = quality, bop = true }`: the spell id, the profession's skill line, the item one craft makes and how many, the English spell name, the reagents as a flat list of item and count pairs, and as seventh value the cooldown in seconds for a recipe with a cooldown of an hour or more (Mooncloth 342000). `teach` lists the items that teach the recipe, lowest id first (Mooncloth: 14526, Pattern: Mooncloth); a trainer recipe has none. 1846 rows have one. `bop = true` marks the 386 rows whose item binds on pickup (385 from the client's table, 1 from ForeverDB); the Crafting page leaves them out. Rows are sorted by spell id; an item several recipes make has several rows. Build 1.60.1.71542 gives 2307 rows over nine professions (Alchemy 171, Blacksmithing 164, Cooking 185, Enchanting 333, Engineering 202, First Aid 129, Leatherworking 165, Mining 186, Tailoring 197). It is the client's table, not a verified list of obtainable recipes: it holds unused and test records.
 
 ### `Data/Terrain.lua`
 
@@ -279,11 +284,13 @@ python3 -I scripts/terrain/heights.py "<Forever AddOns>/QuestieDB/QuestieDB_Fore
 
 `terrain.py` reads `Data/TaxiPaths.lua` and `Data/Teleports.lua` for the fixed points, so rerun it after either changes. Run times, the report commands and the reproducibility check are in terrain-routing.md, Regenerate.
 
-### `scripts/recipes-data.py <build> <csv-dir>`
+### `scripts/recipes-data.py [--unknown] <build> <csv-dir> [--items <dir>]`
 
-Reads `SkillLineAbility.csv`, `SpellEffect.csv`, `SpellReagents.csv`, `SpellName.csv`, `SpellCooldowns.csv`, `SpellCategories.csv`, `ItemEffect.csv`, `ItemXItemEffect.csv` and `ItemSparse.csv` (wago.tools exports: `https://wago.tools/db2/<Table>/csv?build=<build>`, fetched into a fresh temporary directory) and writes `Data/Recipes.lua` (ASCII). Run it as `python3 -I scripts/recipes-data.py 1.60.1.71542 <csv-dir>`. It:
+Reads `SkillLineAbility.csv`, `SpellEffect.csv`, `SpellReagents.csv`, `SpellName.csv`, `SpellCooldowns.csv`, `SpellCategories.csv`, `ItemEffect.csv`, `ItemXItemEffect.csv` and `ItemSparse.csv` (wago.tools exports: `https://wago.tools/db2/<Table>/csv?build=<build>`, fetched into a fresh temporary directory) and writes `Data/Recipes.lua` (ASCII). Run it as `python3 -I scripts/recipes-data.py 1.60.1.71542 <csv-dir> --items ~/.cache/klh/foreverdb/1.60.1.71542/items-detail` (the update tool adds `--items` when that folder exists). For the made items the client has no `ItemSparse` row for, `--items` reads ForeverDB item records; fill them first with `python3 -I scripts/recipes-data.py --unknown <build> <csv-dir> --items <dir> | xargs ~/.config/env/bin/vault-env --pairs foreverdb-api-key FOREVERDB_API_KEY -- python3 -I scripts/foreverdb.py fetch-items` (`--unknown` prints the items still without a binding and writes nothing; ids ForeverDB does not know are remembered in `missing.json` and not asked again). It:
 
 - writes `q`, the made item's `ItemSparse.OverallQualityID`, when it is not 1 (common); a row without `q` is a common item or one of the 329 made items without an `ItemSparse` row in this build, for which the Crafting page asks the game (the generator prints that count);
+- writes `bound = { [item] = true }` for the materials whose binding is 1 or 4 (from `ItemSparse`, else the ForeverDB record; 17 in build 1.60.1.71542); `--unknown` lists made items and materials without a binding,
+- writes `bop = true` when the made item's `ItemSparse.Bonding` is 1 or 4 (binds on pickup or quest item; none of the made items in this build is a quest item, checked against ForeverDB for Robe of Power, Goblin Mining Helmet and Runecloth Robe), or, for a made item without an `ItemSparse` row, when its ForeverDB record says "Binds when picked up" or names a quest item; the client's row always wins, and an item neither knows stays unmarked (the generator prints that count);
 - keeps the spells `SkillLineAbility` lists for one of the nine crafting skill lines;
 - takes the first create-item effect of a spell (`SpellEffect.Effect` 24): `EffectItemType` is the item, `EffectBasePointsF` the quantity (at least 1);
 - takes the reagents from `SpellReagents` (`Reagent_0..7`, `ReagentCount_0..7`) and drops a spell without a created item or without a reagent;
@@ -292,7 +299,7 @@ Reads `SkillLineAbility.csv`, `SpellEffect.csv`, `SpellReagents.csv`, `SpellName
 - writes as `group` the spell's `SpellCategories.Category` (difficulty 0, above 0) for a recipe with such a cooldown: recipes with the same `group` share one cooldown in the game (310: Transmute: Arcanite, the eight elemental transmutes, Transmute: Legionite and Refined Scale of Onyxia; Iron to Gold, Mithril to Truesilver and Mooncloth have a cooldown but no `group`);
 - drops a spell without a name and stops on a name that is not ASCII.
 
-`recipes_data_test.lua` checks the shape, the order, the index and pinned recipes (Mooncloth 18560 makes item 14342 from 2 Felcloth 14256).
+`recipes_data_script_test.py` checks the binding sources on synthetic tables. `recipes_data_test.lua` checks the shape, the order, the index and pinned recipes (Mooncloth 18560 makes item 14342 from 2 Felcloth 14256; Robe of Power 8770 binds on pickup, Runecloth Robe 18406 does not).
 
 
 ### `scripts/taxi-data.py <build> <csv-dir>`

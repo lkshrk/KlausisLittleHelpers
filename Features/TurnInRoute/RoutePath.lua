@@ -108,8 +108,10 @@ end
 function P.Run(s, slice)
     local LAYER, cols, Move, br, bc = P.LAYER, s.cols, s.Move, s.br, s.bc
     local cost, came, closed, hd, hv, n, weight = s.cost, s.came, s.closed, s.hd, s.hv, s.n, s.weight
-    local spent = 0
+    local spent, Yield = 0, ns.Async.Yield
     while n > 0 do
+        s.n = n
+        Yield()
         if spent >= slice then
             s.n = n
             return nil

@@ -158,8 +158,10 @@ function Soulstone.NewPlacedWatch()
         for _, m in ipairs(members) do
             if m.guid then
                 local had = seen[m.guid]
-                now[m.guid] = m.hasStone and true or false
-                if had == false and m.hasStone and Heals(m) then placed[#placed + 1] = m end
+                local key = m.hasStone and (m.stoneBy or true) or false
+                now[m.guid] = key
+                local restoned = type(had) == "string" and type(key) == "string" and had ~= key
+                if (had == false or restoned) and m.hasStone and Heals(m) then placed[#placed + 1] = m end
             end
         end
         seen = now

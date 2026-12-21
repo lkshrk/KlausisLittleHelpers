@@ -10,10 +10,11 @@ local V, W, Pause, TV = ns.RouteView, ns.RouteWaypoints, ns.RoutePause, ns.Route
 local Wp = ns.Waypoints
 local St, Src, Mix = ns.RouteState, ns.RouteSources, ns.RouteMix
 local window, finished, turnInRefresh, sweepQueued
-local serial = 0
+local serial, seen = 0, 0
 local legs = St.legs
 
 function RP.RouteSerial() return serial end
+function RP.Seen() return seen end
 
 local function LegTime(value)
     local n = ns.Plain.Number(value)
@@ -54,7 +55,7 @@ local stripStops
 local function View(strip)
     local words = Src.Words(St.Meta().keys)
     return ns.RouteRows.View(legs, { strip = strip, stripStops = strip and stripStops and stripStops() or nil, leftOut = strip and Mix.LeftOut() or nil, arrowLeg = W.ArrowLeg(), paused = Pause.IsPaused(), words = words,
-        finished = finished, empty = not finished, guidance = W.Guidance(), sourceOf = Src.Get }), words
+        finished = finished, empty = not finished, guidance = W.Guidance(), sourceOf = Src.Get, planning = Src.Planning() }), words
 end
 RP.View = View
 
@@ -82,7 +83,8 @@ end
 function RP.RefreshRoute()
     local keys = SourceRefreshKeys()
     if keys then
-        RP.PlanSources(CopyTable(keys), ns.GetSettings(KEY), ns.Print, function() return ns.GetSettings(KEY) end, { carry = true })
+        keys = CopyTable(keys)
+        Src.Queue(function() RP.PlanSources(keys, ns.GetSettings(KEY), ns.Print, function() return ns.GetSettings(KEY) end, { carry = true }) end)
     elseif turnInRefresh then
         turnInRefresh()
     end
@@ -110,7 +112,7 @@ local function Refresh()
         Pause.Clear()
     end
     St.Save()
-    V.Draw()
+    V.QueueDraw()
     W.FollowArrow(arrow)
     Render()
     return first ~= nil
@@ -142,6 +144,7 @@ end
 RP.SkipLeg = DropLeg
 
 local function ClearRoute()
+    Mix.CancelAdd()
     finished = false
     serial = serial + 1
     window:Hide()
@@ -213,12 +216,14 @@ function RP.SweepDone()
 end
 
 local function QueueSweep()
+    seen = seen + 1
     if sweepQueued or #legs == 0 then return end
     sweepQueued = true
     C_Timer.After(0, RP.SweepDone)
 end
 
 local function QuestGone(questId)
+    seen = seen + 1
     RemoveQuest(questId, true)
     QueueSweep()
 end
@@ -253,7 +258,7 @@ function RP.Start(plan, opts)
     Refresh()
     St.SetStart(plan.start)
     St.SetWaypoints(wanted)
-    local waypoints = 0
+    local marked = {}
     for _, planned in ipairs(plan.route) do
         local stop = planned.stop
         local leg = { number = #legs + 1, stop = stop, steps = planned.steps, transit = {}, time = LegTime(planned.time) }
@@ -271,10 +276,12 @@ function RP.Start(plan, opts)
                 }
             end
         end
-        if add then waypoints = waypoints + W.AddLeg(leg) end
+        if add then marked[#marked + 1] = leg end
         legs[#legs + 1] = leg
     end
+    local waypoints = W.MarkLegs(marked)
     Refresh()
+    V.PreparePaths()
     Pause.Update()
     Pause.PassEntrances()
     if not (opts and opts.keepWindow) then window:Show() end
@@ -309,7 +316,7 @@ function RP.Restore()
     W.NewRoute()
     local wanted = saved.waypoints ~= false
     local add = wanted and W.Marks()
-    local keeps = {}
+    local keeps, marked = {}, {}
     Mix.SetRestoring(true)
     Mix.Batch(function()
         for i, entry in ipairs(saved.legs) do
@@ -335,10 +342,11 @@ function RP.Restore()
         end
         if #stop.questIds > 0 then
             local leg = { number = entry.number, stop = stop, steps = entry.steps, transit = {}, time = LegTime(entry.time) }
-            if add then W.AddLeg(leg) end
+            if add then marked[#marked + 1] = leg end
             legs[#legs + 1] = leg
         end
     end
+    W.MarkLegs(marked)
     if #legs > 0 then St.SetStart(saved.start) elseif #saved.legs > 0 then Mix.Ended() end
     St.SetWaypoints(wanted)
     if not Pause.InInstance() then Pause.RearmEntrances() end
@@ -349,7 +357,7 @@ function RP.Restore()
 end
 
 function RP.Abort()
-    if #legs == 0 then finished = false; window:Hide(); return end
+    if #legs == 0 then Mix.CancelAdd(); finished = false; window:Hide(); return end
     ClearRoute()
     ns.Print("Route stopped.")
 end

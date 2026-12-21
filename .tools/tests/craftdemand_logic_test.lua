@@ -3,6 +3,7 @@ addon("Features/CraftDemand/DemandConfig.lua")
 addon("Features/CraftDemand/DemandStrings.lua")
 addon("Features/CraftDemand/DemandCooldown.lua")
 addon("Features/CraftDemand/DemandFormat.lua")
+addon("Features/CraftDemand/DemandMaterials.lua")
 addon("Features/CraftDemand/DemandLogic.lua")
 local L = ns.CraftDemand.Logic
 local T = L.TIER
@@ -88,6 +89,13 @@ do
     eq(L.Step(stepped, 2), false); eq(stepped.done, 2); eq(stepped.passed, 1); eq(Names(L.Ordered(stepped)), "Best,Loss", "only what is evaluated so far")
     eq(L.Step(stepped, 2), false); eq(stepped.done, 4)
     eq(L.Step(stepped, 2), true); eq(stepped.done, 5); eq(stepped.complete, true); eq(stepped.passed, 2)
+
+    local ms = 0
+    local function Clock() ms = ms + 4 return ms end
+    local timed = L.Begin(rows, "regular", reader)
+    eq(L.Step(timed, 40, Clock, 6), false); eq(timed.done, 2, "a step stops once its time budget is spent")
+    eq(L.Step(timed, 40, function() return 0 end, 0), false); eq(timed.done, 3, "a step always evaluates one row")
+    eq(L.Step(timed, 40, Clock, 1000), true); eq(timed.done, 5); eq(timed.passed, 2)
 
     local twice = K.Entries({ { "One", 2 }, { "Two", 2 } })
     local shared = Reader(K.Items())
@@ -220,46 +228,91 @@ do
         reggold = "ifgte(regprofit, max(1g, 15%crafting), max(1, regprofit * 2))", premprofit = "regprofit",
         odd = "mycrafting + crafting2 + crafting_x + 20g", loop = "loop + 1", deep = "a1", a1 = "a2", a2 = "a3", a3 = "a4", a4 = "a5",
         a5 = "a6", a6 = "crafting", empty = "", number = 5 }
-    eq(L.WithCost("regprofit", texts, 1234.4), "(95%safeprice) - 1234 - 0.3 * first(vendorsell, 0)", "crafting becomes whole copper")
+    eq(L.WithCost("regprofit", texts, 1234.4), "netprice - 1234 - 0.3 * first(vendorsell, 0)", "crafting becomes whole copper")
     eq(L.WithCost("reggold", texts, 500),
-        "ifgte(((95%safeprice) - 500 - 0.3 * first(vendorsell, 0)), max(1g, 15%500), max(1, ((95%safeprice) - 500 - 0.3 * first(vendorsell, 0)) * 2))",
-        "the profit source is inlined, and crafting inside 15%crafting replaced")
-    eq(L.WithCost("premprofit", texts, 500), "((95%safeprice) - 500 - 0.3 * first(vendorsell, 0))", "a source that only names another")
+        "ifgte((netprice - 500 - 0.3 * first(vendorsell, 0)), max(1g, 15%500), max(1, (netprice - 500 - 0.3 * first(vendorsell, 0)) * 2))",
+        "the profit source is inlined, a source without crafting keeps its name, and crafting inside 15%crafting replaced")
+    eq(L.WithCost("premprofit", texts, 500), "(netprice - 500 - 0.3 * first(vendorsell, 0))", "a source that only names another")
+    eq(ns.CraftDemand.Strings.Inlined("premprofit", texts), "((95%safeprice) - crafting - 0.3 * first(vendorsell, 0))", "the signature still inlines every source")
     eq(L.WithCost("odd", texts, 7), "mycrafting + crafting2 + crafting_x + 20g", "names that merely contain crafting, and money, are left alone")
-    eq(L.WithCost("regprofit", texts, 0.2), "(95%safeprice) - 1 - 0.3 * first(vendorsell, 0)", "never a cost of zero")
+    eq(L.WithCost("regprofit", texts, 0.2), "netprice - 1 - 0.3 * first(vendorsell, 0)", "never a cost of zero")
     eq(L.WithCost("loop", texts, 5), nil, "a source that names itself"); eq(L.WithCost("deep", texts, 5), nil, "nesting past the limit")
     eq(L.WithCost("a2", texts, 5), "((((5))))")
     eq(L.WithCost("missing", texts, 5), nil, "missing text"); eq(L.WithCost("empty", texts, 5), nil); eq(L.WithCost("number", texts, 5), nil)
     eq(L.WithCost("regprofit", nil, 5), nil); eq(L.WithCost("regprofit", texts, 0), nil); eq(L.WithCost("regprofit", texts, nil), nil)
     eq(L.WithCost(nil, texts, 5), nil); eq(texts.regprofit, "NetPrice - crafting - 0.3 * first(vendorsell, 0)", "the texts are not changed")
 
+    local M = ns.CraftDemand.Materials
     local prices = { [20] = 300, [21] = 1000, [23] = 0 }
     local function Price(source, id) return source == "matprice" and prices[id] or nil end
     local function Made(quantity, reagents)
         return { 1, 197, 6, quantity, "Made", reagents }
     end
     local two = { 20, 3, 21, 1 }
-    eq(L.MaterialCost(Made(1, two), Price), 1900, "count x matprice over the direct reagents")
-    eq(L.MaterialCost(Made(2, two), Price), 950, "a recipe that makes two: per item")
-    local amount, missing = L.MaterialCost(Made(1, { 20, 3, 22, 1 }), Price)
+    local mats = { [20] = { matprice = 300 }, [21] = { matprice = 1000 }, [22] = { mydefault = 50, vendorbuy = 40 } }
+    eq(M.Recipe(Made(1, two), Price), "(3 * matprice(i:20) + 1 * matprice(i:21))", "count x matprice over the direct reagents, for TSM to add")
+    eq(K.Fold(M.Recipe(Made(1, two), Price), mats), "1900")
+    eq(M.Recipe(Made(2, two), Price), "((3 * matprice(i:20) + 1 * matprice(i:21)) / 2)", "a recipe that makes two: per item")
+    eq(K.Fold(M.Recipe(Made(2, two), Price), mats), "950")
+    local amount, missing = M.Recipe(Made(1, { 20, 3, 22, 1 }), Price)
     eq(amount, nil); eq(missing, 22, "a reagent without a matprice is named")
-    amount, missing = L.MaterialCost(Made(1, { 23, 1 }), Price)
+    amount, missing = M.Recipe(Made(1, { 23, 1 }), Price)
     eq(amount, nil); eq(missing, 23, "a price of zero is no price")
-    eq(L.MaterialCost(Made(nil, two), Price), nil, "no output quantity"); eq(L.MaterialCost(Made(1, {}), Price), nil, "no reagents")
-    eq(L.MaterialCost(Made(1, { 20 }), Price), nil); eq(L.MaterialCost(Made(1, { "x", 1 }), Price), nil)
-    eq(L.MaterialCost({ 1, 197, 6, 1 }, Price), nil); eq(L.MaterialCost(nil, Price), nil); eq(L.MaterialCost(Made(1, two), nil), nil)
+    eq(M.Recipe(Made(nil, two), Price), nil, "no output quantity"); eq(M.Recipe(Made(1, {}), Price), nil, "no reagents")
+    eq(M.Recipe(Made(1, { 20 }), Price), nil); eq(M.Recipe(Made(1, { "x", 1 }), Price), nil)
+    eq(M.Recipe({ 1, 197, 6, 1 }, Price), nil); eq(M.Recipe(nil, Price), nil); eq(M.Recipe(Made(1, two), nil), nil)
     eq(L.MATERIAL, "matprice")
-    eq(L.Cheapest({ Made(1, two), Made(4, two), Made(1, { 22, 1 }) }, Price), 475, "the cheapest recipe of an item that can be priced")
-    amount, missing = L.Cheapest({ Made(1, { 22, 1 }), Made(1, { 23, 1 }) }, Price)
-    eq(amount, nil); eq(missing, 22, "none priced: the first missing reagent"); eq(L.Cheapest(nil, Price), nil)
+    local cheapest = M.Cost({ Made(1, two), Made(4, two), Made(1, { 22, 1 }) }, Price)
+    eq(cheapest, "min((3 * matprice(i:20) + 1 * matprice(i:21)), ((3 * matprice(i:20) + 1 * matprice(i:21)) / 4))",
+        "TSM picks the cheapest recipe of an item that can be priced")
+    eq(K.Fold(cheapest, mats), "475")
+    amount, missing = M.Cost({ Made(1, { 22, 1 }), Made(1, { 23, 1 }) }, Price)
+    eq(amount, nil); eq(missing, 22, "none priced: the first missing reagent"); eq(M.Cost(nil, Price), nil)
+    eq(M.Cost({ Made(1, { 20, 1 }) }, Price), "(1 * matprice(i:20))", "one recipe needs no min")
+    local function Bound(id) return id == 22 or id == 21 end
+    local text, lacks, farmed = M.Recipe(Made(1, { 20, 3, 22, 5 }), Price, nil, nil, nil, Bound)
+    eq(text, "(3 * matprice(i:20))", "a bound material without a price is farmed: the rest is summed"); eq(lacks, nil); eq(farmed, 22)
+    text, lacks, farmed = M.Recipe(Made(1, two), Price, nil, nil, nil, Bound)
+    eq(text, "(3 * matprice(i:20) + 1 * matprice(i:21))", "a bound material with a price keeps it"); eq(lacks, nil); eq(farmed, nil)
+    text, lacks = M.Recipe(Made(1, { 22, 1 }), Price, nil, nil, nil, Bound)
+    eq(text, nil, "only farmed materials: no cost"); eq(lacks, 22)
+    eq(select(2, M.Recipe(Made(1, { 20, 1, 23, 1 }), Price, nil, nil, nil, Bound)), 23, "an unbound material without a price still blocks")
+    text, lacks, farmed = M.Cost({ Made(1, { 23, 1 }), Made(2, { 20, 3, 22, 1 }) }, Price, nil, nil, nil, Bound)
+    eq(text, "((3 * matprice(i:20)) / 2)"); eq(lacks, nil, "the priced recipe wins over the blocked one"); eq(farmed, 22)
+    local function Default(source, id)
+        if source == "matprice" then return prices[id] end
+        if source == "mydefault" then return id == 22 and 50 or 7 end
+    end
+    eq(M.Recipe(Made(1, { 20, 3, 22, 2 }), Default, "mydefault"), "(3 * matprice(i:20) + 2 * (mydefault(i:22)))",
+        "a reagent TSM has no matprice for: the default material cost, for that material")
+    eq(K.Fold(M.Recipe(Made(1, { 20, 3, 22, 2 }), Default, "mydefault"), mats), "1000")
+    eq(M.Recipe(Made(1, two), Default, "mydefault"), "(3 * matprice(i:20) + 1 * matprice(i:21))", "matprice wins where TSM has one")
+    amount, missing = M.Recipe(Made(1, { 23, 1 }), Price, "mydefault")
+    eq(amount, nil); eq(missing, 23, "no price from either")
+    eq(M.Cost({ Made(1, { 22, 2 }) }, Default, ""), nil, "an empty default text is no default")
+    eq(M.ForItem("min(VendorBuy, max(dbminbuyout, dbmarket))", 22), "min(vendorbuy(i:22), max(dbminbuyout(i:22), dbmarket(i:22)))",
+        "every source of the default text asks for the material")
+    eq(M.ForItem("first(dbmarket(i:5), 95%dbmarket, 1g)", 22), "first(dbmarket(i:5), 95%dbmarket(i:22), 1g)", "a source with its own item and money stay")
+    eq(M.ForItem("dbmarket(baseitem)", 22), "dbmarket(baseitem)"); eq(M.ForItem(nil, 22), nil); eq(M.ForItem("x", nil), nil)
+    eq(M.Price(22, Default, "mydefault", nil, function() return false end), "50", "a default text TSM rejects per material: its value")
+    local reads = 0
+    local function Counted(source, id) reads = reads + 1 return Default(source, id) end
+    local memo = {}
+    eq(M.Cost({ Made(1, { 22, 2 }), Made(2, { 22, 4, 23, 1 }) }, Counted, "mydefault", memo), "min((2 * (mydefault(i:22))), ((4 * (mydefault(i:22)) + 1 * (mydefault(i:23))) / 2))")
+    eq(reads, 4, "each material is read once a scan"); eq(memo[23], "(mydefault(i:23))")
+    eq(M.Recipe(Made(1, { 22, 1 }), Counted, "mydefault", memo), "(1 * (mydefault(i:22)))"); eq(reads, 4, "a later recipe reuses it")
+    local none = {}
+    eq(M.Recipe(Made(1, { 23, 1 }), Counted, nil, none), nil); eq(none[23], false)
+    eq(M.Recipe(Made(1, { 23, 1 }), Counted, nil, none), nil); eq(reads, 5, "a missing price is not asked again")
 
     local p = L.Profile("regular")
     local simple = { regprofit = "netprice - crafting", reggold = "regprofit * 2" }
     local asked = {}
-    local function Value(answers)
+    local function Value(answers, known)
         return function(source, id)
             asked[#asked + 1] = source
-            return answers[source], id
+            local folded = K.Fold(source, known)
+            return answers[source] or answers[folded] or tonumber(folded), id
         end
     end
     local e = L.Eval(6, p, Value({ ["(netprice - 400) * 2"] = 1200, ["netprice - 400"] = 600 }), { texts = simple, amount = 400.4 })
@@ -273,8 +326,56 @@ do
     eq(e.cost, 900, "TSM's own crafting cost wins"); eq(e.learned, true); eq(#asked, 5, "and no built string is evaluated")
     eq(L.Eval(6, p, Value({}), { texts = { regprofit = "x" }, amount = 400 }).tier, T.UNKNOWN, "a missing text")
     eq(L.Eval(6, p, Value({}), { texts = simple }).tier, T.UNKNOWN, "no cost"); eq(L.Eval(6, p, Value({}), nil).tier, T.UNKNOWN)
-    e = L.Eval(6, p, Value({ ["netprice - 400"] = 600 }), { texts = simple, amount = 400, valid = function(s) return s ~= "netprice - 400" end })
+    local checked = {}
+    local function Valid(bad) return function(s) checked[#checked + 1] = s return s ~= bad end end
+    e = L.Eval(6, p, Value({}), { texts = simple, amount = 400, valid = Valid("netprice - 400") })
     eq(e.tier, T.UNKNOWN, "a built string TSM rejects")
+    checked = {}
+    e = L.Eval(6, p, Value({ ["(netprice - 400) * 2"] = 1200, ["netprice - 400"] = 600 }), { texts = simple, amount = 400, valid = Valid("") })
+    eq(e.tier, T.PASS); eq(#checked, 0, "a built string TSM gave a value for is not parsed again")
+    e = L.Eval(6, p, Value({ ["netprice - 400"] = 600 }), { texts = simple, amount = 400, valid = Valid("") })
+    eq(e.tier, T.FAIL); eq(table.concat(checked, ","), "(netprice - 400) * 2", "only the string without a value is checked")
+    e = L.Eval(6, p, Value({ ["(netprice - 400) * 2"] = 1200, ["netprice - 400"] = 600 }), { texts = simple, amount = 400, knows = function() return true end })
+    eq(e.tier, T.PASS, "a known recipe without a TSM crafting value is priced from its materials"); eq(e.cost, 400)
+    eq(e.learned, true, "and counts as learned")
+    local asks = 0
+    e = L.Eval(6, p, Value({ crafting = 900, reggold = 5 }), { texts = simple, amount = 400, knows = function() asks = asks + 1 return false end })
+    eq(e.learned, true, "a TSM crafting value is learned whatever the spellbook says"); eq(asks, 0, "and the spellbook is not asked")
+    eq(L.Learned(nil, { 1 }, function(r) return r[1] == 1 end), true); eq(L.Learned(nil, nil, nil), false); eq(L.Learned(5, nil, nil), true)
+    local AMOUNT = "(2 * (mydefault(i:22)))"
+    local function Asked(source)
+        for _, s in ipairs(asked) do if s == source then return true end end
+        return false
+    end
+    asked = {}
+    e = L.Eval(6, p, Value({ mydefault = 200, ["(netprice - 400) * 2"] = 1200, ["netprice - 400"] = 600 }, { [22] = { mydefault = 200 } }),
+        { texts = simple, recipes = { Made(1, { 22, 2 }) }, matCost = "mydefault" })
+    eq(Asked(AMOUNT), false, "a priced row sends no bare material cost string to TSM")
+    asked = {}
+    local lossy = L.Eval(6, p, Value({ mydefault = 200, ["0 - (netprice - ((2 * (mydefault(i:22)))))"] = 50 }, { [22] = { mydefault = 200 } }),
+        { texts = simple, recipes = { Made(1, { 22, 2 }) }, matCost = "mydefault" })
+    eq(lossy.tier, T.LOSS); eq(lossy.loss, 50); eq(lossy.cost, nil); eq(Asked(AMOUNT), false, "nor a row whose loss TSM gives")
+    asked = {}
+    lossy = L.Eval(6, p, Value({ mydefault = 200 }, { [22] = { mydefault = 200 } }), { texts = simple, recipes = { Made(1, { 22, 2 }) }, matCost = "mydefault" })
+    eq(lossy.tier, T.LOSS, "without a loss the cost decides the tier"); eq(lossy.cost, 400); eq(Asked(AMOUNT), true)
+    eq(e.cost, nil, "a priced row leaves its material cost for the tooltip"); eq(e.tier, T.PASS); eq(e.learned, false); eq(e.farmed, nil)
+    local defaultCtx = { texts = simple, recipes = { Made(1, { 22, 2 }) }, matCost = "mydefault" }
+    asked = {}
+    eq(L.ReadCost(e, 6, Value({ mydefault = 200 }, { [22] = { mydefault = 200 } }), defaultCtx), 400, "the default material cost reaches the tooltip")
+    eq(e.cost, 400); eq(e.costRead, true)
+    local before = #asked
+    eq(L.ReadCost(e, 6, Value({}), defaultCtx), 400, "read once per eval"); eq(#asked, before)
+    local only22 = Value({ ["(netprice - 400) * 2"] = 1200, ["netprice - 400"] = 600 }, { [22] = { mydefault = 200 } })
+    local function Farm(source, id)
+        if source == "mydefault" then return id == 22 and 200 or nil end
+        return only22(source, id)
+    end
+    e = L.Eval(6, p, Farm, { texts = simple, recipes = { Made(1, { 22, 2, 24, 3 }) }, matCost = "mydefault", bound = function(id) return id == 24 end })
+    eq(e.tier, T.PASS); eq(e.farmed, 24)
+    eq(L.ReadCost(e, 6, Farm, { texts = simple, recipes = { Made(1, { 22, 2, 24, 3 }) }, matCost = "mydefault", bound = function(id) return id == 24 end }), 400,
+        "a farmed material is left out of the cost")
+    local lines = K.Flat(L.TipLines(p, e, function(id) return "Name" .. id end))
+    ok(table.concat(lines, "|"):find("Not counted = Name24 (binds when picked up, farm it)", 1, true), "the tooltip names the farmed material")
 
     local rows = K.Entries({ { "Made", 6, 197, { Made(2, { 20, 2, 21, 1 }), Made(1, { 20, 9 }) } }, { "None", 7, 197, { Made(1, { 22, 1 }) } },
         { "Known", 2 } })
@@ -290,10 +391,38 @@ do
     local info = L.Sort(rows, "regular", reader)
     local ordered = L.Ordered(info)
     eq(ordered[1].name, "Known"); eq(ordered[2].name, "Made"); eq(info.evals[rows[1]].tier, T.PASS); eq(info.evals[rows[2]].tier, T.UNKNOWN)
-    eq(info.evals[rows[1]].cost, 400, "(2 x 300 + 200) / 2, the cheaper of the item's two recipes"); eq(info.evals[rows[2]].missing, 22)
+    eq(L.ReadCost(info.evals[rows[1]], 6, info.value, L.Context(info, rows[1].recipes)), 400, "(2 x 300 + 200) / 2, the cheaper of the item's two recipes"); eq(info.evals[rows[2]].missing, 22)
     eq(L.TipLines(L.Profile("regular"), info.evals[rows[2]])[2].right[1].text, "item 22")
     eq(L.TipLines(L.Profile("regular"), info.evals[rows[2]], function(id) return "Name" .. id end)[2].right[1].text, "Name22")
     eq(info.known, 2); eq(calls, 1, "the saved texts are fetched once per scan")
+end
+
+do
+    local items = K.Items()
+    items[20], items[22], items[7] = { matprice = 300 }, { mydefault = 50 }, {}
+    local reader = Reader(items)
+    reader.api.eval = function(source) return source == "(netprice - 400) * 2" and 99 or source == "netprice - 400" and 50 or nil end
+    reader.texts = function() return { regprofit = "netprice - crafting", reggold = "regprofit * 2" } end
+    local defaults, seen = 0, {}
+    reader.matCost = function()
+        defaults = defaults + 1
+        return "mydefault"
+    end
+    reader.knows = function(recipes)
+        local name = type(recipes) == "table" and recipes[1][5] or "none"
+        seen[#seen + 1] = name
+        return name == "Fresh"
+    end
+    local fresh = { 1, 197, 7, 1, "Fresh", { 20, 1, 22, 2 } }
+    local rows = K.Entries({ { "Fresh", 7, 197, { fresh } }, { "Known", 2 } })
+    local info = L.Sort(rows, "regular", reader)
+    local e = info.evals[rows[1]]
+    eq(L.ReadCost(e, 7, info.value, L.Context(info, rows[1].recipes)), 400, "300 + 2 x the default material cost of a reagent TSM has no matprice for"); eq(e.tier, T.PASS)
+    eq(e.learned, true, "the spellbook knows it"); eq(info.evals[rows[2]].learned, true)
+    eq(table.concat(seen, ","), "Fresh", "asked once per row without a TSM crafting value"); eq(defaults, 1, "the default text is fetched once per scan")
+    reader.matCost, reader.knows = nil, nil
+    e = L.Sort(rows, "regular", reader).evals[rows[1]]
+    eq(e.tier, T.UNKNOWN, "without the default material cost text"); eq(e.missing, 22); eq(e.learned, false)
 end
 
 do
@@ -351,9 +480,14 @@ do
     local texts = { netprice = "95%safeprice", regprofit = "netprice - crafting", reggold = SHIPPED.reggold }
     asked = {}
     f = S.Failed("reggold", texts, 7, Value({ ["(dbregionsalerate) * 1000"] = 500, ["(0.3) * 1000"] = 300, ["(dbregionsoldperday) * 1000"] = 9000,
-        ["(5) * 1000"] = 5000, ["(((95%safeprice) - 400)) * 1000"] = 600000, ["(max(1g, 0.15 * 400)) * 1000"] = 10000000 }, asked), 400)
-    eq(f.expression, "regprofit", "with a material cost the sources are inlined and crafting replaced"); eq(f.value, 600); eq(f.needs, 10000)
+        ["(5) * 1000"] = 5000, ["((netprice - 400)) * 1000"] = 600000, ["(max(1g, 0.15 * 400)) * 1000"] = 10000000 }, asked), 400)
+    eq(f.expression, "regprofit", "with a material cost the sources reaching crafting are inlined and crafting replaced"); eq(f.value, 600); eq(f.needs, 10000)
     eq(asked[#asked], "(max(1g, 0.15 * 400)) * 1000|7"); eq(S.Failed("reggold", texts, 7, Value({}), 0), nil, "no usable cost")
+    asked = {}
+    f = S.Failed("reggold", texts, 7, Value({ ["(dbregionsalerate) * 1000"] = 500, ["(0.3) * 1000"] = 300, ["(dbregionsoldperday) * 1000"] = 9000,
+        ["(5) * 1000"] = 5000, ["(max(1g, 0.15 * 400)) * 1000"] = 10000000 }, asked), 400, { regprofit = 600 })
+    eq(f.value, 600, "a side whose value is known is not asked again"); eq(f.needs, 10000)
+    for _, source in ipairs(asked) do eq(source:find("netprice", 1, true), nil, "no profit text built for the known side") end
 
     local p = L.Profile("regular")
     local function Tsm(answers)
@@ -375,7 +509,7 @@ do
     eq(K.Flat(L.TipLines(p, e))[2], "  Gold per day = $4000 (if it passed)[grey]")
     eq(K.Flat(L.TipLines(p, e))[4], "  dbminbuyout = 50[red] (needs 40)")
     eq(S.Result("reggold", { reggold = "iflt(DBMinBuyout, 40, ifgt(a, b, max(1, regprofit * 2)))" }), "max(1, regprofit * 2)", "the innermost result")
-    eq(S.Result("reggold", { reggold = "ifgt(a, b, first * crafting)", first = "dbmarket" }, 400), "(dbmarket) * 400", "with a cost, inlined like the gates")
+    eq(S.Result("reggold", { reggold = "ifgt(a, b, mine * crafting)", mine = "dbmarket" }, 400), "mine * 400", "with a cost, a source without crafting keeps its name")
     eq(S.Result("reggold", { reggold = "regprofit * 2" }), nil, "no chain, no result"); eq(S.Result("reggold", {}), nil); eq(S.Result("reggold", nil), nil)
     eq(S.Result("reggold", { reggold = "ifgt(a, b, x)" }, 0), nil, "no usable cost")
     local asks = {}
@@ -395,7 +529,14 @@ do
     local C = ns.CraftDemand.Cooldown
     local p = L.Profile("regular")
     local function Recipe(quantity, reagents, cooldown) return { 1, 197, 9, quantity, "Moon", reagents, cooldown } end
-    local function Tsm(answers) return function(source, id) return source == "matprice" and answers["m" .. id] or answers[source] end end
+    local function Tsm(answers)
+        local items = setmetatable({}, { __index = function(_, n) return { matprice = answers["m" .. n] } end })
+        return function(source, id)
+            if source == "matprice" then return answers["m" .. id] end
+            local folded = K.Fold(source, items)
+            return answers[source] or answers[folded] or tonumber(folded)
+        end
+    end
     local moon = { Recipe(1, { 20, 2 }, 342000) }
     local e = L.Eval(9, p, Tsm({ reggold = 900000, regprofit = 413000, crafting = 5 }), { recipes = moon })
     eq(e.tier, T.PASS); eq(e.gold, 104337, "413000 x 1 x 86400 / 342000"); eq(e.capped, true); eq(e.cooldown, 342000)

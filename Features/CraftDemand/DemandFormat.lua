@@ -25,12 +25,12 @@ function F.Money(amount)
     local silver = Round(c / 100)
     if silver < 100 then return ("%s%ds"):format(sign, silver) end
     local tenths = Round(c / 1000)
-    if tenths < 1000 then return ("%s%d.%dg"):format(sign, math.floor(tenths / 10), tenths % 10) end
-    return ("%s%dg"):format(sign, Round(c / 10000))
+    if tenths < 1000 then return ("%s%sg"):format(sign, ns.Numbers.Decimal(tenths / 10, 1)) end
+    return ("%s%sg"):format(sign, ns.Numbers.Format(c / 10000))
 end
 
 local function Part(n, unit, hex)
-    local digits = hex and ("|cff%s%d|r"):format(hex, n) or tostring(n)
+    local digits = hex and ("|cff%s%s|r"):format(hex, ns.Numbers.Format(n)) or ns.Numbers.Format(n)
     return ("%s|cff%s%s|r"):format(digits, F.COINS[unit], unit)
 end
 
@@ -55,9 +55,11 @@ function F.Percent(v)
 end
 
 function F.Count(v)
-    if v >= 10 then return ("%d"):format(Round(v)) end
-    if v * 10 < 1 then return "<0.1" end
-    return (("%.1f"):format(v):gsub("%.0$", ""))
+    if v >= 10 then return ns.Numbers.Format(v) end
+    if v * 10 < 1 then return "<0" .. ns.Numbers.DecimalSeparator() .. "1" end
+    local tenths = Round(v * 10)
+    if tenths % 10 == 0 then return ns.Numbers.Format(tenths / 10) end
+    return ns.Numbers.Decimal(tenths / 10, 1)
 end
 
 function F.Ago(seconds)

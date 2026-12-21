@@ -38,10 +38,18 @@ function L.Chain(id, ctx)
     ids[#ids + 1] = id
     for _, q in ipairs(after) do ids[#ids + 1] = q end
     if #ids < 2 then return {} end
-    local out = {}
+    local out, cache = {}, ctx.steps
     for _, q in ipairs(ids) do
-        local step = { id = q, name = ctx.name(q) or ("Quest " .. q), state = L.StepState(q, id, ctx.completed) }
-        if ctx.rep then step.rep, step.losses = ctx.rep(q) end
+        local state = L.StepState(q, id, ctx.completed)
+        local step = cache and cache[q] and cache[q][state]
+        if not step then
+            step = { id = q, name = ctx.name(q) or ("Quest " .. q), state = state }
+            if ctx.rep then step.rep, step.losses = ctx.rep(q) end
+            if cache then
+                cache[q] = cache[q] or {}
+                cache[q][state] = step
+            end
+        end
         out[#out + 1] = step
     end
     return out
@@ -64,8 +72,9 @@ local function WalkKey(chain)
     return table.concat(ids, ",")
 end
 
-local function Contained(path, walks, idsOf)
-    for key, other in pairs(walks) do
+local function Contained(path, walks, idsOf, withStep)
+    for _, key in ipairs(path[1] and withStep[path[1].id] or {}) do
+        local other = walks[key]
         if #other > #path then
             local ids, all = idsOf[key], true
             for _, step in ipairs(path) do all = all and ids[step.id] end
@@ -203,11 +212,12 @@ local function Share(entries, done)
     end
     local seen = {}
     for _, list in pairs(holders) do
+        ns.Async.Yield()
         for _, a in ipairs(list) do
+            seen[a] = seen[a] or {}
             for _, b in ipairs(list) do
-                local pair = a.id .. ":" .. b.id
-                if a ~= b and not seen[pair] then
-                    seen[pair] = true
+                if a ~= b and not seen[a][b] then
+                    seen[a][b] = true
                     table.insert(a.entry.sharedWith, b.id)
                 end
             end
@@ -216,19 +226,21 @@ local function Share(entries, done)
     for _, rec in ipairs(entries) do table.sort(rec.entry.sharedWith) end
 end
 
-local function MemberRank(id, rep, lookup)
+local function MemberRank(id, rep, lookup, repKey)
     if id == rep.id then return 0 end
     local own = lookup(id)
     local chain = own and own.chain or {}
-    if #chain >= 2 and WalkKey(chain) == WalkKey(rep.entry.chain) then return 1 end
+    if #chain >= 2 and WalkKey(chain) == repKey then return 1 end
     return 2
 end
 
 local function MemberMap(entries, lookup)
     local memberOf, rank = {}, {}
     for _, rep in ipairs(entries) do
+        local repKey = WalkKey(rep.entry.chain)
         for id in pairs(rep.entry.members) do
-            local r = MemberRank(id, rep, lookup)
+            ns.Async.Yield()
+            local r = MemberRank(id, rep, lookup, repKey)
             if not memberOf[id] or r < rank[id] or (r == rank[id] and rep.id < memberOf[id]) then
                 memberOf[id], rank[id] = rep.id, r
             end
@@ -249,17 +261,23 @@ function L.FoldChains(recs, lookup, finished)
             end
         end
     end
-    local keys, idsOf = {}, {}
+    local keys, idsOf, withStep = {}, {}, {}
     for key, path in pairs(walks) do
         local ids = {}
-        for _, step in ipairs(path) do ids[step.id] = true end
+        for _, step in ipairs(path) do
+            ids[step.id] = true
+            withStep[step.id] = withStep[step.id] or {}
+            withStep[step.id][#withStep[step.id] + 1] = key
+        end
         idsOf[key] = ids
     end
     for key, path in pairs(walks) do
-        if not Contained(path, walks, idsOf) then keys[#keys + 1] = key end
+        ns.Async.Yield()
+        if not Contained(path, walks, idsOf, withStep) then keys[#keys + 1] = key end
     end
     table.sort(keys)
     for _, key in ipairs(keys) do
+        ns.Async.Yield()
         local path, skip = walks[key], {}
         local rep = Representative(path, lookup, skip, finished)
         while rep and byRep[rep.id] and not SamePrefix(byRep[rep.id].walks[1], path, rep.id) and OpenBefore(path, rep.id, lookup) do
@@ -276,6 +294,7 @@ function L.FoldChains(recs, lookup, finished)
     end
     local entries = {}
     for _, id in ipairs(order) do
+        ns.Async.Yield()
         local rep = byRep[id].rec
         rep.entry = Entry(rep, byRep[id].walks, done, lookup)
         entries[#entries + 1] = rep

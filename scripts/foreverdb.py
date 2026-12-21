@@ -25,6 +25,7 @@ PAGE = 100
 HINT = 'FOREVERDB_API_KEY is not set; run: ~/.config/env/bin/vault-env --pairs foreverdb-api-key FOREVERDB_API_KEY -- python3 -I scripts/foreverdb.py ...'
 RESOURCES = (('quests', {}), ('vendors', {'full': '1'}))
 FAVOR = 'merchants-favor'
+MISSING = 'missing.json'
 
 
 def write_json(path, value):
@@ -148,7 +149,7 @@ def fetch(client, dry_run=False):
     return 0
 
 
-def fetch_quests(client, ids, dry_run=False):
+def fetch_details(client, resource, ids, dry_run=False):
     reply, code = get_meta(client)
     if reply is None:
         return code
@@ -164,14 +165,11 @@ def fetch_quests(client, ids, dry_run=False):
     if current is not None and current != root.name:
         print('run fetch first for build %s (the cache holds build %s)' % (root.name, current), file=sys.stderr)
         return 1
-    detail = root / 'quests-detail'
-    marker = detail / 'missing.json'
-    try:
-        known_missing = set(read_json(marker).get('missing', [])) if marker.exists() else set()
-    except (ApiError, TypeError):
-        known_missing = set()
+    detail = root / (resource + '-detail')
+    marker = detail / MISSING
+    known_missing = read_missing(detail)
     wanted = list(dict.fromkeys(ids))
-    todo = [i for i in wanted if i not in known_missing and not (detail / ('%d.json' % i)).exists()]
+    todo = [i for i in wanted if i not in known_missing and cached_detail(detail / ('%d.json' % i)) is None]
     if dry_run:
         print('build %s; requests: %d' % (root.name, 1 + len(todo)))
         return 0
@@ -180,21 +178,21 @@ def fetch_quests(client, ids, dry_run=False):
     fetched = 0
     failed = []
     try:
-        for quest_id in todo:
+        for record_id in todo:
             try:
-                page = client.get('quests/%d' % quest_id)
+                page = client.get('%s/%d' % (resource, record_id))
             except NotFound:
-                known_missing.add(quest_id)
+                known_missing.add(record_id)
                 write_json(marker, {'missing': sorted(known_missing)})
                 continue
             except ServerError:
-                failed.append(quest_id)
+                failed.append(record_id)
                 continue
             if page_meta(page).get('build', root.name) != root.name:
                 raise ApiError('build changed during fetch, rerun')
-            if not isinstance(page.get('data'), dict) or page['data'].get('id') != quest_id:
-                raise ApiError('unexpected record for quest %d' % quest_id)
-            write_json(detail / ('%d.json' % quest_id), page)
+            if not isinstance(page.get('data'), dict) or page['data'].get('id') != record_id:
+                raise ApiError('unexpected record for %s %d' % (resource[:-1], record_id))
+            write_json(detail / ('%d.json' % record_id), page)
             fetched += 1
     except QuotaExhausted:
         print('daily quota used up after %d requests; cached records are kept, rerun tomorrow' % fetched, file=sys.stderr)
@@ -205,11 +203,55 @@ def fetch_quests(client, ids, dry_run=False):
     absent = [i for i in wanted if i in known_missing]
     if absent:
         print('not found: ' + ' '.join(map(str, absent)))
-    print('build %s; fetched %d quest records' % (root.name, fetched))
+    print('build %s; fetched %d %s records' % (root.name, fetched, resource[:-1]))
     if failed:
         print('failed: ' + ' '.join(map(str, failed)))
         return 1
     return 0
+
+
+def fetch_quests(client, ids, dry_run=False):
+    return fetch_details(client, 'quests', ids, dry_run)
+
+
+def fetch_items(client, ids, dry_run=False):
+    return fetch_details(client, 'items', ids, dry_run)
+
+
+def read_missing(detail):
+    marker = Path(detail) / MISSING
+    try:
+        return set(read_json(marker).get('missing', [])) if marker.exists() else set()
+    except (ApiError, TypeError):
+        return set()
+
+
+def cached_detail(path):
+    try:
+        record = read_json(path).get('data') if path.exists() else None
+    except ApiError:
+        return None
+    return record if isinstance(record, dict) and isinstance(record.get('id'), int) else None
+
+
+def item_bondings(detail):
+    found = {}
+    for path in Path(detail).glob('*.json'):
+        record = cached_detail(path)
+        if record:
+            found[record['id']] = record.get('bonding')
+    return found, read_missing(detail)
+
+
+def item_bonding(cache, ids):
+    cache = Path(cache)
+    build, _ = cached_build(cache)
+    found, missing = item_bondings(cache / build / 'items-detail')
+    for item_id in ids:
+        if item_id in found:
+            print('%d\t%s' % (item_id, found[item_id] or 'none'))
+        else:
+            print('%d\t%s' % (item_id, 'not found' if item_id in missing else 'not cached'))
 
 
 def cached_build(cache):
@@ -239,8 +281,8 @@ def cached_records(cache, name):
             records[(record['id'] if name == 'quests' else len(records))] = record
     if name == 'quests':
         for path in sorted((cache / build / 'quests-detail').glob('*.json')):
-            record = read_json(path).get('data')
-            if isinstance(record, dict) and 'id' in record:
+            record = cached_detail(path)
+            if record:
                 records[record['id']] = record
         yield from (records[k] for k in sorted(records))
     else:
@@ -276,23 +318,30 @@ def main(argv=None, env=None, cache=None):
     for name in ('quest', 'vendor'):
         sub.add_parser(name, help='print one cached record').add_argument('id', type=int)
     sub.add_parser('vendors', help='print cached vendors').add_argument('--faction', type=int)
-    detail_parser = sub.add_parser('fetch-quests', help='fetch single quest records the list leaves out')
-    detail_parser.add_argument('ids', type=int, nargs='+')
-    detail_parser.add_argument('--dry-run', action='store_true', help='print the planned request count only')
+    for name, text in (('fetch-quests', 'fetch single quest records the list leaves out'), ('fetch-items', 'fetch single item records')):
+        detail_parser = sub.add_parser(name, help=text)
+        detail_parser.add_argument('ids', type=int, nargs='+')
+        detail_parser.add_argument('--dry-run', action='store_true', help='print the planned request count only')
+    sub.add_parser('item-bonding', help='print one tab-separated bonding line per cached item').add_argument('ids', type=int, nargs='+')
     sub.add_parser('quest-status', help='print one tab-separated status line per cached quest').add_argument('ids', type=int, nargs='+')
     sub.add_parser('favor', help="print cached Merchant's Favor")
     args = ap.parse_args(argv)
     try:
-        if args.command in ('fetch', 'fetch-quests'):
+        if args.command in ('fetch', 'fetch-quests', 'fetch-items'):
             key = env.get('FOREVERDB_API_KEY')
             if not key:
                 print(HINT, file=sys.stderr)
                 sys.exit(2)
             if args.command == 'fetch-quests':
                 return fetch_quests(Client(key, cache), args.ids, args.dry_run)
+            if args.command == 'fetch-items':
+                return fetch_items(Client(key, cache), args.ids, args.dry_run)
             return fetch(Client(key, cache), args.dry_run)
         if args.command == 'quest-status':
             quest_status(cache, args.ids)
+            return 0
+        if args.command == 'item-bonding':
+            item_bonding(cache, args.ids)
             return 0
         name = {'quest': 'quests', 'vendor': 'vendors', 'vendors': 'vendors', 'favor': 'merchants-favor'}[args.command]
         records = cached_records(cache, name)

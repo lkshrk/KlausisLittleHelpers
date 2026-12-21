@@ -19,8 +19,8 @@ local function Info(id)
 end
 
 local function CountText(item)
-    local have = tostring(item.have or 0)
-    if item.need then return have .. "/" .. tostring(item.need), have .. "/" .. tostring(item.need) end
+    local have = UI.FormatNumber(item.have or 0)
+    if item.need then return have .. "/" .. UI.FormatNumber(item.need), have .. "/" .. UI.FormatNumber(item.need) end
     local grey = UI.HexCode(UI.Style.Color("grey"))
     return have .. "/|cff" .. grey .. "?|r", have .. "/?"
 end

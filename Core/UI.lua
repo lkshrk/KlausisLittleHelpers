@@ -42,20 +42,15 @@ function UI.CheckColor()
     return 1, 1, 1
 end
 
-function UI.Plural(n, one, many)
-    return n == 1 and one or many:format(n)
-end
+UI.Plural = ns.Numbers.Plural
 
 function UI.Minutes(minutes)
     if minutes < 60 then return minutes .. " min" end
     return ("%dh %02dm"):format(math.floor(minutes / 60), minutes % 60)
 end
 
-function UI.FormatNumber(n)
-    local s = tostring(math.floor(n + 0.5))
-    local out = s:reverse():gsub("(%d%d%d)", "%1,"):reverse()
-    return (out:gsub("^,", ""))
-end
+UI.FormatNumber = ns.Numbers.Format
+UI.FormatDecimal = ns.Numbers.Decimal
 
 function UI.HexCode(r, g, b)
     return ("%02x%02x%02x"):format(math.floor(r * 255 + 0.5), math.floor(g * 255 + 0.5), math.floor(b * 255 + 0.5))

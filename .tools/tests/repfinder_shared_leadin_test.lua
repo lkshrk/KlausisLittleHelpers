@@ -10,14 +10,14 @@ local h = fx.Install(db, {})
 addon("Core/Reputation.lua"); addon("Core/Core.lua"); addon("Core/UI.lua"); addon("Core/Waypoints.lua"); addon("Features/RepFinder/Data/Factions.lua"); addon("Features/RepFinder/Data/QuestFixes.lua")
 addon("Features/RepFinder/Data/Hints.lua")
 for _, f in ipairs({ "Standing", "Requirements", "Chains", "Grouping", "PostRace" }) do addon("Features/RepFinder/Logic/" .. f .. ".lua") end
-for _, f in ipairs({ "Givers", "Questie", "Professions", "ChainNames", "Currencies", "Model", "RepQuests", "MapMarks" }) do addon("Features/RepFinder/" .. f .. ".lua") end
+for _, f in ipairs({ "Givers", "IndexCache", "Questie", "Professions", "ChainNames", "Currencies", "Model", "RepQuests", "MapMarks" }) do addon("Features/RepFinder/" .. f .. ".lua") end
 local R = ns.RepFinder
 local list = ns.Data.RepFactions
 list[#list + 1] = { id = SW, name = "Stormwind", group = "cities", start = 3000, kin = "alliance-cities" }
 list[#list + 1] = { id = IF, name = "Ironforge", group = "cities", start = 3000, kin = "alliance-cities" }
 ns.RoutePlanner = { TravelTimes = function(points) local t = {}; for i in ipairs(points) do t[i] = 60 end; return t end }
 ns.GetSettings = function() return {} end
-R.RewardItems = { Get = function() return "Reward" end }
+R.RewardItems = { Prefetch = function() end, Get = function() return "Reward" end }
 R.Connect(_G.QuestieLoader)
 R.StartIndex(function() end); h.Flush()
 R.index = { [SW] = { 401 }, [IF] = { 401, 411 } }

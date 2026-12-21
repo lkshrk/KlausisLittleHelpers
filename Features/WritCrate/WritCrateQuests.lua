@@ -181,7 +181,8 @@ local function Best(pending, field, target, build, pad)
 end
 
 function Q.RepPlan(S, writs, target, receipts, pending, crates)
-    return Best(pending, "rep", target, function(t) return S.RepPlan(writs, t, receipts) end, function(plan, q)
+    local cover = {}
+    return Best(pending, "rep", target, function(t) return S.RepPlan(writs, t, receipts, cover) end, function(plan, q)
         if q.kind == "crate" then return PadCrates(plan, crates, q.need, false) end
         return PadWrits(plan, writs, q.need, true)
     end)

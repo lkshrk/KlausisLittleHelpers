@@ -3,7 +3,6 @@ local UI = ns.UI
 local W, K = ns.Widgets, ns.Widgets.Kit
 
 local OK_W = 36
-local INSET = 6
 
 function W.Input(parent, opts)
     local w
@@ -29,18 +28,18 @@ function W.Input(parent, opts)
         return tostring(value)
     end
 
-    local function Key() return w.opts.id or w.opts.key or w end
+    local draft = K.Draft(w, box, Current, function() w:Refresh() end)
 
     function Save()
         local text = box:GetText()
         if not w:Live() or text == Current() then return end
-        K.Pending[Key()] = nil
+        draft.Clear()
         w:Refresh()
         w:Commit(text)
     end
 
     local function Revert()
-        K.Pending[Key()] = nil
+        draft.Clear()
         w:Refresh()
     end
 
@@ -50,14 +49,14 @@ function W.Input(parent, opts)
         if dirty == lastDirty then return end
         lastDirty = dirty
         okButton:SetShown(dirty)
-        box:SetTextInsets(INSET, dirty and (OK_W + INSET) or INSET, 0, 0)
+        box:SetTextInsets(K.INSET, dirty and (OK_W + K.INSET) or K.INSET, 0, 0)
     end
 
     row:SetTip(function() return K.TipLines(w.opts) end)
 
     function w:Refresh()
         label:SetText(K.Label(self.opts))
-        box:SetText(K.Pending[Key()] or Current())
+        box:SetText(draft.Get() or Current())
         UpdateOk()
     end
 
@@ -77,11 +76,6 @@ function W.Input(parent, opts)
     box:SetScript("OnEscapePressed", function(self)
         Revert()
         self:ClearFocus()
-    end)
-    box:SetScript("OnEditFocusLost", function(self)
-        if not self:IsVisible() then return Revert() end
-        local text = self:GetText()
-        K.Pending[Key()] = text ~= Current() and text or nil
     end)
     K.RowHover(row, box)
     return K.Finish(w)

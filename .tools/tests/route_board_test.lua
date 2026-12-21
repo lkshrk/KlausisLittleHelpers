@@ -110,6 +110,12 @@ do
 
     fx.SetState("paused")
     eq(k.Summary(), "Stop 3 of 9" .. k.SEP .. "paused", "a paused route says so")
+    local Src, planning = fx.ns.RouteSources, fx.ns.RouteSources.Planning
+    Src.Planning = function() return true end
+    fx.ns.RoutePage.Update()
+    eq(k.Summary(), "Stop 3 of 9" .. k.SEP .. "planning", "an active route says when a plan runs")
+    Src.Planning = planning
+    fx.ns.RoutePage.Update()
     ok(not cur.tools[2].button:IsShown(), "the pin hides while paused")
 
     fx.SetState("off")
@@ -171,6 +177,15 @@ do
     eq(page.band.title:GetText(), "Route")
     eq(k.Summary(), "No route yet" .. k.SEP .. "14 stops ready from 4 sources")
     ok(page.band.plan:IsShown() and page.band.plan:IsEnabled(), "Plan route is the band's action")
+    local Src = fx.ns.RouteSources
+    local planning = Src.Planning
+    Src.Planning = function() return true end
+    fx.ns.RoutePage.Update()
+    eq(k.Summary(), "Planning route" .. k.SEP .. "ordering the stops", "while a plan runs the band says so")
+    ok(not page.band.plan:IsEnabled(), "and Plan route waits for it")
+    Src.Planning = planning
+    fx.ns.RoutePage.Update()
+    ok(page.band.plan:IsEnabled(), "Plan route is back once the plan is done")
     eq(page.band.plan.label and page.band.plan.label:GetText() or page.band.plan:GetText(), "Plan route")
     ok(cur:IsShown(), "without a route the card is the Start card"); eq(cur.title:GetText(), "Start")
     eq(table.concat(page.byName.add.gridSlot, ","), "0,8,4,2", "the panels keep their slots without a route")

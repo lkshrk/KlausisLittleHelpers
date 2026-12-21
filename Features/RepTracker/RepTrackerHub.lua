@@ -13,7 +13,7 @@ function RT.HubToday()
     local session = RT.Current()
     local id = session and session.faction
     if not id or not I.TurnIns(id) then return end
-    local model = RT.Model()
+    local model = RT.lastFaction == id and RT.lastModel or nil
     local value = model and ns.RepTrackerLines.HeldValue(model)
     if not value or value <= 0 then return end
     local line = { text = "Rep hand-ins", detail = model.name, value = "+" .. ns.UI.FormatNumber(value), valueColor = "green",

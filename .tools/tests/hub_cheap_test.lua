@@ -59,8 +59,8 @@ end
 HF.SetLoaded("Auctionator", true)
 _G.TSM_API = setmetatable({}, { __index = function() counts.tsm = counts.tsm + 1; return function() end end })
 ns.Data.Recipes = { professions = {}, list = {}, byItem = {} }
-for _, f in ipairs({ "DemandConfig", "DemandStrings", "DemandCooldown", "DemandFormat", "DemandRemaining", "DemandLogic", "DemandState", "DemandTsm", "DemandCatalog", "DemandStore", "DemandScan", "DemandTooltip",
-    "DemandView", "UI/TeachTool", "UI/SearchHead", "UI/Page", "CraftDemand" }) do
+for _, f in ipairs({ "DemandConfig", "DemandStrings", "DemandCooldown", "DemandFormat", "DemandRemaining", "DemandMaterials", "DemandLogic", "DemandState", "DemandTsm", "DemandCatalog", "DemandStore", "DemandScan", "DemandTooltip",
+    "DemandView", "UI/TeachTool", "UI/SearchHead", "UI/RecipeList", "UI/Page", "CraftDemand" }) do
     addon("Features/CraftDemand/" .. f .. ".lua")
 end
 HF.SetLoaded("TradeSkillMaster", true)
@@ -224,6 +224,7 @@ local EXPECT = {
     FarmTracker = { state = "Farming", running = "table", helperRunning = true },
     RepTracker = { state = "Tracking", lines = 1, first = "Rep hand-ins", running = "table", helperRunning = true },
 }
+ns.RepTracker.lastModel = ns.RepTracker.Model()
 for _, e in ipairs(entries) do
     local hb, want = e.hub, EXPECT[e.key]
     if want then
@@ -328,8 +329,8 @@ for _, e in ipairs(ns.Hub.Entries()) do
 end
 
 do
-    assert(loadfile("Core/OptionsModel.lua"))("KlausisLittleHelpers", ns)
-    if not ns.BuildOptionsTable then assert(loadfile("Core/Options.lua"))("KlausisLittleHelpers", ns) end
+    addon("Core/OptionsModel.lua")
+    if not ns.BuildOptionsTable then addon("Core/Options.lua") end
     local order = {}
     for _, e in ipairs(ns.Hub.Entries()) do order[#order + 1] = e.key end
     local root = ns.BuildOptionsTable(ns.features, order, { isForever = true, isLoaded = function() return true end, settings = function() return {} end })

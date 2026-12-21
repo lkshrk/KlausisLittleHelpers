@@ -49,16 +49,6 @@ mb.owned[11] = 2; ok(not ns.WritState.BuildCandidates(mb).writs[1], "short and u
 mb.prices[11] = 100
 mb.owned[11] = 0; eq(ns.WritState.BuildCandidates(mb).writs[1].cost, 305)
 
-local W = ns.WritState
-local bags, bank = W.ContainerIDs({ Enum = { BagIndex = { Backpack = 0, ReagentBag = 5, CharacterBankTab_1 = 6,
-    CharacterBankTab_2 = 7, CharacterBankTab_3 = 8, AccountBankTab_1 = 15 } }, NUM_TOTAL_EQUIPPED_BAG_SLOTS = 5, NUM_BAG_SLOTS = 4 })
-eq(#bags, 6); eq(bags[1], 0); eq(bags[6], 5)
-eq(#bank, 3); eq(bank[1], 6); eq(bank[3], 8)
-bags, bank = W.ContainerIDs({})
-eq(#bags, 5); eq(bags[5], 4); eq(#bank, 0)
-bags, bank = W.ContainerIDs({ Enum = { BagIndex = { Backpack = 0, Bank = -1, CharacterBankTab_1 = 6 } } })
-eq(#bags, 5); eq(#bank, 2); eq(bank[1], -1); eq(bank[2], 6)
-
 base.level = 9; c = ns.WritState.BuildCandidates(base)
 eq(#c.writs, 0, "below level 10 no writs"); eq(c.lowLevel, true)
 base.level = 10; c = ns.WritState.BuildCandidates(base)

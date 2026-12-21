@@ -139,7 +139,7 @@ local good, problem = pcall(function()
         Defer = function(_, fn) fn() end,
     }
     addon("Features/Soulstone/SoulstoneLogic.lua")
-    addon("Features/Soulstone/SoulstoneReminder.lua")
+    for _, name in ipairs({ "SoulstoneGame", "SoulstoneBanner", "SoulstoneOptions", "SoulstoneReminder" }) do addon("Features/Soulstone/" .. name .. ".lua") end
     local spec = ns.features.SoulstoneReminder
     ok(spec ~= nil, "registers on Forever")
     eq(spec.title, "Soulstone Reminder"); eq(spec.page, "qol"); eq(spec.pageOrder, 1)
@@ -268,6 +268,12 @@ local good, problem = pcall(function()
     Fire("UNIT_AURA", "player")
     Settle()
     eq(banner.shown, false, "buff appearing hides")
+    local level, reads = _G.UnitLevel, 0
+    _G.UnitLevel = function(...) reads = reads + 1; return level(...) end
+    Fire("UNIT_AURA", "player")
+    Settle()
+    eq(reads, 0, "an aura change that keeps the soulstone does not re-read the group")
+    _G.UnitLevel = level
     auras.player = nil
 
     store.announce, store.whisper = false, false
@@ -275,6 +281,28 @@ local good, problem = pcall(function()
     Settle(120)
     ok(banner.shown)
     eq(#sent, 4, "no chat with toggles off")
+    auras.player = { [20765] = { spellId = 20765 } }
+    Fire("UNIT_AURA", "player")
+    Settle()
+    eq(banner.shown, false, "a soulstone placed out of combat refreshes at once")
+    auras.player = nil
+    Fire("UNIT_AURA", "player")
+    Settle()
+    ok(banner.shown, "and so does its removal")
+    roster.player.combat = true
+    Fire("PLAYER_REGEN_DISABLED")
+    Settle()
+    auras.player = { [20765] = { spellId = 20765 } }
+    Fire("UNIT_AURA", "player")
+    Settle()
+    roster.player.combat = nil
+    Fire("PLAYER_REGEN_ENABLED")
+    Settle(1)
+    eq(banner.shown, false, "a soulstone placed in combat is seen by the refresh after combat")
+    auras.player = nil
+    Fire("UNIT_AURA", "player")
+    Settle()
+    ok(banner.shown, "and its removal after combat is still a change")
 
 
     roster.party1.level = 17
@@ -477,6 +505,18 @@ local good, problem = pcall(function()
     Fire("UNIT_AURA", "player")
     Settle()
     eq(#sent, before + 1, "the same stone is announced once")
+    roster.party2 = { guid = "w2", name = "Kanrethad", class = "WARLOCK", level = 60 }
+    auras.player = { [20765] = { spellId = 20765, sourceUnit = "party2", duration = 1800, expirationTime = now + 1800 } }
+    Fire("UNIT_AURA", "player")
+    Settle()
+    eq(#sent, before + 2, "a re-stone by another warlock refreshes and is announced")
+    eq(sent[#sent].text, "Soulstone on Anduin (from Kanrethad).", "naming the new caster")
+    roster.party2 = nil
+    auras.player = { [20765] = { spellId = 20765, sourceUnit = "party1", duration = 1800, expirationTime = now + 1800 } }
+    Fire("UNIT_AURA", "player")
+    Settle()
+    eq(sent[#sent].text, "Soulstone on Anduin (from Gul'dan).", "and back again")
+    before = #sent - 1
     store.placed = "own"
     auras.player = nil
     Fire("UNIT_AURA", "player")

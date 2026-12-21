@@ -215,6 +215,7 @@ function RT.Bind(vertices, terrains, gates, points)
     RN.Begin()
     for instance, c in pairs(terrains) do infos[instance] = RT.Info(c, gates, points) end
     for i = 1, #vertices do
+        ns.Async.Yield()
         local v = vertices[i]
         local c, info = terrains[v.instance], infos[v.instance]
         if c and v.wx and v.wy then

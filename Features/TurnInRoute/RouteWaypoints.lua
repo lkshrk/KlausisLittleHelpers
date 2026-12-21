@@ -137,6 +137,8 @@ function W.RemoveLeg(leg)
     RemoveMarks(leg)
 end
 
+local MARKS_JOB = "KLH_RouteMarks"
+
 function W.NewRoute()
     G.End()
 end
@@ -277,6 +279,7 @@ local function AddMark(spec, point, title, keepOnArrival)
 end
 
 function W.AddLeg(leg)
+    leg.marking = nil
     local spec = Marker()
     if not spec then return 0 end
     leg.provider = spec
@@ -296,11 +299,20 @@ function W.AddLeg(leg)
 end
 
 function W.RebuildLeg(leg)
+    leg.marking = nil
     if targetLeg == leg then ClearArrow() end
     RemoveMarks(leg)
     leg.uid = nil
     wipe(leg.transit)
     if Wanted() and W.Marks() then W.AddLeg(leg) end
+end
+
+-- Marks as many legs as fit in this frame and the rest over the next ones; returns the marks placed now.
+function W.MarkLegs(list)
+    for _, leg in ipairs(list) do leg.marking = true end
+    return Wp.Spread(MARKS_JOB, list, function(leg)
+        if leg.marking and not leg.done then return W.AddLeg(leg) end
+    end, function(inline) if not inline then Refresh() end end)
 end
 
 local function Quietly(fn, ...)

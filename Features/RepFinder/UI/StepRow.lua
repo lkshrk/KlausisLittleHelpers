@@ -101,7 +101,7 @@ function R.UI.StepRow(parent, handlers)
     function row:Update(step, index, fm, view, repId)
         local rec = R.Rec(fm, step.id)
         local current = step.state == "current"
-        self.step, self.stepRec = step, rec
+        self.step, self.stepRec, self.repId = step, rec, repId
         SetMark(self, step, rec)
         self.num:SetText(index and (index .. ".") or "")
         self.title:SetText(step.name or "")

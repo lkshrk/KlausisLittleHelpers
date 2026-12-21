@@ -318,7 +318,7 @@ function EditBox:ClearFocus()
 end
 function EditBox:SetMaxLetters(n) self.maxLetters = n end
 function EditBox:SetNumeric(on) self.numeric = on and true or false end
-function EditBox:HighlightText() end
+function EditBox:HighlightText() self.highlights = (self.highlights or 0) + 1 end
 function EditBox:SetCursorPosition(n) self.cursor = n end
 function EditBox:SetTextInsets(...) self.insets = { ... } end
 
@@ -427,6 +427,271 @@ local function NextDue(limit)
     return best
 end
 
+local SCROLL_ROWS = 4
+local SCROLL_STEP = 40
+
+local function Fire(self, event, ...)
+    for _, cb in ipairs(self.callbacks and self.callbacks[event] or {}) do cb.fn(cb.owner, ...) end
+end
+
+local function DataProvider(list)
+    local dp = { collection = list or {} }
+    function dp.GetSize(self) return #self.collection end
+    function dp.IsEmpty(self) return #self.collection == 0 end
+    function dp.GetCollection(self) return self.collection end
+    function dp.Find(self, i) return self.collection[i] end
+    function dp.Enumerate(self, from, to)
+        local i, last = (from or 1) - 1, to or #self.collection
+        return function()
+            i = i + 1
+            if i <= last then return i, self.collection[i] end
+        end
+    end
+    return dp
+end
+
+local function GridView(stride, top, bottom, left, right, hSpace, vSpace)
+    local v = { stride = stride, padding = { top, bottom, left, right }, hSpacing = hSpace, vSpacing = vSpace }
+    function v.SetElementInitializer(self, template, fn) self.template, self.initializer = template, fn end
+    function v.SetElementExtent()
+        error("SetElementExtent is unsupported in ScrollBoxListBiaxalViewMixin. Use SetElementSize(width, height) or SetElementSizeCalculator().")
+    end
+    function v.SetElementSize(self, w, h) self.elementSize = { math.max(w, 1), math.max(h, 1) } end
+    function v.GetStride(self) return self.stride end
+    function v.SetStride(self, s) self.stride = s end
+    return v
+end
+
+local function LinearView(top, bottom, left, right, spacing)
+    local v = { linear = true, pools = {} }
+    function v.SetPadding(self, t, b, l, r, s) self.padding = { t or 0, b or 0, l or 0, r or 0 }; self.spacing = s or 0 end
+    function v.SetElementFactory(self, fn) self.elementFactory = fn end
+    function v.SetElementInitializer(self, frameType, fn)
+        self:SetElementFactory(function(factory) factory(frameType, fn) end)
+    end
+    function v.SetElementExtent(self, extent) self.elementExtent = math.max(extent, 1) end
+    function v.SetElementExtentCalculator(self, fn) self.elementExtent, self.extentCalculator = nil, fn end
+    function v.SetElementResetter(self, fn) self.resetter = fn end
+    function v.GetStride() return 1 end
+    v:SetPadding(top, bottom, left, right, spacing)
+    return v
+end
+
+local ScrollBoxList = {}
+
+local function Extent(view, i, data)
+    if view.elementExtent then return view.elementExtent end
+    if view.extentCalculator then return view.extentCalculator(i, data) end
+    error("frames.lua: linear view needs SetElementExtent or SetElementExtentCalculator")
+end
+
+local function LinearLayout(self)
+    local view, dp = self.view, self.dataProvider
+    local tops, extents, y = {}, {}, view.padding[1]
+    for i = 1, dp and dp:GetSize() or 0 do
+        if i > 1 then y = y + view.spacing end
+        tops[i], extents[i] = y, Extent(view, i, dp:Find(i))
+        y = y + extents[i]
+    end
+    return tops, extents, y + view.padding[2]
+end
+
+local function LinearRange(self)
+    local _, _, total = LinearLayout(self)
+    return math.max(0, total - self:GetHeight()), total
+end
+
+local function LinearRelease(self, frame)
+    local view = self.view
+    if view.resetter then view.resetter(frame, frame.elementData) end
+    frame:Hide()
+    frame.elementData, frame.dataIndex = nil, nil
+    local pool = view.pools[frame.factoryType]
+    pool[#pool + 1] = frame
+end
+
+local function LinearRefresh(self, releaseAll)
+    local view, dp = self.view, self.dataProvider
+    local tops, extents = LinearLayout(self)
+    local range = LinearRange(self)
+    local offset, h = self:GetScrollPercentage() * range, self:GetHeight()
+    local kept, active = {}, {}
+    for _, frame in ipairs(self.scrollFrames or {}) do
+        local i = frame.dataIndex
+        if releaseAll or not tops[i] or tops[i] + extents[i] <= offset or tops[i] >= offset + h then
+            LinearRelease(self, frame)
+        else
+            kept[i] = frame
+        end
+    end
+    local fresh = {}
+    for i = 1, #tops do
+        if tops[i] + extents[i] > offset and tops[i] < offset + h then
+            local frame = kept[i]
+            if not frame then
+                local data = dp:Find(i)
+                local frameType, initializer
+                view.elementFactory(function(t, init) frameType, initializer = t, init end, data)
+                assert(frameType == "Frame" or frameType == "Button", "frames.lua: unknown frame type " .. tostring(frameType))
+                view.pools[frameType] = view.pools[frameType] or {}
+                frame = table.remove(view.pools[frameType]) or CreateFrame(frameType, nil, self:GetScrollTarget())
+                frame.factoryType, frame.elementData, frame.dataIndex = frameType, data, i
+                fresh[#fresh + 1] = { frame, initializer }
+            end
+            frame:SetHeight(extents[i])
+            frame:SetWidth(self:GetWidth() - view.padding[3] - view.padding[4])
+            frame:ClearAllPoints()
+            frame:SetPoint("TOPLEFT", self, "TOPLEFT", view.padding[3], -(tops[i] - offset))
+            frame:Show()
+            active[#active + 1] = frame
+        end
+    end
+    for _, f in ipairs(fresh) do
+        if f[2] then f[2](f[1], f[1].elementData) end
+    end
+    self.scrollFrames, self.visibleCount = active, #active
+end
+
+local function Rows(self)
+    local view, dp = self.view, self.dataProvider
+    return dp and view and math.ceil(dp:GetSize() / view.stride) or 0
+end
+
+local function Refresh(self)
+    local view, dp = self.view, self.dataProvider
+    if not (view and dp and view.initializer) then return end
+    local want = math.min(dp:GetSize(), view.stride * SCROLL_ROWS)
+    self.scrollFrames = self.scrollFrames or {}
+    for i = 1, want do
+        local frame = self.scrollFrames[i]
+        if not frame then
+            frame = CreateFrame("Button", nil, self, view.template)
+            self.scrollFrames[i] = frame
+        end
+        frame:Show()
+        frame.elementData = dp:Find(i)
+        view.initializer(frame, frame.elementData)
+        local size = view.elementSize
+        if size then
+            local col, row = (i - 1) % view.stride, math.floor((i - 1) / view.stride)
+            frame:ClearAllPoints()
+            frame:SetPoint("TOPLEFT", self, "TOPLEFT", view.padding[3] + col * (size[1] + view.hSpacing),
+                -(view.padding[1] + row * (size[2] + view.vSpacing)))
+        end
+    end
+    for i = want + 1, #self.scrollFrames do
+        self.scrollFrames[i]:Hide()
+        self.scrollFrames[i].elementData = nil
+    end
+    self.visibleCount = want
+end
+
+function ScrollBoxList.Init(self, view)
+    self.view = view
+    if view.linear then return LinearRefresh(self, true) end
+    Refresh(self)
+end
+
+function ScrollBoxList.SetDataProvider(self, dp, retain)
+    local linear = self.view and self.view.linear
+    if linear and not self.view.elementFactory then
+        error("SetDataProvider() elementFactory was nil. Call SetElementFactory() before setting the data provider.")
+    end
+    local oldOffset = linear and retain and self:GetScrollPercentage() * LinearRange(self) or 0
+    self.dataProvider = dp
+    if not retain then self.scrollPercentage = 0 end
+    if linear then
+        local range = LinearRange(self)
+        if retain then self.scrollPercentage = range > 0 and math.min(1, oldOffset / range) or 0 end
+        LinearRefresh(self, true)
+    else
+        Refresh(self)
+    end
+    Fire(self, "OnLayout")
+end
+
+-- The real target is anchored to the box and clipped by it, like a scroll child.
+function ScrollBoxList.GetScrollTarget(self)
+    if not self.ScrollTarget then
+        self.ScrollTarget = CreateFrame("Frame", nil, self)
+        self.ScrollTarget:SetAllPoints(self)
+        self.scrollChild = self.ScrollTarget
+    end
+    return self.ScrollTarget
+end
+
+function ScrollBoxList.GetDataProvider(self) return self.dataProvider end
+function ScrollBoxList.GetDataProviderSize(self) return self.dataProvider and self.dataProvider:GetSize() or 0 end
+
+function ScrollBoxList.ForEachFrame(self, fn)
+    for i = 1, self.visibleCount or 0 do fn(self.scrollFrames[i], self.scrollFrames[i].elementData) end
+end
+
+function ScrollBoxList.GetVisibleExtentPercentage(self)
+    if self.view and self.view.linear then
+        local _, total = LinearRange(self)
+        return total > 0 and math.min(1, self:GetHeight() / total) or 0
+    end
+    local rows = Rows(self)
+    if rows == 0 then return 0 end
+    return SCROLL_ROWS / rows
+end
+
+function ScrollBoxList.HasScrollableExtent(self)
+    local v = self:GetVisibleExtentPercentage()
+    return v > 1e-6 and v < 1 - 1e-6
+end
+
+function ScrollBoxList.OnMouseWheel(self, value)
+    if self.view and self.view.linear then
+        local range = LinearRange(self)
+        if range > 0 then self:SetScrollPercentage(self:GetScrollPercentage() + (value < 0 and 1 or -1) * SCROLL_STEP / range) end
+        return
+    end
+    local range = Rows(self) - SCROLL_ROWS
+    if range <= 0 then return end
+    self:SetScrollPercentage(self:GetScrollPercentage() + (value < 0 and 1 or -1) / range)
+end
+
+function ScrollBoxList.GetScrollPercentage(self) return self.scrollPercentage or 0 end
+
+function ScrollBoxList.SetScrollPercentage(self, pct)
+    pct = math.max(0, math.min(1, pct))
+    if pct == self:GetScrollPercentage() then return end
+    self.scrollPercentage = pct
+    if self.view and self.view.linear then LinearRefresh(self) end
+    Fire(self, "OnScroll", pct, self:GetVisibleExtentPercentage(), 0)
+end
+
+function ScrollBoxList.ScrollToElementDataIndex(self, index)
+    if self.view and self.view.linear then
+        local tops = LinearLayout(self)
+        local range = LinearRange(self)
+        if tops[index] and range > 0 then self:SetScrollPercentage(tops[index] / range) end
+        return
+    end
+    local view = self.view
+    local range = Rows(self) - SCROLL_ROWS
+    if not view or range <= 0 then return end
+    local row = math.ceil(index / view.stride) - 1
+    self:SetScrollPercentage(row / range)
+end
+
+function ScrollBoxList.RegisterCallback(self, event, fn, owner)
+    self.callbacks = self.callbacks or {}
+    self.callbacks[event] = self.callbacks[event] or {}
+    table.insert(self.callbacks[event], { fn = fn, owner = owner })
+end
+
+function ScrollBoxList.UnregisterCallback(self, event, owner)
+    local list = self.callbacks and self.callbacks[event] or {}
+    for i = #list, 1, -1 do
+        if list[i].owner == owner then table.remove(list, i) end
+    end
+end
+
+function ScrollBoxList.TriggerEvent(self, event, ...) Fire(self, event, ...) end
+
 function F.Install()
     if state.restore then error("frames.lua: Install called again before Restore", 2) end
     local saved = {}
@@ -474,6 +739,7 @@ function F.Install()
             for _, k in ipairs({ "Left", "Middle", "Right" }) do o[k] = o:CreateTexture(nil, "BACKGROUND") end
             o.Text = o:CreateFontString(nil, "OVERLAY")
         end
+        if template == "WowScrollBoxList" then Mix(o, ScrollBoxList) end
         if template == "SearchBoxTemplate" then
             for _, k in ipairs({ "Left", "Middle", "Right" }) do o[k] = o:CreateTexture(nil, "BACKGROUND") end
             o.searchIcon = o:CreateTexture(nil, "OVERLAY")
@@ -518,6 +784,15 @@ function F.Install()
             return handle
         end,
     })
+    Set("CreateDataProvider", DataProvider)
+    Set("CreateScrollBoxListGridView", GridView)
+    Set("CreateScrollBoxListLinearView", LinearView)
+    Set("ScrollBoxListMixin", { Event = { OnScroll = "OnScroll", OnSizeChanged = "OnSizeChanged", OnAllowScrollChanged = "OnAllowScrollChanged", OnLayout = "OnLayout", OnDataProviderReassigned = "OnDataProviderReassigned" } })
+    Set("ScrollUtil", { InitScrollBoxListWithScrollBar = function(scrollBox, scrollBar, view)
+        scrollBox.scrollBar = scrollBar
+        scrollBox:Init(view)
+        scrollBar:Init(scrollBox:GetVisibleExtentPercentage(), 0)
+    end })
     Set("InCombatLockdown", function() return env.combat end)
     Set("C_Texture", { GetAtlasInfo = function(name) return env.atlases[name] end })
     return env

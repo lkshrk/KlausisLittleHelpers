@@ -1,4 +1,4 @@
-for _, f in ipairs({ "DemandConfig", "DemandStrings", "DemandCooldown", "DemandFormat", "DemandLogic", "DemandStore" }) do
+for _, f in ipairs({ "DemandConfig", "DemandStrings", "DemandCooldown", "DemandFormat", "DemandMaterials", "DemandLogic", "DemandStore" }) do
     addon("Features/CraftDemand/" .. f .. ".lua")
 end
 local D = ns.CraftDemand
@@ -36,6 +36,7 @@ do
     eq(Store.Encode(EVALS[10]), "4;1234567;23456;345678;0.046;2.4;;l", "numbers in their shortest exact form, no text")
     eq(Store.Decode("9"), nil, "an unknown tier"); eq(Store.Decode(""), nil); eq(Store.Decode(nil), nil); eq(Store.Decode("x;1"), nil)
     eq(Store.Decode("4;abc").gold, nil, "a broken number reads as missing")
+    eq(Store.Decode(Store.Encode({ tier = 2, cost = 5, farmed = 12662 })).farmed, 12662, "the farmed material is kept")
 end
 
 local function Info(at)
@@ -99,6 +100,10 @@ do
     local other = { regprofit = texts.regprofit, reggold = texts.reggold, first = texts.first, hvgold = "1" }
     eq(Store.Signature("regular", other), sig, "another profile's source does not")
     ok(Store.Signature("regular", { regprofit = texts.regprofit }) ~= sig, "a missing source does")
+    eq(Store.Signature("regular", texts, nil), sig, "no default material cost text keeps the fingerprint")
+    local priced = Store.Signature("regular", texts, "min(vendorbuy, dbmarket)")
+    ok(priced ~= sig, "the default material cost text changes it")
+    ok(Store.Signature("regular", texts, "dbmarket") ~= priced, "and so does a change of it")
 
     local info = { at = 1000, sig = sig, mark = "7:99" }
     eq(Store.Outdated(info, 1000 + Store.MAX_AGE, sig, "7:99"), nil, "a day old is still current")

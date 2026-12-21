@@ -9,7 +9,7 @@ local R = ns.RepFinder
 local retried = {}
 local qualities = { [10] = 3, [11] = 2 }
 local failed = {}
-R.RewardItems = { Get = function(id) return "Reward " .. id, 123, qualities[id] end, Retry = function(id) retried[id] = true end,
+R.RewardItems = { Prefetch = function() end, Get = function(id) return "Reward " .. id, 123, qualities[id] end, Retry = function(id) retried[id] = true end,
     Failed = function(id) return failed[id] == true end }
 _G.ITEM_QUALITY_COLORS = { [3] = { r = 0.1, g = 0.2, b = 0.9 }, [2] = { r = 0.1, g = 0.8, b = 0.2 } }
 local tip, extra
@@ -193,8 +193,10 @@ R.view = { faction = 1 }
 R.WatchEvents()
 loaderFrame = nil
 local fm = { faction = { id = 1 }, rewards = { [8] = { 55 } } }
-R.window = { model = { factions = { fm } }, IsShown = function() return true end }
-R.Render = function() page:Update(fm) end
+R.window = { model = { factions = { fm } }, IsShown = function() return true end,
+    page = { fm = fm, rewards = page, IsShown = function() return true end } }
+R.Render = function() error("a reward name never rebuilds the model") end
+page:Show()
 ns.UI.Defer = function(_, fn) fn() end
 page:Update(fm)
 local asyncRow = page.rows[1]
@@ -232,16 +234,16 @@ eq(writCount, 105, "Azeroth Commerce Authority catalog size")
 eq(#writ.rows, writCount, "every writ reward has a row")
 eq(#writRewards[6], 100, "Honored group has 100 rewards")
 env.Fire(RowFor(writ, 270888), "OnEnter")
-eq(extra, "Cost: 1200 Merchant's Favor", "currency cost names the currency")
+eq(extra, "Cost: 1,200 Merchant's Favor", "currency cost names the currency")
 local vendor = R.UI.RewardsPage(UIParent)
 vendor:Update({ faction = { id = 2827 }, standing = { reaction = 4 }, rewards = ns.Data.RepRewards[2827] })
 env.Fire(RowFor(vendor, 276200), "OnEnter")
 eq(extra, "Cost: money:27439", "money cost uses the game's money formatting")
 _G.GetMoneyString, currencyNames[3402] = nil, nil
 env.Fire(RowFor(vendor, 276200), "OnEnter")
-eq(extra, "Cost: 27439 copper", "money cost falls back to copper")
+eq(extra, "Cost: 27,439 copper", "money cost falls back to copper")
 env.Fire(RowFor(writ, 270888), "OnEnter")
-eq(extra, "Cost: 1200 Currency 3402", "currency cost falls back to its ID")
+eq(extra, "Cost: 1,200 Currency 3402", "currency cost falls back to its ID")
 
 local BASE_HINT = "Base price from the game data; your reputation discount may lower it."
 ns.Data.RepRewardCosts[1] = { [10] = { { kind = "money", amount = 75000, base = true } }, [11] = { { kind = "money", amount = 500 } } }
@@ -254,7 +256,7 @@ eq(sourcedRow.cost.text, "", "a sourced price is not")
 local _, markAnchor, markPoint = baseRow.prices[#baseRow.prices]:GetPoint()
 eq(markAnchor, baseRow.cost); eq(markPoint, "LEFT", "the price ends before the marker")
 env.Fire(baseRow, "OnEnter")
-ok(extra:find("^Cost: 75000 copper%*") and extra:find(BASE_HINT, 1, true), "the row tooltip explains the base price")
+ok(extra:find("^Cost: 75,000 copper%*") and extra:find(BASE_HINT, 1, true), "the row tooltip explains the base price")
 env.Fire(sourcedRow, "OnEnter")
 ok(not extra:find(BASE_HINT, 1, true), "a sourced price has no hint")
 local shown, plain = nil, ns.UI.ShowLinesTooltip

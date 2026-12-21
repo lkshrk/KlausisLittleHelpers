@@ -31,8 +31,9 @@ function Q.Pick(learnedFor, entry, itemID)
 end
 
 function Q.ExtraOf(entry)
-    local out = {}
-    for itemID, count in pairs(RawExtra(entry) or {}) do
+    local raw, out = RawExtra(entry), {}
+    if not raw then return out end
+    for itemID, count in pairs(raw) do
         count = Valid(count)
         if type(itemID) == "number" and count then out[#out + 1] = { id = itemID, count = count } end
     end

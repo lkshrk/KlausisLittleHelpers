@@ -18,9 +18,13 @@ local DIAGONAL, WIDE, LONG, FULL = 1.41421356, 100000, 89, 65535
 local power = {}
 for bit = 0, 15 do power[bit] = 2 ^ bit end
 local kept = setmetatable({}, { __mode = "k" })
-local spent = 0
+local MAIN = {}
+-- Per coroutine, so a plan run between the slices of a paused job keeps its own budget.
+local spentBy = setmetatable({}, { __mode = "k" })
 
-function RN.Begin() spent = 0 end
+local function Thread() return coroutine.running() or MAIN end
+
+function RN.Begin() spentBy[Thread()] = 0 end
 
 local function Digit(text, pos)
     local b = byte(text, pos)
@@ -149,7 +153,9 @@ local function Search(c, cache, per, region, ar, ac, br, bc, limit)
     local start, goal = ar * WIDE + ac, br * WIDE + bc
     local cost, closed, hd, hv, n, done = { [start] = 0 }, {}, {}, {}, 0, 0
     n = Push(hd, hv, n, 0, start)
+    local Yield = ns.Async.Yield
     while n > 0 do
+        Yield()
         local v
         v, n = Pop(hd, hv, n)
         if not closed[v] then
@@ -202,6 +208,8 @@ function RN.Yards(c, region, ax, ay, bx, by)
     end
     local key = (br * WIDE + bc) * 256 + region
     local yards = from[key]
+    local thread = Thread()
+    local spent = spentBy[thread] or 0
     if yards == nil then
         if Sight(c, cache, per, ar, ac, br, bc) then
             yards = false
@@ -210,6 +218,7 @@ function RN.Yards(c, region, ax, ay, bx, by)
         else
             local cells, done = Search(c, cache, per, region, ar, ac, br, bc, math.min(RN.LIMIT, RN.BUDGET - spent))
             spent = spent + done
+            spentBy[thread] = spent
             if not cells and spent >= RN.BUDGET then return nil end
             yards = cells and cells * size or 0
         end

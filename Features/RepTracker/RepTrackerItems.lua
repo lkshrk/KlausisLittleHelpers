@@ -60,19 +60,14 @@ local function ItemIDs()
     return ids
 end
 
-local function Count(itemID, bank)
-    local get = _G.C_Item and _G.C_Item.GetItemCount
-    return get and Number(get(itemID, bank)) or 0
-end
-
 function I.RefreshBags()
     bags = {}
-    for itemID in pairs(ItemIDs()) do bags[itemID] = Count(itemID, false) end
+    for itemID in pairs(ItemIDs()) do bags[itemID] = ns.Bags.Count(itemID) end
 end
 
 local function TakeBank()
     local counts = {}
-    for itemID in pairs(ItemIDs()) do counts[itemID] = math.max(0, Count(itemID, true) - Count(itemID, false)) end
+    for itemID in pairs(ItemIDs()) do counts[itemID] = math.max(0, ns.Bags.Count(itemID, "bank") - ns.Bags.Count(itemID)) end
     S.Bank(E.Store(), E.Runtime(), counts, _G.time())
 end
 
@@ -91,19 +86,50 @@ local function Build(id)
     Assemble(id)
 end
 
-local function Ready(id)
-    if not allBuilt then
-        for _, faction in ipairs(ns.Data.RepFactions or {}) do Build(faction.id) end
-        allBuilt = ns.RepQuests.HasIndex()
-    end
+local JOB = "KLH_RepTurnIns"
+local wanted, queued, failedOn = {}, {}, nil
+
+local function IndexRef() return ns.RepFinder and ns.RepFinder.index or false end
+
+function I.Failed() return failedOn ~= nil and failedOn == IndexRef() end
+
+local function Finish(id)
     if id and not turnIns[id] then Build(id) end
     I.RefreshBags()
     E.Redraw()
 end
 
+local function BuildAll()
+    local side = _G.UnitFactionGroup and ns.Plain.Text(_G.UnitFactionGroup("player"))
+    for _, faction in ipairs(ns.Data.RepFactions or {}) do
+        ns.Async.Yield(true)
+        if faction.side == nil or faction.side == side then Build(faction.id) end
+    end
+    return ns.RepQuests.HasIndex()
+end
+
+local function Ready(id)
+    if allBuilt then return Finish(id) end
+    if I.Failed() then return end
+    local key = id or false
+    if not queued[key] then queued[key], wanted[#wanted + 1] = true, key end
+    if ns.Async.Running(JOB) then return end
+    ns.Async.Run(JOB, BuildAll, function(ok, built)
+        allBuilt = ok and built == true
+        failedOn = nil
+        if not ok then failedOn = IndexRef() end
+        local ids = wanted
+        wanted, queued = {}, {}
+        if ok then
+            for _, want in ipairs(ids) do Finish(want or nil) end
+        end
+        if ns.Hub then ns.Hub.Refresh() end
+    end)
+end
+
 function I.BuildNow()
     if allBuilt then return true end
-    if not (ns.RepQuests and ns.RepQuests.HasIndex()) then return false end
+    if I.Failed() or not (ns.RepQuests and ns.RepQuests.HasIndex()) then return false end
     Ready(nil)
     return allBuilt == true
 end
@@ -186,8 +212,8 @@ local function Report(questID, itemID, count)
     local key = questID .. ":" .. itemID
     if type(listed) ~= "number" or listed == count or reported[key] then return end
     reported[key] = true
-    ns.Print("Rep Tracker: quest " .. questID .. " asks for " .. count .. " of item " .. itemID
-        .. "; the turn-in table says " .. listed .. ".")
+    ns.Print("Rep Tracker: quest " .. questID .. " asks for " .. ns.Numbers.Format(count) .. " of item " .. itemID
+        .. "; the turn-in table says " .. ns.Numbers.Format(listed) .. ".")
 end
 
 function I.OnProgress(questID, items, changed)
@@ -249,7 +275,7 @@ function I.OnLootClosed()
 end
 
 function I.SessionStarted()
-    seenSources, lastPoll = {}, nil
+    seenSources, lastPoll, failedOn = {}, nil, nil
     I.RefreshBags()
 end
 

@@ -69,6 +69,28 @@ RN.BUDGET = saved.BUDGET
 RN.Begin()
 ok(Yards(c, 1, 5, 2, 13, 2), "the next plan gets a fresh budget")
 
+local function Walks(budget, ...)
+    RN.BUDGET = budget
+    local co = coroutine.create(function(...) RN.Begin(); return Yards(Terrain(), ...) end)
+    local _, yards = coroutine.resume(co, ...)
+    return yards
+end
+local cost = 1
+while not Walks(cost, 1, 5, 1, 13, 1) do cost = cost + 1 end
+RN.BUDGET = cost + math.floor(cost / 2)
+local job = coroutine.create(function()
+    RN.Begin()
+    coroutine.yield()
+    return Yards(Terrain(), 1, 5, 1, 13, 1)
+end)
+coroutine.resume(job)
+RN.Begin()
+Yards(Terrain(), 1, 5, 1, 13, 1)
+Yards(Terrain(), 1, 5, 2, 13, 2)
+local _, resumed = coroutine.resume(job)
+RN.BUDGET = saved.BUDGET
+ok(resumed, "a plan run while a job is paused does not spend the job's budget")
+
 local short = Terrain()
 RN.LIMIT = 5
 RN.Begin()

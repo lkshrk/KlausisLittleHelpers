@@ -1,5 +1,5 @@
 local K = setfenv(assert(loadfile(".tools/tests/craftdemand_kit.lua")), getfenv(1))()
-for _, f in ipairs({ "DemandConfig", "DemandStrings", "DemandCooldown", "DemandFormat", "DemandLogic", "DemandStore" }) do
+for _, f in ipairs({ "DemandConfig", "DemandStrings", "DemandCooldown", "DemandFormat", "DemandMaterials", "DemandLogic", "DemandStore" }) do
     addon("Features/CraftDemand/" .. f .. ".lua")
 end
 local D = ns.CraftDemand
@@ -13,8 +13,8 @@ local PLAIN = { regprofit = "income - crafting", income = "dbminbuyout * 0.95", 
 
 eq(S.Tail("regprofit", GATED), "income - crafting", "the result of the user's own chain, as written");
 eq(S.Tail("regprofit", PLAIN), "income - crafting", "a source without checks is its whole text")
-eq(S.Tail("regprofit", GATED, 400), "(dbminbuyout * 0.95) - 400", "with a material cost the names are inlined")
-eq(S.Tail("regprofit", PLAIN, 400.4), "(dbminbuyout * 0.95) - 400")
+eq(S.Tail("regprofit", GATED, 400), "income - 400", "with a material cost the names reaching crafting are inlined")
+eq(S.Tail("regprofit", PLAIN, 400.4), "income - 400")
 eq(S.Tail("missing", PLAIN), nil); eq(S.Tail("regprofit", nil), nil); eq(S.Tail("regprofit", { regprofit = " " }), nil)
 eq(S.Tail("regprofit", PLAIN, 0), nil, "no cost to put in")
 
@@ -36,7 +36,7 @@ do
     eq(S.Below("regprofit", GATED, 5, Value({})), nil, "TSM has no value either way: unknown")
     eq(S.Below("regprofit", GATED, 5, Value({ ["0 - (income - crafting)"] = 0 / 0 })), nil)
     eq(S.Below("regprofit", GATED, 5, Value({ ["0 - (income - crafting)"] = "12" })), nil)
-    eq(S.Below("regprofit", PLAIN, 5, Value({ ["0 - ((dbminbuyout * 0.95) - 400)"] = 30 }), 400), 30)
+    eq(S.Below("regprofit", PLAIN, 5, Value({ ["0 - (income - 400)"] = 30 }), 400), 30)
     eq(S.Below("regprofit", GATED, 5, nil), nil); eq(S.Below("nope", GATED, 5, Value({})), nil)
 end
 
@@ -46,7 +46,7 @@ do
     eq(e.tier, T.LOSS); eq(e.profit, nil); eq(e.loss, 12000, "a learned recipe: TSM's own crafting value stays in the text")
     eq(L.Signed(e), -12000); eq(L.Status(e), "no profit", "the status keeps its word")
     eq(asked[#asked], "0 - (income - crafting)", "one more read for a row without profit")
-    e = L.Eval(6, p, Value({ ["0 - ((dbminbuyout * 0.95) - 400)"] = 77 }), { texts = PLAIN, amount = 400 })
+    e = L.Eval(6, p, Value({ ["0 - (income - 400)"] = 77 }), { texts = PLAIN, amount = 400 })
     eq(e.tier, T.LOSS); eq(e.learned, false); eq(e.loss, 77, "an unlearned recipe: the material cost goes into the text")
     e = L.Eval(5, p, Value({ crafting = 50000 }), { texts = GATED })
     eq(e.tier, T.LOSS); eq(e.loss, nil, "unknown stays unknown")

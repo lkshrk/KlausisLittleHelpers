@@ -13,9 +13,9 @@ read_globals = {
 globals = { "KLH", "KLH_Store", "KLH_DB", "KLH_CharDB", "SlashCmdList", "SLASH_KLH1", "SLASH_KLH2", "SLASH_KLH3",
     "KLH_OnAddonCompartmentClick", "KLH_OnAddonCompartmentEnter", "KLH_OnAddonCompartmentLeave" }
 files[".tools/**"] = { std = "lua51", read_globals = {}, globals = {} }
-files[".tools/tests/**"] = { read_globals = { "eq", "ok", "find", "has", "addon" }, globals = { "ns" } }
+files[".tools/tests/**"] = { read_globals = { "eq", "ok", "find", "has", "addon", "addonInto" }, globals = { "ns" } }
 for _, name in ipairs({ "routeevents_fixture", "routepause_test", "routemarks_test", "routetaxi_test", "routewiring_fixture",
-    "routerestore_test", "route_stop_confirm_test", "routewiring_test", "routeoptions_wiring_test", "route_time_test" }) do
-    files[".tools/tests/" .. name .. ".lua"] = { read_globals = { "eq", "ok", "find", "has", "addon" }, globals = { "ns" }, ignore = { "11" } }
+    "routerestore_test", "route_stop_confirm_test", "routewiring_test", "routeoptions_wiring_test", "route_time_test", "routejobs_test" }) do
+    files[".tools/tests/" .. name .. ".lua"] = { read_globals = { "eq", "ok", "find", "has", "addon", "addonInto" }, globals = { "ns" }, ignore = { "11" } }
 end
 files["Features/TustUIXPBar/TustUIXPBar.lua"] = { read_globals = { "EllesmereUI", "EUI_CLIENT_BLOCKED" } }

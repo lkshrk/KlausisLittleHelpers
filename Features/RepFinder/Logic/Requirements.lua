@@ -82,3 +82,26 @@ function L.FixGate(fix, env)
     if fix.maxRep and not env.inLog and env.standing(fix.maxRep[1]) >= fix.maxRep[2] then return "dropped" end
     return nil
 end
+
+function L.Prereqs(single, group, completed, dropped, inSet)
+    dropped, inSet = dropped or function() return false end, inSet or {}
+    local out = {}
+    for _, id in ipairs(group or {}) do
+        if not completed(id) then out[#out + 1] = id end
+    end
+    if single and single[1] then
+        for _, id in ipairs(single) do
+            if completed(id) then return out end
+        end
+        local first, inside
+        for _, id in ipairs(single) do
+            if not dropped(id) then
+                first = first or id
+                if inSet[id] then inside = id; break end
+            end
+        end
+        if not first then return nil end
+        out[#out + 1] = inside or first
+    end
+    return out
+end

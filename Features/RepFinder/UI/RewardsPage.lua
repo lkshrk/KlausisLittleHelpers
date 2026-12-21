@@ -28,8 +28,9 @@ local function Text(value)
 end
 local function Affordable(component)
     local held
-    if component.kind == "item" and C_Item and C_Item.GetItemCount then
-        held = C_Item.GetItemCount(component.id, false, false, true)
+    if component.kind == "item" then
+        local n, known = ns.Bags.Count(component.id, "reagents")
+        held = known and n or nil
     elseif component.kind == "currency" and C_CurrencyInfo and C_CurrencyInfo.GetCurrencyInfo then
         local info = C_CurrencyInfo.GetCurrencyInfo(component.id)
         if not (_G.issecretvalue and _G.issecretvalue(info)) and type(info) == "table" then held = info.quantity end
@@ -189,7 +190,7 @@ local function Row(parent, handlers)
                 end
                 price.icon:SetTexture(icon or UI.Textures.Asset("itemUnknown"))
                 price.amount:SetTextColor(R.UI.Style.Color(part.short and "red" or "white"))
-                price.amount:SetText(tostring(component.amount))
+                price.amount:SetText(UI.FormatNumber(component.amount))
                 price:SetWidth(math.max(1, UI.TextWidth(price.amount)) + 17)
                 price:ClearAllPoints()
                 local last = i == #parts
@@ -211,14 +212,14 @@ CostText = function(components)
     for _, component in ipairs(components) do
         if component.kind == "item" then
             local name, icon = R.RewardItems.Get(component.id)
-            parts[#parts + 1] = component.amount .. " " .. (icon and ("|T" .. icon .. ":14|t ") or "") .. name
+            parts[#parts + 1] = UI.FormatNumber(component.amount) .. " " .. (icon and ("|T" .. icon .. ":14|t ") or "") .. name
         elseif component.kind == "money" then
             local text = _G.GetMoneyString and _G.GetMoneyString(component.amount, true)
-            parts[#parts + 1] = (Text(text) or (component.amount .. " copper")) .. (component.base and "*" or "")
+            parts[#parts + 1] = (Text(text) or (UI.FormatNumber(component.amount) .. " copper")) .. (component.base and "*" or "")
         elseif component.kind == "currency" then
             local info = C_CurrencyInfo and C_CurrencyInfo.GetCurrencyInfo and C_CurrencyInfo.GetCurrencyInfo(component.id)
             local name = not Secret(info) and type(info) == "table" and info.name
-            parts[#parts + 1] = component.amount .. " " .. (Text(name) or ("Currency " .. component.id))
+            parts[#parts + 1] = UI.FormatNumber(component.amount) .. " " .. (Text(name) or ("Currency " .. component.id))
         else
             return "Cost unknown"
         end

@@ -11,7 +11,7 @@ local function Join(...)
     return out
 end
 
-local ROWS = { factionRow = true, questRow = true, stepRow = true, rewardRow = true, zoneHeader = true, bookRow = true, routeStopRow = true, optionRow = true, twoLineRow = true, tableRow = true, lineRow = true, statCell = true, railRunning = true, railMore = true }
+local ROWS = { factionRow = true, questRow = true, stepRow = true, rewardRow = true, zoneHeader = true, bookRow = true, routeStopRow = true, optionRow = true, twoLineRow = true, tableRow = true, lineRow = true, statCell = true, railRunning = true, railMore = true, iconCell = true }
 local PLAIN = W.Allow(Join({
     { "upcomingHit", "overflow: the faction page's cut upcoming text" },
     { "factionNameHit", "overflow: the cut faction title" },

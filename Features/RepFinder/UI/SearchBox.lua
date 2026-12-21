@@ -5,10 +5,10 @@ local R = ns.RepFinder or {}
 ns.RepFinder = R
 R.UI = R.UI or {}
 
-local WIDTH, HEIGHT, MAX_LETTERS = 170, 22, 40
+local HEIGHT, MAX_LETTERS = 22, 40
 
 function R.UI.SearchBox(parent, onChange)
-    local host = UI.SearchBox(parent, WIDTH, HEIGHT, "Search factions")
+    local host = UI.SearchBox(parent, R.UI.Layout.BAR_WIDTH, HEIGHT, "Search factions")
     local box = host.box
     box:SetMaxLetters(MAX_LETTERS)
 

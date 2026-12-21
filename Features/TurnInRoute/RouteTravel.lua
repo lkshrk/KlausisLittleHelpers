@@ -124,7 +124,7 @@ end
 local function HearthReady()
     local bind = CharData().bind
     if type(bind) ~= "table" or not bind.wx or bind.name ~= GetBindLocation() then return nil end
-    if (Plain(C_Item.GetItemCount(HEARTHSTONE)) or 0) < 1 then return nil end
+    if ns.Bags.Count(HEARTHSTONE) < 1 then return nil end
     local start, duration = C_Container.GetItemCooldown(HEARTHSTONE)
     start, duration = Plain(start), Plain(duration)
     if not (start and duration) then return nil end
@@ -141,7 +141,7 @@ local function ShortcutFacts(opts)
     for _, teleport in ipairs(ns.Teleports or {}) do
         known[teleport.spellID] = C_SpellBook.IsSpellKnown(teleport.spellID) == true
         if reagents[teleport.reagent] == nil then
-            reagents[teleport.reagent] = Plain(C_Item.GetItemCount(teleport.reagent)) or 0
+            reagents[teleport.reagent] = ns.Bags.Count(teleport.reagent)
         end
     end
     return { hearth = HearthReady(), knownSpells = known, reagents = reagents, side = side }
@@ -366,6 +366,7 @@ function TV.TravelTimes(points, opts)
     if not px then return nil end
     local located, vertexOf = {}, {}
     for i, point in ipairs(points) do
+        ns.Async.Yield()
         local wx, wy, instance
         if point.mapID then wx, wy, instance = HBD:GetWorldCoordinatesFromZone(point.x, point.y, point.mapID) end
         if wx then

@@ -145,10 +145,9 @@ local good, problem = pcall(function()
             c.char = {}
             c.ns.CharData = function(key) c.char[key] = c.char[key] or {}; return c.char[key] end
             c.ns.WasEnabledAtLoad = function() return true end
-            local chunk = assert(loadfile("Features/Soulstone/SoulstoneLogic.lua"))
-            chunk("KlausisLittleHelpers", c.ns)
-            chunk = assert(loadfile("Features/Soulstone/SoulstoneReminder.lua"))
-            chunk("KlausisLittleHelpers", c.ns)
+            for _, name in ipairs({ "SoulstoneLogic", "SoulstoneGame", "SoulstoneBanner", "SoulstoneOptions", "SoulstoneReminder" }) do
+                addonInto("Features/Soulstone/" .. name .. ".lua", c.ns)
+            end
             c.store.announce, c.store.whisper = true, true
             c.spec.enable(c.ns.GetSettings())
         end)

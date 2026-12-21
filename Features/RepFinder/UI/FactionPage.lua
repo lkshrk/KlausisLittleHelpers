@@ -9,7 +9,7 @@ local TITLE_X, TITLE_TOP, HOME_GAP, CREST_TOP, CLOCK, CLOCK_GAP = 74, 10, 4, 2, 
 local STAND_WIDTH, STAND_TOP, BAR_HEIGHT = 335, 8, 18
 local Lay = R.UI.Layout
 local DETAIL_LEFT, DETAIL_BOTTOM = 354, Lay.BOTTOM
-local STRETCH, VIEW_W = "UIMenuButtonStretchTemplate", 78
+local STRETCH = "UIMenuButtonStretchTemplate"
 
 local function Relay(handlers, name)
     return function(...) return R.UI.Call(handlers, name, ...) end
@@ -152,7 +152,7 @@ local function UpdateHeader(page, fm)
     page.barHolder:SetShown(not fm.currency)
     if fm.currency then
         local held = R.UI.CurrencyText(fm.currency)
-        page.standing:SetText(held and (held .. " held") or "")
+        page.standing:SetText(held and (UI.FormatNumber(held) .. " held") or "")
         page.standing:SetTextColor(S.Color("white"))
     else
         page.standing:SetText(st.label or "")
@@ -201,8 +201,8 @@ function R.UI.FactionPage(body, handlers)
     R.UI.QuestList(page, { onSelect = Relay(handlers, "onSelect"), onSelectStep = Relay(handlers, "onSelectStep"), onChain = Relay(handlers, "onChain"),
         onCollapse = Relay(handlers, "onCollapse"), onMarkAll = Relay(handlers, "onMarkAll") })
     Header(page, handlers)
-    page.questsButton = R.UI.Style.Button(page.nav, { text = "Quests", width = VIEW_W, template = STRETCH, onClick = function() page:SetView("quests") end })
-    page.rewardsButton = R.UI.Style.Button(page.nav, { text = "Rewards", width = VIEW_W, template = STRETCH, onClick = function() page:SetView("rewards") end })
+    page.questsButton = R.UI.Style.Button(page.nav, { text = "Quests", width = Lay.VIEW_WIDTH, template = STRETCH, onClick = function() page:SetView("quests") end })
+    page.rewardsButton = R.UI.Style.Button(page.nav, { text = "Rewards", width = Lay.VIEW_WIDTH, template = STRETCH, onClick = function() page:SetView("rewards") end })
     page.rewardsButton:SetPoint("TOPRIGHT", page, "TOPRIGHT", -R.UI.Layout.PAD, -R.UI.Layout.NAV_TOP)
     page.questsButton:SetPoint("RIGHT", page.rewardsButton, "LEFT", -Lay.NAV_GAP, 0)
     page.writLink = R.UI.WritLink(page.nav)
@@ -240,6 +240,7 @@ function R.UI.FactionPage(body, handlers)
         local same = self.fm and self.fm.faction.id == fm.faction.id
         local offset = self.list:GetScroll()
         self.fm = fm
+        if not same then R.RewardItems.Prefetch(ns.RepFinderLogic.RewardItemIds(fm)) end
         local shown, sel = SelectedView(fm, view)
         UpdateHeader(self, fm)
         self.actions:Refresh(fm)
@@ -251,6 +252,23 @@ function R.UI.FactionPage(body, handlers)
         if self.nothing then self.emptyState:Set(EmptySpec(fm)) end
         self.questsButton:SetShown(not fm.currency)
         self.rewardsButton:SetShown(not fm.currency)
+        self:SetView(fm.currency and "rewards" or self.activeView or "quests")
+    end
+
+    function page:Reselect(view)
+        local fm = self.fm
+        local shown, sel = SelectedView(fm, view or {})
+        local chosen = shown.selected[fm.faction.id]
+        self.shownView = shown
+        for _, row in ipairs(self.rows) do
+            row.selected = row.rec ~= nil and row.rec.id == chosen
+            row:Paint()
+        end
+        for _, step in ipairs(self.steps) do
+            step.selected = step.stepRec ~= nil and step.step.id == chosen and step.step.id ~= step.repId
+            step:Paint()
+        end
+        self.detail:Update(R.Rec(fm, sel), fm, view)
         self:SetView(fm.currency and "rewards" or self.activeView or "quests")
     end
 

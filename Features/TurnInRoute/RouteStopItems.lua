@@ -18,7 +18,7 @@ local function FromRepTracker(questId, out)
     for _, it in ipairs(routed.items) do
         local id = Plain.Number(it.itemID)
         if id then
-            local have = api and api.GetItemCount and Plain.Number(api.GetItemCount(id, false)) or 0
+            local have = ns.Bags.Count(id)
             local name = api and api.GetItemNameByID and Plain.Text(api.GetItemNameByID(id))
             out[#out + 1] = { id = id, name = name, have = have, need = Plain.Number(it.need) }
         end
@@ -42,7 +42,7 @@ local function FromLog(questId, out)
     for _, extra in ipairs(QIC.Extra(questId)) do
         local name = api and api.GetItemNameByID and Plain.Text(api.GetItemNameByID(extra.id))
         if not (name and names[name]) then
-            local have = api and api.GetItemCount and Plain.Number(api.GetItemCount(extra.id, false)) or 0
+            local have = ns.Bags.Count(extra.id)
             out[#out + 1] = { id = extra.id, name = name, have = have, need = QIC.Need(questId, extra.id, name, #log + 1, log) or extra.count }
         end
     end
@@ -62,7 +62,7 @@ function Items.Of(stop)
 end
 
 function Items.CountText(item)
-    return tostring(item.have or 0) .. "/" .. (item.need and tostring(item.need) or "?")
+    return ns.Numbers.Format(item.have or 0) .. "/" .. (item.need and ns.Numbers.Format(item.need) or "?")
 end
 
 local function IconOf(id)

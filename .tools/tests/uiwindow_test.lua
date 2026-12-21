@@ -6,6 +6,7 @@ local UI, P = ns.UI, ns.UI.Palette
 local function near(a, b, msg) ok(math.abs(a - b) < 1e-6, (msg or "near") .. ": " .. tostring(a) .. " ~= " .. tostring(b)) end
 local settings = { Demo = { windowPoint = "broken" } }
 ns.GetSettings = function(key) settings[key] = settings[key] or {}; return settings[key] end
+_G.UISpecialFrames = { "GameMenuFrame" }
 local back, hidden, shownCount = true, 0, 0
 local w = ns.UI.Window({ name = "KLHDemoWindow", title = "Rep Finder", settingsKey = "Demo",
     onEscape = function() return back end, onHide = function() hidden = hidden + 1 end,
@@ -95,6 +96,30 @@ local quiet = UI.Window({ name = "KLHQuietTestWindow", keyboard = false, setting
     defaultPoint = { "TOPRIGHT", "TOPRIGHT", -80, -260 }, closeTooltip = "Hide the window. The route keeps going." })
 _G.CreateFrame = createFrame
 quiet:Show(); ok(quiet.keyboard ~= true); eq(quiet:GetScript("OnKeyDown"), nil)
+local function Special(name)
+    local n = 0
+    for _, v in ipairs(_G.UISpecialFrames) do if v == name then n = n + 1 end end
+    return n
+end
+env.combat = false
+eq(Special("KLHDemoWindow"), 0, "out of combat Escape stays the window's own")
+env.Fire(w, "OnEvent", "PLAYER_REGEN_DISABLED"); env.Fire(w, "OnEvent", "PLAYER_REGEN_DISABLED")
+eq(Special("KLHDemoWindow"), 1, "in combat the game's Escape closes it, listed once")
+eq(quiet:IsEventRegistered("PLAYER_REGEN_DISABLED"), false, "a window without keyboard handling does not watch combat")
+env.combat = true
+local quietFought = UI.Window({ name = "KLHQuietCombatWindow", keyboard = false, settingsKey = "Demo" })
+quietFought:Show()
+env.combat = false
+eq(Special("KLHQuietCombatWindow"), 0, "and is never listed, even when built in combat")
+env.Fire(w, "OnEvent", "PLAYER_REGEN_ENABLED")
+eq(Special("KLHDemoWindow"), 0, "and leaves the list after combat")
+eq(Special("GameMenuFrame"), 1, "the game's own entries stay")
+env.combat = true
+local fought = ns.UI.Window({ name = "KLHCombatTestWindow", settingsKey = "Demo" })
+eq(Special("KLHCombatTestWindow"), 1, "a window first built in combat closes on Escape in that fight")
+env.combat = false
+env.Fire(fought, "OnEvent", "PLAYER_REGEN_ENABLED")
+eq(Special("KLHCombatTestWindow"), 0)
 eq(quiet.points[1][1], "TOPRIGHT"); eq(quiet.points[1][4], -80); eq(quiet.points[1][5], -260)
 env.Fire(quiet.close, "OnEnter"); eq(env.tooltip.text, "Hide the window. The route keeps going.")
 quiet.keyboard = nil; quiet:Hide(); eq(quiet.keyboard, nil, "quiet hide never touches keyboard")

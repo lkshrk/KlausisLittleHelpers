@@ -50,24 +50,31 @@ eq(R.MissingApi(fullModules), "QuestieDB.questKeys.reputationReward", "field key
 qdb.questKeys = { reputationReward = 26 }
 eq(R.MissingApi(fullModules), nil)
 
-local timer = _G.C_Timer
-local steps, after = 0, timer.After
-timer.After = function(d, fn) steps = steps + 1; after(d, fn) end
 local idx, calls = nil, 0
-R.BuildIndex({ 1, 2, 3 }, function(id) return ({ [1] = { { 576, 150 } }, [2] = { { 576, -10 } }, [3] = { { 92, 50 } } })[id] end,
-    { [576] = true }, 2, function(i) idx = i; calls = calls + 1 end)
+local ticks, savedClock, budget = 0, _G.debugprofilestop, ns.Async.CHECK_EVERY
+_G.debugprofilestop = function() return ticks end
+ns.Async.CHECK_EVERY = 1
+local slices, frames, after = {}, 0, C_Timer.After
+_G.C_Timer.After = function(d, fn) frames = frames + 1; return after(d, fn) end
+R.BuildIndex({ 1, 2, 3, 4, 5 }, function(id)
+    ticks = ticks + 1.5
+    slices[#slices + 1] = frames
+    return ({ [1] = { { 576, 150 } }, [2] = { { 576, -10 } }, [3] = { { 92, 50 } } })[id]
+end, { [576] = true }, function(i) idx = i; calls = calls + 1 end)
 eq(idx, nil, "index waits for the scheduler")
 h.Flush()
-eq(steps, 2, "two steps of two ids"); eq(calls, 1, "done once")
+_G.C_Timer.After = after
+eq(calls, 1, "done once"); eq(#slices, 5, "every id queried")
+ok(slices[5] > slices[1], "the index yields to later frames once a slice uses its time budget")
 eq(#idx[576], 1); eq(idx[576][1], 1); eq(idx[92], nil)
-timer.After = after
-R.BuildIndex({}, function() end, {}, 2, function(i) idx = i end)
+_G.debugprofilestop, ns.Async.CHECK_EVERY = savedClock, budget
+R.BuildIndex({}, function() end, {}, function(i) idx = i end)
 h.Flush()
 eq(next(idx), nil, "empty index")
 R.BuildIndex({ 1, 2, 3 }, function(id)
     if id == 2 then error("broken quest") end
     return id == 3 and { 7, { 576, 5 } } or { { 576, 1 } }
-end, { [576] = true }, 10, function(i) idx = i end)
+end, { [576] = true }, function(i) idx = i end)
 h.Flush()
 eq(#idx[576], 2, "an erroring or malformed quest is skipped"); eq(idx[576][2], 3)
 
@@ -415,8 +422,8 @@ h.Flush()
 
 local before = #env.timers
 builds = 0
-env.FireEvent("UPDATE_FACTION")
-env.FireEvent("BAG_UPDATE_DELAYED")
+env.FireEvent("QUEST_ACCEPTED")
+env.FireEvent("QUEST_REMOVED")
 eq(#env.timers, before + 1, "refresh is throttled")
 h.Flush(); eq(builds, 1, "one refresh for both events")
 for _, event in ipairs({ "QUEST_TURNED_IN", "QUEST_REMOVED", "ZONE_CHANGED_NEW_AREA", "PLAYER_LEVEL_UP" }) do
@@ -453,7 +460,10 @@ env.FireEvent("PLAYER_LEVEL_UP", 41); env.FireEvent("PLAYER_LEVEL_UP", 42)
 eq(#env.timers, before + 1, "level ups are throttled")
 h.Flush(); eq(builds, 1, "a level up rebuilds the model once"); eq(S.travelCalls, calls0, "and reuses the travel times")
 env.FireEvent("ZONE_CHANGED_NEW_AREA"); h.Flush(); eq(S.travelCalls, calls0 + 1, "a zone change recomputes the travel times")
-R.Toggle(); R.Toggle(); eq(S.travelCalls, calls0 + 2, "reopening recomputes the travel times")
+R.Toggle(); R.Toggle(); h.Flush(); eq(S.travelCalls, calls0 + 1, "reopening on the same map keeps the travel times")
+rawset(C_Map, "GetBestMapForUnit", function() return 1453 end)
+R.Toggle(); R.Toggle(); h.Flush(); eq(S.travelCalls, calls0 + 2, "reopening on another map recomputes them")
+_G.C_Map.GetBestMapForUnit = nil
 
 builds = 0
 env.combat = true

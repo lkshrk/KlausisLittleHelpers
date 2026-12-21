@@ -119,8 +119,8 @@ return function(opts)
     local fixture = { errors = errors, win = win, hub = hubfx.Frame(), hubfx = hubfx, B = B, ns = ns, env = env, game = game, tomtom = tomtom, route = route, shows = shows, adds = adds,
         settings = settings, printed = printed, charData = charData, skinned = opts.skinned == true }
     function fixture.Refresh()
-        local fresh = { Plain = ns.Plain, UI = ns.UI }
-        assert(loadfile("Core/Waypoints.lua"))("KlausisLittleHelpers", fresh)
+        local fresh = { UI = ns.UI }
+        addonInto("Core/Waypoints.lua", fresh)
         ns.Waypoints.MapKnown = fresh.Waypoints.MapKnown
         return B.Rebuild(true)
     end

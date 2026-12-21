@@ -125,7 +125,7 @@ function B.UI.Header(parent, handlers)
     h.hide = UI.HideToggle(parent, { title = "Hide handed in", shownText = "Handed-in books are shown.",
         hiddenText = "Handed-in books are hidden.", onToggle = function() handlers.onHideDone() end })
     h.route = RouteButton(parent, h, handlers)
-    h.markAll = UI.MarkButton(parent, {
+    h.markAll = UI.MarkButton(parent, { width = ROUTE_W,
         state = function() return MarkState(h) end,
         onClick = function()
             local _, _, _, targets = MarkState(h)

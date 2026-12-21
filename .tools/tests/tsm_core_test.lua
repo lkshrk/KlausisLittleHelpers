@@ -35,5 +35,44 @@ _G.TradeSkillMasterDB = { ["g@ @userData@customPriceSources"] = { mine = "dbmark
 eq(Tsm.Texts().mine, "dbmarket")
 _G.TradeSkillMasterDB = { ["g@ @userData@customPriceSources"] = "broken" }
 eq(Tsm.Texts(), nil)
+eq(Tsm.MatCost(), nil, "no default material cost saved")
+_G.TradeSkillMasterDB = { ["g@ @craftingOptions@defaultMatCostMethod"] = "min(vendorbuy, max(dbminbuyout, dbmarket))" }
+eq(Tsm.MatCost(), "min(vendorbuy, max(dbminbuyout, dbmarket))")
+_G.TradeSkillMasterDB = { ["g@ @craftingOptions@defaultMatCostMethod"] = "" }
+eq(Tsm.MatCost(), nil, "an empty text is none")
+_G.TradeSkillMasterDB = { ["g@ @craftingOptions@defaultMatCostMethod"] = 5 }
+eq(Tsm.MatCost(), nil)
+_G.TradeSkillMasterDB = nil
+eq(Tsm.MatCost(), nil)
 
 _G.TSM_API, _G.TSMAPI_FOUR, _G.TradeSkillMasterDB = saved.TSM_API, saved.TSMAPI_FOUR, saved.TradeSkillMasterDB
+
+addon("Core/Tsm.lua")
+Tsm = ns.Tsm
+eq(select("#", Tsm.DataTimes()), 2); eq(Tsm.DataTimes(), nil, "nothing heard: no data time")
+local restoreRealm = { GetRealmName = _G.GetRealmName, UnitFactionGroup = _G.UnitFactionGroup }
+_G.GetRealmName, _G.UnitFactionGroup = function() return "Normal" end, function() return "Alliance" end
+Tsm.Heard("AUCTIONDB_NON_COMMODITY_DATA", "Normal-Alliance", "return {downloadTime=1797739352,fields={}}")
+Tsm.Heard("AUCTIONDB_NON_COMMODITY_HISTORICAL", "Normal-Alliance", "return {downloadTime=1797799999,fields={}}")
+Tsm.Heard("AUCTIONDB_NON_COMMODITY_SCAN_STAT", "Other-Horde", "return {downloadTime=1797800000,fields={}}")
+Tsm.Heard("AUCTIONDB_REGION_SALE", "Forever-EU", "return {downloadTime=1797727963,fields={}}")
+Tsm.Heard("AUCTIONDB_REGION_STAT", "Forever-EU", "return {downloadTime=1797726652,fields={}}")
+Tsm.Heard("APP_INFO", "Global", "return {version=\"1\",lastSync=1797800001}")
+Tsm.Heard("AUCTIONDB_REGION_STAT", "Forever-EU", "return {fields={}}"); Tsm.Heard(nil, "x", "y"); Tsm.Heard("AUCTIONDB_REGION_STAT", "x", 5)
+local realm, region = Tsm.DataTimes()
+eq(realm, 1797739352, "the own realm's newest price data; history and other realms do not count")
+eq(region, 1797727963, "the newest regional sales data")
+_G.UnitFactionGroup = function() return "Horde" end
+eq(Tsm.DataTimes(), 1797800000, "another realm's data when none matches the own realm")
+_G.GetRealmName, _G.UnitFactionGroup = restoreRealm.GetRealmName, restoreRealm.UnitFactionGroup
+
+local hooked
+local savedHook = { load = _G.TSM_APPHELPER_LOAD_DATA, hook = _G.hooksecurefunc }
+_G.TSM_APPHELPER_LOAD_DATA = function() end
+_G.hooksecurefunc = function(name, fn) hooked = { name = name, fn = fn } end
+addon("Core/Tsm.lua")
+eq(hooked and hooked.name, "TSM_APPHELPER_LOAD_DATA", "KLH listens to the data AppHelper hands TSM")
+hooked.fn("AUCTIONDB_REGION_SALE", "Forever-EU", "return {downloadTime=1797727963,fields={}}")
+eq(select(2, ns.Tsm.DataTimes()), 1797727963)
+hooked.fn(); ok(true, "a broken call does not raise")
+_G.TSM_APPHELPER_LOAD_DATA, _G.hooksecurefunc = savedHook.load, savedHook.hook

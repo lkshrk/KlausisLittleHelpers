@@ -4,6 +4,7 @@ ns.CraftDemand = ns.CraftDemand or {}
 local D = ns.CraftDemand
 local S = D.Strings
 local F = D.Format
+local M = D.Materials
 local L = {}
 D.Logic = L
 
@@ -12,7 +13,7 @@ L.PROFILE_ORDER = { "high", "regular", "premium" }
 L.COST = S.COST
 L.WithCost = S.WithCost
 L.Gates = S.Gates
-L.MATERIAL = "matprice"
+L.MATERIAL = M.MATERIAL
 L.SALE_RATE = "dbregionsalerate * 1000"
 L.SOLD_PER_DAY = "dbregionsoldperday * 1000"
 L.SUMMARY_TOP = 5
@@ -84,53 +85,48 @@ function L.SetupText(names)
     return ("Create the TSM custom sources %s. See /klh demand setup."):format(table.concat(names, ", "))
 end
 
-function L.MaterialCost(recipe, value)
-    local reagents = type(recipe) == "table" and recipe[6]
-    local made = type(recipe) == "table" and Positive(recipe[4])
-    if type(reagents) ~= "table" or #reagents < 2 or not made or type(value) ~= "function" then return nil end
-    local total = 0
-    for i = 1, #reagents, 2 do
-        local id, count = Num(reagents[i]), Positive(reagents[i + 1])
-        if not (id and count) then return nil end
-        local price = Positive(Num(value(L.MATERIAL, id)))
-        if not price then return nil, id end
-        total = total + count * price
-    end
-    return total / made
+local function Amount(ctx, value)
+    if ctx.amount then return ctx.amount end
+    return M.Cost(ctx.recipes, value, ctx.matCost, ctx.prices, ctx.valid, ctx.bound)
 end
 
-function L.Cheapest(recipes, value)
-    local best, missing
-    for _, recipe in ipairs(type(recipes) == "table" and recipes or {}) do
-        local amount, lacks = L.MaterialCost(recipe, value)
-        if amount and (not best or amount < best) then best = amount end
-        missing = missing or lacks
-    end
-    if best then return best end
-    return nil, missing
+local function CostOf(amount, itemID, value)
+    local cost = type(amount) == "string" and Positive(Num(value(amount, itemID))) or Positive(Num(amount))
+    return cost and Round(cost) or nil
 end
 
+-- The material cost text is sent to TSM only when the tier needs it; the tooltip reads it later through L.ReadCost.
 local function FromMaterials(itemID, profile, value, ctx)
-    local amount, missing = ctx.amount, nil
-    if not amount then amount, missing = L.Cheapest(ctx.recipes, value) end
+    local amount, missing, farmed = Amount(ctx, value)
     if not amount then return nil, nil, nil, missing end
+    if Positive(Num(amount)) == nil and type(amount) ~= "string" then return nil end
     local gold = L.WithCost(profile.gold, ctx.texts, amount)
     local profit = L.WithCost(profile.profit, ctx.texts, amount)
     if not (gold and profit) then return nil end
-    if type(ctx.valid) == "function" and not (ctx.valid(gold) and ctx.valid(profit)) then return nil end
-    return Num(value(gold, itemID)), Num(value(profit, itemID)), Round(amount)
+    local g, p = Num(value(gold, itemID)), Num(value(profit, itemID))
+    if type(ctx.valid) == "function" and not ((g or ctx.valid(gold)) and (p or ctx.valid(profit))) then return nil end
+    return g, p, amount, farmed
 end
 
 local function Scaled(v)
     return v and v / SCALE or nil
 end
 
-local function Fail(itemID, profile, value, texts, amount)
-    local failed = S.Failed(profile.gold, texts, itemID, value, amount)
+local function Fail(itemID, profile, value, texts, amount, profit)
+    local failed = S.Failed(profile.gold, texts, itemID, value, amount, { [profile.profit] = profit })
     if not failed then return nil end
     local known = failed.expression == profile.profit and PROFIT or PROPERTIES[failed.expression]
     return { key = known and known.key, label = known and known.label or failed.expression, kind = known and known.kind,
         value = failed.value, needs = failed.needs, op = failed.op }
+end
+
+function L.Learned(cost, recipes, knows)
+    return cost ~= nil or type(knows) == "function" and knows(recipes) == true
+end
+
+function L.Context(info, recipes)
+    return { texts = info.texts, recipes = recipes, valid = info.valid, matCost = info.matCost, knows = info.knows, prices = info.prices,
+        bound = info.bound }
 end
 
 function L.Eval(itemID, profile, value, ctx)
@@ -144,25 +140,38 @@ function L.Eval(itemID, profile, value, ctx)
         saleRate = Scaled(Num(value(L.SALE_RATE, itemID))),
         soldPerDay = Scaled(Num(value(L.SOLD_PER_DAY, itemID))),
     }
-    e.learned = e.cost ~= nil
-    if not e.learned then
-        local gold, profit, cost, missing = FromMaterials(itemID, profile, value, ctx)
-        if cost then e.gold, e.profit, e.cost = gold, profit, cost end
-        e.missing = missing
+    local tsmCost = e.cost ~= nil
+    local material
+    e.learned = L.Learned(e.cost, ctx.recipes, ctx.knows)
+    if not tsmCost then
+        local gold, profit, text, extra = FromMaterials(itemID, profile, value, ctx)
+        if text then
+            e.gold, e.profit, material, e.farmed = gold, profit, text, extra
+            if type(text) ~= "string" then e.cost = CostOf(text) end
+        else
+            e.missing = extra
+        end
     end
-    e.tier = e.gold and T.PASS or e.profit and T.FAIL or e.cost and T.LOSS or T.UNKNOWN
-    local seconds, made = D.Cooldown.Of(ctx.recipes, function(recipe) return L.MaterialCost(recipe, value) end)
+    if material and not (e.gold or e.profit) then
+        e.loss = S.Below(profile.profit, ctx.texts, itemID, value, material)
+        if e.loss == nil then e.cost = e.cost or CostOf(material, itemID, value) end
+        if not (e.loss or e.cost) then e.farmed = nil end
+    end
+    e.tier = e.gold and T.PASS or e.profit and T.FAIL or (e.cost or e.loss) and T.LOSS or T.UNKNOWN
+    local seconds, made = D.Cooldown.Of(ctx.recipes, function(recipe)
+        local text = M.Recipe(recipe, value, ctx.matCost, ctx.prices, ctx.valid, ctx.bound)
+        return text and Positive(Num(value(text, itemID))) or nil
+    end)
     e.cooldown = seconds
     if seconds and e.gold and e.profit then
         local most = D.Cooldown.PerDay(e.profit, Positive(made) or 1, seconds)
         if most < e.gold then e.gold, e.capped = most, true end
     end
     e.noSales = e.tier == T.LOSS and not e.saleRate or nil
-    if e.tier == T.LOSS then e.loss = S.Below(profile.profit, ctx.texts, itemID, value, not e.learned and e.cost or nil) end
+    if e.tier == T.LOSS and not material then e.loss = S.Below(profile.profit, ctx.texts, itemID, value, material) end
     if e.tier == T.FAIL then
-        local amount = not e.learned and e.cost or nil
-        e.fail = Fail(itemID, profile, value, ctx.texts, amount)
-        local text = S.Result(profile.gold, ctx.texts, amount)
+        e.fail = Fail(itemID, profile, value, ctx.texts, material, e.profit)
+        local text = S.Result(profile.gold, ctx.texts, material)
         e.potential = text and Num(value(text, itemID)) or nil
         if seconds and e.potential then
             local most = D.Cooldown.PerDay(e.profit, Positive(made) or 1, seconds)
@@ -170,6 +179,14 @@ function L.Eval(itemID, profile, value, ctx)
         end
     end
     return e
+end
+
+function L.ReadCost(e, itemID, value, ctx)
+    if e.cost or e.costRead or type(e.tier) ~= "number" or e.tier < T.LOSS or type(value) ~= "function" then return e.cost end
+    e.costRead = true
+    local amount = Amount(type(ctx) == "table" and ctx or {}, value)
+    e.cost = amount and CostOf(amount, itemID, value) or nil
+    return e.cost
 end
 
 local function Name(row)
@@ -199,19 +216,28 @@ function L.Begin(rows, sort, opts)
     info.value = #missing == 0 and type(opts.value) == "function" and opts.value or nil
     if not info.value then info.setup = #missing > 0 and missing or L.Sources(sort) end
     info.texts = info.value and type(opts.texts) == "function" and opts.texts() or nil
+    info.matCost = info.value and type(opts.matCost) == "function" and opts.matCost() or nil
+    info.knows, info.bound = opts.knows, opts.bound
+    info.prices = {}
     info.valid = opts.valid
     return info
 end
 
-function L.Step(info, limit)
+function L.Step(info, limit, clock, budget)
     local profile = L.Profile(info.sort)
     local last = math.min(info.total, info.done + (limit or info.total))
-    for i = info.done + 1, last do
+    local first = info.done + 1
+    local deadline = type(clock) == "function" and Num(budget) and clock() + budget
+    for i = first, last do
+        if deadline and i > first and clock() >= deadline then
+            last = i - 1
+            break
+        end
         local r = info.rows[i]
         local item = type(r) == "table" and Num(r.item) or nil
         local e = item and info.byItem[item]
         if not e then
-            e = L.Eval(item, profile, info.value, { texts = info.texts, recipes = r.recipes, valid = info.valid })
+            e = L.Eval(item, profile, info.value, L.Context(info, r.recipes))
             if item then info.byItem[item] = e end
         end
         info.evals[r] = e
@@ -343,6 +369,10 @@ function L.TipLines(profile, e, nameOf, note)
     elseif e.cost then
         lines[#lines + 1] = CostLine(e)
     end
+    if e.farmed then
+        local name = type(nameOf) == "function" and nameOf(e.farmed) or "item " .. e.farmed
+        lines[#lines + 1] = Line("Not counted", Seg(name), Seg(" (binds when picked up, farm it)", "grey"))
+    end
     Add("saleRate", "Sale rate", "percent", e.saleRate)
     Add("soldPerDay", "Sold per day", "count", e.soldPerDay)
     if fail and not failed then lines[#lines + 1] = Failing(fail.label, fail) end
@@ -357,7 +387,7 @@ end
 function L.SummaryLines(info)
     local p = L.Profile(info.sort)
     if info.setup then return { ("%s: %s"):format(p.label, L.SetupText(info.setup)) } end
-    local lines = { ("%s: %d of %d recipes pass"):format(p.label, info.passed, info.done) }
+    local lines = { ("%s: %s of %s recipes pass"):format(p.label, ns.Numbers.Format(info.passed), ns.Numbers.Format(info.done)) }
     local passing = L.Ordered(info, function(_, e) return e.tier == T.PASS end)
     local best, sharing = {}, {}
     for _, row in ipairs(passing) do
@@ -377,7 +407,8 @@ function L.SummaryLines(info)
         lines[#lines + 1] = ("  %d. %s  %s/day, %s profit%s"):format(i, Name(row), F.Money(e.gold),
             e.profit and F.Money(e.profit) or "?", shared)
     end
-    lines[#lines + 1] = ("%s others: %d fail a gate, %d no profit, %d not in TSM"):format(p.label,
-        info.counts[T.FAIL] or 0, info.counts[T.LOSS] or 0, info.counts[T.UNKNOWN] or 0)
+    lines[#lines + 1] = ("%s others: %s fail a gate, %s no profit, %s not in TSM"):format(p.label,
+        ns.Numbers.Format(info.counts[T.FAIL] or 0), ns.Numbers.Format(info.counts[T.LOSS] or 0),
+        ns.Numbers.Format(info.counts[T.UNKNOWN] or 0))
     return lines
 end

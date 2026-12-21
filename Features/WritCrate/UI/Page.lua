@@ -7,7 +7,7 @@ local TICK = 0.5
 local PICK_HINT = "Pick an option to see its plan."
 
 local function HeaderCount(e)
-    local parts = { tostring(e.count or 0) }
+    local parts = { UI.FormatNumber(e.count or 0) }
     if e.right then parts[#parts + 1] = e.right end
     if e.extra then parts[#parts + 1] = e.extra end
     return table.concat(parts, UI.Style.SEP)
