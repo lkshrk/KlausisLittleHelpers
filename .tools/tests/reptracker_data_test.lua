@@ -79,10 +79,12 @@ for id, flag in pairs(skip) do
     skipped = skipped + 1
     eq(flag, true)
     local inSpec = (id >= 8496 and id <= 8541) or id == 8548 or (id >= 8572 and id <= 8574) or (id >= 8770 and id <= 8787)
-        or (id >= 8804 and id <= 8810) or id == 8829 or id == 9338 or id == 5218 or id == 5221 or id == 5224 or id == 5227
-    ok(inSpec, "skip " .. id .. " is a Silithus field quest or a Western Plaguelands cauldron")
+        or (id >= 8804 and id <= 8810) or id == 8829 or id == 9338
+    ok(inSpec, "skip " .. id .. " is a Silithus field quest")
 end
 ok(skipped > 0); ok(doc:find("Silithus", 1, true) ~= nil, "the doc gives the skip reason")
-for _, id in ipairs({ 5218, 5221, 5224, 5227 }) do eq(rawget(skip, id), true, "cauldron " .. id .. " is listed") end
-eq(skip[5222], true, "an id inside the cauldron range is skipped"); eq(skip[5217], nil); eq(skip[5228], nil, "the cauldron lead-in stays")
-ok(doc:find("Western Plaguelands cauldrons", 1, true) ~= nil, "the doc gives the cauldron skip reason")
+for _, id in ipairs({ 5218, 5221, 5224, 5227 }) do
+    eq(skip[id], nil, "cauldron " .. id .. " is a turn-in"); eq(counts[id][13320], 1); eq(counts[id][14047], 4)
+end
+eq(skip[5222], nil)
+ok(doc:find("Western Plaguelands cauldrons", 1, true) ~= nil, "the doc gives the cauldron ruling")

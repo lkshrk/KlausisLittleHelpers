@@ -1,3 +1,796 @@
 {
-  "handin": []
+  "faction": [
+    {
+      "id": 70,
+      "verdict": "not listed: no quest raises Syndicate (QuestieDB 1.1.15 only -250 in 8249, 98529)",
+      "source": "docs/rep-finder-gates.md#Faction identity",
+      "date": "2026-12-21"
+    }
+  ],
+  "handin": [
+    {
+      "id": 6861,
+      "verdict": "no count: Questie Forever blacklists the quest",
+      "source": "docs/rep-tracker-turnins.md#Left without counts in v1",
+      "date": "2026-12-21"
+    },
+    {
+      "id": 6862,
+      "verdict": "no count: Questie Forever blacklists the quest",
+      "source": "docs/rep-tracker-turnins.md#Left without counts in v1",
+      "date": "2026-12-21"
+    },
+    {
+      "id": 6901,
+      "verdict": "no count: Questie Forever blacklists the quest",
+      "source": "docs/rep-tracker-turnins.md#Left without counts in v1",
+      "date": "2026-12-21"
+    },
+    {
+      "id": 7364,
+      "verdict": "no count: Questie Forever blacklists the quest",
+      "source": "docs/rep-tracker-turnins.md#Left without counts in v1",
+      "date": "2026-12-21"
+    },
+    {
+      "id": 7365,
+      "verdict": "no count: Questie Forever blacklists the quest",
+      "source": "docs/rep-tracker-turnins.md#Left without counts in v1",
+      "date": "2026-12-21"
+    },
+    {
+      "id": 7425,
+      "verdict": "no count: Questie Forever blacklists the quest",
+      "source": "docs/rep-tracker-turnins.md#Left without counts in v1",
+      "date": "2026-12-21"
+    },
+    {
+      "id": 7426,
+      "verdict": "no count: Questie Forever blacklists the quest",
+      "source": "docs/rep-tracker-turnins.md#Left without counts in v1",
+      "date": "2026-12-21"
+    },
+    {
+      "id": 7428,
+      "verdict": "no count: Questie Forever blacklists the quest",
+      "source": "docs/rep-tracker-turnins.md#Left without counts in v1",
+      "date": "2026-12-21"
+    },
+    {
+      "id": 7788,
+      "verdict": "no count: Questie Forever blacklists the quest",
+      "source": "docs/rep-tracker-turnins.md#Left without counts in v1",
+      "date": "2026-12-21"
+    },
+    {
+      "id": 7789,
+      "verdict": "no count: Questie Forever blacklists the quest",
+      "source": "docs/rep-tracker-turnins.md#Left without counts in v1",
+      "date": "2026-12-21"
+    },
+    {
+      "id": 7871,
+      "verdict": "no count: Questie Forever blacklists the quest",
+      "source": "docs/rep-tracker-turnins.md#Left without counts in v1",
+      "date": "2026-12-21"
+    },
+    {
+      "id": 7872,
+      "verdict": "no count: Questie Forever blacklists the quest",
+      "source": "docs/rep-tracker-turnins.md#Left without counts in v1",
+      "date": "2026-12-21"
+    },
+    {
+      "id": 7873,
+      "verdict": "no count: Questie Forever blacklists the quest",
+      "source": "docs/rep-tracker-turnins.md#Left without counts in v1",
+      "date": "2026-12-21"
+    },
+    {
+      "id": 7874,
+      "verdict": "no count: Questie Forever blacklists the quest",
+      "source": "docs/rep-tracker-turnins.md#Left without counts in v1",
+      "date": "2026-12-21"
+    },
+    {
+      "id": 7875,
+      "verdict": "no count: Questie Forever blacklists the quest",
+      "source": "docs/rep-tracker-turnins.md#Left without counts in v1",
+      "date": "2026-12-21"
+    },
+    {
+      "id": 7876,
+      "verdict": "no count: Questie Forever blacklists the quest",
+      "source": "docs/rep-tracker-turnins.md#Left without counts in v1",
+      "date": "2026-12-21"
+    },
+    {
+      "id": 7921,
+      "verdict": "no count: Questie Forever blacklists the quest",
+      "source": "docs/rep-tracker-turnins.md#Left without counts in v1",
+      "date": "2026-12-21"
+    },
+    {
+      "id": 7922,
+      "verdict": "no count: Questie Forever blacklists the quest",
+      "source": "docs/rep-tracker-turnins.md#Left without counts in v1",
+      "date": "2026-12-21"
+    },
+    {
+      "id": 7923,
+      "verdict": "no count: Questie Forever blacklists the quest",
+      "source": "docs/rep-tracker-turnins.md#Left without counts in v1",
+      "date": "2026-12-21"
+    },
+    {
+      "id": 7924,
+      "verdict": "no count: Questie Forever blacklists the quest",
+      "source": "docs/rep-tracker-turnins.md#Left without counts in v1",
+      "date": "2026-12-21"
+    },
+    {
+      "id": 7925,
+      "verdict": "no count: Questie Forever blacklists the quest",
+      "source": "docs/rep-tracker-turnins.md#Left without counts in v1",
+      "date": "2026-12-21"
+    },
+    {
+      "id": 8081,
+      "verdict": "no count: Questie Forever blacklists the quest",
+      "source": "docs/rep-tracker-turnins.md#Left without counts in v1",
+      "date": "2026-12-21"
+    },
+    {
+      "id": 8124,
+      "verdict": "no count: Questie Forever blacklists the quest",
+      "source": "docs/rep-tracker-turnins.md#Left without counts in v1",
+      "date": "2026-12-21"
+    },
+    {
+      "id": 8157,
+      "verdict": "no count: Questie Forever blacklists the quest",
+      "source": "docs/rep-tracker-turnins.md#Left without counts in v1",
+      "date": "2026-12-21"
+    },
+    {
+      "id": 8158,
+      "verdict": "no count: Questie Forever blacklists the quest",
+      "source": "docs/rep-tracker-turnins.md#Left without counts in v1",
+      "date": "2026-12-21"
+    },
+    {
+      "id": 8159,
+      "verdict": "no count: Questie Forever blacklists the quest",
+      "source": "docs/rep-tracker-turnins.md#Left without counts in v1",
+      "date": "2026-12-21"
+    },
+    {
+      "id": 8163,
+      "verdict": "no count: Questie Forever blacklists the quest",
+      "source": "docs/rep-tracker-turnins.md#Left without counts in v1",
+      "date": "2026-12-21"
+    },
+    {
+      "id": 8164,
+      "verdict": "no count: Questie Forever blacklists the quest",
+      "source": "docs/rep-tracker-turnins.md#Left without counts in v1",
+      "date": "2026-12-21"
+    },
+    {
+      "id": 8165,
+      "verdict": "no count: Questie Forever blacklists the quest",
+      "source": "docs/rep-tracker-turnins.md#Left without counts in v1",
+      "date": "2026-12-21"
+    },
+    {
+      "id": 8289,
+      "verdict": "no count: Questie Forever blacklists the quest",
+      "source": "docs/rep-tracker-turnins.md#Left without counts in v1",
+      "date": "2026-12-21"
+    },
+    {
+      "id": 8290,
+      "verdict": "no count: Questie Forever blacklists the quest",
+      "source": "docs/rep-tracker-turnins.md#Left without counts in v1",
+      "date": "2026-12-21"
+    },
+    {
+      "id": 8291,
+      "verdict": "no count: Questie Forever blacklists the quest",
+      "source": "docs/rep-tracker-turnins.md#Left without counts in v1",
+      "date": "2026-12-21"
+    },
+    {
+      "id": 8292,
+      "verdict": "no count: Questie Forever blacklists the quest",
+      "source": "docs/rep-tracker-turnins.md#Left without counts in v1",
+      "date": "2026-12-21"
+    },
+    {
+      "id": 8293,
+      "verdict": "no count: Questie Forever blacklists the quest",
+      "source": "docs/rep-tracker-turnins.md#Left without counts in v1",
+      "date": "2026-12-21"
+    },
+    {
+      "id": 8294,
+      "verdict": "no count: Questie Forever blacklists the quest",
+      "source": "docs/rep-tracker-turnins.md#Left without counts in v1",
+      "date": "2026-12-21"
+    },
+    {
+      "id": 8295,
+      "verdict": "no count: Questie Forever blacklists the quest",
+      "source": "docs/rep-tracker-turnins.md#Left without counts in v1",
+      "date": "2026-12-21"
+    },
+    {
+      "id": 8298,
+      "verdict": "no count: Questie Forever blacklists the quest",
+      "source": "docs/rep-tracker-turnins.md#Left without counts in v1",
+      "date": "2026-12-21"
+    },
+    {
+      "id": 8300,
+      "verdict": "no count: Questie Forever blacklists the quest",
+      "source": "docs/rep-tracker-turnins.md#Left without counts in v1",
+      "date": "2026-12-21"
+    },
+    {
+      "id": 96602,
+      "verdict": "no count: sources disagree (Wowhead Forever 5, wowforever.be 10); learned in game",
+      "source": "docs/rep-tracker-turnins.md#Left without counts in v1",
+      "date": "2026-12-21"
+    },
+    {
+      "id": 98476,
+      "verdict": "no count: sources disagree (Wowhead Forever 5, wowforever.be 10); learned in game",
+      "source": "docs/rep-tracker-turnins.md#Left without counts in v1",
+      "date": "2026-12-21"
+    }
+  ],
+  "liveness": [
+    {
+      "id": 787,
+      "verdict": "kept listed; Questie Forever blacklists it, dropped at run time",
+      "source": "docs/rep-finder-gates.md#Battleground factions: 509, 510, 729, 730, 889, 890",
+      "date": "2026-12-21"
+    },
+    {
+      "id": 6847,
+      "verdict": "kept listed; Questie Forever blacklists it, dropped at run time",
+      "source": "docs/rep-finder-gates.md#Battleground factions: 509, 510, 729, 730, 889, 890",
+      "date": "2026-12-21"
+    },
+    {
+      "id": 6848,
+      "verdict": "kept listed; Questie Forever blacklists it, dropped at run time",
+      "source": "docs/rep-finder-gates.md#Battleground factions: 509, 510, 729, 730, 889, 890",
+      "date": "2026-12-21"
+    },
+    {
+      "id": 6861,
+      "verdict": "kept listed; Questie Forever blacklists it, dropped at run time",
+      "source": "docs/rep-finder-gates.md#Battleground factions: 509, 510, 729, 730, 889, 890",
+      "date": "2026-12-21"
+    },
+    {
+      "id": 6862,
+      "verdict": "kept listed; Questie Forever blacklists it, dropped at run time",
+      "source": "docs/rep-finder-gates.md#Battleground factions: 509, 510, 729, 730, 889, 890",
+      "date": "2026-12-21"
+    },
+    {
+      "id": 6901,
+      "verdict": "kept listed; Questie Forever blacklists it, dropped at run time",
+      "source": "docs/rep-finder-gates.md#Battleground factions: 509, 510, 729, 730, 889, 890",
+      "date": "2026-12-21"
+    },
+    {
+      "id": 7364,
+      "verdict": "kept listed; Questie Forever blacklists it, dropped at run time",
+      "source": "docs/rep-finder-gates.md#Battleground factions: 509, 510, 729, 730, 889, 890",
+      "date": "2026-12-21"
+    },
+    {
+      "id": 7365,
+      "verdict": "kept listed; Questie Forever blacklists it, dropped at run time",
+      "source": "docs/rep-finder-gates.md#Battleground factions: 509, 510, 729, 730, 889, 890",
+      "date": "2026-12-21"
+    },
+    {
+      "id": 7367,
+      "verdict": "kept listed; Questie Forever blacklists it, dropped at run time",
+      "source": "docs/rep-finder-gates.md#Battleground factions: 509, 510, 729, 730, 889, 890",
+      "date": "2026-12-21"
+    },
+    {
+      "id": 7401,
+      "verdict": "kept listed; Questie Forever blacklists it, dropped at run time",
+      "source": "docs/rep-finder-gates.md#Battleground factions: 509, 510, 729, 730, 889, 890",
+      "date": "2026-12-21"
+    },
+    {
+      "id": 7402,
+      "verdict": "kept listed; Questie Forever blacklists it, dropped at run time",
+      "source": "docs/rep-finder-gates.md#Battleground factions: 509, 510, 729, 730, 889, 890",
+      "date": "2026-12-21"
+    },
+    {
+      "id": 7425,
+      "verdict": "kept listed; Questie Forever blacklists it, dropped at run time",
+      "source": "docs/rep-finder-gates.md#Battleground factions: 509, 510, 729, 730, 889, 890",
+      "date": "2026-12-21"
+    },
+    {
+      "id": 7426,
+      "verdict": "kept listed; Questie Forever blacklists it, dropped at run time",
+      "source": "docs/rep-finder-gates.md#Battleground factions: 509, 510, 729, 730, 889, 890",
+      "date": "2026-12-21"
+    },
+    {
+      "id": 7428,
+      "verdict": "kept listed; Questie Forever blacklists it, dropped at run time",
+      "source": "docs/rep-finder-gates.md#Battleground factions: 509, 510, 729, 730, 889, 890",
+      "date": "2026-12-21"
+    },
+    {
+      "id": 7649,
+      "verdict": "live (ATT dire maul.lua; Darkspear Islands quests with Wowhead Forever tooltips)",
+      "source": "docs/rep-finder-gates.md#Data update (2026-12-21)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": 7650,
+      "verdict": "live (ATT dire maul.lua; Darkspear Islands quests with Wowhead Forever tooltips)",
+      "source": "docs/rep-finder-gates.md#Data update (2026-12-21)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": 7651,
+      "verdict": "live (ATT dire maul.lua; Darkspear Islands quests with Wowhead Forever tooltips)",
+      "source": "docs/rep-finder-gates.md#Data update (2026-12-21)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": 7788,
+      "verdict": "kept listed; Questie Forever blacklists it, dropped at run time",
+      "source": "docs/rep-finder-gates.md#Battleground factions: 509, 510, 729, 730, 889, 890",
+      "date": "2026-12-21"
+    },
+    {
+      "id": 7789,
+      "verdict": "kept listed; Questie Forever blacklists it, dropped at run time",
+      "source": "docs/rep-finder-gates.md#Battleground factions: 509, 510, 729, 730, 889, 890",
+      "date": "2026-12-21"
+    },
+    {
+      "id": 7871,
+      "verdict": "kept listed; Questie Forever blacklists it, dropped at run time",
+      "source": "docs/rep-finder-gates.md#Battleground factions: 509, 510, 729, 730, 889, 890",
+      "date": "2026-12-21"
+    },
+    {
+      "id": 7872,
+      "verdict": "kept listed; Questie Forever blacklists it, dropped at run time",
+      "source": "docs/rep-finder-gates.md#Battleground factions: 509, 510, 729, 730, 889, 890",
+      "date": "2026-12-21"
+    },
+    {
+      "id": 7873,
+      "verdict": "kept listed; Questie Forever blacklists it, dropped at run time",
+      "source": "docs/rep-finder-gates.md#Battleground factions: 509, 510, 729, 730, 889, 890",
+      "date": "2026-12-21"
+    },
+    {
+      "id": 7874,
+      "verdict": "kept listed; Questie Forever blacklists it, dropped at run time",
+      "source": "docs/rep-finder-gates.md#Battleground factions: 509, 510, 729, 730, 889, 890",
+      "date": "2026-12-21"
+    },
+    {
+      "id": 7875,
+      "verdict": "kept listed; Questie Forever blacklists it, dropped at run time",
+      "source": "docs/rep-finder-gates.md#Battleground factions: 509, 510, 729, 730, 889, 890",
+      "date": "2026-12-21"
+    },
+    {
+      "id": 7876,
+      "verdict": "kept listed; Questie Forever blacklists it, dropped at run time",
+      "source": "docs/rep-finder-gates.md#Battleground factions: 509, 510, 729, 730, 889, 890",
+      "date": "2026-12-21"
+    },
+    {
+      "id": 7907,
+      "verdict": "live: ATT lists them added in 1.60.1.71346",
+      "source": "docs/rep-finder-gates.md#909 Darkmoon Faire",
+      "date": "2026-12-21"
+    },
+    {
+      "id": 7921,
+      "verdict": "kept listed; Questie Forever blacklists it, dropped at run time",
+      "source": "docs/rep-finder-gates.md#Battleground factions: 509, 510, 729, 730, 889, 890",
+      "date": "2026-12-21"
+    },
+    {
+      "id": 7922,
+      "verdict": "kept listed; Questie Forever blacklists it, dropped at run time",
+      "source": "docs/rep-finder-gates.md#Battleground factions: 509, 510, 729, 730, 889, 890",
+      "date": "2026-12-21"
+    },
+    {
+      "id": 7923,
+      "verdict": "kept listed; Questie Forever blacklists it, dropped at run time",
+      "source": "docs/rep-finder-gates.md#Battleground factions: 509, 510, 729, 730, 889, 890",
+      "date": "2026-12-21"
+    },
+    {
+      "id": 7924,
+      "verdict": "kept listed; Questie Forever blacklists it, dropped at run time",
+      "source": "docs/rep-finder-gates.md#Battleground factions: 509, 510, 729, 730, 889, 890",
+      "date": "2026-12-21"
+    },
+    {
+      "id": 7925,
+      "verdict": "kept listed; Questie Forever blacklists it, dropped at run time",
+      "source": "docs/rep-finder-gates.md#Battleground factions: 509, 510, 729, 730, 889, 890",
+      "date": "2026-12-21"
+    },
+    {
+      "id": 7927,
+      "verdict": "live: ATT lists them added in 1.60.1.71346",
+      "source": "docs/rep-finder-gates.md#909 Darkmoon Faire",
+      "date": "2026-12-21"
+    },
+    {
+      "id": 7928,
+      "verdict": "live: ATT lists them added in 1.60.1.71346",
+      "source": "docs/rep-finder-gates.md#909 Darkmoon Faire",
+      "date": "2026-12-21"
+    },
+    {
+      "id": 7929,
+      "verdict": "live: ATT lists them added in 1.60.1.71346",
+      "source": "docs/rep-finder-gates.md#909 Darkmoon Faire",
+      "date": "2026-12-21"
+    },
+    {
+      "id": 8080,
+      "verdict": "kept listed; Questie Forever blacklists it, dropped at run time",
+      "source": "docs/rep-finder-gates.md#Battleground factions: 509, 510, 729, 730, 889, 890",
+      "date": "2026-12-21"
+    },
+    {
+      "id": 8081,
+      "verdict": "kept listed; Questie Forever blacklists it, dropped at run time",
+      "source": "docs/rep-finder-gates.md#Battleground factions: 509, 510, 729, 730, 889, 890",
+      "date": "2026-12-21"
+    },
+    {
+      "id": 8123,
+      "verdict": "kept listed; Questie Forever blacklists it, dropped at run time",
+      "source": "docs/rep-finder-gates.md#Battleground factions: 509, 510, 729, 730, 889, 890",
+      "date": "2026-12-21"
+    },
+    {
+      "id": 8124,
+      "verdict": "kept listed; Questie Forever blacklists it, dropped at run time",
+      "source": "docs/rep-finder-gates.md#Battleground factions: 509, 510, 729, 730, 889, 890",
+      "date": "2026-12-21"
+    },
+    {
+      "id": 8154,
+      "verdict": "kept listed; Questie Forever blacklists it, dropped at run time",
+      "source": "docs/rep-finder-gates.md#Battleground factions: 509, 510, 729, 730, 889, 890",
+      "date": "2026-12-21"
+    },
+    {
+      "id": 8155,
+      "verdict": "kept listed; Questie Forever blacklists it, dropped at run time",
+      "source": "docs/rep-finder-gates.md#Battleground factions: 509, 510, 729, 730, 889, 890",
+      "date": "2026-12-21"
+    },
+    {
+      "id": 8156,
+      "verdict": "kept listed; Questie Forever blacklists it, dropped at run time",
+      "source": "docs/rep-finder-gates.md#Battleground factions: 509, 510, 729, 730, 889, 890",
+      "date": "2026-12-21"
+    },
+    {
+      "id": 8157,
+      "verdict": "kept listed; Questie Forever blacklists it, dropped at run time",
+      "source": "docs/rep-finder-gates.md#Battleground factions: 509, 510, 729, 730, 889, 890",
+      "date": "2026-12-21"
+    },
+    {
+      "id": 8158,
+      "verdict": "kept listed; Questie Forever blacklists it, dropped at run time",
+      "source": "docs/rep-finder-gates.md#Battleground factions: 509, 510, 729, 730, 889, 890",
+      "date": "2026-12-21"
+    },
+    {
+      "id": 8159,
+      "verdict": "kept listed; Questie Forever blacklists it, dropped at run time",
+      "source": "docs/rep-finder-gates.md#Battleground factions: 509, 510, 729, 730, 889, 890",
+      "date": "2026-12-21"
+    },
+    {
+      "id": 8160,
+      "verdict": "kept listed; Questie Forever blacklists it, dropped at run time",
+      "source": "docs/rep-finder-gates.md#Battleground factions: 509, 510, 729, 730, 889, 890",
+      "date": "2026-12-21"
+    },
+    {
+      "id": 8161,
+      "verdict": "kept listed; Questie Forever blacklists it, dropped at run time",
+      "source": "docs/rep-finder-gates.md#Battleground factions: 509, 510, 729, 730, 889, 890",
+      "date": "2026-12-21"
+    },
+    {
+      "id": 8162,
+      "verdict": "kept listed; Questie Forever blacklists it, dropped at run time",
+      "source": "docs/rep-finder-gates.md#Battleground factions: 509, 510, 729, 730, 889, 890",
+      "date": "2026-12-21"
+    },
+    {
+      "id": 8163,
+      "verdict": "kept listed; Questie Forever blacklists it, dropped at run time",
+      "source": "docs/rep-finder-gates.md#Battleground factions: 509, 510, 729, 730, 889, 890",
+      "date": "2026-12-21"
+    },
+    {
+      "id": 8164,
+      "verdict": "kept listed; Questie Forever blacklists it, dropped at run time",
+      "source": "docs/rep-finder-gates.md#Battleground factions: 509, 510, 729, 730, 889, 890",
+      "date": "2026-12-21"
+    },
+    {
+      "id": 8165,
+      "verdict": "kept listed; Questie Forever blacklists it, dropped at run time",
+      "source": "docs/rep-finder-gates.md#Battleground factions: 509, 510, 729, 730, 889, 890",
+      "date": "2026-12-21"
+    },
+    {
+      "id": 8266,
+      "verdict": "kept listed; Questie Forever blacklists it, dropped at run time",
+      "source": "docs/rep-finder-gates.md#Battleground factions: 509, 510, 729, 730, 889, 890",
+      "date": "2026-12-21"
+    },
+    {
+      "id": 8267,
+      "verdict": "kept listed; Questie Forever blacklists it, dropped at run time",
+      "source": "docs/rep-finder-gates.md#Battleground factions: 509, 510, 729, 730, 889, 890",
+      "date": "2026-12-21"
+    },
+    {
+      "id": 8268,
+      "verdict": "kept listed; Questie Forever blacklists it, dropped at run time",
+      "source": "docs/rep-finder-gates.md#Battleground factions: 509, 510, 729, 730, 889, 890",
+      "date": "2026-12-21"
+    },
+    {
+      "id": 8269,
+      "verdict": "kept listed; Questie Forever blacklists it, dropped at run time",
+      "source": "docs/rep-finder-gates.md#Battleground factions: 509, 510, 729, 730, 889, 890",
+      "date": "2026-12-21"
+    },
+    {
+      "id": 8289,
+      "verdict": "kept listed; Questie Forever blacklists it, dropped at run time",
+      "source": "docs/rep-finder-gates.md#Battleground factions: 509, 510, 729, 730, 889, 890",
+      "date": "2026-12-21"
+    },
+    {
+      "id": 8290,
+      "verdict": "kept listed; Questie Forever blacklists it, dropped at run time",
+      "source": "docs/rep-finder-gates.md#Battleground factions: 509, 510, 729, 730, 889, 890",
+      "date": "2026-12-21"
+    },
+    {
+      "id": 8291,
+      "verdict": "kept listed; Questie Forever blacklists it, dropped at run time",
+      "source": "docs/rep-finder-gates.md#Battleground factions: 509, 510, 729, 730, 889, 890",
+      "date": "2026-12-21"
+    },
+    {
+      "id": 8292,
+      "verdict": "kept listed; Questie Forever blacklists it, dropped at run time",
+      "source": "docs/rep-finder-gates.md#Battleground factions: 509, 510, 729, 730, 889, 890",
+      "date": "2026-12-21"
+    },
+    {
+      "id": 8293,
+      "verdict": "kept listed; Questie Forever blacklists it, dropped at run time",
+      "source": "docs/rep-finder-gates.md#Battleground factions: 509, 510, 729, 730, 889, 890",
+      "date": "2026-12-21"
+    },
+    {
+      "id": 8294,
+      "verdict": "kept listed; Questie Forever blacklists it, dropped at run time",
+      "source": "docs/rep-finder-gates.md#Battleground factions: 509, 510, 729, 730, 889, 890",
+      "date": "2026-12-21"
+    },
+    {
+      "id": 8295,
+      "verdict": "kept listed; Questie Forever blacklists it, dropped at run time",
+      "source": "docs/rep-finder-gates.md#Battleground factions: 509, 510, 729, 730, 889, 890",
+      "date": "2026-12-21"
+    },
+    {
+      "id": 8296,
+      "verdict": "kept listed; Questie Forever blacklists it, dropped at run time",
+      "source": "docs/rep-finder-gates.md#Battleground factions: 509, 510, 729, 730, 889, 890",
+      "date": "2026-12-21"
+    },
+    {
+      "id": 8297,
+      "verdict": "kept listed; Questie Forever blacklists it, dropped at run time",
+      "source": "docs/rep-finder-gates.md#Battleground factions: 509, 510, 729, 730, 889, 890",
+      "date": "2026-12-21"
+    },
+    {
+      "id": 8298,
+      "verdict": "kept listed; Questie Forever blacklists it, dropped at run time",
+      "source": "docs/rep-finder-gates.md#Battleground factions: 509, 510, 729, 730, 889, 890",
+      "date": "2026-12-21"
+    },
+    {
+      "id": 8299,
+      "verdict": "kept listed; Questie Forever blacklists it, dropped at run time",
+      "source": "docs/rep-finder-gates.md#Battleground factions: 509, 510, 729, 730, 889, 890",
+      "date": "2026-12-21"
+    },
+    {
+      "id": 8300,
+      "verdict": "kept listed; Questie Forever blacklists it, dropped at run time",
+      "source": "docs/rep-finder-gates.md#Battleground factions: 509, 510, 729, 730, 889, 890",
+      "date": "2026-12-21"
+    },
+    {
+      "id": 78916,
+      "verdict": "kept listed; Questie Forever blacklists it, dropped at run time",
+      "source": "docs/rep-finder-gates.md#Battleground factions: 509, 510, 729, 730, 889, 890",
+      "date": "2026-12-21"
+    },
+    {
+      "id": 79090,
+      "verdict": "kept listed; Questie Forever blacklists it, dropped at run time",
+      "source": "docs/rep-finder-gates.md#Battleground factions: 509, 510, 729, 730, 889, 890",
+      "date": "2026-12-21"
+    },
+    {
+      "id": 79098,
+      "verdict": "kept listed; Questie Forever blacklists it, dropped at run time",
+      "source": "docs/rep-finder-gates.md#Battleground factions: 509, 510, 729, 730, 889, 890",
+      "date": "2026-12-21"
+    },
+    {
+      "id": 80324,
+      "verdict": "kept listed; Questie Forever blacklists it, dropped at run time",
+      "source": "docs/rep-finder-gates.md#Battleground factions: 509, 510, 729, 730, 889, 890",
+      "date": "2026-12-21"
+    },
+    {
+      "id": 80325,
+      "verdict": "kept listed; Questie Forever blacklists it, dropped at run time",
+      "source": "docs/rep-finder-gates.md#Battleground factions: 509, 510, 729, 730, 889, 890",
+      "date": "2026-12-21"
+    },
+    {
+      "id": 98916,
+      "verdict": "live (ATT dire maul.lua; Darkspear Islands quests with Wowhead Forever tooltips)",
+      "source": "docs/rep-finder-gates.md#Data update (2026-12-21)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": 98917,
+      "verdict": "live (ATT dire maul.lua; Darkspear Islands quests with Wowhead Forever tooltips)",
+      "source": "docs/rep-finder-gates.md#Data update (2026-12-21)",
+      "date": "2026-12-21"
+    },
+    {
+      "id": 98918,
+      "verdict": "live (ATT dire maul.lua; Darkspear Islands quests with Wowhead Forever tooltips)",
+      "source": "docs/rep-finder-gates.md#Data update (2026-12-21)",
+      "date": "2026-12-21"
+    }
+  ],
+  "maps": [
+    {
+      "id": "npc:14757",
+      "verdict": "rebound, not linked (Jintha'Alor tiers; Mo'grosh cave mouth on the main region)",
+      "source": "docs/terrain-routing.md#Building candidates",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "npc:15587",
+      "verdict": "kept on the zone rule on purpose (Dire Maul courtyard, Ironforge NPC listed on the mountain, one cache object)",
+      "source": "docs/terrain-routing.md#Quest giver audit",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "npc:258785",
+      "verdict": "kept on the zone rule on purpose (Dire Maul courtyard, Ironforge NPC listed on the mountain, one cache object)",
+      "source": "docs/terrain-routing.md#Quest giver audit",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "npc:3189",
+      "verdict": "Cleft of Shadow piece, rebound",
+      "source": "docs/terrain-routing.md#Quest giver audit",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "npc:3216",
+      "verdict": "Cleft of Shadow piece, rebound",
+      "source": "docs/terrain-routing.md#Quest giver audit",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "npc:3326",
+      "verdict": "Cleft of Shadow piece, rebound",
+      "source": "docs/terrain-routing.md#Quest giver audit",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "npc:3328",
+      "verdict": "Cleft of Shadow piece, rebound",
+      "source": "docs/terrain-routing.md#Quest giver audit",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "npc:3401",
+      "verdict": "Cleft of Shadow piece, rebound",
+      "source": "docs/terrain-routing.md#Quest giver audit",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "npc:3402",
+      "verdict": "Cleft of Shadow piece, rebound",
+      "source": "docs/terrain-routing.md#Quest giver audit",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "npc:5639",
+      "verdict": "Cleft of Shadow piece, rebound",
+      "source": "docs/terrain-routing.md#Quest giver audit",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "npc:5815",
+      "verdict": "Cleft of Shadow piece, rebound",
+      "source": "docs/terrain-routing.md#Quest giver audit",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "npc:5875",
+      "verdict": "Cleft of Shadow piece, rebound",
+      "source": "docs/terrain-routing.md#Quest giver audit",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "npc:5909",
+      "verdict": "Cleft of Shadow piece, rebound",
+      "source": "docs/terrain-routing.md#Quest giver audit",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "npc:6446",
+      "verdict": "Cleft of Shadow piece, rebound",
+      "source": "docs/terrain-routing.md#Quest giver audit",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "object:409731",
+      "verdict": "rebound, not linked (Jintha'Alor tiers; Mo'grosh cave mouth on the main region)",
+      "source": "docs/terrain-routing.md#Building candidates",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "object:418855",
+      "verdict": "kept on the zone rule on purpose (Dire Maul courtyard, Ironforge NPC listed on the mountain, one cache object)",
+      "source": "docs/terrain-routing.md#Quest giver audit",
+      "date": "2026-12-21"
+    }
+  ]
 }

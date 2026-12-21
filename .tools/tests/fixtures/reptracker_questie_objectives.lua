@@ -1,4 +1,4 @@
--- QuestieDB Forever objectives[3] item ids of the RepTurnInCounts quests, read 2026-12-06, the 2026-12-19 additions on 2026-12-19; {} = no objectives
+-- QuestieDB Forever objectives[3] item ids of the RepTurnInCounts quests, read 2026-12-06, the 2026-12-19 additions on 2026-12-19, the 2026-12-21 additions (QuestieDB 1.1.15) on 2026-12-21; {} = no objectives
 return {
     [2881] = { 9259 },
     [4970] = { 12622, 12623 },
@@ -111,4 +111,12 @@ return {
     [6943] = { 17504 },
     [7002] = { 17642 },
     [7026] = { 17643 },
+    [98685] = { 12363, 14344, 18335, 282712 },
+    [94399] = { 264360, 264361 },
+    [93862] = { 262917 },
+    [5059] = { 12738 },
+    [5218] = { 13320, 13357, 14047 },
+    [5221] = { 13320, 13356, 14047 },
+    [5224] = { 13320, 13356, 14047 },
+    [5227] = { 13320, 13354, 14047 },
 }
