@@ -4,6 +4,7 @@
 # Turn-in NPC and coordinates: QuestieDB Forever 1.1.3; zone names: AreaTable of build 1.60.1.71037. Empty = not recorded yet.
 # Turn-ins added by hand from Wowhead player comments (Nov 2026): quests 94291, 94326, 94327, 94336, 94351, 94354, 94356, 94360. Quest 94276: QuestieDB master (2026-11-21) lists Mukomonji as finisher. Quest 94352: Wowhead item comment, tower reached via Sanath Lim-Yo's teleport (Azshara 28.1, 50.1).
 # Quests 94338 and 94339 (2026-11-24): NPC names from Wowhead Forever quest comments; coordinates from QuestieDB Forever 1.1.3 NPC spawns (11038, 249235).
+# Quests 94223, 94345 and 94359 (2026-12-21): the finishing object from Wowhead Forever quest pages (End: objects 642320, 619030, 642497) and player comments; coordinates of 94223 from ForeverDB.net (seen in WoW Forever), of 94359 from ForeverDB.net and a Wowhead comment; 94345 has no coordinate yet.
 tier	profession	skill	writ_id	writ	quest_id	item_id	item	qty	rep	turnin_npc	turnin_zone	turnin_x	turnin_y
 journeyman	Alchemy	120	264019	Draught of Water Breathing	94219	5996	Elixir of Water Breathing	1	175	Kixxle	Wetlands	50.2	37.74
 journeyman	Alchemy	120	264012	Elixir of Wisdom	94212	3383	Elixir of Wisdom	1	175	Muggol Breezebeard	Arathi Highlands	48.68	55.78
@@ -14,7 +15,7 @@ journeyman	Alchemy	150	264011	Elixir of Ogre's Strength	94004	3391	Elixir of Ogr
 journeyman	Alchemy	150	264015	Free Action Potion	94215	5634	Free Action Potion	1	175	Webbed Mudsnout Gnoll	Hillsbrad Foothills	62.4	69.23
 journeyman	Alchemy	150	264017	Lesser Troll's Blood Elixir	94217	3388	Strong Troll's Blood Potion	1	175	Short John Mithril	Stranglethorn Vale	29.59	47.38
 journeyman	Alchemy	215	264018	Elixir of Defense	94218	8951	Elixir of Greater Defense	1	175	Rizzle Brassbolts	Thousand Needles	77.22	77.4
-journeyman	Blacksmithing	75	264023	Silver Skeleton Key	94223	15869	Silver Skeleton Key	1	175		Duskwood		
+journeyman	Blacksmithing	75	264023	Silver Skeleton Key	94223	15869	Silver Skeleton Key	1	175	Battered Trunk	Duskwood	26.2	36.2
 journeyman	Blacksmithing	95	264025	Rough Bronze Leggings	94225	2865	Rough Bronze Leggings	1	175	Ziz Fizziks	Stonetalon Mountains	58.99	62.6
 journeyman	Blacksmithing	110	264027	Big Bronze Knife	94227	3848	Big Bronze Knife	1	175	"Plucky" Johnson	Thousand Needles	79.61	75.63
 journeyman	Blacksmithing	115	264022	Iridescent Hammer	94222	5541	Iridescent Hammer	1	175	Cowardly Peon	Ashenvale	78.47	68.89
@@ -140,7 +141,7 @@ artisan	Engineering	320	264142	Tranquil Mechanical Yeti	94342	21277	Tranquil Mec
 artisan	Leatherworking	240	264147	Wicked Leather Bracers	94347	15084	Wicked Leather Bracers	1	300	Quartermaster Miranda Breechlock	Eastern Plaguelands	71.79	50.25
 artisan	Leatherworking	250	264151	Frostsaber Boots	94351	15071	Frostsaber Boots	1	300		Winterspring		
 artisan	Leatherworking	250	264150	Runic Leather Bracers	94350	15092	Runic Leather Bracers	1	300	Fallen Adventurer	Western Plaguelands	38.2	72.41
-artisan	Leatherworking	260	264145	Volcanic Breastplate	94345	15053	Volcanic Breastplate	1	300				
+artisan	Leatherworking	260	264145	Volcanic Breastplate	94345	15053	Volcanic Breastplate	1	300	Scorched Dwarf	Burning Steppes		
 artisan	Leatherworking	265	264148	Chimeric Vest	94348	15075	Chimeric Vest	1	300				
 artisan	Leatherworking	265	264146	Runic Leather Headband	94346	15094	Runic Leather Headband	1	300	Hastings	Deadwind Pass	46.99	75.32
 artisan	Leatherworking	265	264143	Wicked Leather Pants	94343	15087	Wicked Leather Pants	1	300				
@@ -149,7 +150,7 @@ artisan	Tailoring	140	264155	Tuxedo Jacket	94355	10036	Tuxedo Jacket	1	300	Hasti
 artisan	Tailoring	200	264158	Shadoweave Mask	94358	10025	Shadoweave Mask	1	300	Hermit Ortell	Silithus	67.19	69.76
 artisan	Tailoring	215	264153	Runecloth Bag	94353	14046	Runecloth Bag	1	300	Kum'isha the Collector	Blasted Lands	51.98	35.65
 artisan	Tailoring	215	264160	Soul Pouch	94360	21340	Soul Pouch	1	300		Winterspring		
-artisan	Tailoring	225	264159	Ghostweave Vest	94359	14141	Ghostweave Vest	1	300				
+artisan	Tailoring	225	264159	Ghostweave Vest	94359	14141	Ghostweave Vest	1	300	An Old Tombstone	Western Plaguelands	49.9	77.5
 artisan	Tailoring	230	264157	Cenarion Herb Bag	94357	22251	Cenarion Herb Bag	1	300				
 artisan	Tailoring	235	264154	Runecloth Boots	94354	13864	Runecloth Boots	1	300	Gorzeeki Wildeyes	Burning Steppes	12.6	31.8
 artisan	Tailoring	240	264156	Felcloth Boots	94356	14108	Felcloth Boots	1	300	Egan	Eastern Plaguelands	11.4	26.6
