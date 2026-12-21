@@ -679,6 +679,18 @@
   ],
   "maps": [
     {
+      "id": "npc:10321",
+      "verdict": "rebind stands; no model floor joins it to connected ground (models.py, 2026-12-21)",
+      "source": "docs/terrain-routing.md#Quest giver audit",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "npc:10993",
+      "verdict": "rebind stands; no model floor joins it to connected ground (models.py, 2026-12-21)",
+      "source": "docs/terrain-routing.md#Quest giver audit",
+      "date": "2026-12-21"
+    },
+    {
       "id": "npc:14757",
       "verdict": "rebound, not linked (Jintha'Alor tiers; Mo'grosh cave mouth on the main region)",
       "source": "docs/terrain-routing.md#Building candidates",
@@ -691,14 +703,86 @@
       "date": "2026-12-21"
     },
     {
+      "id": "npc:20735",
+      "verdict": "inside Dalaran; rebind stands, no model at the Violet Gate (models.py, 2026-12-21)",
+      "source": "docs/terrain-routing.md#Quest giver audit",
+      "date": "2026-12-21"
+    },
+    {
       "id": "npc:221471",
       "verdict": "rebind on open ground beside the path; no hand link",
       "source": "docs/terrain-routing.md#Quest giver audit",
       "date": "2026-12-21"
     },
     {
+      "id": "npc:252019",
+      "verdict": "inside Dalaran; rebind stands, no model at the Violet Gate (models.py, 2026-12-21)",
+      "source": "docs/terrain-routing.md#Quest giver audit",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "npc:252085",
+      "verdict": "inside Dalaran; rebind stands, no model at the Violet Gate (models.py, 2026-12-21)",
+      "source": "docs/terrain-routing.md#Quest giver audit",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "npc:2543",
+      "verdict": "inside Dalaran; rebind stands, no model at the Violet Gate (models.py, 2026-12-21)",
+      "source": "docs/terrain-routing.md#Quest giver audit",
+      "date": "2026-12-21"
+    },
+    {
       "id": "npc:258785",
       "verdict": "kept on the zone rule on purpose (Dire Maul courtyard, Ironforge NPC listed on the mountain, one cache object)",
+      "source": "docs/terrain-routing.md#Quest giver audit",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "npc:259084",
+      "verdict": "inside Dalaran; rebind stands, no model at the Violet Gate (models.py, 2026-12-21)",
+      "source": "docs/terrain-routing.md#Quest giver audit",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "npc:264265",
+      "verdict": "inside Dalaran; rebind stands, no model at the Violet Gate (models.py, 2026-12-21)",
+      "source": "docs/terrain-routing.md#Quest giver audit",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "npc:268425",
+      "verdict": "inside Dalaran; rebind stands, no model at the Violet Gate (models.py, 2026-12-21)",
+      "source": "docs/terrain-routing.md#Quest giver audit",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "npc:270459",
+      "verdict": "inside Dalaran; rebind stands, no model at the Violet Gate (models.py, 2026-12-21)",
+      "source": "docs/terrain-routing.md#Quest giver audit",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "npc:276170",
+      "verdict": "inside Dalaran; rebind stands, no model at the Violet Gate (models.py, 2026-12-21)",
+      "source": "docs/terrain-routing.md#Quest giver audit",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "npc:29049",
+      "verdict": "inside Dalaran; rebind stands, no model at the Violet Gate (models.py, 2026-12-21)",
+      "source": "docs/terrain-routing.md#Quest giver audit",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "npc:2984",
+      "verdict": "rebind stands; no model floor joins it to connected ground (models.py, 2026-12-21)",
+      "source": "docs/terrain-routing.md#Quest giver audit",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "npc:31439",
+      "verdict": "inside Dalaran; rebind stands, no model at the Violet Gate (models.py, 2026-12-21)",
       "source": "docs/terrain-routing.md#Quest giver audit",
       "date": "2026-12-21"
     },
@@ -739,6 +823,12 @@
       "date": "2026-12-21"
     },
     {
+      "id": "npc:34365",
+      "verdict": "inside Dalaran; rebind stands, no model at the Violet Gate (models.py, 2026-12-21)",
+      "source": "docs/terrain-routing.md#Quest giver audit",
+      "date": "2026-12-21"
+    },
+    {
       "id": "npc:5639",
       "verdict": "Cleft of Shadow piece, rebound",
       "source": "docs/terrain-routing.md#Quest giver audit",
@@ -769,6 +859,24 @@
       "date": "2026-12-21"
     },
     {
+      "id": "npc:8417",
+      "verdict": "rebind stands; no model floor joins it to connected ground (models.py, 2026-12-21)",
+      "source": "docs/terrain-routing.md#Quest giver audit",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "npc:9117",
+      "verdict": "rebind stands; no model floor joins it to connected ground (models.py, 2026-12-21)",
+      "source": "docs/terrain-routing.md#Quest giver audit",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "object:148498",
+      "verdict": "rebind stands; no model floor joins it to connected ground (models.py, 2026-12-21)",
+      "source": "docs/terrain-routing.md#Quest giver audit",
+      "date": "2026-12-21"
+    },
+    {
       "id": "object:409731",
       "verdict": "rebound, not linked (Jintha'Alor tiers; Mo'grosh cave mouth on the main region)",
       "source": "docs/terrain-routing.md#Building candidates",
@@ -777,6 +885,12 @@
     {
       "id": "object:418855",
       "verdict": "kept on the zone rule on purpose (Dire Maul courtyard, Ironforge NPC listed on the mountain, one cache object)",
+      "source": "docs/terrain-routing.md#Quest giver audit",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "object:441247",
+      "verdict": "rebind stands; no model floor joins it to connected ground (models.py, 2026-12-21)",
       "source": "docs/terrain-routing.md#Quest giver audit",
       "date": "2026-12-21"
     }
