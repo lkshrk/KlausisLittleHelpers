@@ -199,7 +199,9 @@ Tests: `routecities_test.lua`, `routeterrain_near_test.lua`.
 ```sh
 python3 -I scripts/update.py detect      # builds and tool versions found here against sources.json; changes nothing
 ~/.config/env/bin/vault-env --pairs foreverdb-api-key FOREVERDB_API_KEY -- python3 -I scripts/update.py all
+python3 -I scripts/update.py all --skip icons [--skip <group>...]   # every group but the ones named
 python3 -I scripts/update.py client|quests|reputation|maps|icons   # one group
+python3 -I scripts/update.py checks --report <dir>   # scripts/check.sh and the count pins alone, as all runs them last
 python3 -I scripts/update.py icons merge <tags.jsonl> --report <dir>
 python3 -I scripts/update.py record <group> --report <dir>
 python3 -I scripts/update.py settle <group> <id> --report <dir>   # a settled item leaves the report (and open-questions.json)
@@ -215,7 +217,7 @@ python3 -I scripts/update.py paths       # the QuestieDB TOC, the listfile, the 
 - The last line printed is `report: <dir>/report.md`. Exit code 1 means a check failed; the report says which.
 - `--report <dir>` continues an existing report instead of starting a new one (a group run replaces only its own section). Reports live in `~/.cache/klh/update/<timestamp>/`.
 - `--force` reruns the slow fingerprinted steps. `--dry-run` lists what a group would do without running its steps.
-- A group run (`all` or one group, not `icons merge`) refuses a working tree with uncommitted changes (exit 2, one line), so a group's commit holds only its own changes; gitignored files do not count. `--allow-dirty` overrides it; `--dry-run` and a client rerun into an existing report (`client --report <dir>`, whose outputs are the uncommitted generated files) never check. A git failure there is one line, exit 2.
+- A group run (`all` or one group, not `icons merge`) refuses a working tree with uncommitted changes (exit 2, one line), so a group's commit holds only its own changes; gitignored files do not count. A run into an existing report (`<group> --report <dir>`, not `all`) accepts changes to the files that report's groups wrote (their `changes`), so groups run one by one need no override; any other change still refuses. `--allow-dirty` overrides it; `--dry-run` and a client rerun into an existing report never check. `checks` never checks the tree. A git failure there is one line, exit 2.
 - The ForeverDB key reaches the tool only through `vault-env --pairs foreverdb-api-key FOREVERDB_API_KEY -- ...`. The tool never reads the vault. Without `FOREVERDB_API_KEY` in the environment the ForeverDB steps are skipped and the report names the command to use. Never print the key.
 - Downloads and caches go to `~/.cache/klh/` (wago.tools tables and files, QuestieDB snapshots, the AllTheThings clone), never into the repository. wago.tools requests are spaced at least 0.5 s apart; a 429, 500, 502, 503, 504 or Cloudflare error 1015 waits 20 s and retries up to 3 times.
 - No version decides whether a step runs. Versions are provenance only.

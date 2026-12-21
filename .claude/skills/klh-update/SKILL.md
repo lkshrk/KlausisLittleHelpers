@@ -17,7 +17,7 @@ The script does everything a script can; you research what it could not settle, 
 ~/.config/env/bin/vault-env --pairs foreverdb-api-key FOREVERDB_API_KEY -- python3 -I scripts/update.py all
 ```
 
-- `all` runs detect, client, quests, reputation, maps, icons and checks, and prints `report: <dir>/report.md` last. Exit 1: a check failed; the report says which. Keep `<dir>` for every later step.
+- `all` runs detect, client, quests, reputation, maps, icons and checks, and prints `report: <dir>/report.md` last. A group the user leaves out ("all except icons"): add `--skip <group>` per group, never run the groups one by one; step 2 then skips that group's skill. Exit 1: a check failed; the report says which. Keep `<dir>` for every later step.
 - An exit 2 or a vault message: `research.md`, Safety.
 - The run is slow (terrain, cities and icon extraction run only when their inputs changed; `--force` reruns them). Run it in the background and wait for it. A timed-out generator: `research.md`, Generated files, first.
 - Committing an `icons merge` changes `Data/IconVisualTags.lua`, an input of the icon extraction: the next icons run redoes the extraction (up to about an hour).

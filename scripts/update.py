@@ -1,7 +1,8 @@
 """Refresh the addon's data: python3 -I scripts/update.py <command> [--report DIR] [--force] [--dry-run].
 
-A group run (all, client, quests, reputation, maps, icons) refuses a dirty tree; --allow-dirty overrides,
-and client --report (a rerun into an existing report) is exempt.
+A group run (all, client, quests, reputation, maps, icons) refuses a dirty tree; --allow-dirty overrides.
+A run into an existing report accepts changes to the files that report's groups wrote, and a client rerun
+into a report is exempt. all --skip GROUP leaves groups out; checks --report DIR runs the count pins alone.
 record <group> --report DIR writes what a worked group was built from into sources.json.
 The other commands (klhdata/tools.py) settle, decide and store report items and print counts and paths.
 """
@@ -53,7 +54,10 @@ def dispatch(rep, args):
         rep.groups.pop("record", None)
         guarded(rep, "detect", detect, args)
         for name, fn in GROUPS.items():
-            guarded(rep, name, fn, args)
+            if name not in args.skip:
+                guarded(rep, name, fn, args)
+        guarded(rep, "checks", lambda r, a: checks.run(r), args)
+    elif cmd == "checks":
         guarded(rep, "checks", lambda r, a: checks.run(r), args)
     elif cmd == "record":
         return record.run(rep, args.rest[0])
@@ -65,7 +69,7 @@ def dispatch(rep, args):
 
 def parse(argv):
     p = argparse.ArgumentParser(prog="update.py")
-    p.add_argument("command", choices=("detect", "all", "record") + tuple(GROUPS) + tuple(tools.COMMANDS))
+    p.add_argument("command", choices=("detect", "all", "checks", "record") + tuple(GROUPS) + tuple(tools.COMMANDS))
     p.add_argument("rest", nargs="*")
     p.add_argument("--report")
     p.add_argument("--force", action="store_true",
@@ -73,14 +77,20 @@ def parse(argv):
     p.add_argument("--dry-run", action="store_true", dest="dry_run")
     p.add_argument("--allow-dirty", action="store_true", dest="allow_dirty",
                    help="run a group although the working tree has changes")
+    p.add_argument("--skip", action="append", default=[], choices=tuple(GROUPS),
+                   help="with all: leave this group out (repeatable)")
     p.add_argument("--verdict")
     p.add_argument("--source")
     p.add_argument("--date")
     args = p.parse_intermixed_args(argv)
+    if args.skip and args.command != "all":
+        p.error("--skip works only with all")
     if args.command in tools.COMMANDS:
         problem = tools.usage_error(args)
         if problem:
             p.error(problem)
+    elif args.command == "checks" and not args.report:
+        p.error("usage: update.py checks --report DIR")
     elif args.command == "record":
         if len(args.rest) != 1 or args.rest[0] not in GROUPS or not args.report:
             p.error("usage: update.py record <%s> --report DIR" % "|".join(GROUPS))
@@ -89,6 +99,19 @@ def parse(argv):
     elif args.rest and not (args.command == "icons" and args.rest[:1] == ["merge"]):
         p.error("unexpected arguments: %s" % " ".join(args.rest))
     return args
+
+
+def status_path(line):
+    path = line[3:].split(" -> ")[-1].strip()
+    return path[1:-1] if len(path) > 1 and path[0] == path[-1] == '"' else path
+
+
+def written(args):
+    """Paths the groups of an existing --report changed; an `all` run starts its report afresh."""
+    path = Path(args.report or "") / "report.json"
+    if args.command == "all" or not args.report or not path.is_file():
+        return set()
+    return {c["path"] for g in reports.load(path).groups.values() for c in g.changes}
 
 
 def refuses_dirty(args):
@@ -101,6 +124,8 @@ def refuses_dirty(args):
     except tree.GitFailed as e:
         print("update.py: cannot read the working tree state: %s" % e, file=sys.stderr)
         return True
+    own = written(args)
+    changed = [line for line in changed if status_path(line) not in own]
     if changed:
         print("update.py: the working tree has %d uncommitted change(s) (first: %s); commit or stash "
               "them, or pass --allow-dirty" % (len(changed), changed[0].strip()), file=sys.stderr)

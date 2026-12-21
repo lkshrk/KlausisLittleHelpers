@@ -97,7 +97,7 @@ class AllTest(unittest.TestCase):
         d, r = rep()
         self.addCleanup(d.cleanup)
         groups = {n: fake(n) for n in update.GROUPS}
-        args = mock.Mock(command="all")
+        args = mock.Mock(command="all", skip=[])
         with mock.patch.dict(update.GROUPS, groups), \
                 mock.patch.object(update, "detect", fake("detect")), \
                 mock.patch.object(update.checks, "run", lambda rr: calls.append("checks")):
@@ -123,7 +123,7 @@ class AllTest(unittest.TestCase):
         with mock.patch.dict(update.GROUPS, {n: lambda rr, a: None for n in update.GROUPS}), \
                 mock.patch.object(update, "detect", lambda rr, a: None), \
                 mock.patch.object(update.checks, "run", lambda rr: None):
-            update.dispatch(r, mock.Mock(command="all"))
+            update.dispatch(r, mock.Mock(command="all", skip=[]))
         self.assertNotIn("record", r.groups)
 
     def test_a_raising_single_group_is_a_failed_check(self):

@@ -66,7 +66,7 @@ It refuses (exit 1) a group with a failed check. Then commit the group's applied
 
 ## Reruns
 
-Do not rerun a group into a report once decisions are recorded: a group run replaces its items. The exception is `client`, which has no items: after fixing a failed client step, `python3 -I scripts/update.py client --report <dir>`; a client rerun into a report skips the dirty-tree check.
+Do not rerun a group into a report once decisions are recorded: a group run replaces its items. The exception is `client`, which has no items: after fixing a failed client step, `python3 -I scripts/update.py client --report <dir>`; a client rerun into a report skips the dirty-tree check. A group run into an existing report accepts the files that report's groups wrote; any other change refuses, so never add `--allow-dirty`. After a group run alone, `python3 -I scripts/update.py checks --report <dir>` adds the count pins that `all` runs last.
 
 ## Generated files
 

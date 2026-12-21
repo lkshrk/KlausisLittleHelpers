@@ -192,18 +192,21 @@ class DirtyTreeTest(unittest.TestCase):
             (repo.path / "new.txt").write_text("new\n")
             self.assertEqual(sorted(x[3:] for x in tree.dirty(repo.path)), ["new.txt", "start.txt"])
 
-    def run_main(self, *argv, made=False):
+    def run_main(self, *argv, made=False, dirty=(" M Data/x.lua",), wrote=()):
         ran = []
         groups = {name: (lambda r, a, n=name: ran.append(n)) for name in update.GROUPS}
         err = io.StringIO()
-        with mock.patch.object(update.tree, "dirty", return_value=[" M Data/x.lua"]), \
+        with mock.patch.object(update.tree, "dirty", return_value=list(dirty)), \
                 mock.patch.dict(update.GROUPS, groups), \
                 mock.patch.object(update, "detect", lambda r, a: ran.append("detect")), \
                 mock.patch.object(update.checks, "run", lambda r: ran.append("checks")), \
                 tempfile.TemporaryDirectory() as d, \
                 contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(err):
-            if made:
-                report.Report(d).write()
+            if made or wrote:
+                rep = report.Report(d)
+                for path in wrote:
+                    rep.group("client").changed(path, 1, 1, False)
+                rep.write()
             code = update.main(list(argv) + ["--report", d])
         return code, ran, err.getvalue()
 
@@ -243,6 +246,33 @@ class DirtyTreeTest(unittest.TestCase):
     def test_dry_run_and_allow_dirty_run(self):
         self.assertEqual(self.run_main("quests", "--dry-run")[1], ["quests"])
         self.assertEqual(self.run_main("quests", "--allow-dirty")[1], ["quests"])
+
+    def test_a_run_into_a_report_accepts_the_files_its_groups_wrote(self):
+        wrote = ("Data/x.lua", "Data/Space Name.lua")
+        dirty = (" M Data/x.lua", ' M "Data/Space Name.lua"')
+        self.assertEqual(self.run_main("quests", dirty=dirty, wrote=wrote)[:2], (0, ["quests"]))
+        code, ran, err = self.run_main("quests", dirty=dirty + ("?? docs/new.md",), wrote=wrote)
+        self.assertEqual((code, ran), (2, []))
+        self.assertIn("1 uncommitted change(s) (first: ?? docs/new.md)", err)
+        self.assertEqual(self.run_main("all", dirty=dirty, wrote=wrote)[:2], (2, []))
+        self.assertEqual(self.run_main("quests", wrote=("Data/y.lua",))[:2], (2, []))
+        self.assertEqual(update.status_path("R  old.lua -> Data/new.lua"), "Data/new.lua")
+
+    def test_all_skips_the_named_groups(self):
+        code, ran, _ = self.run_main("all", "--skip", "icons", "--skip", "maps", dirty=())
+        self.assertEqual(ran, ["detect", "client", "quests", "reputation", "checks"])
+        for argv in (["quests", "--skip", "icons"], ["all", "--skip", "nope"]):
+            with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as e:
+                update.parse(argv)
+            self.assertEqual(e.exception.code, 2, argv)
+
+    def test_checks_runs_alone_into_a_report(self):
+        self.assertEqual(self.run_main("checks", made=True)[:2], (0, ["checks"]))
+        self.assertFalse(update.refuses_dirty(update.parse(["checks", "--report", "d"])))
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err), self.assertRaises(SystemExit):
+            update.parse(["checks"])
+        self.assertIn("usage: update.py checks --report DIR", err.getvalue())
 
     def test_merge_and_record_are_not_group_runs(self):
         self.assertFalse(update.refuses_dirty(update.parse(["icons", "merge", "x.jsonl"])))
