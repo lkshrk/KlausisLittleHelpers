@@ -691,6 +691,12 @@
       "date": "2026-12-21"
     },
     {
+      "id": "npc:221471",
+      "verdict": "rebind on open ground beside the path; no hand link",
+      "source": "docs/terrain-routing.md#Quest giver audit",
+      "date": "2026-12-21"
+    },
+    {
       "id": "npc:258785",
       "verdict": "kept on the zone rule on purpose (Dire Maul courtyard, Ironforge NPC listed on the mountain, one cache object)",
       "source": "docs/terrain-routing.md#Quest giver audit",
