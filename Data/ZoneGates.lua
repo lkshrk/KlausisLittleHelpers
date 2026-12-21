@@ -126,6 +126,7 @@ ns.Data.ZoneGates = {
         { a = 1458, b = 1420, mapID = 1420, x = 0.5065, y = 0.7154, name = "Undercity sewer" },
         { a = 2548, b = 1435, mapID = 2548, x = 0.5240, y = 0.9690, name = "Wheeler's Grange swim" },
         { a = 1421, b = 1416, mapID = 1421, x = 0.7180, y = 0.3930, name = "Lordamere Lake swim" },
+        { a = 1420, b = 1416, mapID = 1420, x = 0.6600, y = 0.8200, name = "Lordaeron lake shore" },
         { a = 1436, b = 1434, mapID = 1436, x = 0.4540, y = 0.9740, name = "Westfall coast swim" },
     },
 }

@@ -10,7 +10,7 @@ local used, blocked, links, kInfo = Tally(kalimdor)
 eq(used, 53, "Kalimdor portals used"); eq(blocked, 14, "Kalimdor portals blocked"); eq(links, 27)
 local eInfo
 used, blocked, links, eInfo = Tally(eastern)
-eq(used, 84, "Eastern Kingdoms portals used"); eq(blocked, 19, "Eastern Kingdoms portals blocked"); eq(links, 13)
+eq(used, 85, "Eastern Kingdoms portals used"); eq(blocked, 18, "Eastern Kingdoms portals blocked"); eq(links, 13)
 local function Yards(c, i)
     local p, best = c.portals[i], math.huge
     for _, g in ipairs(gatePoints) do
