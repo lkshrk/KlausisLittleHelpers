@@ -86,17 +86,12 @@ Apply = function(frame, state, query)
     end)
 end
 
-local function Tip(button)
-    local icon = type(button.GetSelection) == "function" and button:GetSelection() or nil
-    local lines = S.TipLines(icon)
-    if lines then ns.UI.ShowLinesTooltip(button, lines) end
+local function Selection(button)
+    return type(button.GetSelection) == "function" and button:GetSelection() or nil
 end
 
 local function Hover(button)
-    if type(button) ~= "table" or button.klhIconTip or type(button.HookScript) ~= "function" then return end
-    button.klhIconTip = true
-    button:HookScript("OnEnter", Tip)
-    button:HookScript("OnLeave", function() ns.UI.HideTooltip() end)
+    ns.IconPickerHooks.HoverTip(button, Selection)
 end
 
 local function HoverAll(selector)
@@ -116,17 +111,8 @@ local function Attach(frame)
     host:SetPoint("RIGHT", dropdown, "LEFT", -8, 0)
     local box = host.box
     state.box = box
-    box:HookScript("OnTextChanged", function()
-        if not state.active then return end
-        local query = S.Query(box:GetText())
-        state.wanted = query
-        if query == state.query then return end
-        if query == "" then return Apply(frame, state, query) end
-        C_Timer.After(ns.UI.SEARCH_DELAY, function()
-            if state.active and state.wanted == query and state.query ~= query then Apply(frame, state, query) end
-        end)
-    end)
-    box:HookScript("OnEscapePressed", function() box:SetText("") end)
+    ns.IconPickerHooks.Debounce(box, function() return state.active and (state.query or "") or nil end,
+        function(query) Apply(frame, state, query) end)
     local prompt = frame.BorderBox.DropdownIcon
     local function Visibility()
         local shown = frame.IconSelector:IsShown() and not (prompt and prompt:IsShown())
@@ -163,7 +149,7 @@ function S.Open(frame)
     Restore(state)
     state.names, state.unique, state.uniqueFor = nil, nil, nil
     state.box:SetText("")
-    state.query, state.wanted = "", ""
+    state.query = ""
     state.visibility()
     state.active = true
 end
@@ -183,15 +169,17 @@ end
 
 local function Enable()
     local mixin = _G.IconSelectorPopupFrameTemplateMixin
-    if not mixin then return end
-    hooksecurefunc(mixin, "OnShow", S.Open)
-    hooksecurefunc(mixin, "OnHide", S.Close)
+    if mixin then
+        hooksecurefunc(mixin, "OnShow", S.Open)
+        hooksecurefunc(mixin, "OnHide", S.Close)
+    end
+    ns.IconSuitePicker.Enable()
 end
 
 ns.RegisterFeature({
     key = "IconSearch",
     title = "Icon Search",
-    description = "Search Blizzard's icon pickers by name or appearance, and show each icon's IDs on hover.",
+    description = "Search the icon pickers by name or appearance, and show each icon's IDs on hover.",
     help = "Search by item or spell name, icon filename, or visual tags such as green potion or purple skull. Clear the search to see the full list again. Hover an icon for its name, icon ID and the spell and item IDs that use it. Open Icon Search in the KLH window to browse every icon and copy its IDs.",
     page = "qol", pageOrder = 4,
     alwaysOn = true,

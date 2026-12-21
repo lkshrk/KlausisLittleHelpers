@@ -78,6 +78,8 @@ ns.UI.HideTooltip = function() tips[#tips + 1] = "hide" end
 ns.IconPage = { HubSection = {} }
 addon("Core/Async.lua")
 addon("Features/IconSearch/Data.lua")
+addon("Features/IconSearch/PickerHooks.lua")
+addon("Features/IconSearch/EUIPicker.lua")
 addon("Features/IconSearch/IconSearch.lua")
 spec.enable()
 
