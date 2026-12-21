@@ -24,7 +24,9 @@ eq(ns.Data.RepQuestFixes[93828].minRep[2], 0)
 eq(ns.Data.RepQuestFixes[98918].quest.npc, 275273)
 local summit = ns.Data.RepQuestFixes[93314]
 eq(summit.quest.npc, 278025, "The Gods of the Summit starts from Jereman"); eq(summit.rep[1][1], 2765); eq(summit.rep[1][2], 200); eq(summit.rep[2][1], 609)
-for _, id in ipairs({ 99600, 99602 }) do eq(ns.Data.RepQuestFixes[id].rep[1][1], 2765, id .. " faction"); eq(ns.Data.RepQuestFixes[id].quest.npc, nil, id .. " giver is not sourced") end
+for _, id in ipairs({ 99600, 99602 }) do eq(ns.Data.RepQuestFixes[id].rep[1][1], 2765, id .. " faction") end
+eq(ns.Data.RepQuestFixes[99600].quest.npc, 278025, "Jereman gives The Darkness Below")
+eq(ns.Data.RepQuestFixes[99602].quest.npc, 278025, "Jereman gives The Wild King Must Die")
 local owl = ns.Data.RepQuestFixes[97267]
 eq(owl.rep[1][1], 2819); eq(owl.rep[1][2], 1500); eq(owl.startItem, 275985, "the statuette starts its own quest"); eq(owl.repeatable, nil, "not sourced as repeatable")
 eq(F[3].home, "Barrow Deeps entrance, Winterspring"); ok(F[3].note:find("Friendly") and F[3].note:find("1,500"), "The Watchers note names the trash cap and the statuette")
@@ -115,7 +117,7 @@ for _, id in ipairs({ 92743, 92754, 92818, 92755, 92814, 92817, 1367, 1368, 1382
 for _, id in ipairs({ 92841, 92844, 92846, 92847, 92873, 92893, 92894, 93066, 93196, 93035, 93037, 93044, 93045, 93062, 93125, 96782 }) do
     eq(fx[id] and fx[id].side, "both", id .. " side (ATT and ForeverDB)")
 end
-eq(fx[93122] and fx[93122].side, nil, "Checking Things Out keeps Questie's mask (no Forever sighting of its giver)")
+eq(fx[93122].side, "both", "Checking Things Out is open to both sides like the rest of its chain")
 for _, fix in pairs(fx) do ok(not (fix.maxRep and (fix.maxRep[1] == 92 or fix.maxRep[1] == 93)), "the centaur rivalry gates no quest") end
 for _, id in ipairs({ 8041, 8240, 9208, 9210, 8053, 8184, 8195 }) do ok(covered(byId[270], id), id .. " is not live for the Zandalar Tribe") end
 for _, id in ipairs({ 6642, 6646, 7604, 7736, 7737, 8241, 8242, 8858 }) do ok(covered(byId[59], id), id .. " is not live for the Thorium Brotherhood") end
