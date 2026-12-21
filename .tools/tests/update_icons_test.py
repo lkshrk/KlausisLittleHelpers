@@ -3,7 +3,6 @@ import importlib.util
 import json
 import os
 import pathlib
-import re
 import subprocess
 import sys
 import tempfile
@@ -15,6 +14,7 @@ SCRIPTS = pathlib.Path(__file__).resolve().parents[2] / 'scripts'
 sys.path.insert(0, str(SCRIPTS))
 icons = importlib.import_module('klhdata.icons')
 fetch = importlib.import_module('klhdata.iconfetch')
+iconpack = importlib.import_module('klhdata.iconpack')
 questions = importlib.import_module('klhdata.questions')
 lists = importlib.import_module('klhdata.iconlists')
 report = importlib.import_module('klhdata.report')
@@ -70,12 +70,10 @@ class IconsTest(unittest.TestCase):
         return set(self.lists[build]), "ManifestInterfaceData"
 
     def names(self, ids):
-        body = "".join('[%d]="icon %d",' % (i, i) for i in ids)
-        (self.root / "Data" / "IconNames.lua").write_text("ns.IconNames = {\n%s\n}\n" % body)
+        iconpack.write(self.root / "Data" / "IconNames.lua", {"names": {i: "icon %d" % i for i in ids}})
 
     def tags(self, ids):
-        body = "".join('[%d]="tag",' % i for i in ids)
-        (self.root / "Data" / "IconVisualTags.lua").write_text("ns.IconVisualTags = {\n%s\n}\n" % body)
+        iconpack.write(self.root / "Data" / "IconVisualTags.lua", {"tags": {i: "tag" for i in ids}, "tagsForever": {}})
 
     def step(self, group, name, argv, **kw):
         self.calls.append((name, argv))
@@ -551,15 +549,14 @@ class CatalogScriptTest(unittest.TestCase):
                 "--build", "a", "--build", "b", "--output", str(out)]
         env = dict(os.environ, XDG_CACHE_HOME=str(root))
         subprocess.run(argv, env=env, check=True, capture_output=True)
-        ids = [int(i) for i in re.findall(r"\[(\d+)\]=", out.read_text())]
-        self.assertEqual(ids, [1, 2, 3, 4, 5, 134400])
+        self.assertEqual(sorted(iconpack.read(out)["names"]), [1, 2, 3, 4, 5, 134400])
         (root / "klh" / "wago" / "b" / "ItemAppearance.csv").unlink()
         failed = subprocess.run(argv, env=env, capture_output=True, text=True)
         self.assertNotEqual(failed.returncode, 0)
         self.assertIn("ItemAppearance.csv is not cached", failed.stderr)
         (root / "klh" / "wago" / "b" / "ItemAppearance.404").write_text("")
         subprocess.run(argv, env=env, check=True, capture_output=True)
-        self.assertIn("[5]=", out.read_text())
+        self.assertIn(5, iconpack.read(out)["names"])
 
 
 class MergeTrimTest(unittest.TestCase):
@@ -577,19 +574,18 @@ class MergeTrimTest(unittest.TestCase):
         printing = mock.patch("builtins.print")
         self.print = printing.start()
         self.addCleanup(printing.stop)
-        self.merge.OUT.write_text('local _, ns = ...\nns.IconVisualTags = {\n[1]="a",\n[2]="b",\n}\n'
-                                  'if not ns.IS_FOREVER then return end\nlocal t = ns.IconVisualTags\n'
-                                  't[2]="c"\n')
+        iconpack.write(self.merge.OUT, {"tags": {1: "a", 2: "b"}, "tagsForever": {2: "c"}})
 
     def listed(self, ids):
-        self.merge.NAMES.write_text("ns.IconNames = {\n%s\n}\n" % "".join('[%d]="x",' % i for i in ids))
+        iconpack.write(self.merge.NAMES, {"names": {i: "x" for i in ids}})
 
     def tags_kept(self):
-        text = self.merge.OUT.read_text()
+        packed = iconpack.read(self.merge.OUT)
+        kept = {("all", i, t) for i, t in packed["tags"].items()}
+        kept |= {("wowf", i, t) for i, t in packed["tagsForever"].items()}
         if self.merge.SHELF.is_file():
-            text += "".join('[%s]="%s",' % (i, t) if e == "all" else 't[%s]="%s"' % (i, t)
-                            for i, e, t in (r.split("\t") for r in self.merge.SHELF.read_text().splitlines()))
-        return {m for m in ('[2]="b"', 't[2]="c"') if m in text}
+            kept |= {(e, int(i), t) for i, e, t in (r.split("\t") for r in self.merge.SHELF.read_text().splitlines())}
+        return kept & {("all", 2, "b"), ("wowf", 2, "c")}
 
     def test_a_run_killed_at_any_write_loses_no_tag(self):
         real = self.merge.paths.write_text
@@ -614,7 +610,7 @@ class MergeTrimTest(unittest.TestCase):
                         self.merge.main(["merge.py", "--trim"])
                     except KeyboardInterrupt:
                         pass
-                self.assertEqual(self.tags_kept(), {'[2]="b"', 't[2]="c"'}, (back, stop))
+                self.assertEqual(self.tags_kept(), {("all", 2, "b"), ("wowf", 2, "c")}, (back, stop))
 
     def test_trim_back_into_the_file_from_the_shelf_writes_both(self):
         self.listed([1])
@@ -642,14 +638,36 @@ class MergeTrimTest(unittest.TestCase):
     def test_unlisted_tags_wait_on_the_shelf_and_come_back(self):
         self.listed([1])
         self.assertEqual(self.merge.main(["merge.py", "--trim"]), 0)
-        self.assertNotIn("[2]", self.merge.OUT.read_text())
+        packed = iconpack.read(self.merge.OUT)
+        self.assertNotIn(2, packed["tags"])
+        self.assertNotIn(2, packed["tagsForever"])
         self.assertEqual(self.merge.SHELF.read_text(), "2\tall\tb\n2\twowf\tc\n")
         self.listed([1, 2])
         self.merge.main(["merge.py", "--trim"])
-        text = self.merge.OUT.read_text()
-        self.assertIn('[2]="b",', text)
-        self.assertIn('t[2]="c"', text)
+        packed = iconpack.read(self.merge.OUT)
+        self.assertEqual(packed["tags"][2], "b")
+        self.assertEqual(packed["tagsForever"][2], "c")
         self.assertEqual(self.merge.SHELF.read_text(), "")
+
+
+class IconPackTest(unittest.TestCase):
+    def test_entries_come_back_through_the_lua_escapes(self):
+        d = tempfile.TemporaryDirectory()
+        self.addCleanup(d.cleanup)
+        path = pathlib.Path(d.name) / "Packed.lua"
+        tables = {"display": {7: 'a\x00b "q" \\ caf\u00e9', 3: "x=y"}, "empty": {}}
+        iconpack.write(path, tables, ["if ns.IS_FOREVER then return end"])
+        text = path.read_text(encoding="ascii")
+        self.assertEqual(text, 'local _, ns = ...\nif ns.IS_FOREVER then return end\n'
+                               'ns.IconPacked = ns.IconPacked or {}\nns.IconPacked.display = "\\\n'
+                               '3=x=y\\\n7=a\\000b \\034q\\034 \\092 caf\\195\\169\\\n"\n'
+                               'ns.IconPacked.empty = "\\\n"\n')
+        self.assertEqual(iconpack.read(path), tables)
+        self.assertEqual(list(pathlib.Path(d.name).glob("*.tmp")), [])
+
+    def test_a_newline_in_a_value_is_refused(self):
+        with self.assertRaises(ValueError):
+            iconpack.text({"names": {1: "a\nb"}})
 
 
 if __name__ == "__main__":

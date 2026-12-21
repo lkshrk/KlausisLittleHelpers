@@ -8,7 +8,7 @@ import shutil
 import urllib.request
 from datetime import date
 
-from . import iconlists, paths, questions, wago
+from . import iconlists, iconpack, paths, questions, wago
 
 URL = "https://github.com/wowdev/wow-listfile/releases/latest/download/community-listfile.csv"
 MIN_SIZE = 1000000
@@ -61,12 +61,12 @@ def listfile(group):
     return None
 
 
-def lua_ids(name):
-    return {int(m) for m in re.findall(r"\[(\d+)\]=", (paths.REPO / name).read_text(encoding="utf-8"))}
+def packed_ids(name):
+    return {i for table in iconpack.read(paths.REPO / name).values() for i in table}
 
 
 def untagged():
-    return sorted(lua_ids("Data/IconNames.lua") - lua_ids("Data/IconVisualTags.lua"))
+    return sorted(packed_ids("Data/IconNames.lua") - packed_ids("Data/IconVisualTags.lua"))
 
 
 def held(path):

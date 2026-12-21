@@ -100,6 +100,8 @@ Data\IconVisualTags.lua
 Data\IconSearchLower.lua
 Data\IconDisplayNamesRetail.lua [AllowLoadGameType standard]
 Data\IconDisplayNamesForever.lua [AllowLoadGameType camelot]
+Data\IconIDsRetail.lua [AllowLoadGameType standard]
+Data\IconIDsForever.lua [AllowLoadGameType camelot]
 Data\Writs.lua [AllowLoadGameType camelot]
 Data\WaylaidCrates.lua [AllowLoadGameType camelot]
 Data\Recipes.lua [AllowLoadGameType camelot]
@@ -252,7 +254,10 @@ Features\WritCrate\UI\Controls.lua [AllowLoadGameType camelot]
 Features\WritCrate\UI\PlanPane.lua [AllowLoadGameType camelot]
 Features\WritCrate\UI\Page.lua [AllowLoadGameType camelot]
 Features\WritCrate\WritCratePlanner.lua [AllowLoadGameType camelot]
+Features\IconSearch\Data.lua
 Features\IconSearch\Index.lua
+Features\IconSearch\UI\Grid.lua
+Features\IconSearch\UI\Page.lua
 Features\IconSearch\IconSearch.lua
 Features\Soulstone\SoulstoneLogic.lua [AllowLoadGameType camelot]
 Features\Soulstone\SoulstoneGame.lua [AllowLoadGameType camelot]

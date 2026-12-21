@@ -25,4 +25,5 @@ return {
     columnHeader = function(o, L) return o.height == L.HEADER_H and o.parent ~= nil and o.parent.height == L.HEADER_H end,
     twoLineRow = function(o, L) return o.height == 36 or o.height == L.HEADER_H end,
     statCell = function(o, L) return o.height == ns.UI.Grid.Height(2) - L.HEADER_H end,
+    iconCell = function(o) return o.width == ns.IconGrid.CELL and o.height == ns.IconGrid.CELL end,
 }

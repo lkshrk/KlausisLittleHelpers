@@ -7,7 +7,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from klhdata import fingerprint, paths  # noqa: E402
+from klhdata import fingerprint, iconpack, paths  # noqa: E402
 
 REPO = Path(__file__).resolve().parents[2]
 WORK = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "klh" / "icon-visual" / "work"
@@ -91,9 +91,8 @@ def judge(items, size):
 def read_old(fresh):
     if fresh:
         return {}, {}
-    text = OUT.read_text()
-    main_t = {int(k): v for k, v in re.findall(r"^\[(\d+)\]=\"([^\"]*)\"", text, re.M)}
-    forever = {int(k): v for k, v in re.findall(r"^t\[(\d+)\]=\"([^\"]*)\"", text, re.M)}
+    packed = iconpack.read(OUT)
+    main_t, forever = packed.get("tags", {}), packed.get("tagsForever", {})
     if SHELF.is_file():
         for line in SHELF.read_text(encoding="ascii").splitlines():
             i, edition, tags = line.split("\t")
@@ -103,16 +102,14 @@ def read_old(fresh):
 
 def layout(main_t, forever):
     """(OUT text, SHELF text, ids written, overrides written, ids shelved)."""
-    listed = {int(i) for i in re.findall(r"\[(\d+)\]=", NAMES.read_text())}
-    lines = ["local _, ns = ...", "ns.IconVisualTags = {"]
-    lines += [f'[{i}]="{main_t[i]}",' for i in sorted(main_t) if i in listed]
-    lines += ["}", "if not ns.IS_FOREVER then return end", "local t = ns.IconVisualTags"]
-    lines += [f't[{i}]="{forever[i]}"' for i in sorted(forever) if i in listed]
+    listed = set(iconpack.read(NAMES).get("names", {}))
+    text = iconpack.text({"tags": {i: v for i, v in main_t.items() if i in listed},
+                          "tagsForever": {i: v for i, v in forever.items() if i in listed}})
     shelf = sorted([(i, "all", v) for i, v in main_t.items() if i not in listed]
                    + [(i, "wowf", v) for i, v in forever.items() if i not in listed])
     kept = sum(1 for i in main_t if i in listed)
     overrides = sum(1 for i in forever if i in listed)
-    return ("\n".join(lines) + "\n", "".join("%d\t%s\t%s\n" % row for row in shelf),
+    return (text, "".join("%d\t%s\t%s\n" % row for row in shelf),
             kept, overrides, len(shelf))
 
 

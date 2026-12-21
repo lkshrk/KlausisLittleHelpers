@@ -1,8 +1,16 @@
+local Pack = setfenv(assert(loadfile(".tools/tests/icon_pack.lua")), getfenv(1))()
+ns.IS_FOREVER = false
 addon("Data/IconNames.lua")
 addon("Data/IconSearchLower.lua")
 addon("Data/IconVisualTags.lua")
+addon("Features/IconSearch/Data.lua")
 addon("Features/IconSearch/Index.lua")
-local S = ns.IconSearch
+local S, D, P = ns.IconSearch, ns.IconData, ns.IconPacked
+local function Rows(text)
+    local n = 0
+    for _ in (text or ""):gmatch("\n%d+=") do n = n + 1 end
+    return n
+end
 local icons = { 132089, 132090, 132089, "INTERFACE\\ICONS\\ABILITY_AMBUSH", "INTERFACE\\ICONS\\INV_MISC_QUESTIONMARK", 123 }
 local provider = {
     GetNumIcons = function() return #icons end,
@@ -15,28 +23,25 @@ eq(S.Query("  STRIKE  "), "strike")
 eq(S.Query("\195\129BC"), "\195\161bc")
 S.Add(names, 132089, "\195\129rbol")
 eq(#S.Filter(provider, "\195\161rbol", names), 1)
-local tag = ns.IconVisualTags[123]
-ns.IconVisualTags[123] = "green tattered cloth"
+local tags = P.tags
+P.tags = tags .. "123=green tattered cloth\n"
 eq(#S.Filter(provider, "red green", {}), 0)
-ns.IconVisualTags[123] = tag
+P.tags = tags
 eq(#S.Filter(provider, "strike", names), 2)
 eq(#S.Filter(provider, "ambush", names), 1)
 eq(#S.Filter(provider, "questionmark", names), 1)
 eq(#S.Filter(provider, "[", names), 0)
-local tagged = 0
-for _ in pairs(ns.IconVisualTags) do tagged = tagged + 1 end
+local tagged, named = Rows(P.tags), Rows(P.names)
 eq(tagged, 33220, "visual catalog coverage")
-local named = 0
-for _ in pairs(ns.IconNames) do named = named + 1 end
 eq(named, 33316, "picker icon catalog")
-ok(ns.IconNames[134400] ~= nil, "question mark named")
-local retailTags = ns.IconVisualTags[135794]
+ok(D.Name(134400) ~= nil, "question mark named")
+local retailTags = D.Tags(135794)
 ns.IS_FOREVER = true
 addon("Data/IconVisualTags.lua")
-ok(ns.IconVisualTags[135794] ~= retailTags, "edition-specific visual tags")
+ok(D.Tags(135794) ~= retailTags, "edition-specific visual tags")
 ns.IS_FOREVER = false
 addon("Data/IconVisualTags.lua")
-eq(ns.IconVisualTags[135794], retailTags)
+eq(D.Tags(135794), retailTags)
 eq(S.Filter(provider, "purple mask", {})[1], 132089)
 eq(S.Filter(provider, "mask purple", {})[1], 132089)
 eq(#S.Filter(provider, "purple nonexistent", {}), 0)
@@ -49,28 +54,31 @@ local catalogProvider = {
 }
 for _, forever in ipairs({ false, true }) do
     ns.IS_FOREVER = forever
-    ns.IconDisplayNames = nil
+    P.display = nil
     addon("Data/IconDisplayNamesRetail.lua")
-    local retail = ns.IconDisplayNames
+    local retail = P.display
     addon("Data/IconDisplayNamesForever.lua")
-    if forever then ok(retail == nil and ns.IconDisplayNames ~= nil)
-    else eq(ns.IconDisplayNames, retail) end
-    local count = 0
-    for _ in pairs(ns.IconDisplayNames) do count = count + 1 end
-    ok(count > (forever and 4000 or 25000))
+    if forever then ok(retail == nil and P.display ~= nil)
+    else eq(P.display, retail) end
+    ok(Rows(P.display) > (forever and 4000 or 25000))
     eq(S.Filter(catalogProvider, "hearthstone", {})[1], 134414)
     eq(S.Filter(catalogProvider, "thunderfury, blessed blade", {})[1], 135349)
     eq(S.Filter(catalogProvider, "fireball", {})[1], 135812)
     eq(S.Filter(catalogProvider, "frostbolt", {})[1], 135846)
 end
-ns.IconDisplayNames = { [132089] = "first\000second" }
+ns.IS_FOREVER = false
+addon("Data/IconVisualTags.lua")
+local display = P.display
+P.display = Pack({ [132089] = "first\000second" })
 eq(#S.Filter(provider, "firstsecond", {}), 0)
 eq(#S.Filter(provider, "second", {}), 1)
-ns.IconDisplayNames = nil
+P.display = nil
 local spec
 ns.RegisterFeature = function(s) spec = s end
+ns.IconPage = { HubSection = { id = "icons" } }
 addon("Features/IconSearch/IconSearch.lua")
 ok(spec.alwaysOn)
+eq(spec.hub.section, ns.IconPage.HubSection, "the feature registers the Icon Search page")
 local mixin = { OnShow = function() end, OnHide = function() end }
 _G.IconSelectorPopupFrameTemplateMixin = mixin
 _G.hooksecurefunc = function(obj, key, fn)
@@ -127,3 +135,120 @@ eq(provider.GetNumIcons, native)
 mixin.OnShow(frame)
 eq(box:GetText(), "")
 eq(provider:GetNumIcons(), #icons)
+
+do
+    local ids = P.ids
+    P.ids = Pack({ [132090] = "53,96,2589;40|232455", [132091] = "|7,8" })
+    local spellIds, spellTotal, itemIds, itemTotal = S.IDs(132090)
+    eq(table.concat(spellIds, ","), "53,96,2589"); eq(spellTotal, 40, "the generator's total after the semicolon")
+    eq(table.concat(itemIds, ","), "232455"); eq(itemTotal, 1)
+    local lines
+    local api, items = _G.C_Spell, _G.C_Item
+    local style, hex = ns.UI.Style, ns.UI.HexCode
+    ns.UI.Style, ns.UI.HexCode = { Color = function() return 0.5, 0.5, 0.5 end }, function() return "808080" end
+    _G.C_Spell = { GetSpellName = function(id) return ({ [96] = "Backstab" })[id] end }
+    _G.C_Item = { GetItemNameByID = function(id) return ({ [8] = "Gold Ring" })[id] end }
+    local function Flat(list)
+        local out = {}
+        for _, l in ipairs(list) do
+            local right = l.right and " = " .. l.right:gsub("|cff%x%x%x%x%x%x(.-)|r", "<%1>") or ""
+            out[#out + 1] = (l.gold and "gold " or l.grey and "grey " or l.label and "label " or "") .. l.left .. right
+        end
+        return table.concat(out, "|")
+    end
+    eq(Flat(S.TipLines(132090)), "gold Backstab|grey ability_backstab|label Icon ID = 132090|label Spell IDs = 53, 96, 2589< +37>"
+        .. "|label Item ID = 232455", "the first named spell names the icon; icon id first; at most three ids, the rest as +N; one id is singular")
+    eq(Flat(S.TipLines(132091)), "gold Gold Ring|grey ability_bullrush|label Icon ID = 132091|label Item IDs = 7, 8",
+        "an item names it when no spell does; no spell row without spell ids")
+    _G.C_Spell, _G.C_Item = nil, nil
+    eq(Flat(S.TipLines(132090)):match("^[^|]*|[^|]*"), "gold ability_backstab|label Icon ID = 132090",
+        "no friendly name: the file name is the title, not repeated, nothing made up")
+    lines = S.TipLines("INTERFACE\\ICONS\\ABILITY_BACKSTAB")
+    eq(lines[1].left, "ability_backstab", "a path finds its file id"); eq(lines[2].right, "132090")
+    P.ids = nil
+    eq(Flat(S.TipLines(132090)), "gold ability_backstab|label Icon ID = 132090", "no id table: the file name and the icon id")
+    eq(Flat(S.TipLines("some_custom_icon")), "gold some_custom_icon", "a path without a file id: only its name")
+    eq(S.TipLines(nil), nil)
+    _G.C_Spell, _G.C_Item = api, items
+    ns.UI.Style, ns.UI.HexCode = style, hex
+    P.ids = ids
+end
+
+do
+    local ids, client = P.ids, ns.IS_FOREVER
+    local function Load(forever, file)
+        P.ids, ns.IS_FOREVER = nil, forever
+        addon(file)
+        return P.ids
+    end
+    local forever = Load(true, "Data/IconIDsForever.lua")
+    local retail = Load(false, "Data/IconIDsRetail.lua")
+    eq(Load(false, "Data/IconIDsForever.lua"), nil, "each client loads only its own table")
+    local pattern = "^[%d,]*;?%d*$"
+    for _, text in ipairs({ forever, retail }) do
+        local rows, bad = 0, 0
+        for _, row in text:gmatch("\n(%d+)=([^\n]*)") do
+            rows = rows + 1
+            local spells, items = row:match("^([^|]*)|(.*)$")
+            if not spells or not spells:match(pattern) or not items:match(pattern) or spells .. items == "" then bad = bad + 1 end
+        end
+        ok(rows > 4000, "ids for thousands of icons"); eq(bad, 0, "every row is spell ids and item ids, each with an optional total")
+    end
+    for _, text in ipairs({ forever, retail }) do
+        P.ids = text
+        eq(S.IDs(132090)[1], "53", "Backstab's icon starts with Backstab 53 on both clients")
+    end
+    P.ids, ns.IS_FOREVER = ids, client
+end
+
+do
+    local all = {}
+    for id in P.names:gmatch("\n(%d+)=") do all[#all + 1] = tonumber(id) end
+    P.display = display
+    local big = { GetNumIcons = function() return #all end, GetIconByIndex = function(_, i) return all[i] end }
+    local unique = S.Unique(big)
+    eq(#unique.icons, #all, "each icon once")
+    for _, query in ipairs({ "zzzq", "sword" }) do
+        collectgarbage("collect")
+        collectgarbage("stop")
+        local before = collectgarbage("count")
+        local found = S.Filter(big, query, {}, unique)
+        local used = collectgarbage("count") - before
+        collectgarbage("restart")
+        ok(used < 512, ("a search over the whole catalog makes little garbage: %s %d KB"):format(query, used))
+        eq(#found, #S.Filter(big, query, {}), "the same result without the cached list")
+    end
+    P.display = nil
+end
+
+do
+    local queue, now, many = {}, 0, {}
+    for i = 1, 400 do many[i] = 140000 + i end
+    local big = { GetNumIcons = function() return #many end, GetIconByIndex = function(_, i) return many[i] end }
+    local unique = S.Unique(big)
+    local savedTimer, savedClock = _G.C_Timer, _G.debugprofilestop
+    _G.C_Timer = { After = function(_, fn) queue[#queue + 1] = fn end }
+    _G.debugprofilestop = function() now = now + 1; return now end
+    local result
+    ns.Async.Run("icon_search_results", function() return S.Results(big, "", {}, unique) end, function(_, value) result = value end)
+    eq(result, nil, "listing a known unique set yields inside a job")
+    while queue[1] do table.remove(queue, 1)() end
+    eq(result and #result, 399, "and lists every icon but the first")
+    _G.C_Timer, _G.debugprofilestop = savedTimer, savedClock
+end
+
+do
+    local queue, now, paths, lookups = {}, 0, {}, 0
+    for i = 1, 40 do paths[i] = "Interface\\Icons\\klh_missing_" .. i end
+    local loose = { GetNumIcons = function() return #paths end, GetIconByIndex = function(_, i) return paths[i] end }
+    local savedTimer, savedClock, savedFileID = _G.C_Timer, _G.debugprofilestop, D.FileID
+    _G.C_Timer = { After = function(_, fn) queue[#queue + 1] = fn end }
+    _G.debugprofilestop = function() return now end
+    D.FileID = function(name) lookups = lookups + 1; now = now + 1; return savedFileID(name) end
+    local result
+    ns.Async.Run("icon_search_misses", function() return S.Unique(loose) end, function(_, value) result = value end)
+    ok(lookups <= ns.Async.BUDGET + 1, "a slice stops soon after its missed file names use the budget: " .. lookups)
+    while queue[1] do table.remove(queue, 1)() end
+    eq(result and #result.keys, 40, "and every path is still listed")
+    _G.C_Timer, _G.debugprofilestop, D.FileID = savedTimer, savedClock, savedFileID
+end

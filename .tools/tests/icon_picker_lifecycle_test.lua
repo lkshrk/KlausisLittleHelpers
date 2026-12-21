@@ -2,17 +2,37 @@ local function noop() end
 local question = "INTERFACE\\ICONS\\INV_MISC_QUESTIONMARK"
 local S = {
     Names = function() return {} end,
+    TipLines = function(icon) return { { left = tostring(icon) } } end,
     Query = function(text) return text end,
     Key = function(icon) return icon == question and 134400 or icon end,
-    Filter = function(provider, query)
+    Filter = function(_, query, _, unique)
         local results = {}
-        for i = 1, provider:GetNumIcons() do
-            local icon = provider:GetIconByIndex(i)
+        for _, icon in ipairs(unique.icons) do
+            ns.Async.Yield()
             if query == "all" or query == tostring(icon) then results[#results + 1] = icon end
         end
         return results
     end,
 }
+local uniques = 0
+S.Unique = function(provider)
+    uniques = uniques + 1
+    local icons = {}
+    for i = 1, provider:GetNumIcons() do
+        ns.Async.Yield()
+        icons[#icons + 1] = provider:GetIconByIndex(i)
+    end
+    return { icons = icons }
+end
+S.QuestionMark = function() return 134400 end
+S.Results = function(provider, query, names, unique)
+    local first, results = S.Key(provider:GetIconByIndex(1)), {}
+    for _, icon in ipairs(S.Filter(provider, query, names, unique or S.Unique(provider))) do
+        local key = S.Key(icon)
+        if key ~= first and key ~= S.QuestionMark() then results[#results + 1] = icon end
+    end
+    return results
+end
 ns.IconSearch = S
 local spec
 ns.RegisterFeature = function(value) spec = value end
@@ -52,7 +72,13 @@ ns.UI = { Textures = { Asset = function() return 134400 end }, SearchBox = funct
 end }
 local timers = {}
 _G.C_Timer = { After = function(_, fn) fn() end }
-assert(loadfile("Features/IconSearch/IconSearch.lua"))(nil, ns)
+local tips = {}
+ns.UI.ShowLinesTooltip = function(owner, lines) tips[#tips + 1] = { owner = owner, lines = lines } end
+ns.UI.HideTooltip = function() tips[#tips + 1] = "hide" end
+ns.IconPage = { HubSection = {} }
+addon("Core/Async.lua")
+addon("Features/IconSearch/Data.lua")
+addon("Features/IconSearch/IconSearch.lua")
 spec.enable()
 
 local function Provider(values)
@@ -177,4 +203,122 @@ do
     local bare = { IconSelector = Widget(), BorderBox = {} }
     S.Open(bare); S.Open(bare); S.Close(bare)
     ok(true, "a picker without the icon type dropdown is left alone")
+end
+
+do
+    local function Button(icon)
+        local b = Widget()
+        function b:GetSelection() return icon end
+        return b
+    end
+    local frame, selector = Picker(false, nil)
+    local early = Button(17)
+    function selector:EnumerateButtons()
+        local list, i = { early }, 0
+        return function() i = i + 1 return list[i] end, nil, nil
+    end
+    function selector:RunSetup() end
+    S.Open(frame)
+    tips = {}
+    early.scripts.OnEnter(early)
+    eq(tips[1].owner, early, "a button drawn before the hook shows a tooltip"); eq(tips[1].lines[1].left, "17", "naming its own icon")
+    early.scripts.OnLeave(early); eq(tips[2], "hide")
+    local later = Button(18)
+    selector:RunSetup(later, 2)
+    later.scripts.OnEnter(later)
+    eq(tips[3].lines[1].left, "18", "a button set up later gets one too")
+    local enter = later.scripts.OnEnter
+    selector:RunSetup(later, 3)
+    eq(later.scripts.OnEnter, enter, "a reused button is hooked once")
+    S.Close(frame)
+end
+
+do
+    local slices, searches, now = {}, {}, 0
+    _G.C_Timer = { After = function(delay, fn)
+        local queue = delay == 0 and slices or searches
+        queue[#queue + 1] = fn
+    end }
+    _G.debugprofilestop = function() now = now + 1; return now end
+    local function Drain()
+        local n = 0
+        while slices[1] do table.remove(slices, 1)(); n = n + 1 end
+        return n
+    end
+    local frame, selector = Picker(false)
+    local many = { question }
+    for i = 1, 300 do many[#many + 1] = 1000 + i end
+    frame.iconDataProvider = Provider(many)
+    frame.selectedIcon = nil
+    frame:Bind()
+    local p = frame.iconDataProvider
+    local nativeNum = p.GetNumIcons
+    S.Open(frame)
+    uniques = 0
+    host.box:SetText("1005")
+    table.remove(searches, 1)()
+    eq(#selector.visible, 301, "a search runs as a job: the grid keeps its list meanwhile")
+    eq(p.GetNumIcons, nativeNum, "and the provider its own methods")
+    ok(Drain() > 1, "the filter runs over several frames")
+    eq(#selector.visible, 2, "then the grid shows the matches"); eq(selector.visible[2], 1005)
+    host.box:SetText("1007")
+    table.remove(searches, 1)()
+    eq(selector.visible[2], 1005, "a new search keeps the old matches until it ends")
+    host.box:SetText("1009")
+    table.remove(searches, 1)()
+    local binds = 0
+    hooksecurefunc(selector, "SetSelectionsDataProvider", function() binds = binds + 1 end)
+    Drain()
+    eq(binds, 1, "a newer query replaces the older one: one result drawn")
+    eq(selector.visible[2], 1009)
+    eq(uniques, 1, "the provider is walked once per open, not per query")
+    p:SetIconTypes(many)
+    Drain()
+    eq(uniques, 2, "a new icon type walks it again")
+    eq(selector.visible[2], 1009)
+    host.box:SetText("1011")
+    table.remove(searches, 1)()
+    binds = 0
+    S.Close(frame)
+    eq(binds, 1, "closing rebinds the native list once")
+    Drain()
+    eq(binds, 1, "and cancels the running search")
+    eq(p.GetNumIcons, nativeNum)
+    selector:UpdateSelections()
+    eq(#selector.visible, 301)
+
+    local combat, waits = true, {}
+    _G.InCombatLockdown = function() return combat end
+    ns.UI.Defer = function(key, fn) waits[#waits + 1] = { key, fn } end
+    local function EndCombat()
+        combat = false
+        for _, w in ipairs(waits) do w[2]() end
+        waits = {}
+        Drain()
+    end
+    S.Open(frame)
+    host.box:SetText("1005")
+    table.remove(searches, 1)()
+    Drain()
+    eq(#selector.visible, 301, "a search in combat keeps the full list shown")
+    eq(#waits, 1, "and waits for the end of combat")
+    EndCombat()
+    eq(#selector.visible, 2, "then shows the matches"); eq(selector.visible[2], 1005)
+    combat = true
+    host.box:SetText("1007")
+    table.remove(searches, 1)()
+    Drain()
+    eq(selector.visible[2], 1005, "a later search in combat keeps the last matches shown")
+    EndCombat()
+    eq(selector.visible[2], 1007, "and applies after it")
+    combat = true
+    host.box:SetText("1009")
+    table.remove(searches, 1)()
+    host.box:SetText("")
+    eq(#selector.visible, 301, "clearing the search in combat restores the full list at once")
+    EndCombat()
+    eq(#selector.visible, 301, "and the cancelled search draws nothing after combat")
+    S.Close(frame)
+    _G.InCombatLockdown, ns.UI.Defer = nil, nil
+    _G.debugprofilestop = nil
 end

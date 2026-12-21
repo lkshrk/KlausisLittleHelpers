@@ -53,9 +53,10 @@ graph LR
 | `Data/Recipes.lua` | `scripts/recipes-data.py` | `ns.Data.Recipes` | only `Features/CraftDemand/DemandCatalog.lua` |
 | `Data/Terrain.lua` | `scripts/terrain/terrain.py` | `ns.Terrain` | `RouteZones` and `RoutePath` look it up; `RouteTerrain`, `RouteTerrainGrid`, `RouteTerrainField` and `RouteTerrainNear` take it as an argument |
 | `Data/Cities.lua` | `scripts/terrain/cities.py` | `ns.Data.Cities` | `RouteCities`, `RoutePath` (city lines in `RoutePathCity`) |
-| `Data/IconNames.lua` | `scripts/icon-catalog.py` | `ns.IconNames` | Icon Search |
-| `Data/IconDisplayNamesRetail.lua`, `Data/IconDisplayNamesForever.lua` | `scripts/icon-display-names.py` | `ns.IconDisplayNames` | Icon Search |
-| `Data/IconVisualTags.lua` | `scripts/icon-visual/build.py`, `merge.py` | `ns.IconVisualTags` | Icon Search |
+| `Data/IconNames.lua` | `scripts/icon-catalog.py` | `ns.IconPacked.names` | Icon Search |
+| `Data/IconDisplayNamesRetail.lua`, `Data/IconDisplayNamesForever.lua` | `scripts/icon-display-names.py` | `ns.IconPacked.display` | Icon Search |
+| `Data/IconIDsRetail.lua`, `Data/IconIDsForever.lua` | `scripts/icon-display-names.py` | `ns.IconPacked.ids` | Icon Search (picker tooltip) |
+| `Data/IconVisualTags.lua` | `scripts/icon-visual/build.py`, `merge.py` | `ns.IconPacked.tags`, `tagsForever` | Icon Search |
 | `Data/IconSearchLower.lua` | `scripts/icon-search-lower.py` | `ns.IconLowercase` | Icon Search |
 | `Features/RepFinder/Data/Factions.lua` | by hand | `ns.Data.RepFactions` | Rep Finder, `rep-quests.py`, `rep-rewards.py` |
 | `Features/RepFinder/Data/QuestFixes.lua` | by hand | `ns.Data.RepQuestFixes` | Rep Finder, `rep-quests.py` |
@@ -77,12 +78,15 @@ python3 -I scripts/icon-visual/merge.py --trim
 
 #### Packed format
 
+The six `Data/Icon*.lua` files (all but `IconSearchLower.lua`) hold no table constructor: each sets one string per table on `ns.IconPacked`, one constant that is cheap to load and one object for the garbage collector. Keys: `names` (`IconNames.lua`), `tags` and `tagsForever` (`IconVisualTags.lua`, the Forever overrides), `display` and `ids` (each client's own file, behind its client guard). The string is lines of `id=value` in ascending numeric id order, written with backslash-newline continuation so the file keeps one entry per line: it starts and ends with a newline (the run-time lookups rely on both). Values are today's table values, Lua-escaped ASCII; display names stay NUL-joined, and an `ids` value is `spells|items` (either side may be empty). `scripts/klhdata/iconpack.py` (`write`, `read`) is the one writer and reader for the generators and the update tool.
 
+At run time `Features/IconSearch/Data.lua` (`ns.IconData`) never unpacks the strings: it looks single icons up in them and searches them in place, so the icon data stays at its load size for the session. See [Icon Search](<Icon Search.md>), Data loading.
 
 `merge.py --trim` keeps `Data/IconVisualTags.lua` to the catalog's IDs. Tags of IDs the catalog drops move to `scripts/icon-visual/unlisted-tags.tsv` (id, `all` or `wowf`, tags) and return when a later build lists the icon again, so no tagging work is lost. The update tool runs both after downloading the listfile and the tables.
 
 The two `Data/IconDisplayNames*.lua` files add English item and spell aliases. They map each positive icon file ID to a NUL-separated string of distinct, lowercase names; UTF-8 bytes outside ASCII are escaped in the Lua source. The inactive edition returns before creating its table. Filtering searches the string for the current icon, not each separate name or every DB2 row.
 
+The same run writes `Data/IconIDs*.lua` beside it (`--ids-output` to move it): per icon `{ spell ids, item ids }`, each the lowest 12 ids of named spells (`SpellMisc.SpellIconFileDataID`, `SpellName` not empty) or named items (`Item.IconFileDataID`, `ItemSparse.Display_lang` not empty) as `"53,96,..."`, then `;` and the total when there are more, without the placeholder icons the names table drops. Build 1.60.1.71542: 4200 icons, 209 KiB; 12.1.7.71586: 25221 icons, 1.5 MiB (every id would be about 3 MiB for the spells alone on retail).
 
 Download the English CSV exports of `Item`, `ItemSparse`, `SpellMisc`, and `SpellName` from `https://wago.tools/db2/<table>/csv?build=<build>` into a fresh directory for each build. Name them `<table>.csv`. Then run from the checkout:
 

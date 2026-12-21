@@ -10,7 +10,8 @@ TAXI = ["TaxiNodes", "TaxiPath", "TaxiPathNode"]
 DISPLAY_FOREVER = ["Item", "ItemSparse", "SpellMisc", "SpellName"]
 DISPLAY_RETAIL = ["Item", "ItemSparse", "SpellMisc", "SpellName"]
 FILES = ["Data/Recipes.lua", "Data/TaxiPaths.lua", "Data/IconDisplayNamesForever.lua",
-         "Data/IconDisplayNamesRetail.lua", "Data/IconSearchLower.lua"]
+         "Data/IconDisplayNamesRetail.lua", "Data/IconIDsForever.lua", "Data/IconIDsRetail.lua",
+         "Data/IconSearchLower.lua"]
 
 
 def number(build):

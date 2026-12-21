@@ -7,7 +7,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from klhdata import iconlists, paths  # noqa: E402
+from klhdata import iconlists, iconpack  # noqa: E402
 
 QUESTION_MARK = 134400
 
@@ -36,6 +36,4 @@ with args.listfile.open(encoding='utf-8-sig', newline='') as source:
         if match:
             icons[int(row[0])] = match[1].replace('_', ' ')
 print('picker icons %d, named %d' % (len(picker), len(icons)))
-lines = [f'[{i}]="{name}",' for i, name in sorted(icons.items())]
-chunks = [''.join(lines[start:start + 100]) + '\n' for start in range(0, len(lines), 100)]
-paths.write_text(args.output, ('local _, ns = ...\nns.IconNames = {\n' + ''.join(chunks) + '}\n'))
+iconpack.write(args.output, {'names': icons})

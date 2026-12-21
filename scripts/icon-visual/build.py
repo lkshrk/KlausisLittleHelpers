@@ -1,7 +1,6 @@
 import hashlib
 import importlib.util
 import json
-import re
 import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
@@ -11,14 +10,18 @@ REPO = Path(__file__).resolve().parents[2]
 _spec = importlib.util.spec_from_file_location("klh_paths", REPO / "scripts" / "klhdata" / "paths.py")
 paths = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(paths)
+_spec = importlib.util.spec_from_file_location("klh_iconpack", REPO / "scripts" / "klhdata" / "iconpack.py")
+iconpack = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(iconpack)
 CACHE = paths.cache("icon-visual")
 WORK = CACHE / "work"
 WOW = paths.game_root()
 EDITIONS = ("wow", "wowf")
 
 
-def ids_of(path):
-    return [int(m) for m in re.findall(r"\[(\d+)\]=", (REPO / path).read_text())]
+def ids_of(path, *keys):
+    tables = iconpack.read(REPO / path)
+    return sorted({i for key, table in tables.items() if not keys or key in keys for i in table})
 
 
 def extract(edition, ids):
@@ -75,7 +78,7 @@ def main():
         add_extra(groups, by_id, json.loads(Path(sys.argv[sys.argv.index("--extra") + 1]).read_text()))
     conflicts = sorted(i for i, d in by_id.items() if len(set(d.values())) > 1)
     tagged = set(ids_of("Data/IconVisualTags.lua"))
-    overridden = set(int(i) for i in re.findall(r"^t\[(\d+)\]=", (REPO / "Data" / "IconVisualTags.lua").read_text(), re.M))
+    overridden = set(ids_of("Data/IconVisualTags.lua", "tagsForever"))
     done = set()
     for i in tagged:
         if i in by_id and (i not in conflicts or i in overridden):

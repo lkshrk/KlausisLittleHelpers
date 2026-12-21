@@ -112,6 +112,7 @@ function G.Design(ctx)
     setfenv(assert(loadfile(".tools/tests/route_board_guards.lua")), getfenv(1))().Design(ctx)
     setfenv(assert(loadfile(".tools/tests/writs_page_guards.lua")), getfenv(1))().Design(ctx)
     setfenv(assert(loadfile(".tools/tests/crafting_page_guards.lua")), getfenv(1))().Design(ctx)
+    setfenv(assert(loadfile(".tools/tests/icon_page_guards.lua")), getfenv(1))().Design(ctx)
     setfenv(assert(loadfile(".tools/tests/today_page_guards.lua")), getfenv(1))().Design(ctx)
 end
 
@@ -119,6 +120,7 @@ function G.Tooltips(ctx)
     setfenv(assert(loadfile(".tools/tests/route_board_guards.lua")), getfenv(1))().Tooltips(ctx)
     setfenv(assert(loadfile(".tools/tests/writs_page_guards.lua")), getfenv(1))().Tooltips(ctx)
     setfenv(assert(loadfile(".tools/tests/crafting_page_guards.lua")), getfenv(1))().Tooltips(ctx)
+    setfenv(assert(loadfile(".tools/tests/icon_page_guards.lua")), getfenv(1))().Tooltips(ctx)
     setfenv(assert(loadfile(".tools/tests/today_page_guards.lua")), getfenv(1))().Tooltips(ctx)
     local W, Hover = ctx.W, ctx.Hover
     local plain = W.Allow(HUB.plain)
@@ -190,6 +192,7 @@ function G.Layout(ctx)
     setfenv(assert(loadfile(".tools/tests/route_board_guards.lua")), getfenv(1))().Layout(ctx)
     setfenv(assert(loadfile(".tools/tests/writs_page_guards.lua")), getfenv(1))().Layout(ctx)
     setfenv(assert(loadfile(".tools/tests/crafting_page_guards.lua")), getfenv(1))().Layout(ctx)
+    setfenv(assert(loadfile(".tools/tests/icon_page_guards.lua")), getfenv(1))().Layout(ctx)
     setfenv(assert(loadfile(".tools/tests/today_page_guards.lua")), getfenv(1))().Layout(ctx)
 end
 

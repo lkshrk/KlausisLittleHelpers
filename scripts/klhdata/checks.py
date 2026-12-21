@@ -1,7 +1,7 @@
 """Run scripts/check.sh and turn failing count pins into research items."""
 import re
 
-from . import paths
+from . import iconpack, paths
 from . import run as runner
 
 DOC = "docs/4. Deep Dive/Data and Generators.md"
@@ -32,20 +32,21 @@ PINS = [
 ]
 
 
-def count(path, pattern, stop=None):
-    text = (paths.REPO / path).read_text()
-    if stop:
-        text = text.split(stop)[0]
-    return len(re.findall(pattern, text, re.M))
+def count(path, pattern):
+    return len(re.findall(pattern, (paths.REPO / path).read_text(), re.M))
+
+
+def packed(path, key):
+    return len(iconpack.read(paths.REPO / path).get(key, {}))
 
 
 COUNTERS = {
     "recipes": lambda: count("Data/Recipes.lua", r"^        \{"),
     "bop": lambda: count("Data/Recipes.lua", r"^        \{.*, bop = true \},$"),
-    "named": lambda: count("Data/IconNames.lua", r"\[\d+\]="),
-    "tagged": lambda: count("Data/IconVisualTags.lua", r"^\[\d+\]=", "if not ns.IS_FOREVER"),
-    "retail icons": lambda: count("Data/IconDisplayNamesRetail.lua", r"^\[\d+\]="),
-    "forever icons": lambda: count("Data/IconDisplayNamesForever.lua", r"^\[\d+\]="),
+    "named": lambda: packed("Data/IconNames.lua", "names"),
+    "tagged": lambda: packed("Data/IconVisualTags.lua", "tags"),
+    "retail icons": lambda: packed("Data/IconDisplayNamesRetail.lua", "display"),
+    "forever icons": lambda: packed("Data/IconDisplayNamesForever.lua", "display"),
 }
 
 
