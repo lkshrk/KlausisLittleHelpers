@@ -135,8 +135,10 @@ class QuestsTest(unittest.TestCase):
     def test_writ_items(self):
         text = ('ns.Data.Writs = {\n'
                 '    { tier = "a", name = "One", questID = 11, npcID = 5, npc = "X" },\n'
-                '    { tier = "a", writID = 3, name = "Two", questID = 12, itemID = 4 },\n}\n')
-        self.assertEqual(quests.writ_items(text), [(12, "Two")])
+                '    { tier = "a", writID = 3, name = "Two", questID = 12, itemID = 4 },\n'
+                '    { tier = "a", name = "Object", questID = 13, npc = "An Old Tombstone", x = 49.9, y = 77.5 },\n'
+                '    { tier = "a", name = "Unplaced", questID = 14, npc = "Somebody" },\n}\n')
+        self.assertEqual(quests.writ_items(text), [(12, "Two"), (14, "Unplaced")])
 
     def test_group_items(self):
         rep = report.Report(tempfile.mkdtemp())

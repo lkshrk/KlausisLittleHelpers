@@ -13,13 +13,14 @@ BOOKS_DOC = "docs/books.md"
 ROW = re.compile(r"^\s*\{ tier = .*?\bquestID = (\d+)")
 DIFF = re.compile(r"^\d+ .+?: \S")
 NAME = re.compile(r'\bname = "([^"]*)"')
+PLACED = re.compile(r'\bnpc = "[^"]+".*\bx = [\d.]+')
 
 
 def writ_items(text):
     out = []
     for line in text.splitlines():
         m = ROW.match(line)
-        if m and "npcID" not in line:
+        if m and "npcID" not in line and not PLACED.search(line):
             name = NAME.search(line)
             out.append((int(m.group(1)), name.group(1) if name else "?"))
     return out
