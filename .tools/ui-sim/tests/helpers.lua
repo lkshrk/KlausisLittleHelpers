@@ -58,3 +58,23 @@ K.Test("Farm Tracker counts a loot window once", function()
     K.Equal(3, count, "cloth counted")
     K.True(not FT.Current(), "the session goes on after stopping")
 end)
+
+K.Test("a confirmation runs the answer that was clicked", function()
+    local answers = {}
+    local function Ask()
+        K.True(KLH.UI.Confirm("KLH_SIM_CONFIRM", {
+            text = "Sure?",
+            accept = function() answers[#answers + 1] = "yes" end,
+            cancel = function() answers[#answers + 1] = "no" end,
+        }), "the dialog did not open")
+        return _G[_G.StaticPopup_Visible("KLH_SIM_CONFIRM")]
+    end
+    K.Later(function() _G.StaticPopup_Hide("KLH_SIM_CONFIRM") end)
+    local dialog = Ask()
+    K.Equal("FULLSCREEN_DIALOG", dialog:GetFrameStrata(), "strata of the dialog")
+    _G[dialog:GetName() .. "Button1"]:Click()
+    dialog = Ask()
+    _G[dialog:GetName() .. "Button2"]:Click()
+    K.Equal("yes, no", table.concat(answers, ", "), "answers")
+    K.True(not _G.StaticPopup_Visible("KLH_SIM_CONFIRM"), "the dialog stays open")
+end)

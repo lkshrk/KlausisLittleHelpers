@@ -22,5 +22,5 @@ for _, name in ipairs({ "routeevents_fixture", "routepause_test", "routemarks_te
 end
 files[".tools/ui-sim/**"] = { globals = { "KLHSim", "print" }, read_globals = { "KLH", "KLHHubWindow", "KLHBossNotesWindow", "UIParent", "CreateFrame", "A_Admin",
     "seterrorhandler", "test", "OpenAllMail", "ShardTransferImminentFrame", "KLHConjuredTradeButton",
-    "UnitName", "C_UnitAuras", "GetInboxNumItems", "GetInboxHeaderInfo" } }
+    "UnitName", "C_UnitAuras", "GetInboxNumItems", "GetInboxHeaderInfo", "Questie" } }
 files["Features/TustUIXPBar/TustUIXPBar.lua"] = { read_globals = { "EllesmereUI", "EUI_CLIENT_BLOCKED" } }

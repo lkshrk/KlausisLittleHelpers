@@ -6,8 +6,8 @@ import re
 import subprocess
 import sys
 
-TOOLS = {".github/workflows/check.yml", ".pkgmeta", "scripts/externals.sh", "scripts/libs.sh", "scripts/sync.sh", "scripts/ui-sim-inputs.py",
-         "scripts/ui-sim.sh"}
+TOOLS = {".github/workflows/check.yml", ".pkgmeta", "scripts/externals.sh", "scripts/libs.sh", "scripts/sync.sh", "scripts/ui-sim-coverage.py",
+         "scripts/ui-sim-inputs.py", "scripts/ui-sim.sh"}
 FOLDERS = ("Core/", "Data/", "Features/", "Libs/", "Media/", ".tools/ui-sim/")
 GAME_TYPES = {"camelot": "forever", "standard": "retail"}
 
@@ -43,8 +43,8 @@ def read_toc(name, client):
     return "".join(kept), foreign, folder
 
 
-def inputs(client):
-    names = [name for name in tracked() if is_input(name)]
+def inputs(client, untracked=()):
+    names = [name for name in [*tracked(), *untracked] if is_input(name)]
     tocs, foreign, folders = {}, set(), []
     for name in names:
         if name.endswith(".toc"):

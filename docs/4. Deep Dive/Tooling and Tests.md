@@ -94,19 +94,22 @@ After the Lua tests, `test.sh` runs the Python tests with `python3 -I`: `writ_da
 
 Finds `<WOW_DIR>/<flavor>/WTF/Account/*/SavedVariables/!BugGrabber.lua` and runs `.tools/errors.lua` on each. The default pattern is `KlausisLittleHelpers`. Without `--all-sessions` it only prints errors of the latest session (`BugGrabberDB.session`). Output: counter, session, UTC time, message, stack, and a final count. It needs `!BugGrabber` installed and a `/reload` so the SavedVariables are written.
 
-### `scripts/ui-sim.sh setup|test|shots [forever|retail|all] [--eui] [page ...]`
+### `scripts/ui-sim.sh setup|test [client]`, `shots [client] [--eui] [--addons] [page ...]`, `store [--eui] [--addons] [page ...]`
 
 Runs KLH in [wow-ui-sim](https://github.com/Osso/wow-ui-sim), a simulated client that loads Blizzard's real interface code. The version and checksums are pinned in the script; everything lives in `~/.cache/klh/ui-sim/` (`KLH_UI_SIM_DIR`), nothing of it in the repository. Locally each run is boxed in with bubblewrap: no network outside `setup`, no home folder, only `Data`, `.build.info` and `.product.db` of the game folder, read only.
 
 - **`setup`**: downloads the simulator, then the interface code (retail: Blizzard's CDN; Forever: the pinned commit of the public mirror).
-- **`test`**: every file in `.tools/ui-sim/tests/` on both clients, about 20 s. It fails on any Lua error of KLH, also one in a timer or while a file loads, which reach only the log. It needs no game install; CI runs it.
+- **`test`**: every file in `.tools/ui-sim/tests/` on both clients, about 20 s. It fails on any Lua error of KLH, also one in a timer or while a file loads, which reach only the log, and on a UI file its tests barely use (Coverage below). It needs no game install; CI runs it.
   - `01-login.lua`: the chat hint on entering a raid, before any other test touches KLH.
   - `pages.lua`: every hub and settings page opens, the slash command, the Boss Notes preview and switch.
   - `raid.lua`: Boss Notes in a raid: entering, areas, pull, wipe, kill, lockout, arrows, closing, difficulty, the fight and combat settings, leaving and coming back.
   - `group.lua`: Soulstone Reminder, the steps of the Conjured Trade key and Rep Tracker (both Forever only), icon search, the Features page's "Turn on".
   - `helpers.lua`: Mail Keep, Layer Change Prompt, Farm Tracker.
   - `sweeps.lua`: changes every toggle, slider and menu setting and puts it back; clicks every button on every hub page.
-- **`shots`**: draws pages with the game's own fonts and art to `~/.cache/klh/ui-sim/out/<client>[-eui]-<page>.png` and runs `scripts/ui-sim-lint.py` over their frames: Lua errors, cut-off text, text outside the window or over other text, two lines close together. It needs the installed game, so it is local only. `--eui` adds the installed EllesmereUI. Look at the pictures before syncing a change to the UI; the lint does not judge looks.
+- **`shots`**: draws pages with the game's own fonts and art to `~/.cache/klh/ui-sim/out/<client>[-eui][-addons]-<page>.png` and runs `scripts/ui-sim-lint.py` over their frames: Lua errors, cut-off text, text outside the window or over other text, two lines close together. It needs the installed game, so it is local only. `--eui` adds the installed EllesmereUI. Look at the pictures before syncing a change to the UI; the lint does not judge looks.
+- **Coverage**: `test` records every KLH function that runs and `scripts/ui-sim-coverage.py` compares it with the functions `luac5.1 -l` finds in each UI file (`UI/`, `Core/Hub/`, `Core/Widgets/`, and any file that builds buttons, text, textures or a component of `Core/UI/`; new files count before they are committed). A file below half fails unless `EXCEPTIONS` names it with a reason, and an exception fails once its file is covered. Functions that ran only while the addon loaded do not count. `--list` on a test log prints every file's share. Test: `ui_sim_coverage_test.py`.
+- **`--addons`** (`shots`, `store`): adds the installed Questie, QuestieDB, TomTom, Auctionator and TradeSkillMaster. The simulator ignores the `_Forever` TOC suffix, so the staged copy renames those files.
+- **`store`** (Forever only): draws the scenes of `.tools/ui-sim/store.lua` for the CurseForge and Wago pages, sample content included, twice the size and cropped to the window (needs ImageMagick), into `~/.cache/klh/ui-sim/out/store/`. Use `--addons` for real quests. Books and Icon Search are left out: the simulator has no item names and no icon list.
 
 Page names: a hub section id, `bossnotes-window` or `settings-<page id>`. `.tools/ui-sim/kit.lua` holds the helpers and loads first: time stands still until `KLHSim.Pump(seconds)`. Write tests with `K.Test`, `K.True` and `K.Equal`, whose last argument names the case; the simulator's own `assert*` functions drop such a message. `K.Stub(owner, key, value)` replaces what the simulator cannot supply (the instance map id, roles, loot, auras of others) until the test ends; `K.Later(fn)` cleans up, also after a failure. So these tests prove how KLH reacts, not what the real game reports. `A_Admin.SetPartySize(10)` makes a raid group.
 

@@ -174,6 +174,17 @@ For each version bump, register every consecutive `from` step in `ns.StorageSche
 - Blizzard UI source: `scripts/ui-source.sh update` clones https://github.com/Gethe/wow-ui-source (branches `live` and `forever`) into `~/.local/share/wow/`, and the vscode-wow-api annotations that `.luarc.json` uses for the editor. Look an API up with `scripts/ui-source.sh grep 'C_Item\.GetItemInfo' [live|forever]` before using it, and check the Forever branch for anything that must run there.
 - Game data (spells, items, DB2 tables): https://wago.tools (`/db2/<Table>`, CSV via `/db2/<Table>/csv?build=<build>`).
 
+## Seeing the UI while you work
+
+Look at every UI change yourself, in the simulated client, before the user sees it. Never hand over a layout you have only reasoned about.
+
+1. Draw the page before you change it: `scripts/ui-sim.sh shots forever <page>` (retail too when the page exists there), and open the picture from `~/.cache/klh/ui-sim/out/`.
+2. After each round of changes draw it again, compare the two, and fix what the lint reports. One page takes about 10 seconds.
+3. Before syncing, draw it with `--eui` (the user plays with EllesmereUI) and, for Route, Reputation, Books or Crafting, with `--addons` (the installed Questie, TomTom, Auctionator and TradeSkillMaster, so the page has real content).
+4. Add or extend a test in `.tools/ui-sim/tests/`. `scripts/ui-sim.sh test` fails when the tests use less than half of a UI file's functions; `EXCEPTIONS` in `scripts/ui-sim-coverage.py` names the known gaps with a reason. Do not add one for a new page: give the page a test.
+
+The simulator knows no item names, icon list or real speed; say so instead of calling such a thing checked.
+
 ## Design guards
 
 Each guard proves itself on a seeded violation inside its test and names every exception with a reason; an exception nothing matches fails as stale. Details (checks, allowlists, fixtures, states): `docs/4. Deep Dive/Tooling and Tests.md`, Design guards.
@@ -196,7 +207,7 @@ Each guard proves itself on a seeded violation inside its test and names every e
 scripts/libs.sh                       # fetch pinned libraries after a fresh clone
 scripts/check.sh                      # luac 5.1 compile, TOC coverage, offline tests, luacheck, ASCII-only check
 scripts/test.sh                       # offline Lua tests (.tools/tests/*_test.lua)
-scripts/ui-sim.sh setup|test|shots [forever|retail|all] [--eui] [page ...]   # KLH in a simulated client: page, raid, group and click tests (`.tools/ui-sim/tests/`, also in CI), pictures and layout lint; look at the pictures before syncing a UI change
+scripts/ui-sim.sh setup|test [forever|retail|all], shots [forever|retail|all] [--eui] [--addons] [page ...], store [forever] [--eui] [--addons] [page ...]   # KLH in a simulated client: tests with a UI coverage check (`.tools/ui-sim/tests/`, also in CI), pictures with a layout lint, store pictures; see Seeing the UI while you work
 scripts/sync.sh retail|forever|all [--dry-run]   # copy into the live AddOns folders, then /reload
 scripts/errors.sh [retail|forever] [pattern] [--all-sessions]   # !BugGrabber errors, default pattern KlausisLittleHelpers
 python3 -I scripts/curseforge.py         # regenerate docs/curseforge.md (the CurseForge description) from README.md; <!-- curseforge:skip --> blocks are left out; a test fails while it is stale

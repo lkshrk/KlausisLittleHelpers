@@ -11,6 +11,29 @@ seterrorhandler(function(err)
     if text:gsub("KlausisLittleHelpers/tests/", ""):find("KlausisLittleHelpers", 1, true) then errors[#errors + 1] = text end
 end)
 
+local ran = {}
+debug.sethook(function()
+    local info = debug.getinfo(2, "S")
+    local lines = ran[info.source]
+    if not lines then
+        lines = {}
+        ran[info.source] = lines
+    end
+    lines[info.linedefined] = true
+end, "c")
+
+--- Writes every KLH function that ran to the log, for scripts/ui-sim-coverage.py.
+function K.WriteCoverage()
+    debug.sethook()
+    for source, lines in pairs(ran) do
+        local file = source:match("/(KlausisLittleHelpers[%a_]*/.+%.lua)$")
+        if file then
+            for line in pairs(lines) do io.write("KLHRAN ", file, ":", line, "\n") end
+        end
+    end
+    io.flush()
+end
+
 function K.Errors()
     local list = table.concat(errors, "\n")
     errors = {}
@@ -94,7 +117,15 @@ function K.EnableBossNotes(on)
     K.Pump(0.5)
 end
 
+function K.WaitForQuestie()
+    for _ = 1, 120 do
+        if not Questie or Questie.started then return end
+        K.Pump(1)
+    end
+end
+
 function K.Open(page)
+    K.WaitForQuestie()
     local settings = page:match("^settings%-(.+)$")
     if page:find("^bossnotes") or settings == "bossnotes" then K.EnableBossNotes(true) end
     if settings then

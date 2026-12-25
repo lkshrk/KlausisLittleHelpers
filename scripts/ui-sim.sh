@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-# Usage: scripts/ui-sim.sh setup|test|shots [forever|retail|all] [--eui] [page ...]
+# Usage: scripts/ui-sim.sh setup|test [forever|retail|all]
+#        scripts/ui-sim.sh shots [forever|retail|all] [--eui] [--addons] [page ...]
+#        scripts/ui-sim.sh store [forever] [--eui] [--addons] [page ...]
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -12,7 +14,7 @@ OUT="$ROOT/out"
 STAGE="$ROOT/stage"
 LIMIT=90
 
-usage() { echo "usage: $0 setup|test|shots [forever|retail|all] [--eui] [page ...]" >&2; exit 1; }
+usage() { sed -n '2,4s/^# //p' "$0" >&2; exit 1; }
 
 command="${1:-}"
 [[ -n "$command" ]] && shift
@@ -21,8 +23,16 @@ case "${1:-}" in
     forever|retail) clients=("$1"); shift ;;
     all) shift ;;
 esac
-eui=""
-if [[ "${1:-}" == --eui ]]; then eui=1; shift; fi
+look="" others=()
+while [[ "${1:-}" == --* ]]; do
+    [[ "$command" == shots || "$command" == store ]] || usage
+    case "$1" in
+        --eui) others+=('Ellesmere*' 'Tust_EUI*'); look+="-eui" ;;
+        --addons) others+=(Questie QuestieDB TomTom Auctionator TradeSkillMaster); look+="-addons" ;;
+        *) usage ;;
+    esac
+    shift
+done
 
 asset() { [[ "$1" == forever ]] && echo "wow-ui-sim-v$VERSION-forever-linux-x86_64" || echo "wow-ui-sim-v$VERSION-linux-x86_64"; }
 checksum() {
@@ -105,9 +115,13 @@ stage() {
     mkdir -p "$addons/KlausisLittleHelpers/tests"
     cp .tools/ui-sim/kit.lua "$addons/KlausisLittleHelpers/tests/00-kit.lua"
     cp .tools/ui-sim/tests/*.lua "$addons/KlausisLittleHelpers/tests/"
-    if [[ -n "$eui" ]]; then
-        find "$WOW_DIR/_${client}_/Interface/AddOns" -mindepth 1 -maxdepth 1 \( -name 'Ellesmere*' -o -name 'Tust_EUI*' \) \
-            -exec cp -R {} "$addons/" \;
+    local pattern
+    for pattern in "${others[@]}"; do
+        find "$WOW_DIR/_${client}_/Interface/AddOns" -mindepth 1 -maxdepth 1 -name "$pattern" -exec cp -R {} "$addons/" \;
+    done
+    # The simulator does not know the _Forever suffix.
+    if [[ "$client" == forever ]]; then
+        find "$addons" -mindepth 2 -maxdepth 2 -name '*_Forever.toc' -exec bash -c 'mv "$1" "${1%_Forever.toc}.toc"' _ {} \;
     fi
 }
 
@@ -137,8 +151,9 @@ case "$command" in
             stage "$client"
             echo "== $client"
             sim "$client" no no run-tests KlausisLittleHelpers > "$OUT/test-$client.log" 2>&1 || failed=1
-            sed -n '/^Running .* test file/,$p' "$OUT/test-$client.log"
+            sed -n '/^Running .* test file/,$p' "$OUT/test-$client.log" | sed '/^KLHRAN/d'
             grep -Eq '[1-9][0-9]* passed' "$OUT/test-$client.log" || { tail -20 "$OUT/test-$client.log"; failed=1; }
+            python3 -I scripts/ui-sim-coverage.py "$client" "$OUT/test-$client.log" || failed=1
             # Errors in timers and while a file loads never reach the error handler, only the log.
             if grep -E '^[^ ]*KlausisLittleHelpers[A-Za-z_]*/[^ ]+\.lua:([0-9]+:)? ' "$OUT/test-$client.log" | grep -v '/KlausisLittleHelpers/tests/'; then failed=1; fi
         done
@@ -156,7 +171,7 @@ case "$command" in
             fi
             THROWAWAY=""
             for page in "${pages[@]}"; do
-                name="$client${eui:+-eui}-$page"
+                name="$client$look-$page"
                 { cat .tools/ui-sim/kit.lua .tools/ui-sim/dump.lua; echo "KLHSim.Shot('$page')"; } > "$OUT/$name.lua"
                 rm -f "$OUT/$name.png"
                 sim "$client" no yes --exec-lua "@/out/$name.lua" --delay 300 screenshot --png --dump-tree KLHOUT \
@@ -169,6 +184,34 @@ case "$command" in
         done
         python3 -I scripts/ui-sim-lint.py "${logs[@]}"
         echo "pictures: $OUT"
+        ;;
+    store)
+        client=forever
+        [[ "${#clients[@]} ${clients[0]}" != "1 retail" ]] || { echo "store pictures are drawn on Forever only" >&2; exit 1; }
+        ready "$client" || { echo "run scripts/ui-sim.sh setup $client first" >&2; exit 1; }
+        stage "$client"
+        pages=("$@")
+        (( ${#pages[@]} )) || pages=(features route reputation faction bossnotes bossnotes-window)
+        mkdir -p "$OUT/store"
+        for page in "${pages[@]}"; do
+            { cat .tools/ui-sim/kit.lua .tools/ui-sim/store.lua; echo "KLHSim.Scene('$page')"; } > "$OUT/store/$page.lua"
+            rm -f "$OUT/store/$page.png"
+            THROWAWAY=1 sim "$client" no yes --exec-lua "@/out/store/$page.lua" --delay 300 screenshot --png --width 3200 --height 1800 \
+                -o "/out/store/$page.png" > "$OUT/store/$page.log" 2>&1 &
+            while (( $(jobs -rp | wc -l) >= 2 )); do wait -n || true; done
+        done
+        wait
+        failed=0
+        for page in "${pages[@]}"; do
+            if ! read -r _ width height < <(grep -a '^KLHSIZE' "$OUT/store/$page.log") || [[ ! -f "$OUT/store/$page.png" ]]; then
+                echo "$page: not drawn, read $OUT/store/$page.log" >&2
+                failed=1
+                continue
+            fi
+            magick "$OUT/store/$page.png" -crop "${width}x${height}+0+0" +repage "$OUT/store/$page.png"
+        done
+        echo "pictures: $OUT/store"
+        exit "$failed"
         ;;
     *) usage ;;
 esac

@@ -72,7 +72,7 @@ jobs:
           lookup-only: true
       - name: Install rsync, Subversion and the simulator's libraries
         if: steps.passed.outputs.cache-hit != 'true'
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends rsync subversion libasound2t64 libbrotli1 libicu78
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends lua5.1 rsync subversion libasound2t64 libbrotli1 libicu78
       - name: Fetch libraries
         if: steps.passed.outputs.cache-hit != 'true'
         run: scripts/libs.sh

@@ -86,6 +86,26 @@ if KLH.IS_FOREVER then
         K.Equal("request party1, trade party1, slot 1, accept", table.concat(done, ", "), "steps of the key")
     end)
 
+    K.Test("Conjured Trade lets the player pick whom to trade", function()
+        K.True(KLH.LoadModule("ConjuredTrade"), "the module did not load")
+        local Pick, picked, tradable = KLH.ConjuredTradePick, {}, false
+        K.Later(function() Pick.Stop() end)
+        K.Stub(KLH.ConjuredTradeGame, "Tradable", function() return tradable, "range" end)
+        local function Start() Pick.Start(function(unit) picked[#picked + 1] = unit end) end
+        Start()
+        K.Pump(0.1)
+        K.True(_G.KLHConjuredTradePick:IsShown(), "no label at the cursor")
+        A_Admin.FireEvent("PLAYER_TARGET_CHANGED")
+        K.True(Pick.Active(), "a player out of range ends the pick")
+        tradable = true
+        A_Admin.FireEvent("PLAYER_TARGET_CHANGED")
+        K.Equal("target", table.concat(picked, ","), "picked player")
+        K.True(not _G.KLHConjuredTradePick:IsShown(), "the label stays after the pick")
+        Start()
+        K.Pump(Pick.PICK_TIMEOUT + 1)
+        K.True(not Pick.Active(), "the pick never times out")
+    end)
+
     K.Test("Rep Tracker counts gained reputation", function()
         local RT, id = KLH.RepTracker, 529
         local function Standing(value)
