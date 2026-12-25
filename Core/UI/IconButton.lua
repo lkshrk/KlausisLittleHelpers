@@ -119,6 +119,12 @@ function UI.IconButton(parent, opts)
     return b
 end
 
+local SETTINGS_TIP = { { left = "Settings", gold = true }, { left = "Opens the settings for what you see here.", grey = true } }
+
 function UI.SettingsButton(parent, size, onClick, tooltip)
-    return UI.IconButton(parent, { icon = "gear", size = size, tooltip = tooltip or "Settings", onClick = function() onClick() end })
+    local b = UI.IconButton(parent, { icon = "gear", size = size, tooltip = tooltip or SETTINGS_TIP, onClick = function() onClick() end })
+    b:HookScript("OnHide", function(self)
+        if GameTooltip:IsOwned(self) then self:GetScript("OnLeave")(self) end
+    end)
+    return b
 end

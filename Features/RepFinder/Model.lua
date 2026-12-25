@@ -337,7 +337,7 @@ function R.BuildModel()
     end
     R.UpdateTravel(givers)
     local model = { loading = false, factions = {}, byId = {}, available = 0, repeatableNow = 0 }
-    local fms, starts, today, seen = {}, {}, R.Today(), { available = {}, repeatableNow = {} }
+    local fms, today, seen = {}, R.Today(), { available = {}, repeatableNow = {} }
     for _, f in ipairs(list) do
         Yield(true)
         for _, rec in ipairs(f.array) do
@@ -366,15 +366,11 @@ function R.BuildModel()
         fm.exalted = standing.reaction == L.STANDINGS[#L.STANDINGS][2]
         fms[#fms + 1] = fm
         model.byId[f.faction.id] = fm
-        for id, rec in pairs(fm.recs or {}) do
-            if rec.startItem and rec.canStart and not rec.inProgress then starts[#starts + 1] = { fm = fm, id = id } end
-        end
         Distinct(model, "available", groups.availableIds, seen)
         Distinct(model, "repeatableNow", groups.repeatableIds, seen)
     end
     R.AddCurrencies(model, fms)
     model.factions = L.OrderFactions(fms)
-    model.starts = starts
     model.gates = Snapshot(R.memo and R.memo.gates)
     R.Memo(false)
     return model

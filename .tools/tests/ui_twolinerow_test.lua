@@ -11,13 +11,13 @@ local function Is(fs, name)
     return fs.textColor[1] == r and fs.textColor[2] == g and fs.textColor[3] == b
 end
 local function Tool(icon) return UI.IconButton(page, { size = 16, icon = icon or "add" }) end
-local MEDIA = "Interface\\AddOns\\KlausisLittleHelpers\\Media\\hub-today.png"
+local MEDIA = "Interface\\AddOns\\KlausisLittleHelpers\\Media\\hub-features.png"
 
 local clicks = {}
 local row = UI.TwoLineRow(page, { height = 36, onClick = function(r, b) clicks[#clicks + 1] = { r, b } end })
 row:SetRowWidth(300)
 eq(row:GetHeight(), 36); eq(row:GetWidth(), 300)
-row:Set({ icon = "hubToday", title = "Quest turn-ins", detail = "Kalimdor" })
+row:Set({ icon = "hubFeatures", title = "Quest turn-ins", detail = "Kalimdor" })
 eq(row.icon.file, MEDIA); eq(row.icon:GetWidth(), 16); eq(row.icon:GetHeight(), 16)
 local ip = row.icon.points[1]
 eq(ip[1], "CENTER"); eq(ip[2], row); eq(ip[3], "TOPLEFT"); eq(ip[4], 14); eq(ip[5], -18)
@@ -30,7 +30,7 @@ eq(dp[1], "TOPLEFT"); eq(dp[4], 28); eq(dp[5], -20)
 eq(Size(row.detail), 10); ok(Is(row.detail, "grey")); eq(row.detail:GetText(), "Kalimdor")
 
 local big = UI.TwoLineRow(page, { height = 36, iconSize = 20 })
-big:Set({ icon = "hubToday", title = "x" })
+big:Set({ icon = "hubFeatures", title = "x" })
 eq(big.title.points[1][4], 32); eq(big.icon:GetWidth(), 20); eq(big.icon.points[1][4], 16)
 
 local f = UI.TwoLineRow(page, { height = 36 })
@@ -43,11 +43,11 @@ f:Set({ title = "x" })
 eq(f.icon:IsShown(), false, "no icon hides it")
 eq(f.title.points[1][4], 28, "the title keeps its x")
 
-row:Set({ icon = "hubToday", title = "Quest turn-ins", detail = "Kalimdor", value = "+350", valueColor = "green" })
+row:Set({ icon = "hubFeatures", title = "Quest turn-ins", detail = "Kalimdor", value = "+350", valueColor = "green" })
 local vp = row.value.points[1]
 eq(vp[1], "RIGHT"); eq(vp[2], row); eq(vp[3], "RIGHT"); eq(vp[4], -6); eq(vp[5], 0)
 ok(Is(row.value, "green")); eq(Size(row.value), 12); eq(row.value:GetText(), "+350")
-row:Set({ icon = "hubToday", title = "T", value = "9" })
+row:Set({ icon = "hubFeatures", title = "T", value = "9" })
 ok(Is(row.value, "white"), "default value colour")
 row:Set({ title = "T", value = 12 })
 eq(row.value:GetText(), "12")
@@ -55,7 +55,7 @@ row:Set({ title = "T", value = "1", valueColor = "nonsense" })
 ok(Is(row.value, "white"), "an unknown colour shows white")
 
 local t1, t2, t3 = Tool("add"), Tool("skip"), Tool("reset")
-row:Set({ icon = "hubToday", title = "Quest turn-ins", detail = "Kalimdor", value = "+350" })
+row:Set({ icon = "hubFeatures", title = "Quest turn-ins", detail = "Kalimdor", value = "+350" })
 row:SetTools({ t1, t2 })
 eq(t1:GetParent(), row); eq(t1.points[1][1], "RIGHT"); eq(t1.points[1][2], row); eq(t1.points[1][3], "RIGHT"); eq(t1.points[1][4], -6)
 eq(t2.points[1][2], t1); eq(t2.points[1][3], "LEFT"); eq(t2.points[1][4], -4)
@@ -93,7 +93,7 @@ eq(row.title:GetWidth(), 300 - 28 - (6 + 16 + 4 + 16 + 4), "no value: the title 
 row:SetTools(nil)
 eq(row.title:GetWidth(), 300 - 28 - 6)
 
-row:Set({ icon = "hubToday", title = "Quest turn-ins", detail = "Kalimdor", value = "+350", tooltip = { { left = "A", gold = true } }, dim = true })
+row:Set({ icon = "hubFeatures", title = "Quest turn-ins", detail = "Kalimdor", value = "+350", tooltip = { { left = "A", gold = true } }, dim = true })
 row:Set({ title = "Plain" })
 eq(row.value:GetText() or "", ""); eq(row.detail:GetText() or "", ""); eq(row.icon:IsShown(), false)
 eq(row.content:GetAlpha(), 1, "Set without dim clears it")
@@ -174,7 +174,7 @@ UI.IsCut = isCut
 
 local slim = UI.TwoLineRow(page, { height = 26 })
 slim:SetRowWidth(300)
-slim:Set({ icon = "hubToday", title = "Stop", detail = "ignored", note = "Orgrimmar", value = "5m" })
+slim:Set({ icon = "hubFeatures", title = "Stop", detail = "ignored", note = "Orgrimmar", value = "5m" })
 eq(slim:GetHeight(), 26)
 local sp = slim.title.points[1]
 eq(sp[1], "LEFT"); eq(sp[2], slim); eq(sp[3], "LEFT"); eq(sp[4], 28); eq(sp[5], 0)

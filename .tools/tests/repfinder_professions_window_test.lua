@@ -71,8 +71,6 @@ R.SelectQuest(576, 300); R.Redraw()
 eq(page.detail:SectionText("Notes"), "Drops in Barrow Deeps"); eq(page.detail.mapButton:IsEnabled(), true)
 eq(page.detail:SectionText("Start"), "Owl Statuette", "the item entry while it is not held")
 local before = fm.available
-local today = S.spec.hub.today()
-for _, line in ipairs(today or {}) do ok(line.text ~= "Owl Statuette", "no Today line without the item") end
 
 held[910] = 1
 env.FireEvent("BAG_UPDATE_DELAYED"); h.Flush()
@@ -82,16 +80,8 @@ eq(owl.canStart, true, "holding the item makes the quest one to pick up now"); e
 eq(owl.requirements[#owl.requirements].text, "Have Owl Statuette"); eq(fm.available, before + 1, "a bag change refreshes the count")
 eq(R.MapTarget(owl), nil, "no entrance pin once the item is held"); eq(R.UI.QuestIcon(owl), "questItem")
 eq(page.detail.rec.id, 300); eq(page.detail:SectionText("Start"), "Use Owl Statuette from your bags.")
-today = S.spec.hub.today()
-eq(today[1].text, "Reputation quests", "the quests line stays first")
-local line = today[#today]
-eq(line.text, "Owl Statuette"); eq(line.detail, "Starts Owl Statuette (Timbermaw Hold)"); eq(line.section, "reputation"); eq(line.target.faction, 576)
-eq(line.iconFile, 134344, "the item's icon"); eq(#today, 2, "one line per held start item")
-local cleaned = ns.HubContract.Line(line)
-eq(cleaned.text, "Owl Statuette"); eq(cleaned.target.faction, 576, "the line passes the hub contract")
 states[300] = nil; h.log[300] = true
 R.Render()
-eq(#(S.spec.hub.today() or {}) <= 1, true, "no line once the quest is in the log")
 h.log[300] = nil
 
 ns.Data.RepRewards = ns.Data.RepRewards or {}

@@ -56,7 +56,6 @@ Textures.NAMES = {
     hubBooks = { file = "Interface\\AddOns\\KlausisLittleHelpers\\Media\\hub-books.png" },
     hubSettings = { file = "Interface\\AddOns\\KlausisLittleHelpers\\Media\\hub-settings.png" },
     hubActions = { file = "Interface\\AddOns\\KlausisLittleHelpers\\Media\\hub-actions.png" },
-    hubToday = { file = "Interface\\AddOns\\KlausisLittleHelpers\\Media\\hub-today.png" },
     hubRoute = { file = "Interface\\AddOns\\KlausisLittleHelpers\\Media\\hub-route.png" },
     hubReputation = { file = "Interface\\AddOns\\KlausisLittleHelpers\\Media\\hub-reputation.png" },
     hubWrits = { file = "Interface\\AddOns\\KlausisLittleHelpers\\Media\\hub-writs.png" },

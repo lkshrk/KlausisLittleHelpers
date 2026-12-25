@@ -74,7 +74,7 @@ local good, problem = pcall(function()
     ok(ns.EnableFailed("LiveBad"), "a failed live enable is reported through EnableFailed"); ok(ns.IsRunning("LiveBad"))
     ok(ns.EnableFailed("Bad"), "a failed enable at login is reported too"); ok(not ns.EnableFailed("Good"))
     ok(not pcall(ns.RegisterFeature, { key = "IconBad", enable = function() end, icon = 5 }), "a non-string icon is rejected")
-    ok(pcall(ns.RegisterFeature, { key = "IconGood", alwaysOn = true, enable = function() end, icon = "hubToday" }), "a string icon passes")
+    ok(pcall(ns.RegisterFeature, { key = "IconGood", alwaysOn = true, enable = function() end, icon = "hubFeatures" }), "a string icon passes")
     for _, launcher in ipairs({ {}, { text = 1, onClick = function() end }, { text = "Bad" } }) do
         local valid = pcall(ns.RegisterFeature, { key = "Invalid", enable = function() end, launcher = launcher })
         ok(not valid, "invalid launcher rejected")

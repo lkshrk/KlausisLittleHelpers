@@ -5,7 +5,7 @@ _G.UISpecialFrames = {}
 ns.LABEL = "Klausi's Little Helpers"
 addon("Core/UI.lua"); addon("Core/Skin.lua")
 for _, f in ipairs({ "Palette", "Textures", "Style", "Button", "IconButton", "ScrollArea", "ZoneHeader", "EmptyState", "Window" }) do addon("Core/UI/" .. f .. ".lua") end
-local fx = setfenv(assert(loadfile(".tools/tests/hub_fixture.lua")), getfenv(1))().Install({ noToday = true, noHelpers = true })
+local fx = setfenv(assert(loadfile(".tools/tests/hub_fixture.lua")), getfenv(1))().Install({ noHelpers = true })
 
 local refreshed = 0
 fx.Register({

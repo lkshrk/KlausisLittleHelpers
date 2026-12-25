@@ -22,7 +22,6 @@ local function Notify()
 end
 
 local function Refresh()
-    RT.lastModel, RT.lastFaction = nil, nil
     ns.UI.Watcher.Refresh()
     Notify()
 end
@@ -177,8 +176,6 @@ end
 
 local function View()
     local m = RT.Model()
-    local session = RT.Current()
-    RT.lastModel, RT.lastFaction = m, m and session and session.faction
     if m then return ns.RepTrackerLines.View(m) end
     local elapsed = S.Elapsed(E.Store(), E.Now())
     return { summary = { ns.FarmLogic.ElapsedLine(elapsed) }, rows = {} }
@@ -271,11 +268,10 @@ ns.RegisterFeature({
     title = "Rep Tracker",
     intro = { text = "Rep per hour and time to the next standing.", open = "helpers" },
     icon = "hubReputation",
-    pageOrder = 3,
+    page = "tracking", pageOrder = 1,
     description = "Tracks a reputation farm: rep per hour, turn-in items and time to the next standing.",
-    help = "/klh repfarm or Start on the Tracking page starts and stops a session. The first faction that gains"
-        .. " reputation from a kill is tracked; /klh repfarm <faction>, a faction on the Tracking"
-        .. " page or a right-click on the title picks one. Held items include the bank once you have opened it.",
+    help = "Start it on the Tracking page or with /klh repfarm; it follows the first faction a kill gives reputation with."
+        .. " Right-click the watcher's title to pick another. Held items include the bank once you have opened it.",
     commands = { "repfarm" },
     alwaysOn = true,
     optional = { "Questie" },
@@ -283,7 +279,6 @@ ns.RegisterFeature({
     defaults = { recentMinutes = 10, idleMinutes = 5 },
     launcher = { text = "Toggle rep tracking", onClick = RT.Toggle },
     hub = {
-        today = function() return RT.HubToday() end,
         helper = {
             state = function() return RT.HubState() end,
             running = function() return RT.Current() ~= nil end,

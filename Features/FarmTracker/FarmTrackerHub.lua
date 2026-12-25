@@ -13,9 +13,7 @@ function FT.HubRunning()
     local session = FT.Current()
     if not session then return end
     local fish = session.kind == "fish"
-    local seconds = (session.paused and session.pausedAt or GetTime()) - session.started
-    local entry = { text = fish and "Fishing" or "Farming", icon = fish and "hubFishing" or "hubFarming", section = "today",
-        value = ns.FarmLogic.Clock(seconds), paused = session.paused, pause = FT.TogglePause, stop = FT.Stop }
+    local entry = { text = fish and "Fishing" or "Farming", icon = fish and "hubFishing" or "hubFarming", section = "helpers" }
     if session.paused then
         entry.detail = "Paused"
     else

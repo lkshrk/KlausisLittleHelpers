@@ -5,7 +5,7 @@ local Kit, Calls, Diff = K.Kit, K.Calls, K.Diff
 do
     local fx = Build({ state = "typical" })
     local k, page, section = Kit(fx), fx.page, ns.RoutePage.HubSection
-    eq(section.id, "route"); eq(section.group, "go"); eq(section.order, 20); eq(section.title, "Route"); eq(section.icon, "hubRoute")
+    eq(section.id, "route"); eq(section.group, "quests"); eq(section.order, 10); eq(section.title, "Route"); eq(section.icon, "hubRoute")
     eq(page:GetWidth(), 800, "the page fills the host width"); eq(page:GetHeight(), 470, "and height")
     eq(section.count(), "7 stops", "the rail counts the open stops")
 

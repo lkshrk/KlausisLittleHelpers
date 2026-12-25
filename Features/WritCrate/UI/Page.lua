@@ -285,7 +285,8 @@ function P.OpenWindow(besideAH)
     end
     if not window then
         window = UI.Window({ name = "KLHWritCratePlannerWindow", title = "Writ & Crate Planner",
-            width = 800, height = 496, titleHeight = 26, settingsKey = "WritCratePlanner" })
+            width = 800, height = 496, titleHeight = 26, settingsKey = "WritCratePlanner",
+            onSettings = function() ns.OpenFeatureOptions("WritCratePlanner") end })
         page = WP.CreatePage(window.body, 800, 470)
         window:HookScript("OnShow", function()
             page:Show()

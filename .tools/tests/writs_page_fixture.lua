@@ -39,7 +39,7 @@ return function(opts)
     local errors = {}
     SetG("geterrorhandler", function() return function(e) errors[#errors + 1] = tostring(e) end end)
     SetG("UISpecialFrames", {})
-    local hubfx = setfenv(assert(loadfile(".tools/tests/hub_fixture.lua")), getfenv(1))().Install({ noToday = true, noHelpers = not opts.helpers })
+    local hubfx = setfenv(assert(loadfile(".tools/tests/hub_fixture.lua")), getfenv(1))().Install({ noHelpers = not opts.helpers })
     if opts.atlases == "all" then
         for _, spec in pairs(ns.UI.Textures.NAMES) do
             if spec.atlas then env.atlases[spec.atlas] = { file = "atlasfile", leftTexCoord = 0, rightTexCoord = 1, topTexCoord = 0, bottomTexCoord = 1 } end
@@ -143,7 +143,7 @@ return function(opts)
     if opts.helpers and spec then ns.Hub.AddFeature(spec) end
     hubfx.Other()
     if opts.reputation then
-        ns.Hub.RegisterSection({ id = "reputation", group = "track", order = 10, title = "Reputation",
+        ns.Hub.RegisterSection({ id = "reputation", group = "quests", order = 10, title = "Reputation",
             build = function(host) return CreateFrame("Frame", nil, host) end,
             show = function(_, target) fx.repTarget = target end }, nil)
     end

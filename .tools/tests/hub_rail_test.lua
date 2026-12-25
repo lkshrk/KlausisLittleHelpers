@@ -17,7 +17,7 @@ local rail = ns.Hub.UI.Rail(parent, {
 })
 
 local function Sec(id, group, title, icon) return { id = id, group = group, title = title, icon = icon } end
-local sections = { Sec("today", "go", "Today", "hubToday"), Sec("reputation", "track", "Reputation", "hubReputation"), Sec("books", "track", "Books") }
+local sections = { Sec("today", "start", "Today", "hubFeatures"), Sec("reputation", "quests", "Reputation", "hubReputation"), Sec("books", "quests", "Books") }
 rail:Update(sections, "reputation", { reputation = { text = "31/40" } }, {})
 
 local function Size(fs) return select(2, fs:GetFont()) end
@@ -61,8 +61,8 @@ eq(lines[1].count:IsShown(), false, "no count for a nil count")
 eq(lines[2].title:GetWidth(), 149 - 32 - L.LABEL_X - UI.TextWidth(lines[2].count) - L.ROW_GAP, "title and count share the line exactly")
 eq(lines[1].title:GetWidth(), 149 - 32 - 10, "a title without a count takes the room up to the edge")
 
-eq(lines[1].icon.file, ns.UI.Textures.Resolve("hubToday").file); eq(lines[1].icon.width, 16); eq(lines[1].icon:IsShown(), true)
-eq(lines[1].icon.iconName, "hubToday")
+eq(lines[1].icon.file, ns.UI.Textures.Resolve("hubFeatures").file); eq(lines[1].icon.width, 16); eq(lines[1].icon:IsShown(), true)
+eq(lines[1].icon.iconName, "hubFeatures")
 local ip = lines[1].icon.points[1]; eq(ip[1], "CENTER"); eq(ip[3], "LEFT"); eq(ip[4], 18); eq(ip[5], 0)
 eq(lines[3].icon:IsShown(), false, "no icon name, no icon"); eq((At(lines[3].title)), 32, "the title keeps x 32")
 eq(lines[2].bar:IsShown(), true); eq(lines[2].bar:GetWidth(), 2)
@@ -84,25 +84,25 @@ for _, fn in ipairs(looks) do fn() end
 eq(Shown(rail.lines)[3].bar.colorTexture[1], 0.2, "the bar repaints on a looks change")
 eq(Shown(rail.lines)[1].bar:IsShown(), false, "a looks change keeps a hidden bar hidden")
 UI.Accent = saved
-rail:Update({ Sec("ghost", "go", "Ghost", "noSuchIcon") }, "ghost", {}, {})
+rail:Update({ Sec("ghost", "start", "Ghost", "noSuchIcon") }, "ghost", {}, {})
 eq(Shown(rail.lines)[1].icon:IsShown(), false, "an unresolved icon draws nothing"); eq((At(Shown(rail.lines)[1].title)), 32)
-rail:Update({ Sec("today", "go", "Today") }, "today", {}, {}); eq(Shown(rail.lines)[1].icon:IsShown(), false, "a reused line drops its old icon")
-for _, n in ipairs({ "hubToday", "hubRoute", "hubReputation", "hubBooks", "hubWrits" }) do ok(ns.UI.Textures.Resolve(n), n .. " resolves") end
+rail:Update({ Sec("today", "start", "Today") }, "today", {}, {}); eq(Shown(rail.lines)[1].icon:IsShown(), false, "a reused line drops its old icon")
+for _, n in ipairs({ "hubFeatures", "hubRoute", "hubReputation", "hubBooks", "hubWrits" }) do ok(ns.UI.Textures.Resolve(n), n .. " resolves") end
 do
     local w, h = ns.UI.Textures.DrawDims("hubBooks", 16)
     ok(h <= 16 and w <= 36, "the book atlas is drawn through DrawDims")
     local T = ns.UI.Textures
     local spec = { atlas = T.NAMES.loreBook.atlas }
     env.atlases[spec.atlas] = { file = "atlasfile", leftTexCoord = 0, rightTexCoord = 1, topTexCoord = 0, bottomTexCoord = 1 }
-    local function Icon(id, name) rail:Update({ Sec(id, "go", id, name) }, id, {}, {}); return Shown(rail.lines)[1].icon end
-    local icon = Icon("a", "hubToday")
+    local function Icon(id, name) rail:Update({ Sec(id, "start", id, name) }, id, {}, {}); return Shown(rail.lines)[1].icon end
+    local icon = Icon("a", "hubFeatures")
     local file = icon.file
     ok(file and not icon.atlas, "a file icon first")
     icon = Icon("b", "loreBook")
     eq(icon.atlas, spec.atlas, "the atlas draws when the client has it"); eq(icon.file, nil)
     local aw, ah = T.DrawDims("loreBook", 16)
     eq(icon.width, aw); eq(icon.height, ah); ok(icon.height <= 31 and icon.width <= 36, "never above native")
-    icon = Icon("c", "hubToday")
+    icon = Icon("c", "hubFeatures")
     eq(icon.file, file); eq(icon.atlas, nil, "atlas state does not stay on the file icon"); eq(icon.width, 16)
     env.atlases[spec.atlas] = nil
 end
@@ -190,24 +190,24 @@ do
     ok(not tostring(sl[1].icon.file):find("skin:", 1, true))
     skinned = true
     for _, fn in ipairs(looks) do fn() end
-    eq(sl[1].icon.file, "skin:hubToday", "the section icon follows a looks change")
+    eq(sl[1].icon.file, "skin:hubFeatures", "the section icon follows a looks change")
     ok(tostring(sl[3].doneIcon.file):find("skin:", 1, true), "so does the done check")
     ok(sl[3].doneIcon.height <= 12)
     eq(sl[3].count:IsShown(), false)
     skinned = false
-    rail:Update(sections, "today", {}, { { text = "Run", icon = "hubToday" }, { text = "File", iconFile = 134400 } })
+    rail:Update(sections, "today", {}, { { text = "Run", icon = "hubFeatures" }, { text = "File", iconFile = 134400 } })
     local rl = Shown(rail.runLines)
     ok(not tostring(rl[1].icon.file):find("skin:", 1, true))
     skinned = true
     for _, fn in ipairs(looks) do fn() end
-    eq(rl[1].icon.file, "skin:hubToday", "a running entry's icon follows a looks change")
+    eq(rl[1].icon.file, "skin:hubFeatures", "a running entry's icon follows a looks change")
     eq(rl[2].icon.file, 134400, "a file icon is left alone")
     T.Apply = apply
 end
 
 -- a hovered section line whose title is cut keeps its tooltip across updates
 do
-    local longSections = { Sec("today", "go", "Today", "hubToday"), Sec("long", "go", "A section title that is far too long to fit") }
+    local longSections = { Sec("today", "start", "Today", "hubFeatures"), Sec("long", "start", "A section title that is far too long to fit") }
     rail:Update(longSections, "today", {}, {})
     local line = Shown(rail.lines)[2]
     env.Fire(line, "OnEnter")
@@ -219,17 +219,17 @@ do
     rail:Update(longSections, "today", {}, {})
     eq(env.tooltip.shown, false, "a line the mouse left shows none")
     line.mouseOver = true
-    rail:Update({ longSections[1], Sec("long", "go", "Short") }, "today", {}, {})
+    rail:Update({ longSections[1], Sec("long", "start", "Short") }, "today", {}, {})
     eq(env.tooltip.shown, false, "an uncut title shows none")
     line.mouseOver = false
 end
 
 -- reuse of pooled lines
-local gone = Sec("gone", "track", "Gone")
+local gone = Sec("gone", "quests", "Gone")
 rail:Update({ sections[1], sections[2], gone }, "today", { gone = { text = "9/9" }, reputation = { text = "1" } }, {})
 local reused = Shown(rail.lines)
 eq(reused[3].count.text, "9/9")
-rail:Update({ sections[1], sections[2], Sec("fresh", "track", "Fresh") }, "today", {}, {})
+rail:Update({ sections[1], sections[2], Sec("fresh", "quests", "Fresh") }, "today", {}, {})
 reused = Shown(rail.lines)
 eq(reused[3].title.text, "Fresh"); eq(reused[3].count.text, "", "the old count text is gone")
 eq(reused[3].count:IsShown(), false); eq(reused[2].count:IsShown(), false)
@@ -237,7 +237,7 @@ env.Fire(reused[3], "OnClick")
 eq(selected[#selected], "fresh", "a reused section line calls the new id")
 
 -- cut section titles
-local wide = Sec("long", "go", "A very long section title that is cut off")
+local wide = Sec("long", "start", "A very long section title that is cut off")
 rail:Update({ wide, sections[2] }, "reputation", { long = "3 stops" }, {})
 local first = Shown(rail.lines)[1]
 env.Fire(first, "OnEnter")
@@ -250,7 +250,7 @@ eq(env.tooltip.shown, false, "an uncut title shows none")
 env.Fire(second, "OnLeave")
 
 do
-    local withSettings = { Sec("today", "go", "Today"), Sec("settings", "settings", "Settings") }
+    local withSettings = { Sec("today", "start", "Today"), Sec("settings", "settings", "Settings") }
     rail:Update(withSettings, "today", {}, {})
     eq(#Shown(rail.labels), 0, "the settings group draws no label")
     eq(#Shown(rail.lines), 2, "the settings group draws a line")

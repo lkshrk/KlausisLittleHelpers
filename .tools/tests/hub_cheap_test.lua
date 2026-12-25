@@ -146,7 +146,7 @@ local function Walk()
     for _, e in ipairs(entries) do
         local hub = e.hub
         local functions = {
-            today = hub.today, running = hub.running, progress = hub.progress, state = hub.helper and hub.helper.state, count = hub.section and hub.section.count,
+            running = hub.running, progress = hub.progress, state = hub.helper and hub.helper.state, count = hub.section and hub.section.count,
             helperRunning = hub.helper and hub.helper.running, refresh = hub.section and hub.section.refresh,
         }
         for name, fn in pairs(functions) do
@@ -186,7 +186,7 @@ local function Walk()
             if not good then failures[#failures + 1] = "repitems " .. name .. " errors: " .. tostring(err) end
         end
     end
-    for _, fn in ipairs({ ns.HubToday.Collect, ns.HubToday.SECTION.count, ns.HubHelpers.Groups,
+    for _, fn in ipairs({ ns.HubHelpers.Groups,
         function() return ns.Hub.CountOf("reputation") end, ns.Hub.Running }) do
         local good, err = pcall(fn)
         if not good then failures[#failures + 1] = "hub page collect errors: " .. tostring(err) end
@@ -211,28 +211,22 @@ eq(Join(Walk()), "", "nor does an outdated Rep Finder model asking for a backgro
 h.Flush()
 eq(lastQueued, 1, "the background rebuild ran once, through the throttled queue")
 eq(R.outdated, false, "and leaves the model current")
-local ready, running = ns.HubToday.Collect()
-ok(#ready > 0, "Today collects lines from the cached data")
-ok(#running > 0, "and running entries")
+ok(#ns.Hub.Running() > 0, "the rail lists running entries")
 ok(#ns.HubHelpers.Groups() > 0, "the Helpers page lists rows")
 local EXPECT = {
-    RepFinder = { count = "5", state = "5 to pick up", lines = 1, first = "Reputation quests", progress = "table" },
-    Books = { count = "0/1", state = "Every book is found.", lines = 1, first = "Library Books", progress = "table" },
-    TurnInRoute = { count = "2 stops", state = "2 stops", lines = 1, first = "Quest turn-ins", progress = "table", running = "table", helperRunning = true },
-    WritCratePlanner = { count = nil, lines = 0 },
-    CraftDemand = { count = nil, state = "Open Crafting to evaluate recipes", lines = 0 },
+    RepFinder = { count = "5", state = "5 to pick up", progress = "table" },
+    Books = { count = "0/1", state = "Every book is found.", progress = "table" },
+    TurnInRoute = { count = "2 stops", state = "2 stops", progress = "table", running = "table", helperRunning = true },
+    WritCratePlanner = { count = nil },
+    CraftDemand = { count = nil, state = "Open Crafting to evaluate recipes" },
     FarmTracker = { state = "Farming", running = "table", helperRunning = true },
-    RepTracker = { state = "Tracking", lines = 1, first = "Rep hand-ins", running = "table", helperRunning = true },
+    RepTracker = { state = "Tracking", running = "table", helperRunning = true },
 }
-ns.RepTracker.lastModel = ns.RepTracker.Model()
 for _, e in ipairs(entries) do
     local hb, want = e.hub, EXPECT[e.key]
     if want then
-        local t = hb.today and hb.today()
         eq(hb.section and hb.section.count and hb.section.count(), want.count, e.key .. " section count")
         eq(hb.helper and hb.helper.state and hb.helper.state(), want.state, e.key .. " helper state")
-        eq(t and #t or 0, want.lines or 0, e.key .. " today lines")
-        eq(t and t[1] and t[1].text, want.first, e.key .. " first today line")
         eq(type(hb.running and hb.running()), want.running or "nil", e.key .. " running")
         eq(type(hb.progress and hb.progress()), want.progress or "nil", e.key .. " progress")
         eq(hb.helper and hb.helper.running and hb.helper.running(), want.helperRunning, e.key .. " helper running")
@@ -252,7 +246,7 @@ local seeds = {
 local repHub
 for _, e in ipairs(entries) do if e.key == "RepFinder" then repHub = e.hub end end
 local targets = {
-    { name = "today", tbl = turnIn, field = "today" },
+    { name = "running", tbl = turnIn, field = "running" },
     { name = "progress", tbl = repHub, field = "progress" },
     { name = "HubFactions", tbl = R, field = "HubFactions" },
     { name = "the quests preview", tbl = routeSources.quests, field = "preview" },
@@ -317,15 +311,8 @@ do
 end
 
 for _, e in ipairs(ns.Hub.Entries()) do
-    local good, r = pcall(e.hub.running or function() end)
+    local good = pcall(e.hub.running or function() end)
     ok(good, e.key .. ": running() does not throw")
-    ok(not (good and type(r) == "table" and r.section == "helpers"), e.key .. ": no running entry names helpers")
-    local todayOk, lines = pcall(e.hub.today or function() return {} end)
-    ok(todayOk, e.key .. ": today() does not throw")
-    lines = todayOk and lines or {}
-    for _, line in ipairs(lines) do
-        ok(line.section ~= "helpers" and line.color == nil, e.key .. ": no Ready line names helpers or sets a colour")
-    end
 end
 
 do

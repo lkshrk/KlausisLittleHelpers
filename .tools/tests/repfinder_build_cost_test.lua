@@ -144,16 +144,4 @@ ok(joined and joined.gates[576] and joined.gates[576].at[3000], "a placeholder d
 eq(R.memo, nil, "the memo is dropped when the build ends")
 if not joined then win.model = drawn end
 
-local today = S.spec.hub.today
-local model2 = R.CachedModel()
-local first = today()
-ok(first and first[2], "the Dashboard lists reputation quests and a held start item")
-local saved = {}
-for i, fm in ipairs(model2.factions) do
-    saved[i] = fm.recs
-    fm.recs = setmetatable({}, { __index = saved[i] })
-end
-local again = today()
-for i, fm in ipairs(model2.factions) do fm.recs = saved[i] end
-eq(again and #again, #first, "the Dashboard reads the start list the build kept, not every record")
 S.Restore()

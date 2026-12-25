@@ -5,7 +5,7 @@ _G.geterrorhandler = function() return function(e) errors[#errors + 1] = tostrin
 _G.UISpecialFrames = {}
 ns.LABEL = "Klausi's Little Helpers"
 addon("Core/UI.lua"); addon("Core/Skin.lua")
-for _, f in ipairs({ "Palette", "Textures", "Style", "Button", "IconButton", "ScrollArea", "ZoneHeader", "EmptyState", "Window" }) do addon("Core/UI/" .. f .. ".lua") end
+for _, f in ipairs({ "Palette", "Textures", "Style", "Button", "IconButton", "ScrollArea", "ZoneHeader", "EmptyState", "Window", "Menu" }) do addon("Core/UI/" .. f .. ".lua") end
 local HF = setfenv(assert(loadfile(".tools/tests/hub_fixture.lua")), getfenv(1))()
 local fx = HF.Install()
 local Hub = ns.Hub
@@ -35,8 +35,8 @@ local function Recorder(id, group)
     return rec
 end
 
-local a = Recorder("a", "go")
-local b = Recorder("b", "track")
+local a = Recorder("a", "start")
+local b = Recorder("b", "quests")
 fx.Register(a.section, "OwnerA")
 fx.Register(b.section, "OwnerB")
 
@@ -74,7 +74,6 @@ eq(a.page:IsShown(), true)
 eq(a.onShows, 1, "the very first open fires the page's OnShow once")
 eq(a.hides, 0)
 
-eq(win.settings, nil, "no title-bar gear")
 
 eq(fx.Open("b", { faction = 1 }), true)
 eq(a.page:IsShown(), false, "switching hides the previous page")
@@ -90,20 +89,10 @@ Hub.Toggle("b")
 eq(Hub.Current(), "b", "Toggle on another section switches"); eq(Hub.IsShown(), true)
 Hub.Toggle("b")
 eq(Hub.IsShown(), false, "Toggle on the current section hides"); eq(Hub.Current(), nil)
-local clock, oldTime = 1000, _G.GetTime
-_G.GetTime = function() return clock end
-win:Show(); win:Hide()
 Hub.Toggle()
-eq(Hub.Current(), "b", "Toggle with no id reopens the page closed a moment ago")
+eq(Hub.Current(), "b", "Toggle with no id reopens the page used last")
 Hub.Toggle()
-clock = clock + Hub.REMEMBER + 1
-Hub.Toggle()
-eq(Hub.Current(), "today", "after five minutes closed it opens Dashboard")
-Hub.Toggle("b"); Hub.Toggle("b")
-_G.GetTime = nil
-Hub.Toggle()
-eq(Hub.Current(), "today", "without a clock it opens Dashboard")
-_G.GetTime = oldTime
+eq(Hub.IsShown(), false, "and closes it again")
 local bShows = b.onShows
 win:Hide(); fx.Open("b")
 eq(b.onShows, bShows + 1, "a reopen fires OnShow once")
@@ -150,7 +139,17 @@ env.RunTimers()
 
 ns.CharData("hub").section = "gone"
 eq(fx.Open(), true)
-eq(Hub.Current(), "today", "a stale last page opens Dashboard")
+eq(Hub.Current(), "a", "a stale last page opens the first page")
+win:Hide()
+local groupB = b.section.group
+b.section.group, ns.CharData("hub").section = "settings", "b"
+eq(fx.Open(), true)
+eq(Hub.Current(), "a", "a saved settings page opens the first page")
+b.section.group = groupB
+ns.CharData("hub").section, c.failBuild = "c", true
+win:Hide()
+eq(fx.Open(), true, "a last page that fails to build falls back to the first page")
+eq(Hub.Current(), "a")
 fx.Open("a")
 fx.SetRunning("OwnerB", false)
 local printedBefore = #fx.calls.printed
@@ -220,18 +219,18 @@ eq(Hub.Current(), "b", "a rail click selects its section")
 fx.Open("a")
 fx.SetRunning("OwnerA", false)
 Hub.Refresh(); env.RunTimers()
-eq(Hub.Current(), "today", "a refresh after the current owner went off moves to the first visible section")
+eq(Hub.Current(), "b", "a refresh after the current owner went off moves to the first visible section")
 eq(a.page:IsShown(), false)
 for _, key in ipairs({ "OwnerB", "OwnerC", "OwnerD" }) do fx.SetRunning(key, false) end
 Hub.Refresh(); env.RunTimers()
-eq(Hub.Current(), "today", "with only the core section left the hub stays on it")
+eq(Hub.Current(), "helpers", "with only the core section left the hub stays on it")
 for _, key in ipairs({ "OwnerA", "OwnerB", "OwnerC", "OwnerD" }) do fx.SetRunning(key, true) end
 
-eq(Hub.OwnerOf("today"), nil); eq(Hub.OwnerOf("nope"), nil); eq(Hub.OwnerOf(nil), nil)
+eq(Hub.OwnerOf("helpers"), nil); eq(Hub.OwnerOf("nope"), nil); eq(Hub.OwnerOf(nil), nil)
 eq(Hub.OwnerOf("a"), "OwnerA", "a section knows the key it registered with")
-local rep, two = Recorder("repProbe", "track"), Recorder("twoB", "track")
+local rep, two = Recorder("repProbe", "quests"), Recorder("twoB", "quests")
 Hub.AddFeature({ key = "RepFinder", hub = { section = rep.section } })
-Hub.AddFeature({ key = "TwoSections", hub = { section = Recorder("twoA", "track").section } })
+Hub.AddFeature({ key = "TwoSections", hub = { section = Recorder("twoA", "quests").section } })
 fx.Register(two.section, "TwoSections")
 eq(Hub.OwnerOf("repProbe"), "RepFinder")
 eq(Hub.OwnerOf("twoA"), "TwoSections"); eq(Hub.OwnerOf("twoB"), "TwoSections", "a feature with two sections owns both")
@@ -241,7 +240,7 @@ eq(fx.Open("repProbe"), false, "a section whose owner is off cannot open")
 fx.SetRunning("RepFinder", true)
 fx.Open("repProbe")
 fx.SetRunning("RepFinder", false); Hub.Refresh(); env.RunTimers()
-eq(Hub.Current(), "today", "the hub falls back to Dashboard when the owner stops")
+eq(Hub.Current(), "a", "the hub falls back to the first page left when the owner stops")
 fx.SetRunning("RepFinder", true)
 eq(Hub.OwnerOf("repProbe"), "RepFinder", "the owner survives a disable and enable")
 fx.Open("repProbe")
@@ -273,7 +272,7 @@ eq(runLine:IsShown(), false, "a feature whose enable failed has no running line"
 fx.SetFailed("Probe", false)
 fx.SetRunning("Probe", true)
 fx.SetFailed("OwnerA", true)
-fx.Open("today")
+fx.Open("helpers")
 local seen = false
 for _, sec in ipairs(Hub.Sections()) do if sec.id == "a" then seen = true end end
 eq(seen, false, "a feature whose enable failed has no section")
@@ -287,7 +286,7 @@ local ran = {}
 for _, line in ipairs(win.rail.runLines) do if line:IsShown() then ran[#ran + 1] = line end end
 eq(#ran, 2, "two running entries")
 env.Fire(ran[1], "OnClick")
-eq(Hub.Current(), "today", "a running entry with no section opens Today")
+eq(Hub.Current(), "helpers", "a running entry with no section opens Tracking")
 env.Fire(ran[2], "OnClick")
 eq(Hub.Current(), "b", "a running entry opens its section")
 eq(b.shows[#b.shows].target.faction, 7, "with its target")
@@ -296,7 +295,7 @@ do
     for _, sec in ipairs(Hub.Sections()) do if sec.id == "b" then title = sec.title end end
     Hub.AddFeature({ key = "RunSame", title = "RunSame", hub = { helper = false, running = function() return { text = title, section = "b" } end } })
     fx.Open("a")
-    eq(#Hub.Running(), 3, "the entry still runs, for Today")
+    eq(#Hub.Running(), 3, "the entry still runs, for Tracking")
     local shown = 0
     for _, line in ipairs(win.rail.runLines) do if line:IsShown() then shown = shown + 1 end end
     eq(shown, 2, "the rail leaves out a running entry that only repeats its own section line")
@@ -324,5 +323,21 @@ Hub.RestorePosition = function() restores = restores + 1; realRestore() end
 callbacks.OnProfileChanged()
 eq(restores, 1, "a profile swap restores the hub position")
 Hub.RestorePosition = realRestore
+
+do
+    fx.SetRunning("OwnerA", true); fx.Open("a")
+    local featureOptions, options = {}, {}
+    ns.OpenFeatureOptions = function(key) featureOptions[#featureOptions + 1] = key end
+    ns.OpenOptions = function(...) options[#options + 1] = { ... } end
+    ok(win.settings:IsShown(), "the title-bar gear shows")
+    env.Fire(win.settings, "OnEnter")
+    ok(GameTooltip:IsOwned(win.settings), "the gear shows its tooltip")
+    env.Fire(win.settings, "OnHide")
+    eq(GameTooltip:IsShown() and true or false, false, "hiding the gear hides its tooltip")
+    env.Fire(win.settings, "OnClick")
+    eq(featureOptions[#featureOptions], "OwnerA", "it opens the settings of the page's feature")
+    fx.Open("helpers"); env.Fire(win.settings, "OnClick")
+    eq(options[#options][1], "tracking", "the Tracking page names its shared settings page")
+end
 
 env.Restore()

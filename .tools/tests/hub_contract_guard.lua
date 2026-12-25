@@ -1,4 +1,4 @@
--- Runs in the calling test's environment (setfenv): wraps a spec's hub today/running to compare cleaner output with the raw output.
+-- Runs in the calling test's environment (setfenv): wraps a spec's hub running to compare cleaner output with the raw output.
 local function Same(raw, clean, what)
     ok(clean ~= nil, what .. " survives the cleaner")
     if not clean then return end
@@ -17,14 +17,7 @@ end
 
 return function(hub)
     if not ns.HubContract then addon("Core/Hub/Contract.lua") end
-    local today, running = hub.today, hub.running
-    if today then
-        hub.today = function(...)
-            local lines = today(...)
-            for i, line in ipairs(lines or {}) do Same(line, ns.HubContract.Line(line), "line " .. i) end
-            return lines
-        end
-    end
+    local running = hub.running
     if running then
         hub.running = function(...)
             local entry = running(...)

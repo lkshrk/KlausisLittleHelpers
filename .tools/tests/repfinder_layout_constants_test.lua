@@ -141,7 +141,7 @@ RG.Seeds()
 
 local hubWin = fx.hub
 local railBad, railItems = RailRhythm(hubWin.rail, L)
-ok(railItems >= 4, "the rail has labels and lines to check: " .. railItems)
+ok(railItems >= 3, "the rail has labels and lines to check: " .. railItems)
 ok(#railBad == 0, "hub rail rhythm: " .. table.concat(railBad, "; "))
 ok(#hubWin.rail.runLines > 0 and hubWin.rail.runLines[1].shown ~= false, "the running block is shown")
 local function Shown(list)

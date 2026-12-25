@@ -15,7 +15,7 @@
 
 The always-on `MinimapButton` feature registers a LibDataBroker-1.1 launcher named `KlausisLittleHelpers` with the Mechanical Squirrel icon, then registers it with LibDBIcon-1.0. Both libraries are looked up silently through LibStub; if either is missing, the feature does nothing. EllesmereUI's minimap module can collect LibDBIcon buttons into its flyout.
 
-The button and the compartment entry share one click handler: `LeftButton` calls `ns.RunCommand("")`, `RightButton` calls `ns.OpenOptions()`. The tooltip reads "Left-click: open", "Right-click: settings" and "Drag: move". Helper entries (Farm Tracker, Turn-in Route, Writ & Crate Planner, Rep Finder, Library Books) live on the hub's Helpers page; a feature's `launcher` is only that page's default Open.
+The button and the compartment entry share one click handler: `LeftButton` calls `ns.RunCommand("")`, `RightButton` calls `ns.OpenOptions()`. The tooltip reads "Left-click: open", "Right-click: settings" and "Drag: move". Helper entries (Farm Tracker, Turn-in Route, Writ & Crate Planner, Rep Finder, Library Books) are on the hub's Features page.
 
 ## Options and settings
 
@@ -25,4 +25,4 @@ The button is shown by default. "Hide the minimap button", the one setting, sits
 
 - Left-click the button and compartment entry to open the hub window; right-click each to open settings.
 - Drag the button, then switch profiles to check its position.
-- Check the Helpers page: a running helper offers Open, Start or Stop and its gear, one that is off reads "Off" with only its gear, and one missing an addon reads "Requires: ...".
+- Check that the Tracking page offers Start or Stop for each tracker.

@@ -8,7 +8,7 @@ local STATES = { "none", "typical", "full", "paused", "finished", "off", "notRea
 local LAYOUT = { one = true, typical = true, full = true }
 local G = { STATES = STATES }
 
-local Hidden = setfenv(assert(loadfile(".tools/tests/today_page_guards.lua")), getfenv(1))().Hidden
+local Hidden = setfenv(assert(loadfile(".tools/tests/hidden_pages.lua")), getfenv(1))()
 
 local function Lists(W)
     return {

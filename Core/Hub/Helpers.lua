@@ -59,6 +59,8 @@ function Helpers.Groups()
                 end
             end
             if e.key == "RepTracker" then
+                local handIn = row.toggleLabel == "Stop" and ns.RepTracker and ns.RepTracker.HandInText()
+                if handIn then row.description = row.description .. UI.Style.SEP .. handIn end
                 if row.toggleLabel == "Start" and ns.RepTracker then row.choose = ns.RepTracker.MenuItems end
             end
             rows[#rows + 1] = row
@@ -248,7 +250,7 @@ local function Build(host, width, height)
 end
 
 Helpers.SECTION = {
-    id = "helpers", group = "go", order = 15, title = "Tracking", icon = "hubReputation",
+    id = "helpers", group = "quests", order = 40, title = "Tracking", icon = "hubReputation", settingsPage = "tracking",
     build = Build,
     show = Draw,
     refresh = Draw,

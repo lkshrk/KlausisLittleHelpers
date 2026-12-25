@@ -3,7 +3,7 @@ local HUB = assert(loadfile(".tools/tests/hub_walk_lists.lua"))()
 local Build = setfenv(assert(loadfile(".tools/tests/bossnotes_page_fixture.lua")), getfenv(1))()
 local GRID = assert(loadfile(".tools/tests/hub_grid.lua"))()
 local Checks = assert(loadfile(".tools/tests/layout_panel_checks.lua"))()
-local Hidden = setfenv(assert(loadfile(".tools/tests/today_page_guards.lua")), getfenv(1))().Hidden
+local Hidden = setfenv(assert(loadfile(".tools/tests/hidden_pages.lua")), getfenv(1))()
 
 local STATES = { "typical", "empty", "single", "preview" }
 local G = { STATES = STATES }

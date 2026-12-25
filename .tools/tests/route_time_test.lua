@@ -14,7 +14,6 @@ local function Leg(name, seconds)
     stop.quests, stop.questIds = { "Q" .. nextQuest }, { 100 + nextQuest }
     return { stop = stop, steps = {}, time = seconds }
 end
-local function HubRunning() return ns.features.TurnInRoute.hub.running() end
 
 local plan = { start = Start(), route = { Leg("Salfa", 240), Leg("Grazle", 360), Leg("Ogtinc", 180) } }
 RP.Start(plan)
@@ -33,12 +32,11 @@ p = RP.Progress(); eq(p.total, 3, "after a reload the total still counts the don
 saved = CharData().route; for _, leg in ipairs(saved.legs) do leg.time = nil end
 ClearLegs(); RP.Restore(); Flush()
 eq(RP.Progress().seconds, nil, "a legacy route has no minutes"); eq(RP.Progress().allSeconds, nil)
-eq(RP.HubCell().detail, "2 stops left", "the Today cell falls back to stops")
+eq(RP.HubCell().detail, "2 stops left", "the cell falls back to stops")
 saved.legs[1].time = "x"; ClearLegs(); RP.Restore(); Flush(); eq(St.legs[1].time, nil, "a non-number time is dropped")
 plan.route[1].time = 1 / 0; RP.Start(plan); eq(St.legs[1].time, nil, "an infinite time is dropped")
 RP.Start({ start = Start(), route = { Leg("Salfa", 240), Leg("Grazle", 1440) } })
-eq(RP.HubCell().detail, "28 min left", "the Today Route cell lights up")
-eq(HubRunning().value, "28 min", "and the Route running entry")
+eq(RP.HubCell().detail, "28 min left", "the Route cell lights up")
 RP.Start({ start = Start(), route = { Leg("Salfa", 1e308), Leg("Grazle", 1e308) } })
 eq(St.legs[1].time, nil, "a huge time is dropped on Start")
 eq(RP.Progress().seconds, nil)
@@ -48,7 +46,7 @@ eq(St.legs[1].time, nil, "a huge time is dropped on Restore")
 ok(pcall(RP.HubCell, RP), "the cell survives it")
 RP.Start({ start = Start(), route = { Leg("Salfa", 0), Leg("Grazle", 0) } })
 eq(RP.Progress().seconds, 0); eq(RP.HubCell().detail, "1 min left", "zero seconds read as a minute")
-eq(HubRunning().value, "1 min")
+eq(RP.HubCell().detail, "1 min left")
 ClearLegs(); St.legs[1] = { number = 1, stop = { name = "A" }, steps = {} }; St.legs[2] = { number = 1, stop = { name = "B" }, steps = {} }
 St.legs[3] = { number = 1, stop = { name = "C" }, steps = {} }
 p = RP.Progress(); eq(p.total, 3, "duplicate numbers never make done negative"); eq(p.done, 0)

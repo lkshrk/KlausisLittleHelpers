@@ -7,7 +7,7 @@ local Checks = assert(loadfile(".tools/tests/layout_panel_checks.lua"))()
 local STATES = { "typical", "searched", "empty", "copied" }
 local G = { STATES = STATES }
 
-local Hidden = setfenv(assert(loadfile(".tools/tests/today_page_guards.lua")), getfenv(1))().Hidden
+local Hidden = setfenv(assert(loadfile(".tools/tests/hidden_pages.lua")), getfenv(1))()
 
 local function Lists(W)
     return {

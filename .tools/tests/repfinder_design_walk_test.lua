@@ -40,11 +40,7 @@ local function Controls(root, allow, L)
         if o.kind ~= "Button" and o.kind ~= "CheckButton" then return end
         local label, kind = W.Label(o), W.Kind(o)
         local size = tostring(o.width) .. "x" .. tostring(o.height)
-        if label == "settings" then
-            bad[#bad + 1] = path .. " unexpected settings control"
-            return
-        end
-        for _, named in ipairs({ "close" }) do
+        for _, named in ipairs({ "close", "settings" }) do
             if label == named and allow.Match(named) then
                 if not CONTROL_OK[named](o, L) then bad[#bad + 1] = path .. " " .. named .. " at " .. size end
                 return

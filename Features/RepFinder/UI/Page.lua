@@ -121,7 +121,7 @@ function R.RefreshActions()
 end
 
 R.HubSection = {
-    id = "reputation", group = "track", order = 10, title = "Reputation", icon = "hubReputation",
+    id = "reputation", group = "quests", order = 20, title = "Reputation", icon = "hubReputation",
     build = function(h, w, ht)
         R.window = R.UI.CreatePage(h, w, ht)
         return R.window

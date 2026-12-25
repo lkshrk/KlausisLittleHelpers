@@ -15,7 +15,7 @@ return function(ctx)
     ok(found:find("lines[] at 149x30", 1, true), "seeded: a rail line off the 149 x HEADER_H size is flagged: " .. found)
     ok(found:find("railRunning at 149x26", 1, true), "seeded: a running entry off the 149 x 36 size is flagged: " .. found)
     ok(found:find("railMore at 149x36", 1, true), "seeded: a +N more slot off the 149 x HEADER_H size is flagged: " .. found)
-    ok(found:find("settings unexpected settings control", 1, true), "seeded: an unexpected title-bar gear is flagged: " .. found)
+    ok(found:find("settings settings at 24x24", 1, true), "seeded: a gear that is not right-anchored in a title bar is flagged: " .. found)
     ok(table.concat(Controls(hseed, W.Allow({}), L), "; "):find("unlisted control 149x30", 1, true), "seeded: an unlisted rail line is flagged")
 
     local wseed = CreateFrame("Frame", nil, UIParent)

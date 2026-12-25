@@ -70,7 +70,7 @@ classDiagram
 - **`Core/Prices.lua`**, **`Core/Prices/Auctionator.lua`**, **`Core/Prices/Tsm.lua`**: `ns.Prices`, the price provider registry and its two providers, chosen in the Prices feature; see [Prices](<Prices.md>). Listed after `Core/Tsm.lua`; the test runner preloads them.
 - **`Core/Bindings.lua`**, **`Bindings.xml`**: key binding names and bindings.
 - **`Core/Waypoints.lua`**: `ns.Waypoints`, the waypoint provider registry and the facade every feature marks through (see below).
-- **`Core/Hub/`**: the hub window: `Contract.lua`, `Hub.lua`, `Rail.lua`, `Window.lua`, `Today.lua`, `TodayReady.lua`, `TodayRunning.lua` and `Helpers.lua` (see below).
+- **`Core/Hub/`**: the hub window: `Contract.lua`, `Hub.lua`, `Rail.lua`, `Window.lua`, `Helpers.lua`, `Features.lua` and `FeatureHints.lua` (see below).
 - **`Core/Guidance/`**: the four waypoint providers, `TomTom.lua`, `Game.lua`, `EllesmereUI.lua` and `ShortestPath.lua` (see below).
 - **`.tools/tests/core_test.lua`**, **`slash_test.lua`**: tests for the gate, `ShouldEnable`, `RequiresText` and the slash handler.
 - **`.tools/tests/bindings_test.lua`**: `Bindings.xml` is ASCII and well formed, and each binding has its name string.
@@ -91,7 +91,7 @@ classDiagram
 | `ns.ResetFeature(key)` | Sets `profile.features[key] = nil`. Only `core_test.lua` calls it; the options have no per-feature Reset. |
 | `ns.WasEnabledAtLoad(key)` | True if the feature runs: `enable` ran at login (or later through `ApplyFeature`) and `disable` has not run since. |
 | `ns.IsRunning(key)` | Clearer alias of `WasEnabledAtLoad`; use it in new code. |
-| `ns.ApplyFeature(key)` | Only for specs with `disable`: when `ShouldEnable` (client, addons, toggle) and the running state differ, runs `enable` or `disable` under `xpcall` and updates the running state, then asks `ns.Hub.Refresh()` so the Helpers rows follow. Other features are left alone. |
+| `ns.ApplyFeature(key)` | Only for specs with `disable`: when `ShouldEnable` (client, addons, toggle) and the running state differ, runs `enable` or `disable` under `xpcall` and updates the running state, then asks `ns.Hub.Refresh()` so the rail and the shown page follow. Other features are left alone. |
 | `ns.RegisterSlashCommand(name, fn)` | Adds a sub-command. `/klh name rest` calls `fn(rest)`. Duplicates assert. |
 | `ns.RunCommand(msg)` | The `/klh` handler itself; key bindings call `KLH.RunCommand("<subcommand>")`. |
 | `ns.GetDB()` | Returns the AceDB object (created on first use). |
@@ -139,7 +139,7 @@ Features register their commands from `enable`: `writs` (Writ & Crate Planner), 
 
 ### Key bindings
 
-`Bindings.xml` (loaded by the game by name, not listed in the TOC) declares the bindings in the game's Key Bindings settings (never in KLH's options), section `BINDING_HEADER_KLH`. Each binding but the click binding runs `KLH.RunCommand("<subcommand>")`. `Core/Bindings.lua` sets the `BINDING_HEADER_*` and `BINDING_NAME_*` strings; today there are four, `KLH_TOGGLE_REPFINDER` ("Toggle Rep Finder"), `KLH_TOGGLE_BOOKS` ("Toggle Library Books"), `KLH_TOGGLE_HUB` ("Toggle KLH Window", `KLH.RunCommand("")`, the same path as bare `/klh`) and `CLICK KLHConjuredTradeButton:LeftButton` ("Trade Conjured Items"), which has no run line: the game clicks Conjured Trade's secure button `KLHConjuredTradeButton` (`docs/4. Deep Dive/Conjured Trade.md`). It reopens the page that was open when the hub closed less than `Hub.REMEMBER` (300) seconds ago in this session (`Hub.Toggle` with no id; the close time is a Lua local, so a login or reload starts at Dashboard), else Dashboard; a page that is no longer listed also falls back to Dashboard. The first two features are Forever only, but the bindings show on retail too: a nil binding name would show the raw action name rather than hide the entry. A subcommand whose feature belongs to the other client prints "Not available on this client." instead of the unknown-command line. `bindings_test.lua` covers them on both clients.
+`Bindings.xml` (loaded by the game by name, not listed in the TOC) declares the bindings in the game's Key Bindings settings (never in KLH's options), section `BINDING_HEADER_KLH`. Each binding but the click binding runs `KLH.RunCommand("<subcommand>")`. `Core/Bindings.lua` sets the `BINDING_HEADER_*` and `BINDING_NAME_*` strings; today there are four, `KLH_TOGGLE_REPFINDER` ("Toggle Rep Finder"), `KLH_TOGGLE_BOOKS` ("Toggle Library Books"), `KLH_TOGGLE_HUB` ("Toggle KLH Window", `KLH.RunCommand("")`, the same path as bare `/klh`) and `CLICK KLHConjuredTradeButton:LeftButton` ("Trade Conjured Items"), which has no run line: the game clicks Conjured Trade's secure button `KLHConjuredTradeButton` (`docs/4. Deep Dive/Conjured Trade.md`). It reopens the page used last (`Hub.Toggle` with no id, saved per character), else Features; a page that is no longer listed also falls back to Features. The first two features are Forever only, but the bindings show on retail too: a nil binding name would show the raw action name rather than hide the entry. A subcommand whose feature belongs to the other client prints "Not available on this client." instead of the unknown-command line. `bindings_test.lua` covers them on both clients.
 
 ### Guards for testing
 
@@ -308,29 +308,28 @@ The game provider waits one frame on a `USER_WAYPOINT_UPDATED` that leaves no us
 
 ## The hub (`Core/Hub/`)
 
-`KLHHubWindow` is a 950x496 window titled `ns.LABEL`, with no gear of its own. A 150 px rail sits on the left and an 800x470 page host at x 150 (`Window.lua`, `ns.Hub.UI.CreateWindow(hooks)`). Its position is `features.Hub.windowPoint`; the last section is kept in `ns.CharData("hub").section`. The folder loads after `Core/UI/` and before `Features/`, so `ns.RegisterFeature` sees `ns.Hub` and records each feature's `hub` entry.
+`KLHHubWindow` is a 950x496 window titled `ns.LABEL`, with a settings gear left of the close button (`Hub.OpenSettings()`: the settings page of the shown section's owner, else the section's `settingsPage`, else General; hidden on Settings). A 150 px rail sits on the left and an 800x470 page host at x 150 (`Window.lua`, `ns.Hub.UI.CreateWindow(hooks)`). Its position is `features.Hub.windowPoint`; the last section is kept in `ns.CharData("hub").section`. The folder loads after `Core/UI/` and before `Features/`, so `ns.RegisterFeature` sees `ns.Hub` and records each feature's `hub` entry.
 
-Dashboard (`today`) is the default page. Settings is a section of the same window: `Settings.lua` registers `settings` in the hidden `settings` group, with `build` and `show` = `ns.OptionsWindow.Build` and `Show`; `ns.OpenOptions(pageId, featureKey)` is `ns.Hub.Open("settings", { page, feature })`. Reputation, Books, Route and Crafting own their sections; the Writ & Crate Planner opens a separate window.
+Features is the first page; the hub reopens the page used last. The rail lists Features, then Route, Reputation, Books and Tracking, then Crafting, Boss Notes and Icon Search, with Settings at the bottom (`hub_order_test.lua`). Settings is a section of the same window: `Settings.lua` registers `settings` in the hidden `settings` group, with `build` and `show` = `ns.OptionsWindow.Build` and `Show`; `ns.OpenOptions(pageId, featureKey)` is `ns.Hub.Open("settings", { page, feature })`. Reputation, Books, Route and Crafting own their sections; the Writ & Crate Planner opens a separate window.
 
-The hard rule: provider functions called by the hub (counts, ready lines, running entries, helper state, progress cells) read cached values only. They never start a Questie scan or build the Rep Finder index. `hub_cheap_test.lua` walks every hub function with both poisoned (seeded violation).
+The hard rule: provider functions called by the hub (counts, running entries, helper state, progress cells) read cached values only. They never start a Questie scan or build the Rep Finder index. `hub_cheap_test.lua` walks every hub function with both poisoned (seeded violation).
 
 ### Contract (`Contract.lua`, `ns.HubContract`)
 
-- `GROUPS`: `go`, `track`, `tools` and the hidden `settings` group (no label). The rail pins its line to the bottom; `Hub.AddFeature` asserts on a feature section in it, since only the core registers there.
-- `Validate(hub)` checks a spec's `hub = { section?, today?, helper?, running?, progress? }` and rejects unknown fields.
-  - A section is `{ id, group, order, title, build, show, count?, onEscape?, refresh?, icon?, listMissing? }`; `icon` is a `UI.Textures` name. `listMissing = true` keeps the section listed while its owner is off only because an addon in its `requires` is missing (`ns.MissingAddons`, and `ns.ShouldEnable` would pass with every addon loaded): not on the other client, not when the user switched it off, not after a failed `enable`. Such a section's `build` and `show` must work without `enable` having run; it gets no rail count, and the Dashboard, Tracking and running readers still skip its owner.
+- `GROUPS`: `start` (Features), `quests`, `tools` and `settings`; a group only sorts, the rail draws no headings. The rail pins its line to the bottom; `Hub.AddFeature` asserts on a feature section in it, since only the core registers there.
+- `Validate(hub)` checks a spec's `hub = { section?, helper?, running?, progress? }` and rejects unknown fields.
+  - A section is `{ id, group, order, title, build, show, count?, onEscape?, refresh?, icon?, listMissing?, settingsPage? }`; `icon` is a `UI.Textures` name. `listMissing = true` keeps the section listed while its owner is off only because an addon in its `requires` is missing (`ns.MissingAddons`, and `ns.ShouldEnable` would pass with every addon loaded): not on the other client, not when the user switched it off, not after a failed `enable`. Such a section's `build` and `show` must work without `enable` having run; it gets no rail count, and the Tracking and running readers still skip its owner.
   - `helper = { state?, running?, toggle?, open?, hint? }`, or `false` for none; `running` and `toggle` only together.
 - `Count(text, style)` keeps a plain non-empty string text and a plain non-empty string style, else nil. A section's `count()` returns `text, style`; the hub reads it through `Count` and hands the rail `{ text, style }`.
 - `CountColor(style)`: the colour name for a count: the style itself, green for `"done"`, grey for none. The rail colours its count text with it.
-- The pure cleaners `Line(t)`, `Entry(t)` and `Cell(t)` return a copy with only the known fields, or nil without the required ones. A malformed optional field is dropped, not an error. Every string and number is read through `ns.Plain.Text` / `ns.Plain.Number` before any comparison, so a secret counts as missing; `paused` goes through `ns.Plain.Value`.
+- The pure cleaners `Entry(t)` and `Cell(t)` return a copy with only the known fields, or nil without the required ones. A malformed optional field is dropped, not an error. Every string and number is read through `ns.Plain.Text` / `ns.Plain.Number` before any comparison, so a secret counts as missing.
 
 | Kind | Fields |
 |---|---|
-| Ready line | `{ text, color?, section?, target?, icon?, iconFile?, detail?, value?, valueColor?, action? = { icon, verb, detail?, run } }` |
-| Running entry | `{ text, section?, target?, icon?, iconFile?, detail?, value?, bar? = { cur, max, reaction? }, paused?, pause?, stop? }` |
+| Running entry | `{ text, section?, target?, icon?, iconFile?, detail? }` |
 | Progress cell | `{ title, value, valueColor?, cur?, max?, ticks?, detail?, detail2?, tip?, section?, target? }`; `tip` is a grey tooltip line the cell does not draw, `ticks` keeps values from 0 to 1 |
 
-`Today.Collect` and the rail's running list pass providers' output through `Line` and `Entry`.
+`Hub.Running` passes providers' output through `Entry`.
 
 ### Hub (`Hub.lua`, `ns.Hub`)
 
@@ -343,14 +342,14 @@ The hard rule: provider functions called by the hub (counts, ready lines, runnin
 | `Sections()` | Sections of running, not failed features (and core ones), by group, order, id. |
 | `Entries()` | The registered feature entries. |
 | `Call(fn, ...)` | `xpcall` into `geterrorhandler`; isolates provider failures. |
-| `Open(sectionId?, target?)` | Opens a section (nil: `today`, else the first). A registered section that is not listed prints "<title> is not available.". |
-| `Toggle(sectionId?)` | Hides the hub when it shows that section (or any, with no id); else opens it. With no id it reopens the page open when the hub closed less than `Hub.REMEMBER` (300) seconds ago in this session, else Dashboard. |
+| `Open(sectionId?, target?)` | Opens a section (nil: the one used last, `ns.CharData("hub").section`, else the first; Settings is never remembered, and a remembered page that fails to build falls back to the first). A registered section that is not listed prints "<title> is not available.". |
+| `Toggle(sectionId?)` | Hides the hub when it shows that section (or any, with no id); else opens it. With no id it is `Open()`. |
 | `Current()`, `IsShown()`, `Frame()`, `RestorePosition()` | State and window access. |
 | `Refresh()` | One `C_Timer.After(0)` rail redraw plus the current section's `refresh`. The `refresh` is skipped once when the section called `Hub.Drawn(id)` after the last `Refresh` request. A section that is no longer listed falls back to `Open()`. |
 | `CountOf(id)` | `text, style` of a listed section's `count` while its owner runs, through `Contract.Count`; memoised as `count.<id>`. |
-| `Running()` | The cleaned `hub.running` entries of running, not failed features; memoised as `hub.running`. The rail and Dashboard share the list and must not mutate it. |
-| `RailRunning(list)` | `Running()` without the entries whose `text` is the title of their own listed `section`, which the section line already shows. The rail draws only these; Dashboard draws all. |
-| `Pass(fn)`, `Memo(key, compute)` | `Open`, `Refresh`, a reshow and the Dashboard tick run their work inside one pass, in which a `Memo` key is computed once. Outside a pass nothing is cached. Keys: `today.ready`, `hub.running`, `count.<id>`. |
+| `Running()` | The cleaned `hub.running` entries of running, not failed features; memoised as `hub.running`. Callers share the list and must not mutate it. |
+| `RailRunning(list)` | `Running()` without the entries whose `text` is the title of their own listed `section`, which the section line already shows. The rail draws only these. |
+| `Pass(fn)`, `Memo(key, compute)` | `Open`, `Refresh`, and a reshow run their work inside one pass, in which a `Memo` key is computed once. Outside a pass nothing is cached. Keys: `hub.running`, `count.<id>`. |
 
 Page lifecycle:
 - A page is built once through `build(host, w, h)` and kept. A failed build keeps the old page.
@@ -363,34 +362,21 @@ Page lifecycle:
 - Section lines (`HEADER_H` high) are stacked from `PAD` with no group labels. Each has the section's `icon` (`line.icon`, `iconName`; 16 px through `UI.Textures.DrawDims`, centred at x 18, hidden when the name does not resolve), the title at x 32 and the count at the right. A `"done"` count style draws the 12 px done check (`line.doneIcon`, `ApplyDone`) instead of the text; the title gives up that width plus `ROW_GAP`.
 - The current line has the accent wash at `UI.SELECTED_ALPHA` and `line.bar`, a 2 px accent bar at x 0; hover is the white wash. Both repaint on looks changes.
 - The Settings line is pinned at the bottom, at `BOTTOM`.
-- The running block sits above Settings: the "Active" heading `ROW_GAP` above up to two 36 px entries stacked with no gap. `line:SetEntry(entry)` draws `line.icon` at x 18 (`entry.icon` through `UI.Textures`, else `entry.iconFile` cropped, else none), `line.text` (body white) and `line.detail` (small grey) at x 32; the text is centred `LEFT` when there is no detail. Hover is the shared white wash and a data tooltip (gold text, white detail). A click calls `onRunning(entry)` with the entry the line shows now, which opens `entry.section`, else `today`, with `entry.target`.
-- When entries are left out or the room is short, `rail.moreSlot` (a 26 px Button, `isMore`) holds `rail.more` ("+N more", small grey at `LABEL_X`). It has the hover wash, a data tooltip of the gold "Active" and one white line per left-out entry (it follows refreshes), and a click calls `handlers.onMore`, which opens Dashboard; the click is guarded when the handler is missing.
+- The running block sits above Settings: the "Active" heading `ROW_GAP` above up to two 36 px entries stacked with no gap. `line:SetEntry(entry)` draws `line.icon` at x 18 (`entry.icon` through `UI.Textures`, else `entry.iconFile` cropped, else none), `line.text` (body white) and `line.detail` (small grey) at x 32; the text is centred `LEFT` when there is no detail. Hover is the shared white wash and a data tooltip (gold text, white detail). A click calls `onRunning(entry)` with the entry the line shows now, which opens `entry.section`, else `helpers`, with `entry.target`.
+- When entries are left out or the room is short, `rail.moreSlot` (a 26 px Button, `isMore`) holds `rail.more` ("+N more", small grey at `LABEL_X`). It has the hover wash, a data tooltip of the gold "Active" and one white line per left-out entry (it follows refreshes), and a click calls `handlers.onMore`, which opens Tracking; the click is guarded when the handler is missing.
 - The block never covers a section line, so a short rail shows fewer entries and a larger N. Under 26 px of room the whole block (heading, entries, "+N more") hides.
-- A hovered entry or section line with a cut title keeps its tooltip across updates; a looks change repaints the entries' named icons. The rail ignores `value`, `bar`, `pause` and `stop`.
+- A hovered entry or section line with a cut title keeps its tooltip across updates; a looks change repaints the entries' named icons.
 - Walk kinds: `railRunning` (149x36) and `railMore` (149x26, a row for the tooltip shape guard), listed in `hub_walk_lists.lua`; `hub_walk_seeds.lua` seeds an oversize violation. `rail_layout_guards.lua` checks the layout.
-
-### Dashboard (`Today.lua`, `TodayReady.lua`, `TodayRunning.lua`)
-
-`ns.HubToday`: section `today`, group `go`, order 10, title "Dashboard", icon `hubToday`.
-
-- `Today.Ready()`: the cleaned ready lines of running, not failed features (`hub.today()`), memoised as `today.ready`; it never calls `running()`. `Today.Collect()` returns those lines and `Hub.Running()`. `Today.Count()` is their number in white, nil at 0.
-- The page is a Board page. `page.band` is a `UI.TitleBand` titled "Dashboard" with the summary "<n> ready now" or "Nothing ready" and the rest "<m> active" or "nothing active". Its one action, `page.reset`, shows the grey `upcoming` clock and the small grey `Today.ResetText()`: "Daily reset in " .. `UI.Minutes(m)`, `m` the minutes left rounded up, at least 1, from `C_DateAndTime.GetSecondsUntilDailyReset` through `ns.Plain.Number`. It hides without the API or a value, updates on every draw and once a minute; `ResetText` is not memoised.
-- Two full-width scroll panels, `running` ("Active") then `ready` ("Ready now"), each with `gridName`. Their grid slots follow the counts (the running panel takes up to five tracks, the ready panel the rest); `Panel:Place` moves a built panel and keeps its row pool. `page.panels` and `page.byName` hold them.
-- `show` and `refresh` are one `Draw`. `Today.FillReady(panel, lines)` and `Today.FillRunning(panel, entries)` fill the panels with pooled 36 px `TwoLineRow`s (`panel.pool`) through `panel:Stack`; the count is always shown, "0" included. Empty states: "Nothing ready." and "Nothing active.".
-  - A ready line's `action` becomes `row.actionTool` (16 px; gold verb, grey detail). A linked line without an action gets `row.openTool`, the `pageNext` icon, with gold "Open <section>" and the line in grey.
-  - A running row has `stopTool` (icon `stopSquare`) and `pauseTool` (`pause`, or `play` with "Resume" while paused). Tool clicks read the row's current entry, so a reused row never acts on an old one; after a click the hub refreshes. `Today.Retip(row)` re-shows a hovered tool's tooltip after a redraw.
-  - A row links only to a listed section other than `today`, and then has a tooltip: gold title, white detail and value, grey "Click: open <section>.". With neither detail nor value it takes the action shape: gold "Open <section>", grey the row text.
-- The page's `OnUpdate` redraws only the Active panel once a second, inside `ns.Hub.Pass` and through `ns.Hub.Call`, while entries show. An error stops the tick until the next draw; a changed entry count queues one `ns.Hub.Refresh()`.
 
 ### Tracking (`Helpers.lua`)
 
-`ns.HubHelpers`: section `helpers`, title "Tracking", group `go`, order 15. `Helpers.Groups()` makes one "Sessions" group of tiles for the Farm Tracker and the Rep Tracker (features whose `helper` has `toggle`), two per row. A tile shows the title, a description (the running entry's text and detail while one runs) and a state: "Requires: ..." when addons are missing, "Off" when not running, "Unavailable" when `ns.EnableFailed`, else `helper.state()`. Its Start or Stop button calls `helper.toggle`; the Rep Tracker's Start opens a faction menu. Live elapsed clocks belong to Dashboard and the watcher, not the tiles. Empty: "No trackers available.".
+`ns.HubHelpers`: section `helpers`, title "Tracking", group `quests`, order 40. `Helpers.Groups()` makes one "Sessions" group of tiles for the Farm Tracker and the Rep Tracker (features whose `helper` has `toggle`), two per row. A tile shows the title, a description (the running entry's text and detail while one runs, for the Rep Tracker also `RT.HandInText()`, e.g. "+1,250 to hand in") and a state: "Requires: ..." when addons are missing, "Off" when not running, "Unavailable" when `ns.EnableFailed`, else `helper.state()`. Its Start or Stop button calls `helper.toggle`; the Rep Tracker's Start opens a faction menu. Live elapsed clocks belong to the watcher, not the tiles. Empty: "No trackers available.".
 
 ### Features page (`Features.lua`, `FeatureHints.lua`, `ns.HubFeatures`)
 
-Section `features` (group `tools`, last before Settings, `/klh features`) lists every feature with an `intro` in its spec, one row and one action each. "Needs you" holds features that are off ("Turn on" switches a live feature on in place; one that needs a reload opens its settings) or not set up (`intro.setup()` returns a label and an optional function), then, greyed, those missing an addon. "Ready" holds the rest: `intro.open` (a section id or function), else the feature's own page, else its settings. A feature whose `spec.available()` is false is left out, e.g. Conjured Trade for classes that cannot conjure. The shared choices on General have no `intro`.
+Section `features` (group `start`, first in the rail, `/klh features`) lists every feature with an `intro` in its spec, one row and one action each. "Needs you" holds features that are off ("Turn on" switches a live feature on in place; one that needs a reload opens its settings) or not set up (`intro.setup()` returns a label and an optional function), then, greyed, those missing an addon. "Ready" holds the rest: `intro.open` (a section id or function), else the feature's own page, else its settings. A feature whose `spec.available()` is false is left out, e.g. Conjured Trade for classes that cannot conjure. The shared choices on General have no `intro`.
 
-- **First time**: the first bare `/klh` of an account (`global.hubIntroShown` unset) opens this page instead of the Dashboard.
+- **First time**: the first bare `/klh` of an account (`global.hubIntroShown` unset) opens this page.
 - **New**: `global.features.seen` holds the known features. A fresh install knows them all; an account from 0.8.0 knows all but Boss Notes and, on retail, Soulstone Reminder, RestedXP Quest Sync and Layer Change Prompt; any feature added later is new. New ones carry "New" on the page and the rail until the page is hidden.
 - **Hints**: `intro.hint = { event, text, when }` prints one chat line, once per account (`global.features.hinted`), when the event fires (`PLAYER_ENTERING_WORLD`, `TRADE_SHOW`, `MAIL_SHOW`), `when()` passes and the feature still sits under "Needs you". A feature found ready at login or after a hint event gets none later. At most one line per event.
 
@@ -412,9 +398,9 @@ Tests: `hub_progress_test.lua` (the three cells through a real 118 px `UI.StatCe
 ### Hub tests
 
 - Contract, rail and window: `hub_contract_test.lua`, `hub_contract_clean_test.lua`, `hub_count_test.lua`, `hub_rail_test.lua`, `hub_rail_running_test.lua`, `hub_window_test.lua`.
-- Pages and providers: `hub_today_test.lua`, `hub_today_panels_test.lua`, `hub_today_lines_test.lua` (Route, Rep Finder and Books providers), `hub_today_page_test.lua`, `hub_helpers_test.lua`, `hub_empty_test.lua`, `hub_entries_test.lua` (what each feature reports), `hub_entry_test.lua`, `repfinder_hub_test.lua`, `hub_cheap_test.lua`.
-- Fixtures: `hub_fixture.lua` (`Install` opts `noToday`, `noHelpers`), `hub_pages_fixture.lua` (the Dashboard and Tracking pages), `today_page_fixture.lua` (on `repfinder_window_fixture.lua` with `repHub`; stub features Route, Tracker, Farm and Shelf; states sparse, typical and full; opts `reputation = false`, `progress = false`, `cut`; `fx.calls` = the most any one provider of a kind was asked, `fx.ResetCalls()`). `repfinder_setup.lua` is the setup `repfinder_test.lua` and `repfinder_hub_test.lua` share.
-- Guards: `hub_pages_guards.lua` runs the design, tooltip and layout guards over the Tracking page and, through `today_page_guards.lua`, over Dashboard: the design walk with hidden pages pruned, tooltip shapes, `G.Judge` plus `PanelProblems` and one bottom line in every state, variant (base, no factions, no progress) and look, real widths included. In typical and full no panel leaves more than 80 px blank under its last row; `BLANK_EXEMPT` (a `W.Allow` keyed "<state>: <panel>" or "<variant>: <panel>") is empty today, and an unused entry fails as stale. The walk allowlists live in `hub_walk_lists.lua`.
+- Pages and providers: `hub_order_test.lua` (the rail order per client), `hub_helpers_test.lua`, `hub_empty_test.lua`, `hub_entries_test.lua` (what each feature reports), `hub_entry_test.lua`, `repfinder_hub_test.lua`, `hub_cheap_test.lua`.
+- Fixtures: `hub_fixture.lua` (`Install` opt `noHelpers`), `hub_pages_fixture.lua` (the Tracking page). `repfinder_setup.lua` is the setup `repfinder_test.lua` and `repfinder_hub_test.lua` share.
+- Guards: `hub_pages_guards.lua` runs the design, tooltip and layout guards over the Tracking page. The walk allowlists live in `hub_walk_lists.lua`.
 
 ### Shared UI values
 

@@ -153,7 +153,7 @@ return function(opts)
     local errors = {}
     SetG("geterrorhandler", function() return function(e) errors[#errors + 1] = tostring(e) end end)
     SetG("UISpecialFrames", {})
-    local hubFx = setfenv(assert(loadfile(".tools/tests/hub_fixture.lua")), getfenv(1))().Install({ noToday = true, noHelpers = true })
+    local hubFx = setfenv(assert(loadfile(".tools/tests/hub_fixture.lua")), getfenv(1))().Install({ noHelpers = true })
     if opts.atlases == "all" then
         for _, spec in pairs(ns.UI.Textures.NAMES) do
             if spec.atlas then env.atlases[spec.atlas] = { file = "atlasfile", leftTexCoord = 0, rightTexCoord = 1, topTexCoord = 0, bottomTexCoord = 1 } end

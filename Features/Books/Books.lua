@@ -248,20 +248,6 @@ function B.HandIn(questId)
     return text, { mapID = mapID, x = spawn[1] / 100, y = spawn[2] / 100, title = name }
 end
 
-local function HubToday()
-    local p = B.Progress()
-    if not p then return end
-    local parts = {}
-    if p.toHandIn > 0 then parts[1] = p.toHandIn .. " ready to hand in" end
-    local reward = p.next
-    if reward and reward.ready and not reward.level then parts[#parts + 1] = "Reward ready: " .. reward.name end
-    if #parts == 0 then return end
-    return { {
-        text = "Library Books", detail = table.concat(parts, ns.UI.Style.SEP), icon = "hubBooks", section = "books",
-        value = p.toHandIn > 0 and tostring(p.toHandIn) or nil,
-    } }
-end
-
 local function HubState()
     local p = B.Progress()
     if not p then return end
@@ -292,12 +278,12 @@ ns.RegisterFeature({
     key = "Books",
     title = "Library Books",
     intro = { text = "Where the 40 library books are." },
-    pageOrder = 4, uses = { "Guidance" },
+    pageOrder = 3, uses = { "Guidance" },
     description = "Lists the 40 library books of WoW Forever with what you have found and handed in, marks the rest on the map and routes to them.",
-    help = "Open with /klh books, a key binding or Open on the Helpers page. The pin on a book marks it; the pin above the list marks"
+    help = "Open with /klh books or a key binding. The pin on a book marks it; the pin above the list marks"
         .. " every book you still need. Route plans the fastest way to them on this continent or on all.",
     launcher = { text = "Library Books", onClick = B.Toggle },
-    hub = { section = B.HubSection, today = HubToday, progress = B.HubCell, helper = { state = HubState } },
+    hub = { section = B.HubSection, progress = B.HubCell, helper = { state = HubState } },
     optional = { "Questie" },
     optionalReason = { Questie = "routes" },
     alwaysOn = true,

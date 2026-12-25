@@ -357,8 +357,8 @@ local seededList = SettingTargets({
 eq(#seededList, 1, "a second list control for one setting is caught")
 
 local SIDEBAR = {
-    [true] = "General,Route,Reputation,Rep Tracker,Library Books,Writ & Crate Planner,Crafting,Farm Tracker,Mail,Boss Notes,QoL,About",
-    [false] = "General,Farm Tracker,Mail,Boss Notes,QoL,About",
+    [true] = "General,Route,Reputation,Library Books,Tracking,Writ & Crate Planner,Crafting,Mail,Boss Notes,QoL,About",
+    [false] = "General,Tracking,Mail,Boss Notes,QoL,About",
 }
 local sharedSettings = ns.GetSettings
 ns.GetSettings = function(key) return key == "Guidance" and { provider = "auto" } or {} end
@@ -434,6 +434,7 @@ for _, forever in ipairs({ true, false }) do
         end
         return table.concat(out, ",")
     end
+    eq(Headers("tracking"), forever and "Rep Tracker,Farm Tracker" or "Farm Tracker", "the trackers share one page")
     if forever then
         eq(Headers("general"), "Waypoints,Prices,Minimap Button", "General's groups in order")
         eq(Headers("qol"), "Soulstone Reminder,Conjured Trade,Layer Change Prompt,Icon Search,TustUI Enhanced XP Bar,RestedXP Quest Sync", "QoL's helpers in order")

@@ -35,17 +35,12 @@ function P.HideAHButton()
     if floatButton then floatButton:Hide() end
 end
 
-local function RefreshHub()
-    if ns.Hub then ns.Hub.Refresh() end
-end
-
 local MARKET = "KLH_WritMarket"
 P.MARKET_KEY = MARKET
 
 function P.ForgetMarket()
     ns.Async.Cancel(MARKET)
     market = nil
-    RefreshHub()
 end
 
 local function PaintPart(part, m)
@@ -82,44 +77,11 @@ function P.RefreshMarket()
     end, function(good, result)
         market = good and result or nil
         P.PaintMarket()
-        RefreshHub()
     end)
 end
 
 function P.MarketResult()
     return market
-end
-
-local TODAY_LABEL = { rep = "Rep writs", favor = "Favor crates" }
-
-function P.WritsLeft()
-    local quest = _G.C_QuestLog
-    if not (quest and quest.IsQuestFlaggedCompleted) then return true end
-    local group = _G.UnitFactionGroup and _G.UnitFactionGroup("player")
-    local faction = group == "Alliance" and "A" or group == "Horde" and "H" or nil
-    for _, row in ipairs(ns.Data.Writs or {}) do
-        if (not row.friendly or not faction or row.friendly:find(faction, 1, true))
-            and ns.Plain.Flag(quest.IsQuestFlaggedCompleted(row.questID)) ~= true then
-            return true
-        end
-    end
-    return false
-end
-
-function P.HubToday()
-    local result = P.MarketResult()
-    for _, which in ipairs({ "rep", "favor" }) do
-        local m = result and result[which]
-        if m and m.tier == "cheap" and type(m.pct) == "number" and (which ~= "rep" or P.WritsLeft()) then
-            local percent = math.floor(-m.pct * 100 + 0.5)
-            return { {
-                text = "Writ market", detail = TODAY_LABEL[which] .. " " .. percent .. "% below usual",
-                value = "-" .. percent .. "%", valueColor = "green", icon = "hubWrits",
-                action = { icon = "pageNext", verb = "Open planner", detail = "Compare writ and crate costs.",
-                    run = function() P.OpenWindow(true) end },
-            } }
-        end
-    end
 end
 
 local scanWatch = { scanning = false, elapsed = 0 }
