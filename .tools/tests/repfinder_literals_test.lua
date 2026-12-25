@@ -108,7 +108,7 @@ for _, path in ipairs(paths) do if path:find("^Features/Books/UI/") then bookPat
 eq(bookPaths, 4, "the scan covers the book window UI")
 local hubPaths = {}
 for _, path in ipairs(paths) do if path:find("^Core/Hub/") then hubPaths[#hubPaths + 1] = path end end
-eq(table.concat(hubPaths, ","), "Core/Hub/Contract.lua,Core/Hub/Hub.lua,Core/Hub/Rail.lua,Core/Hub/Window.lua,Core/Hub/Settings.lua,Core/Hub/Today.lua,Core/Hub/TodayReady.lua,Core/Hub/TodayRunning.lua,Core/Hub/Helpers.lua", "the scan covers the hub files")
+eq(table.concat(hubPaths, ","), "Core/Hub/Contract.lua,Core/Hub/Hub.lua,Core/Hub/Rail.lua,Core/Hub/Window.lua,Core/Hub/Settings.lua,Core/Hub/Today.lua,Core/Hub/TodayReady.lua,Core/Hub/TodayRunning.lua,Core/Hub/Helpers.lua,Core/Hub/Features.lua,Core/Hub/FeatureHints.lua", "the scan covers the hub files")
 local routePaths = 0
 for _, path in ipairs(paths) do if path:find("^Features/TurnInRoute/") then routePaths = routePaths + 1 end end
 eq(routePaths, 8, "the scan covers the Route page, its row, the Add panel and the Next stop panel")

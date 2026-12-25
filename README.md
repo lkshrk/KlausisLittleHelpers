@@ -6,7 +6,7 @@ Small helpers for questing, routes and professions. Runs on **retail** and **WoW
 
 ## The window
 
-`/klh`, the minimap button (left-click) or the key binding "Toggle KLH Window" opens Dashboard in a shared window. Each page has a monochrome icon on the rail, with an accent bar on the current page. Settings is at the bottom; `/klh settings` and right-clicking the minimap button open it directly. Settings pages use tabs and three equally sized columns of controls.
+`/klh`, the minimap button (left-click) or the key binding "Toggle KLH Window" opens Dashboard in a shared window. The first time it opens Features, which lists everything KLH can do and what still needs a key or a setting. Each page has a monochrome icon on the rail, with an accent bar on the current page. Settings is at the bottom; `/klh settings` and right-clicking the minimap button open it directly. Settings pages use tabs and three equally sized columns of controls.
 
 The rail shows counts where available. Active lists up to two ongoing sessions or routes above Settings; hover for details or click to open the relevant page. Additional entries appear under "+N more", which opens Dashboard.
 

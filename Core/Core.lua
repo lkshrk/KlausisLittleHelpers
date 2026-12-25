@@ -165,6 +165,7 @@ function ns.RegisterFeature(spec)
     assert(type(spec) == "table" and type(spec.key) == "string", "feature needs a key")
     assert(not ns.features[spec.key], "duplicate feature " .. spec.key)
     assert(type(spec.enable) == "function", "feature needs enable()")
+    assert(spec.intro == nil or type(spec.intro.text) == "string", "feature " .. spec.key .. ": intro needs text")
     assert(spec.icon == nil or type(spec.icon) == "string", "feature " .. spec.key .. ": icon must be a UI.Textures name")
     if spec.launcher ~= nil then
         assert(type(spec.launcher) == "table" and type(spec.launcher.text) == "string"
@@ -288,12 +289,13 @@ function ns.RegisterSlashCommand(name, fn)
     commandOrder[#commandOrder + 1] = name
 end
 
-local function ShowHubIntro()
+local function OpenedFirstTime()
     local ok, store = pcall(ns.GetDB)
     local global = ok and store and store.global
-    if type(global) ~= "table" or global.hubIntroShown then return end
+    if type(global) ~= "table" or global.hubIntroShown or not ns.HubFeatures then return false end
+    ns.HubFeatures.Store()
     global.hubIntroShown = true
-    ns.Print("/klh and the minimap button now open " .. ns.LABEL .. "; /klh settings or the gear opens the settings.")
+    return ns.Hub.Open("features")
 end
 
 function ns.PrintOff(key)
@@ -304,8 +306,7 @@ local function OnSlash(msg)
     local name, rest = (msg or ""):match("^%s*(%S*)%s*(.-)%s*$")
     if not name or name == "" then
         if ns.Hub then
-            ShowHubIntro()
-            ns.Hub.Toggle()
+            if not OpenedFirstTime() then ns.Hub.Toggle() end
         else
             ns.OpenOptions()
         end

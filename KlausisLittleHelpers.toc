@@ -92,6 +92,8 @@ Core\Hub\Today.lua
 Core\Hub\TodayReady.lua
 Core\Hub\TodayRunning.lua
 Core\Hub\Helpers.lua
+Core\Hub\Features.lua
+Core\Hub\FeatureHints.lua
 Data\TaxiPaths.lua [AllowLoadGameType camelot]
 Data\Teleports.lua [AllowLoadGameType camelot]
 Data\ZoneGates.lua [AllowLoadGameType camelot]

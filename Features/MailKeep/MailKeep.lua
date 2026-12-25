@@ -84,6 +84,15 @@ end
 ns.RegisterFeature({
     key = "MailKeep",
     title = "Mail Keep",
+    intro = {
+        text = "Keeps chosen mail in your inbox.",
+        icon = "hubMail",
+        setup = function()
+            local store = ns.MailKeep.Store()
+            if #store.senders == 0 and #store.subjects == 0 then return "Set up" end
+        end,
+        hint = { event = "MAIL_SHOW", text = "Mail Keep can leave chosen mail in your inbox when you open all. Set it up:" },
+    },
     description = "Keeps chosen mail out of Open All Mail and TradeSkillMaster's bulk opening.",
     help = "Mail from a listed sender, or with listed text in its subject, stays in your mailbox when you use Open All Mail or"
         .. " TradeSkillMaster's bulk opening. Opening a mail by hand still works. A sender without a realm matches that name on any realm. A subject entry is either Contains (the text anywhere in the subject) or Exact (the whole subject); both ignore case."

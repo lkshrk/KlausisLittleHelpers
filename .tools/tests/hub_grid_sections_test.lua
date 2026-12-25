@@ -14,7 +14,7 @@ local STAND_INS = W.Allow({
 
 local REAL = { today = "today_page_fixture", helpers = "hub_pages_fixture", reputation = "repfinder_window_fixture",
     books = "books_window_fixture", route = "route_page_fixture", crafting = "crafting_page_fixture",
-    icons = "icon_page_fixture", bossnotes = "bossnotes_page_fixture" }
+    icons = "icon_page_fixture", bossnotes = "bossnotes_page_fixture", features = "features_page_fixture" }
 
 local FIXTURES = {
     { "hub_pages_fixture", {} },
@@ -25,6 +25,7 @@ local FIXTURES = {
     { "crafting_page_fixture", {} },
     { "icon_page_fixture", {} },
     { "bossnotes_page_fixture", {} },
+    { "features_page_fixture", {} },
 }
 
 local function Page(hub)

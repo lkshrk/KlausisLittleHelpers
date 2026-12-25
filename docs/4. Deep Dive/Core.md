@@ -116,7 +116,7 @@ The loader frame handles two events. On `ADDON_LOADED` for this addon it calls `
 
 ### Slash command
 
-`SLASH_KLH1 = "/klh"`, `SlashCmdList.KLH = OnSlash`. `OnSlash` splits the message into name and rest. No name opens the hub (`ns.Hub.Toggle()`; the options when the hub is missing) and, once per account (`global.hubIntroShown`), prints a line saying that `/klh` now opens the hub and `/klh settings` the settings. `settings` opens the options. The `KLH_TOGGLE_HUB` binding and the minimap button's left-click take the same path through `KLH.RunCommand("")`. A known name calls its function. An unknown name whose owner feature is missing addons prints "Title: Requires: ...". Otherwise it prints the list of known commands.
+`SLASH_KLH1 = "/klh"`, `SlashCmdList.KLH = OnSlash`. `OnSlash` splits the message into name and rest. No name opens the hub (`ns.Hub.Toggle()`; the options when the hub is missing); the first time per account (`global.hubIntroShown`) it opens the Features page. `settings` opens the options. The `KLH_TOGGLE_HUB` binding and the minimap button's left-click take the same path through `KLH.RunCommand("")`. A known name calls its function. An unknown name whose owner feature is missing addons prints "Title: Requires: ...". Otherwise it prints the list of known commands.
 
 Features register their commands from `enable`: `writs` (Writ & Crate Planner), `rep` (Rep Finder), `farm` (Farm Tracker), `repfarm` (Rep Tracker), `books` (Library Books) and `soulstone` (Soulstone Reminder). Because `commandOwner` maps each name in a spec's `commands` to its feature at registration time, the "Requires" message works even when `enable` never ran.
 
@@ -370,6 +370,16 @@ Page lifecycle:
 ### Tracking (`Helpers.lua`)
 
 `ns.HubHelpers`: section `helpers`, title "Tracking", group `go`, order 15. `Helpers.Groups()` makes one "Sessions" group of tiles for the Farm Tracker and the Rep Tracker (features whose `helper` has `toggle`), two per row. A tile shows the title, a description (the running entry's text and detail while one runs) and a state: "Requires: ..." when addons are missing, "Off" when not running, "Unavailable" when `ns.EnableFailed`, else `helper.state()`. Its Start or Stop button calls `helper.toggle`; the Rep Tracker's Start opens a faction menu. Live elapsed clocks belong to Dashboard and the watcher, not the tiles. Empty: "No trackers available.".
+
+### Features page (`Features.lua`, `FeatureHints.lua`, `ns.HubFeatures`)
+
+Section `features` (group `tools`, last before Settings, `/klh features`) lists every feature with an `intro` in its spec, one row and one action each. "Needs you" holds features that are off ("Turn on" switches a live feature on in place; one that needs a reload opens its settings) or not set up (`intro.setup()` returns a label and an optional function), then, greyed, those missing an addon. "Ready" holds the rest: `intro.open` (a section id or function), else the feature's own page, else its settings. `intro.available()` leaves a feature out, e.g. Conjured Trade for classes that cannot conjure. The shared choices on General have no `intro`.
+
+- **First time**: the first bare `/klh` of an account (`global.hubIntroShown` unset) opens this page instead of the Dashboard.
+- **New**: `global.features.seen` holds the known features. A fresh install knows them all; an account from 0.8.0 knows all but Boss Notes; any feature added later is new. New ones carry "New" on the page and the rail until the page is hidden.
+- **Hints**: `intro.hint = { event, text, when }` prints one chat line, once per account (`global.features.hinted`), when the event fires (`PLAYER_ENTERING_WORLD`, `TRADE_SHOW`, `MAIL_SHOW`), `when()` passes and the feature still sits under "Needs you". At most one line per event.
+
+Tests: `features_page_test.lua` on `features_page_fixture.lua`, guards in `features_page_guards.lua`, `hub_entry_test.lua` (first open).
 
 ### Progress providers
 
