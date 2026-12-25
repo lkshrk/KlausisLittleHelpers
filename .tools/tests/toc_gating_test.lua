@@ -41,7 +41,7 @@ for key in pairs(foreverKeys) do ok(FOLDERS[key], key .. ": Forever feature with
 for key in pairs(FOLDERS) do ok(foreverKeys[key], key .. ": listed here but not Forever-only in FEATURE_CLIENTS") end
 
 local listed, gated, ungated = {}, {}, {}
-for line in io.lines("KlausisLittleHelpers.toc") do
+for line in assert(loadfile(".tools/tests/toc.lua"))().Lines() do
     line = line:gsub("\r$", "")
     local path = line:match("^(%S+%.lua)")
     if path then
@@ -121,7 +121,7 @@ end
 local offenders = Offenders()
 eq(#offenders, 0, "ungated files read ns tables that only gated files define:\n" .. table.concat(offenders, "\n"))
 
-ok(gated["Data/Recipes.lua"] and gated["Data/Terrain.lua"] and gated["Features/RepFinder/RepFinder.lua"], "the Forever data and feature files are gated")
+ok(gated["Features/CraftDemand/Data/Recipes.lua"] and gated["Data/Maps/Terrain.lua"] and gated["Features/RepFinder/RepFinder.lua"], "the Forever data and feature files are gated")
 ok(not gated["Core/Core.lua"] and not gated["Features/FarmTracker/FarmTracker.lua"], "shared files stay ungated")
 
 local printed, realPrint = {}, _G.print

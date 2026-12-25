@@ -71,7 +71,9 @@ local function ZoneMap(v, toWorld)
 end
 
 local function Terrains(continentMaps)
-    if not (ns.Terrain and ns.GetSettings("TurnInRoute").terrainPaths ~= false) then return nil end
+    if ns.GetSettings("TurnInRoute").terrainPaths == false then return nil end
+    if not ns.Terrain then ns.LoadModule("Maps") end
+    if not ns.Terrain then return nil end
     local out = {}
     for instance, continentMap in pairs(continentMaps) do
         local c = ns.Terrain[continentMap]

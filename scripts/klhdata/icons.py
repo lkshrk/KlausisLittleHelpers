@@ -8,8 +8,8 @@ from .client import script
 
 STEPS = ("listfile", "icon lists", "icon catalog", "icon tag trim", "icon extraction",
          "wago.tools fallback", "icon sheets")
-NAMES = "Data/IconNames.lua"
-TAGS = "Data/IconVisualTags.lua"
+NAMES = "Data/Icons/IconNames.lua"
+TAGS = "Data/Icons/IconVisualTags.lua"
 SHELF = "scripts/icon-visual/unlisted-tags.tsv"
 EXTRACT_TIMEOUT = 3600
 SUBJECT = "Tag icon sheet"

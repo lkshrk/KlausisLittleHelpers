@@ -328,18 +328,6 @@ end
 
 ns.RegisterFeature({
     key = KEY,
-    title = "Soulstone Reminder",
-    intro = {
-        text = "Reminds you to use your Soulstone.", icon = "hubSoulstone",
-        hint = {
-            event = "PLAYER_ENTERING_WORLD", text = "Soulstone Reminder can remind you of Soulstones in here. Turn it on:",
-            when = function() return ns.HubFeatures.InGroupInstance({ party = true, raid = true }) end,
-        },
-    },
-    page = "qol", pageOrder = 1,
-    description = "Reminder for Soulstone recovery in instances and raids.",
-    help = "Warns in dungeons and raids when a warlock's soulstone is ready and no healer has one. /klh soulstone explains why it shows or not right now.",
-    commands = { "soulstone" },
     defaults = { instances = "both", banner = true, announce = false, whisper = false, sound = false, placed = "off" },
     enable = function()
         if not _G.CreateFrame then return end

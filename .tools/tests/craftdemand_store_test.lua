@@ -133,7 +133,7 @@ do
 end
 
 do
-    addon("Data/Recipes.lua")
+    addon("Features/CraftDemand/Data/Recipes.lua")
     local items, count = {}, 0
     for _, row in ipairs(ns.Data.Recipes.list) do
         if not items[row[3]] then

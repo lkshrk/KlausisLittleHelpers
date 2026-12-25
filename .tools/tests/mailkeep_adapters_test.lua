@@ -81,7 +81,12 @@ load("Features/MailKeep/MailKeepTsm.lua")
 
 local K = n.MailKeep
 eq(K.TSM_MARKER, "Mailing/Internal/Open.lua")
+local before = #frames
+K.Hook()
+eq(#frames, before, "empty lists hook nothing")
 K.Add("sender", "Alt")
+local own = frames[before + 1]
+ok(own and own.events.MAIL_CLOSED, "the first entry starts the watch")
 K.Add("subject", "stock")
 
 local function Fire(event, ...)
@@ -105,9 +110,7 @@ local function Reset()
     for i = #printed, 1, -1 do printed[i] = nil end
 end
 
-local before = #frames
 ok(pcall(K.Hook), "Hook with nothing loaded")
-local own = frames[before + 1]
 eq(#frames, before + 1, "one event frame")
 eq(g.GetInboxHeaderInfo, Header, "TSM not loaded: global kept")
 ok(pcall(K.Hook), "Hook twice with nothing loaded")

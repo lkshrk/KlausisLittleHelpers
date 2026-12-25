@@ -284,13 +284,6 @@ end
 
 ns.RegisterFeature({
     key = KEY,
-    title = "TustUI Enhanced XP Bar",
-    intro = { text = "XP this session and per hour on the bar.", icon = "hubXP" },
-    page = "qol", pageOrder = 5,
-    requires = { "Tust_EUI", "EllesmereUI" },
-    alwaysOn = true,
-    description = "Adds session XP and an all-time XP/hour to TustUI's Enhanced XP Bar.",
-    help = "Adds session XP and an all-time XP per hour to TustUI's Enhanced XP Bar; turn that bar on in TustUI.",
     defaults = {
         showSessionXP = true,
         rateSource = "session",

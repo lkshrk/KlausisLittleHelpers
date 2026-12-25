@@ -1,4 +1,4 @@
-addon("Data/Terrain.lua")
+addon("Data/Maps/Terrain.lua")
 addon("Data/TaxiPaths.lua")
 addon("Data/Teleports.lua")
 local REGENERATE = "; regenerate with: python3 -I scripts/terrain/terrain.py"
@@ -19,7 +19,7 @@ local function Check(terrain, paths, transports, teleports)
         end
     end
     for id in pairs(taxi) do
-        if not used[id] then Problem("Data/Terrain.lua has taxi node " .. id .. ", which Data/TaxiPaths.lua no longer names") end
+        if not used[id] then Problem("Data/Maps/Terrain.lua has taxi node " .. id .. ", which Data/TaxiPaths.lua no longer names") end
     end
     for _, link in ipairs(links) do
         local a, b = link[1], link[2]
@@ -30,7 +30,7 @@ local function Check(terrain, paths, transports, teleports)
     local function Place(instance, x, y, what)
         if instance ~= 0 and instance ~= 1 then return end
         local key = instance .. ":" .. x .. ":" .. y
-        if places[key] == nil then Problem(what .. " at " .. x .. ", " .. y .. " is no fixed point of Data/Terrain.lua") end
+        if places[key] == nil then Problem(what .. " at " .. x .. ", " .. y .. " is no fixed point of Data/Maps/Terrain.lua") end
         places[key] = true
     end
     for _, t in ipairs(transports) do
@@ -38,7 +38,7 @@ local function Check(terrain, paths, transports, teleports)
     end
     for _, t in ipairs(teleports) do Place(t.instance, t.wx, t.wy, "the " .. t.name .. " landing of Data/Teleports.lua") end
     for key, seen in pairs(places) do
-        if not seen then Problem("fixed point " .. key .. " of Data/Terrain.lua is no dock or landing any more") end
+        if not seen then Problem("fixed point " .. key .. " of Data/Maps/Terrain.lua is no dock or landing any more") end
     end
     table.sort(problems)
     return problems

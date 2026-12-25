@@ -1,0 +1,11 @@
+## Interface: 120000, 120001, 120005, 120007, 120100, 120105, 16001
+## Title: Klausi's Little Helpers: TustUI XP Bar
+## Notes: Loaded by Klausi's Little Helpers only when it is needed.
+## Author: lkshrk
+## Version: @project-version@
+## Group: KlausisLittleHelpers
+## Dependencies: KlausisLittleHelpers
+## LoadOnDemand: 1
+
+Module.lua
+TustUIXPBar.lua

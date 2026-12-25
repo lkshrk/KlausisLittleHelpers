@@ -259,7 +259,7 @@ Called("SetClosed", function() BN.SetClosed(true) end)
 Called("kill", function() Fire("ENCOUNTER_END", 3344, "x", 0, 20, 1) end)
 
 local scanned = 0
-for line in io.lines("KlausisLittleHelpers.toc") do
+for line in assert(loadfile(".tools/tests/toc.lua"))().Lines() do
     local path = line:match("^(Features\\BossNotes\\%S+%.lua)")
     if path then
         path = path:gsub("\\", "/")

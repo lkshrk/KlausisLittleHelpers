@@ -3,8 +3,8 @@ local instanceOf = { [KALIMDOR] = 1, [EASTERN] = 0 }
 local rects = dofile(".tools/tests/zone_rects.lua")
 local K = { settings = { terrainPaths = true }, known = {}, taxi = {} }
 
-addon("Data/Terrain.lua")
-addon("Data/Cities.lua")
+addon("Data/Maps/Terrain.lua")
+addon("Data/Maps/Cities.lua")
 addon("Data/ZoneGates.lua")
 addon("Data/TaxiPaths.lua")
 local gateData = ns.Data.ZoneGates

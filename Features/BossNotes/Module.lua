@@ -1,0 +1,3 @@
+local _, ns = ...
+
+setmetatable(ns, { __index = _G.KLH, __newindex = _G.KLH })

@@ -1,4 +1,4 @@
-addon("Data/Terrain.lua")
+addon("Data/Maps/Terrain.lua")
 addon("Data/ZoneGates.lua")
 addon("Features/TurnInRoute/RouteTerrainGrid.lua")
 local T = ns.Terrain

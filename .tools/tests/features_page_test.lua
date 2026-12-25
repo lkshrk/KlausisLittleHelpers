@@ -84,18 +84,17 @@ eq(#fx.printed, 0, "no hint for a feature that is set up")
 fx.Done()
 
 local PLAIN = { Guidance = true, Prices = true, MinimapButton = true }
-local found = 0
-local p = assert(io.popen("ls Features/*/*.lua"))
+local found, p = 0, assert(io.popen("ls Features/*/*.lua Features/Modules.lua"))
+local modules = assert(loadfile(".tools/tests/toc.lua"))().modules
+for _, m in ipairs(modules) do PLAIN[m.folder:match("[^/]+$")] = true end
 for path in p:lines() do
     local f = assert(io.open(path)); local s = f:read("*a"); f:close()
-    local at = s:find("\nns.RegisterFeature(", 1, true)
-    if at then
+    for spec in (s .. "\n"):gmatch("\nns%.RegisterFeature%((%b{})%)") do
         found = found + 1
-        local text = s:match('intro = {%s*text = "(.-)"', at)
-        local folder = path:match("Features/(.-)/")
-        ok((text ~= nil) ~= (PLAIN[folder] == true), path .. ": every feature but the shared choices has an intro")
+        local text = spec:match('intro = {%s*text = "(.-)"')
+        ok((text ~= nil) ~= (PLAIN[path:match("Features/(.-)/")] == true), path .. ": every feature but the shared choices has an intro")
         ok(not text or #text <= 46, path .. ": the intro fits a row: " .. tostring(text))
     end
 end
 p:close()
-ok(found >= 15, "registrations found: " .. found)
+ok(found >= 21, "registrations found: " .. found)

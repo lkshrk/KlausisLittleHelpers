@@ -10,7 +10,7 @@ ok(Reads("for slot = 1, C.GetContainerNumSlots(bag) do"), "seeded: a bag walk is
 ok(not Reads("C_Container.PickupContainerItem(bag, slot)"), "picking an item up is no read")
 ok(not Reads("local function GetItemCountText() end"), "nor a longer name")
 
-local toc = assert(io.open("KlausisLittleHelpers.toc")):read("*a")
+local toc = assert(assert(loadfile(".tools/tests/toc.lua"))().Open()):read("*a")
 local seen = 0
 for line in toc:gmatch("[^\r\n]+") do
     local path = line:match("^(%S.-%.lua)") and line:match("^(%S.-%.lua)"):gsub("\\", "/")

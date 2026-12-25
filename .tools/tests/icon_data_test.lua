@@ -137,8 +137,8 @@ end
 for _, forever in ipairs({ false, true }) do
     ns.IS_FOREVER = forever
     ns.IconPacked = {}
-    for _, file in ipairs({ "Data/IconNames.lua", "Data/IconVisualTags.lua", "Data/IconDisplayNamesRetail.lua",
-        "Data/IconDisplayNamesForever.lua", "Data/IconIDsRetail.lua", "Data/IconIDsForever.lua" }) do
+    for _, file in ipairs({ "Data/Icons/IconNames.lua", "Data/Icons/IconVisualTags.lua", "Data/Icons/IconDisplayNamesRetail.lua",
+        "Data/Icons/IconDisplayNamesForever.lua", "Data/Icons/IconIDsRetail.lua", "Data/Icons/IconIDsForever.lua" }) do
         addon(file)
     end
     local P = ns.IconPacked

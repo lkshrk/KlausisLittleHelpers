@@ -3,7 +3,7 @@ addonInto("Core/Core.lua", core)
 eq(core.FEATURE_CLIENTS.Books, "forever", "Library Books runs on Forever only")
 
 local tocOrder, tocIndex = {}, 0
-for line in io.lines("KlausisLittleHelpers.toc") do
+for line in assert(loadfile(".tools/tests/toc.lua"))().Lines() do
     tocIndex = tocIndex + 1
     tocOrder[(line:gsub("%s+%[AllowLoadGameType [%a, ]+%]%s*$", ""):gsub("%s+$", ""))] = tocIndex
 end

@@ -50,7 +50,7 @@ end
 eq(skinned[b], true, "helper receives late skin")
 b:SetActive(false); eq(b.label.alpha, 0.3)
 b:SetActive(true); eq(b.selected, true)
-local toc = assert(io.open("KlausisLittleHelpers.toc")):read("*a")
+local toc = assert(assert(loadfile(".tools/tests/toc.lua"))().Open()):read("*a")
 ok(not toc:find("ListWindow", 1, true), "the TOC names no ListWindow")
 ok(toc:find("Core\\UI\\WindowButton.lua", 1, true), "the TOC lists WindowButton")
 UI.Style.Button = create

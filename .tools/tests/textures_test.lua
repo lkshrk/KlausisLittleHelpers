@@ -182,7 +182,7 @@ local function InScope(path)
     return rep or core
 end
 local files = {}
-for line in io.lines("KlausisLittleHelpers.toc") do
+for line in assert(loadfile(".tools/tests/toc.lua"))().Lines() do
     local path = line:gsub("\r$", ""):gsub("%s+%[AllowLoadGameType [%a, ]+%]$", ""):gsub("\\", "/")
     if InScope(path) then files[#files + 1] = path end
 end

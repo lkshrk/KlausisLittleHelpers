@@ -1,4 +1,4 @@
-addon("Data/Recipes.lua")
+addon("Features/CraftDemand/Data/Recipes.lua")
 local R = ns.Data.Recipes
 
 local PROFESSIONS = { [171] = "Alchemy", [164] = "Blacksmithing", [185] = "Cooking", [333] = "Enchanting", [202] = "Engineering",

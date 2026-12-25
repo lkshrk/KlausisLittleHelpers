@@ -86,7 +86,10 @@ local function Frame()
     return frame
 end
 
+--- Hooks nothing while the lists are empty; adding the first entry calls it again.
 function K.Hook()
+    local store = K.Store()
+    if #store.senders == 0 and #store.subjects == 0 then return end
     local f = Frame()
     f:RegisterEvent("ADDON_LOADED")
     f:RegisterEvent("MAIL_CLOSED")

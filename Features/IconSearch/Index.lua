@@ -24,7 +24,8 @@ function S.Key(icon)
 end
 
 local function Lower(text)
-    return (text:lower():gsub("[\194-\244][\128-\191]+", ns.IconLowercase))
+    if not ns.IconLowercase then ns.LoadModule("Icons") end
+    return (text:lower():gsub("[\194-\244][\128-\191]+", ns.IconLowercase or {}))
 end
 
 function S.Query(text)

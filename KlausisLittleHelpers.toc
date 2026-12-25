@@ -15,6 +15,7 @@
 Libs\embeds.xml
 
 Core\Core.lua
+Core\Modules.lua
 Core\Bindings.lua
 Core\Schema.lua
 Core\Plain.lua
@@ -97,42 +98,11 @@ Core\Hub\FeatureHints.lua
 Data\TaxiPaths.lua [AllowLoadGameType camelot]
 Data\Teleports.lua [AllowLoadGameType camelot]
 Data\ZoneGates.lua [AllowLoadGameType camelot]
-Data\Terrain.lua [AllowLoadGameType camelot]
-Data\Cities.lua [AllowLoadGameType camelot]
-Data\IconNames.lua
-Data\IconVisualTags.lua
-Data\IconSearchLower.lua
-Data\IconDisplayNamesRetail.lua [AllowLoadGameType standard]
-Data\IconDisplayNamesForever.lua [AllowLoadGameType camelot]
-Data\IconIDsRetail.lua [AllowLoadGameType standard]
-Data\IconIDsForever.lua [AllowLoadGameType camelot]
 Data\Writs.lua [AllowLoadGameType camelot]
 Data\WaylaidCrates.lua [AllowLoadGameType camelot]
-Data\Recipes.lua [AllowLoadGameType camelot]
 Features\WritCrate\WritCrateSearch.lua [AllowLoadGameType camelot]
 Features\WritCrate\WritCrateQuests.lua [AllowLoadGameType camelot]
 Features\WritCrate\WritCrateState.lua [AllowLoadGameType camelot]
-Features\TustUIXPBar\TustUIXPBar.lua
-Features\QuestSync\QuestieRXPSync.lua [AllowLoadGameType camelot]
-Features\CraftDemand\DemandConfig.lua [AllowLoadGameType camelot]
-Features\CraftDemand\DemandStrings.lua [AllowLoadGameType camelot]
-Features\CraftDemand\DemandCooldown.lua [AllowLoadGameType camelot]
-Features\CraftDemand\DemandFormat.lua [AllowLoadGameType camelot]
-Features\CraftDemand\DemandRemaining.lua [AllowLoadGameType camelot]
-Features\CraftDemand\DemandMaterials.lua [AllowLoadGameType camelot]
-Features\CraftDemand\DemandLogic.lua [AllowLoadGameType camelot]
-Features\CraftDemand\DemandState.lua [AllowLoadGameType camelot]
-Features\CraftDemand\DemandTsm.lua [AllowLoadGameType camelot]
-Features\CraftDemand\DemandCatalog.lua [AllowLoadGameType camelot]
-Features\CraftDemand\DemandStore.lua [AllowLoadGameType camelot]
-Features\CraftDemand\DemandScan.lua [AllowLoadGameType camelot]
-Features\CraftDemand\DemandTooltip.lua [AllowLoadGameType camelot]
-Features\CraftDemand\DemandView.lua [AllowLoadGameType camelot]
-Features\CraftDemand\UI\TeachTool.lua [AllowLoadGameType camelot]
-Features\CraftDemand\UI\SearchHead.lua [AllowLoadGameType camelot]
-Features\CraftDemand\UI\RecipeList.lua [AllowLoadGameType camelot]
-Features\CraftDemand\UI\Page.lua [AllowLoadGameType camelot]
-Features\CraftDemand\CraftDemand.lua [AllowLoadGameType camelot]
 Features\Guidance\Guidance.lua [AllowLoadGameType camelot]
 Features\Prices\Prices.lua [AllowLoadGameType camelot]
 Features\TurnInRoute\TurnInRouteGraph.lua [AllowLoadGameType camelot]
@@ -265,40 +235,16 @@ Features\IconSearch\UI\Page.lua
 Features\IconSearch\PickerHooks.lua
 Features\IconSearch\EUIPicker.lua
 Features\IconSearch\IconSearch.lua
-Features\Soulstone\SoulstoneLogic.lua [AllowLoadGameType camelot]
-Features\Soulstone\SoulstoneGame.lua [AllowLoadGameType camelot]
-Features\Soulstone\SoulstoneBanner.lua [AllowLoadGameType camelot]
-Features\Soulstone\SoulstoneOptions.lua [AllowLoadGameType camelot]
-Features\Soulstone\SoulstoneReminder.lua [AllowLoadGameType camelot]
-Features\ConjuredTrade\ConjuredTradeData.lua [AllowLoadGameType camelot]
-Features\ConjuredTrade\ConjuredTradeLogic.lua [AllowLoadGameType camelot]
-Features\ConjuredTrade\ConjuredTradeGame.lua [AllowLoadGameType camelot]
-Features\ConjuredTrade\ConjuredTradePick.lua [AllowLoadGameType camelot]
-Features\ConjuredTrade\ConjuredTradeTrade.lua [AllowLoadGameType camelot]
-Features\ConjuredTrade\ConjuredTradeButton.lua [AllowLoadGameType camelot]
-Features\ConjuredTrade\ConjuredTrade.lua [AllowLoadGameType camelot]
 Features\MailKeep\MailKeepLogic.lua
 Features\MailKeep\MailKeepState.lua
 Features\MailKeep\MailKeepCount.lua
 Features\MailKeep\MailKeepBlizzard.lua
 Features\MailKeep\MailKeepTsm.lua
 Features\MailKeep\MailKeep.lua
-Features\BossNotes\Data\Bosses.lua [AllowLoadGameType camelot]
-Features\BossNotes\BossNotesLogic.lua
-Features\BossNotes\BossNotesState.lua
-Features\BossNotes\BossNotesSettings.lua
-Features\BossNotes\BossNotesRaids.lua
-Features\BossNotes\BossNotesRaid.lua
-Features\BossNotes\BossNotesPreview.lua
-Features\BossNotes\BossNotesText.lua
-Features\BossNotes\BossNotesRefs.lua
-Features\BossNotes\UI\NoteWindow.lua
-Features\BossNotes\UI\InsertBar.lua
-Features\BossNotes\UI\Page.lua
-Features\BossNotes\BossNotes.lua
 Features\LayerPrompt\LayerPrompt.lua [AllowLoadGameType camelot]
 Features\MinimapButton\MinimapButton.lua
 Features\FarmTracker\FarmTrackerLogic.lua
 Features\FarmTracker\FarmTrackerLoot.lua
 Features\FarmTracker\FarmTracker.lua
 Features\FarmTracker\FarmTrackerHub.lua
+Features\Modules.lua

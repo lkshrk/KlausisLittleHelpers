@@ -1,3 +1,4 @@
+_G.LibStub = _G.LibStub or function() return { New = function() return { char = {}, global = {}, profile = { features = {} } } end } end
 assert(setfenv(assert(loadfile(".tools/tests/routewiring_fixture.lua")), getfenv(1)))()
 local RP = ns.RoutePlanner
 _G.TomTom = TomTom

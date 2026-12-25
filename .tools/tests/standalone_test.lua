@@ -1,4 +1,5 @@
-local SKIP = { ["Features/TustUIXPBar/TustUIXPBar.lua"] = true, ["Core/Skin.lua"] = true }
+local SKIP = { ["Features/TustUIXPBar/TustUIXPBar.lua"] = true, ["Core/Skin.lua"] = true,
+    ["Features/Modules.lua"] = true }
 local EXCEPTIONS = {
     ["Core/Guidance/EllesmereUI.lua"] = "names EllesmereUI addon folders for C_AddOns.IsAddOnLoaded only; reads no EUI global",
     ["Features/IconSearch/EUIPicker.lua"] = "adds Icon Search to EllesmereUI's icon picker through its public ShowIconPicker, CloseIconPicker and IconPickerShown, only while EllesmereUI is loaded",
@@ -25,7 +26,7 @@ local seeded = Offenders("Core/Guidance/Other.lua", 'C_AddOns.IsAddOnLoaded("Ell
 ok(#seeded == 1, "an unlisted file naming EllesmereUI is flagged")
 ok(#Offenders("Core/Guidance/EllesmereUI.lua", 'C_AddOns.IsAddOnLoaded("EllesmereUIQoL")') == 0, "a listed exception passes")
 
-local toc = io.open("KlausisLittleHelpers.toc", "r")
+local toc = assert(loadfile(".tools/tests/toc.lua"))().Open()
 ok(toc, "toc readable")
 local offenders, used = {}, {}
 for line in toc:lines() do

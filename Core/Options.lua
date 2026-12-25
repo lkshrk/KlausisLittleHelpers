@@ -21,7 +21,7 @@ local function AskReload(key)
 end
 
 local function ApplyOrAsk(key)
-    if ns.features[key].disable then ns.ApplyFeature(key) else AskReload(key) end
+    if ns.SwitchesLive(ns.features[key]) then ns.ApplyFeature(key) else AskReload(key) end
 end
 
 local function ApplyChanges()
@@ -112,7 +112,7 @@ local function FeatureGroup(spec, index, ctx, features)
             set = function(_, v)
                 ns.GetSettings(key).enabled = v or nil
                 ApplyOrAsk(key)
-                if spec.disable then ns.NotifyOptionsChanged() end
+                if ns.SwitchesLive(spec) then ns.NotifyOptionsChanged() end
             end,
         }
     end
@@ -201,7 +201,7 @@ function ns.BuildOptionsTable(features, order, ctx)
     local args = { general = { type = "group", order = 1, name = "General", args = general } }
     for index, key in ipairs(order) do
         local spec = features[key]
-        if spec and ns.ClientAllows(spec.key, ctx.isForever) then
+        if spec and ns.ClientAllows(spec.key, ctx.isForever) and ns.Relevant(spec) then
             local group, requires = FeatureGroup(spec, index, ctx, features)
             local kind = PageKind(spec)
             local rank = type(spec.pageOrder) == "number" and spec.pageOrder or UNLISTED + index

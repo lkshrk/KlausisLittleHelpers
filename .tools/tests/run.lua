@@ -31,11 +31,37 @@ local function NewEnv()
         return env.find(list, field, value, pred) ~= nil
     end
     env.ns = { Data = {} }
+    -- A feature file loaded without Features/Modules.lua gets its title, texts and page from there.
+    local function WithEntry(path, target, load)
+        local register = target.RegisterFeature
+        if type(register) ~= "function" or not path:find("^Features/") or path == "Features/Modules.lua" then return load() end
+        local entries = {}
+        local function Entries()
+            if next(entries) then return entries end
+            local probe = setmetatable({ RegisterFeature = function(e) entries[e.key] = e end }, { __index = target })
+            assert(loadfile("Features/Modules.lua"))("KlausisLittleHelpers", probe)
+            return entries
+        end
+        local function Merged(spec)
+            local known = target.features and target.features[spec.key]
+            local entry = not (known and known.module) and Entries()[spec.key]
+            for k, v in pairs(entry or {}) do
+                if spec[k] == nil and k ~= "module" and k ~= "hub" then spec[k] = v end
+            end
+            return register(spec)
+        end
+        target.RegisterFeature = Merged
+        load()
+        if target.RegisterFeature == Merged then target.RegisterFeature = register end
+    end
     env.addonInto = function(path, target)
         local chunk, err = loadfile(path)
         if not chunk then fail("load " .. path, err) return end
         if path == "Core/Core.lua" then
             assert(loadfile("Core/Schema.lua"))("KlausisLittleHelpers", target)
+        end
+        if not target.LoadModule and path ~= "Core/Modules.lua" then
+            assert(loadfile("Core/Modules.lua"))("KlausisLittleHelpers", target)
         end
         if not target.Async and path ~= "Core/Async.lua" then
             assert(loadfile("Core/Async.lua"))("KlausisLittleHelpers", target)
@@ -63,7 +89,7 @@ local function NewEnv()
         if not target.ItemSources and path ~= "Core/ItemSources.lua" and path ~= "Core/Questie.lua" and path ~= "Core/Plain.lua" then
             assert(loadfile("Core/ItemSources.lua"))("KlausisLittleHelpers", target)
         end
-        chunk("KlausisLittleHelpers", target)
+        WithEntry(path, target, function() chunk("KlausisLittleHelpers", target) end)
     end
     env.addon = function(path) env.addonInto(path, env.ns) end
     return env

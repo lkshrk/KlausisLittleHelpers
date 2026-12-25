@@ -1,4 +1,4 @@
-"""The 8-yard walkability mask of Data/Terrain.lua, stored where it differs from the coarse region grid."""
+"""The 8-yard walkability mask of Data/Maps/Terrain.lua, stored where it differs from the coarse region grid."""
 import numpy as np
 
 from paths import DIGITS

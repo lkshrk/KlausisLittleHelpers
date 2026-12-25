@@ -9,9 +9,7 @@ local FALLBACK_ICON = "hubFeatures"
 local ADDED_SINCE_0_8_0 = { BossNotes = true }
 
 local function Listed(spec)
-    local intro = spec.intro
-    if not intro or ns.EnableFailed(spec.key) then return false end
-    return intro.available == nil or intro.available() == true
+    return spec.intro ~= nil and not ns.EnableFailed(spec.key) and ns.Relevant(spec)
 end
 
 function Features.Store()
@@ -47,7 +45,7 @@ function Features.State(spec)
         return { group = "missing", detail = (ns.RequiresText(missing, ns.AddonTitle):gsub("^Requires: ", "Needs ")) }
     end
     if not ns.IsRunning(spec.key) then
-        if spec.disable then
+        if ns.SwitchesLive(spec) then
             return { group = "needs", action = "Turn on", run = function() TurnOn(spec) end }
         end
         return { group = "needs", action = "Settings", run = function() ns.OpenFeatureOptions(spec.key) end }

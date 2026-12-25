@@ -13,6 +13,16 @@ externals:
     tag: v1.1.4
   Libs/LibDBIcon-1.0: https://repos.wowace.com/wow/libdbicon-1-0/tags/v12.1.2/LibDBIcon-1.0
 
+move-folders:
+  KlausisLittleHelpers/Features/BossNotes: KlausisLittleHelpers_BossNotes
+  KlausisLittleHelpers/Features/Soulstone: KlausisLittleHelpers_Soulstone
+  KlausisLittleHelpers/Features/QuestSync: KlausisLittleHelpers_QuestSync
+  KlausisLittleHelpers/Features/TustUIXPBar: KlausisLittleHelpers_TustUIXPBar
+  KlausisLittleHelpers/Features/CraftDemand: KlausisLittleHelpers_CraftDemand
+  KlausisLittleHelpers/Features/ConjuredTrade: KlausisLittleHelpers_ConjuredTrade
+  KlausisLittleHelpers/Data/Icons: KlausisLittleHelpers_Icons
+  KlausisLittleHelpers/Data/Maps: KlausisLittleHelpers_Maps
+
 ignore:
   - .claude
   - .agents

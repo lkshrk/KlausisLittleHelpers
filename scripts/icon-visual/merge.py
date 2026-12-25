@@ -1,4 +1,4 @@
-"""Merge tag sheets into Data/IconVisualTags.lua."""
+"""Merge tag sheets into Data/Icons/IconVisualTags.lua."""
 import json
 import os
 import re
@@ -11,8 +11,8 @@ from klhdata import fingerprint, iconpack, paths  # noqa: E402
 
 REPO = Path(__file__).resolve().parents[2]
 WORK = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "klh" / "icon-visual" / "work"
-OUT = REPO / "Data" / "IconVisualTags.lua"
-NAMES = REPO / "Data" / "IconNames.lua"
+OUT = REPO / "Data" / "Icons" / "IconVisualTags.lua"
+NAMES = REPO / "Data" / "Icons" / "IconNames.lua"
 SHELF = REPO / "scripts" / "icon-visual" / "unlisted-tags.tsv"
 
 

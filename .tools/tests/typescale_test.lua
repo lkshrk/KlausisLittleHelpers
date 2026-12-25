@@ -16,7 +16,7 @@ local function InScope(path)
     return path:find("^Features/RepFinder/") or path:find("^Features/Books/") or path:find("^Features/WritCrate/UI/%a+%.lua$") or path:find("^Features/CraftDemand/UI/%a+%.lua$") or path:find("^Core/UI/[^/]+%.lua$") or path:find("^Core/Widgets/[^/]+%.lua$") or path == "Core/Widgets.lua" or path == "Core/OptionsWindow.lua" or path == "Core/OptionsSidebar.lua" or path:find("^Core/Hub/") or path == "Features/TurnInRoute/RoutePage.lua" or path == "Features/TurnInRoute/RouteStopRow.lua" or path == "Features/TurnInRoute/RouteSourcesPanel.lua" or path == "Features/TurnInRoute/RouteStopItems.lua" or path == "Features/TurnInRoute/RouteCurrentStop.lua" or path == "Features/TurnInRoute/RouteStopColumns.lua" or path == "Features/TurnInRoute/RouteStart.lua" or path == "Features/TurnInRoute/RouteStopsPanel.lua"
 end
 local scanned, all = {}, {}
-local toc = io.open("KlausisLittleHelpers.toc", "r")
+local toc = assert(loadfile(".tools/tests/toc.lua"))().Open()
 ok(toc, "toc readable")
 for line in toc:lines() do
     local path = line:match("^(Core\\%S+%.lua)") or line:match("^(Features\\%S+%.lua)")

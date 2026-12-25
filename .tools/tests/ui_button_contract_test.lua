@@ -27,7 +27,7 @@ local SKIN_API = "Core/Skin.lua"
 
 local function Sources()
     local out = {}
-    local toc = assert(io.open("KlausisLittleHelpers.toc", "r"))
+    local toc = assert(assert(loadfile(".tools/tests/toc.lua"))().Open())
     for line in toc:lines() do
         local path = line:match("^(Core\\%S+%.lua)") or line:match("^(Features\\%S+%.lua)")
         if path then out[#out + 1] = (path:gsub("\\", "/")) end

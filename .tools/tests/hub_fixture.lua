@@ -50,6 +50,8 @@ function fx.Install(opts)
             return "Requires: " .. table.concat(names, ", ")
         end
     end
+    if not ns.Relevant then ns.Relevant = function(spec) return spec.available == nil or spec.available() == true end end
+    if not ns.SwitchesLive then ns.SwitchesLive = function(spec) return spec.disable ~= nil or spec.live == true end end
     if not ns.AddonTitle then ns.AddonTitle = function() return nil end end
     local SKIP = { Today = opts.noToday, TodayReady = opts.noToday, TodayRunning = opts.noToday, Helpers = opts.noHelpers }
     for _, f in ipairs({ "Grid", "ProgressBar", "TitleBand", "ColumnHeader", "Panel", "TwoLineRow", "StatCell" }) do
