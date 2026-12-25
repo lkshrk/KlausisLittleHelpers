@@ -20,6 +20,11 @@ eq(sp:Stack(nil), 0); eq(sp.area.contentHeight, 0)
 local flat = UI.Panel(page, { slot = { 6, 6, 0, 2 }, title = "Flat" })
 eq(flat:Stack(nil), 0); eq(flat:Stack({}), 0)
 
+local bare = UI.Panel(page, { slot = { 0, 6, 0, 4 }, header = false, footer = true })
+eq(bare.header:IsShown(), false, "no header strip"); eq(bare.rule:IsShown(), false, "no header rule")
+eq(bare.body.points[1][5], 0, "the body starts at the top"); eq(bare:BodyHeight(), bare:GetHeight() - L.HEADER_H, "only the footer is taken off")
+eq(bare.body:GetHeight(), bare:BodyHeight())
+
 local r1, r2, r3 = Row(20), Row(20), Row(20)
 sp:Stack({ r1, r2, r3 })
 sp:Stack({ r1, r2, r3 })

@@ -187,8 +187,8 @@ eq(journal.divider.atlas, "ui-journeys-renown-divider", "the Blizzard look keeps
 eq(journal.divider.height, ns.RepFinder.UI.Layout.DIVIDER_H, "in its divider slot"); eq(journal.divider.width, ns.RepFinder.UI.Layout.DIVIDER_W, "the ornament keeps its 733")
 eq(Anchor(journal.divider, "LEFT")[4], ns.RepFinder.UI.Layout.DIVIDER_X, "centred at its own x"); eq(Anchor(journal.divider, "RIGHT"), nil)
 journal:Update(model, {}, { favourites = {}, filter = "all", collapsed = {}, search = "ar" })
-eq(journal.headers[1].blizzard, true); eq(journal.headers[1].right.atlas, "_options_listexpand_middle", "no expand arrow while searching")
-eq(journal.shelfHeader.blizzard, true); eq(journal.shelfHeader.right.atlas, "_options_listexpand_middle", "the shelf uses the locked band")
+eq(journal.headers[1].blizzard, true); eq(journal.headers[1].right.atlas, "options_listexpand_left", "no expand arrow while searching")
+eq(journal.shelfHeader.blizzard, true); eq(journal.shelfHeader.right.atlas, "options_listexpand_left", "the shelf uses the locked band")
 journal:Update(model, {}, { favourites = {}, filter = "all", collapsed = {} })
 eq(journal.headers[1].right.atlas, "options_listexpand_right_expanded", "the arrow returns after the search")
 

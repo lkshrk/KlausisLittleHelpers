@@ -28,7 +28,9 @@ end
 
 local function Refresh(h)
     if h.blizzard then
-        UI.Textures.Apply(h.right, h.locked and "zoneMiddle" or h.collapsed and "zoneRight" or "zoneRightOpen")
+        UI.Textures.Apply(h.right, h.locked and "zoneLeft" or h.collapsed and "zoneRight" or "zoneRightOpen")
+        h.right:SetWidth(h.locked and LEFT_W or RIGHT_W)
+        h.right:SetTexCoord(h.locked and 1 or 0, h.locked and 0 or 1, 0, 1)
         h.fold:Hide()
     else
         local name = h.collapsed and "foldClosed" or "foldOpen"
