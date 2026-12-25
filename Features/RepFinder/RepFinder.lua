@@ -206,6 +206,7 @@ end
 ns.RegisterFeature({
     key = KEY,
     title = "Rep Finder",
+    intro = { text = "Quests that still give you reputation." },
     pageTitle = "Reputation", pageOrder = 2, uses = { "Guidance" },
     description = "Lists the reputation quests you can still do for the WoW Forever, Classic, battleground and Merchant's Favor factions, with what each one needs, marks their NPCs on the map and shows each faction's rewards.",
     help = "Open with /klh rep, a key binding or the Reputation page of Klausi's Little Helpers (/klh). Click a faction to see its quests, and a quest to see what it needs. The map pin marks its NPC; the pin above the list marks the NPCs of every quest you can pick up.",

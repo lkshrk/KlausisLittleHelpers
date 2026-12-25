@@ -34,6 +34,14 @@ end
 ns.RegisterFeature({
     key = "BossNotes",
     title = "Boss Notes",
+    intro = {
+        text = "Your note for the next raid boss.",
+        hint = {
+            event = "PLAYER_ENTERING_WORLD",
+            text = "Boss Notes can show your notes for each boss in here. Turn it on:",
+            when = function() return ns.HubFeatures.InGroupInstance({ raid = true }) end,
+        },
+    },
     description = "Shows your own note for the next raid boss.",
     help = "Shows your own note for the next raid boss in a small window. Write notes with /klh notes; its window icon shows a preview, so you can place the window and see these settings at work.",
     pageOrder = 9,

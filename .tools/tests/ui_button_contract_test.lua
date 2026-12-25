@@ -171,5 +171,5 @@ for _, path in ipairs(Sources()) do
     end
 end
 ok(scanned >= 8, "the contract scan found the Rep Finder button calls: " .. scanned)
-eq(table.concat(hubFiles, ","), "Core/Hub/Contract.lua,Core/Hub/Hub.lua,Core/Hub/Rail.lua,Core/Hub/Window.lua,Core/Hub/Settings.lua,Core/Hub/Today.lua,Core/Hub/TodayReady.lua,Core/Hub/TodayRunning.lua,Core/Hub/Helpers.lua", "the contract scan covers the hub files")
+eq(table.concat(hubFiles, ","), "Core/Hub/Contract.lua,Core/Hub/Hub.lua,Core/Hub/Rail.lua,Core/Hub/Window.lua,Core/Hub/Settings.lua,Core/Hub/Today.lua,Core/Hub/TodayReady.lua,Core/Hub/TodayRunning.lua,Core/Hub/Helpers.lua,Core/Hub/Features.lua,Core/Hub/FeatureHints.lua", "the contract scan covers the hub files")
 ok(books >= 2, "the contract scan found the book window's Route button and row pin: " .. books)

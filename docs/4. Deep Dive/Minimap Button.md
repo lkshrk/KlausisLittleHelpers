@@ -2,7 +2,7 @@
 
 ## Overview
 
-`Features/MinimapButton/MinimapButton.lua` adds a minimap button on retail and Forever. Left-click opens the hub window (the bare `/klh` path, `ns.RunCommand("")`, so the one-time intro line shows there too); right-click opens the settings; drag moves the button. The addon compartment entry offers the same clicks. There is no menu.
+`Features/MinimapButton/MinimapButton.lua` adds a minimap button on retail and Forever. Left-click opens the hub window (the bare `/klh` path, `ns.RunCommand("")`, so the first click opens the Features page); right-click opens the settings; drag moves the button. The addon compartment entry offers the same clicks. There is no menu.
 
 ## Files
 

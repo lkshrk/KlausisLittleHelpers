@@ -210,6 +210,7 @@ end
 ns.RegisterFeature({
     key = KEY,
     title = "Turn-in Route",
+    intro = { text = "The fastest route to hand in your quests." },
     launcher = { text = "Turn-in Route", onClick = PlanAll },
     hub = {
         section = ns.RoutePage.HubSection,

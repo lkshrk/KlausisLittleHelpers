@@ -39,7 +39,7 @@ for _, s in ipairs(scanned) do if s.path:find("^Features/TurnInRoute/") then rou
 eq(routeScanned, 8, "the scan covers the Route page, its row, the Add panel and the Next stop panel")
 local hubScanned = {}
 for _, s in ipairs(scanned) do if s.path:find("^Core/Hub/") then hubScanned[#hubScanned + 1] = s.path end end
-eq(table.concat(hubScanned, ","), "Core/Hub/Contract.lua,Core/Hub/Hub.lua,Core/Hub/Rail.lua,Core/Hub/Window.lua,Core/Hub/Settings.lua,Core/Hub/Today.lua,Core/Hub/TodayReady.lua,Core/Hub/TodayRunning.lua,Core/Hub/Helpers.lua", "the scan covers the hub files")
+eq(table.concat(hubScanned, ","), "Core/Hub/Contract.lua,Core/Hub/Hub.lua,Core/Hub/Rail.lua,Core/Hub/Window.lua,Core/Hub/Settings.lua,Core/Hub/Today.lua,Core/Hub/TodayReady.lua,Core/Hub/TodayRunning.lua,Core/Hub/Helpers.lua,Core/Hub/Features.lua,Core/Hub/FeatureHints.lua", "the scan covers the hub files")
 
 local function Args(call)
     local out, depth, start, quote = {}, 0, 2, nil

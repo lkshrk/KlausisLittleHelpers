@@ -197,7 +197,7 @@ for _, p in ipairs(files) do if p:find("^Features/TurnInRoute/") then routeFiles
 eq(routeFiles, 8, "the scan covers the Route page, its row, the Add panel and the Next stop panel")
 local hubFiles = {}
 for _, p in ipairs(files) do if p:find("^Core/Hub/") then hubFiles[#hubFiles + 1] = p end end
-eq(table.concat(hubFiles, ","), "Core/Hub/Contract.lua,Core/Hub/Hub.lua,Core/Hub/Rail.lua,Core/Hub/Window.lua,Core/Hub/Settings.lua,Core/Hub/Today.lua,Core/Hub/TodayReady.lua,Core/Hub/TodayRunning.lua,Core/Hub/Helpers.lua", "the scan covers the hub files")
+eq(table.concat(hubFiles, ","), "Core/Hub/Contract.lua,Core/Hub/Hub.lua,Core/Hub/Rail.lua,Core/Hub/Window.lua,Core/Hub/Settings.lua,Core/Hub/Today.lua,Core/Hub/TodayReady.lua,Core/Hub/TodayRunning.lua,Core/Hub/Helpers.lua,Core/Hub/Features.lua,Core/Hub/FeatureHints.lua", "the scan covers the hub files")
 eq(bookFiles, 7, "the scan covers the book feature outside its Data folder")
 -- UI.SetArrowTexture's chain (skinned atlas, two dropdown atlases, then a file) has no single Textures name.
 local ALLOW = { ["Core/UI.lua"] = { 'local ARROW_FILE = "Interface\\\\ChatFrame\\\\UI-ChatIcon-ScrollDown-Up"',

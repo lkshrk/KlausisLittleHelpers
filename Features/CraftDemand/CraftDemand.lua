@@ -79,6 +79,7 @@ end
 ns.RegisterFeature({
     key = D.KEY,
     title = TITLE,
+    intro = { text = "Which recipes earn the most gold." },
     pageTitle = "Crafting", pageOrder = 6,
     icon = "hubCrafting",
     description = "Ranks every profession recipe by expected gold a day, judged by custom sources you keep in TradeSkillMaster, on a Crafting page and on item tooltips.",

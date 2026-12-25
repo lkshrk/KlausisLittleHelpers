@@ -335,6 +335,7 @@ local FARM_MODE = {
 ns.RegisterFeature({
     key = KEY,
     title = "Farm Tracker",
+    intro = { text = "Counts what you fish and farm.", open = "helpers" },
     icon = "hubFarming",
     pageOrder = 7,
     description = "A small text watcher for fishing and farming: clocks, totals and what each spot yields.",
