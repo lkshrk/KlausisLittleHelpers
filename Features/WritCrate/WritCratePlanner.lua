@@ -48,7 +48,6 @@ ns.RegisterFeature({
     pageOrder = 5, uses = { "Prices" },
     description = "Plans the cheapest Craftsman's Writs and Waylaid Crates for a trade camp reputation or Merchant's Favor target from Auctionator or TradeSkillMaster prices, and turns the plan into an Auctionator shopping list or a TradeSkillMaster search.",
     help = "Finds the cheapest writs, crates and delivery receipts for a reputation or Merchant's Favor target from your saved Auctionator or TradeSkillMaster prices; Prices under General picks which. Open the planner beside the auction house or with /klh writs. At the auction house, enter a target and click Search for live listings. Away from the auction house, browse the last completed result of this session. Create macros adds macros that apply receipts and fill crates.",
-    hub = { today = P.HubToday },
     launcher = { text = "Writ & Crate Planner", onClick = Open },
     optional = { "Auctionator", "TradeSkillMaster" },
     optionalReason = { Auctionator = "prices and shopping lists", TradeSkillMaster = "prices without Auctionator" },

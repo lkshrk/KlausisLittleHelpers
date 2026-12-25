@@ -109,7 +109,7 @@ ns.RegisterFeature({
     commands = { "demand" },
     hub = {
         section = Section(
-            { id = "crafting", group = "track", order = 15, title = "Crafting", icon = "hubCrafting", listMissing = true },
+            { id = "crafting", group = "tools", order = 10, title = "Crafting", icon = "hubCrafting", listMissing = true },
             { summary = "Needs TradeSkillMaster", heading = "Crafting needs TradeSkillMaster.",
                 text = "This page ranks every profession recipe by the gold it should earn a day. It reads TradeSkillMaster's regional sales data. "
                     .. "After you install TradeSkillMaster, create the six custom sources that /klh demand setup lists." }),

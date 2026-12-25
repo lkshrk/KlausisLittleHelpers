@@ -175,8 +175,10 @@ local function AboutText(ctx)
     return table.concat(lines, "\n")
 end
 
+local SHARED = { tracking = { name = "Tracking", order = 5 }, qol = { name = "QoL", order = 900 } }
+
 local function PageKind(spec)
-    if spec.page == "general" or spec.page == "qol" then return spec.page end
+    if spec.page == "general" or SHARED[spec.page or ""] then return spec.page end
     return "own"
 end
 
@@ -192,12 +194,11 @@ function ns.OpenFeatureOptions(key)
     ns.OpenOptions(id, id ~= key and key or nil)
 end
 
-local UNLISTED, QOL_ORDER, LAST = 100, 900, 9000
+local UNLISTED, LAST = 100, 9000
 
 function ns.BuildOptionsTable(features, order, ctx)
     local gated = {}
     local general = {}
-    local qol = { type = "group", order = QOL_ORDER, name = "QoL", args = {} }
     local args = { general = { type = "group", order = 1, name = "General", args = general } }
     for index, key in ipairs(order) do
         local spec = features[key]
@@ -208,8 +209,9 @@ function ns.BuildOptionsTable(features, order, ctx)
             if kind == "general" then
                 group.order = 1 + rank
                 general[key] = group
-            elseif kind == "qol" then
-                AddToSection(qol, key, rank, group)
+            elseif SHARED[kind] then
+                args[kind] = args[kind] or { type = "group", order = SHARED[kind].order, name = SHARED[kind].name, args = {} }
+                AddToSection(args[kind], key, rank, group)
             else
                 group.order, group.inline = 1 + rank, nil
                 args[key] = group
@@ -220,7 +222,6 @@ function ns.BuildOptionsTable(features, order, ctx)
     if #gated > 0 then
         general.unavailable = { type = "description", order = LAST, fontSize = "medium", name = table.concat(gated, "\n") }
     end
-    if next(qol.args) then args.qol = qol end
     if ctx.profiles then
         ctx.profiles.order = LAST
         args.profiles = ctx.profiles

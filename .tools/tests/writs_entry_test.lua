@@ -20,7 +20,7 @@ do
     local P, env = fx.P, fx.env
     AuctionHouse(fx)
     fx.Enable()
-    eq(fx.spec.hub.section, nil, "no rail section")
+    eq(fx.spec.hub, nil, "no rail section")
     ok(P.Window(), "independent planner window")
 
     fx.Open("other")

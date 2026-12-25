@@ -320,9 +320,9 @@ local FARM_MODE = {
     legacyPointKey = KEY,
     pauseDetail = "Time and loot are not counted while paused.",
     stopDetail = "Ends this farming or fishing session.",
-    titleVerb = "Open Today",
-    titleDetail = "Shows the Farm Tracker on the Today page.",
-    titleClick = function() if ns.Hub then ns.Hub.Open("today") end end,
+    titleVerb = "Open Tracking",
+    titleDetail = "Shows the Farm Tracker on the Tracking page.",
+    titleClick = function() if ns.Hub then ns.Hub.Open("helpers") end end,
     title = Title,
     view = WatcherView,
     running = function() return current ~= nil end,
@@ -337,11 +337,10 @@ ns.RegisterFeature({
     title = "Farm Tracker",
     intro = { text = "Counts what you fish and farm.", open = "helpers" },
     icon = "hubFarming",
-    pageOrder = 7,
+    page = "tracking", pageOrder = 2,
     description = "A small text watcher for fishing and farming: clocks, totals and what each spot yields.",
-    help = "Casting Fishing starts a fishing session; it ends on a subzone change or when idle. /klh farm or Start on the Helpers"
-        .. " page (/klh) starts and stops farming. One session runs at a time; the stop button on the watcher ends it."
-        .. " Area history is shared by all characters.",
+    help = "Casting Fishing starts a session by itself; start farming on the Tracking page or with /klh farm."
+        .. " Fishing ends on a subzone change or when idle, farming with the stop button on the watcher.",
     commands = { "farm" },
     alwaysOn = true,
     defaults = { fishIdleMinutes = 10 },

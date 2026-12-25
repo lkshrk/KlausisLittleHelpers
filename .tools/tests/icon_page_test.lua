@@ -25,7 +25,7 @@ do
     local IP = fx.IP
     local section = fx.spec.hub.section
     eq(section, IP.HubSection, "the feature registers the page's section")
-    eq(section.id, "icons"); eq(section.group, "tools"); eq(section.order, 10); eq(section.title, "Icon Search"); eq(section.icon, "hubIcons")
+    eq(section.id, "icons"); eq(section.group, "tools"); eq(section.order, 30); eq(section.title, "Icon Search"); eq(section.icon, "hubIcons")
     eq(section.count, nil, "no rail count")
     eq(#IP.FILTERS, 3)
     eq(IP.FILTERS[1].value, "all"); eq(IP.FILTERS[1].text, "All icons")

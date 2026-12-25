@@ -89,9 +89,6 @@ Core\Hub\Hub.lua
 Core\Hub\Rail.lua
 Core\Hub\Window.lua
 Core\Hub\Settings.lua
-Core\Hub\Today.lua
-Core\Hub\TodayReady.lua
-Core\Hub\TodayRunning.lua
 Core\Hub\Helpers.lua
 Core\Hub\Features.lua
 Core\Hub\FeatureHints.lua

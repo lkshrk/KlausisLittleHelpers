@@ -2,19 +2,18 @@ addon("Core/Hub/Contract.lua")
 local C = ns.HubContract
 
 eq(#C.GROUPS, 4)
-for i, want in ipairs({ { "go", "Go" }, { "track", "Track" }, { "tools", "Tools" } }) do
-    eq(C.GROUPS[i].id, want[1]); eq(C.GROUPS[i].label, want[2])
+for i, want in ipairs({ "start", "quests", "tools" }) do
+    eq(C.GROUPS[i].id, want)
 end
-eq(C.GROUPS[4].id, "settings"); eq(C.GROUPS[4].hidden, nil); eq(C.GROUPS[4].label, nil)
+eq(C.GROUPS[4].id, "settings"); eq(C.GROUPS[4].hidden, nil);
 
 local function Good()
     return {
         section = {
-            id = "reputation", group = "track", order = 10, title = "Reputation",
+            id = "reputation", group = "quests", order = 10, title = "Reputation",
             build = function() end, show = function() end, count = function() end,
             onEscape = function() end, refresh = function() end,
         },
-        today = function() end,
         helper = { state = function() end, running = function() end, toggle = function() end, open = function() end },
         running = function() end,
     }
@@ -57,7 +56,7 @@ Bad("show type", function(h) h.section.show = {} end, "hub.section.show")
 Bad("count", function(h) h.section.count = "x" end, "hub.section.count")
 Bad("onEscape", function(h) h.section.onEscape = true end, "hub.section.onEscape")
 Bad("refresh", function(h) h.section.refresh = "x" end, "hub.section.refresh")
-Bad("today", function(h) h.today = {} end, "hub.today")
+Bad("today", function(h) h.today = function() end end, "hub.today")
 Bad("helper true", function(h) h.helper = true end, "hub.helper")
 Bad("helper string", function(h) h.helper = "x" end, "hub.helper")
 Bad("helper.state", function(h) h.helper.state = "x" end, "hub.helper.state")
@@ -71,7 +70,7 @@ Bad("hub.sectoin", function(h) h.sectoin = {} end, "hub.sectoin")
 Bad("section.icon", function(h) h.section.icon = 4 end, "hub.section.icon")
 Bad("progress", function(h) h.progress = 1 end, "hub.progress")
 Bad("helper.hint", function(h) h.helper.hint = 2 end, "hub.helper.hint")
-local richer = Good(); richer.progress = function() end; richer.section.icon = "hubToday"; richer.helper.hint = "Starts when you fish."
+local richer = Good(); richer.progress = function() end; richer.section.icon = "hubFeatures"; richer.helper.hint = "Starts when you fish."
 eq(C.Validate(richer), true)
 Bad("section.listMissing", function(h) h.section.listMissing = "yes" end, "hub.section.listMissing must be a")
 local listing = Good(); listing.section.listMissing = true
@@ -81,7 +80,7 @@ Bad("two bad fields report the first in order", function(h) h.section.group = "m
 Bad("two bad fields, later one", function(h) h.section.show = 1; h.section.title = 1 end, "hub.section.title")
 Bad("two unknown keys, alphabetical", function(h) h.section.zeta = 1; h.section.alpha = 1 end, "hub.section.alpha")
 local _, groupErr = C.Validate({ section = { id = "a", group = "misc", order = 1, title = "A", build = function() end, show = function() end } })
-ok(groupErr:find("go, track, tools, settings", 1, true), "group error lists GROUPS in order")
+ok(groupErr:find("start, quests, tools, settings", 1, true), "group error lists GROUPS in order")
 
 local running = {}
 ns.IsRunning = function(key) return running[key] ~= false end
@@ -99,10 +98,10 @@ ok(not okA and tostring(errA):find("x", 1, true), "bad section errors naming the
 ok(pcall(H.AddFeature, { key = "B" }), "no hub is fine")
 
 H.RegisterSection(Sec("t", "tools", 90))
-H.RegisterSection(Sec("r", "track", 10), "A")
-H.RegisterSection(Sec("b", "track", 20), "B")
-H.RegisterSection(Sec("g", "go", 10))
-H.RegisterSection(Sec("a2", "track", 20), "A")
+H.RegisterSection(Sec("r", "quests", 10), "A")
+H.RegisterSection(Sec("b", "quests", 20), "B")
+H.RegisterSection(Sec("g", "start", 10))
+H.RegisterSection(Sec("a2", "quests", 20), "A")
 local function Ids()
     local ids = {}
     for i, s in ipairs(H.Sections()) do ids[i] = s.id end
@@ -113,12 +112,12 @@ running.B = false
 eq(Ids(), "g,r,a2,t")
 running.B = nil
 eq(Ids(), "g,r,a2,b,t")
-local dupOk, dupErr = pcall(H.RegisterSection, Sec("r", "track", 30), "B")
+local dupOk, dupErr = pcall(H.RegisterSection, Sec("r", "quests", 30), "B")
 ok(not dupOk and tostring(dupErr):find("duplicate section r (already registered by A)", 1, true), "duplicate names first owner")
 local dupCore, dupCoreErr = pcall(H.RegisterSection, Sec("t", "tools", 1), "B")
 ok(not dupCore and tostring(dupCoreErr):find("by the core", 1, true), "duplicate names core")
 local before = #H.Entries()
-ok(not pcall(H.AddFeature, { key = "Dup", hub = { section = Sec("r", "track", 5) } }), "dup feature errors")
+ok(not pcall(H.AddFeature, { key = "Dup", hub = { section = Sec("r", "quests", 5) } }), "dup feature errors")
 eq(#H.Entries(), before, "failed AddFeature leaves no entry")
 local badOk, badErr = pcall(H.RegisterSection, Sec("z", "nope", 1))
 ok(not badOk and tostring(badErr):find("hub.section.group", 1, true), "RegisterSection validates")

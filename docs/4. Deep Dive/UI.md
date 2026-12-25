@@ -281,7 +281,7 @@ Entry fields for the file fallback only: `fileDesaturate`, `fileRotation`. `atla
 - `barFlat` (the plain bar), `buttonHighlight`, `renownRadialFill`, `moneyGold`, `moneySilver`, `moneyCopper`.
 - `pagePrev` and `pageNext`: EUI's `icons\eui-arrow-left` and `-right` for the skinned arrow, else the spellbook files with `pushed` and `disabled`.
 - `itemUnknown` (file id 134400), `hubFishing` (136245, `Trade_Fishing`) and `hubFarming` (136248, `Trade_Mining`); both hub icons cropped, ids checked against the community listfile.
-- Our own `Media/` files, no atlas or EUI media, 32x32 checked by `textures_test.lua`: `hubToday`, `hubRoute`, `hubReputation`, `hubWrits`, `hubCrafting`, `add`, `refresh`, `skip`, `reset`, `toggleOn`, `toggleOff`, `noteWindow`, `player` and `raidGroup`. The Writs page's price check chevrons `writCheap`, `writHigh` and `writDontBuy` are our own PNGs too, tinted in code.
+- Our own `Media/` files, no atlas or EUI media, 32x32 checked by `textures_test.lua`: `hubRoute`, `hubReputation`, `hubWrits`, `hubCrafting`, `add`, `refresh`, `skip`, `reset`, `toggleOn`, `toggleOff`, `noteWindow`, `player` and `raidGroup`. The Writs page's price check chevrons `writCheap`, `writHigh` and `writDontBuy` are our own PNGs too, tinted in code.
 - `loreBook`: `Campaign-QuestLog-LoreBook`, `atlasDims = { 36, 31 }` from wago.tools UiTextureAtlasMember for the wowf build, else the cropped `INV_Misc_Book_09` icon file (the book rows and the Library Books empty state). `hubBooks` is the same table.
 - `dungeon` and `raid`, the route instance icons, fall back to `Interface\LFGFrame\LFGIcon-Dungeon` and `-Raid` (the Quest Route banner and entrance rows).
 - `sortAsc` and `sortDesc`: EUI's up and down arrows, else the rotated chat arrow file.
@@ -295,7 +295,7 @@ No feature hard-codes a texture path or file id. `textures_test.lua` scans every
 
 `Media/` holds our own PNG icons, 32x32, rendered from their SVG sources in `scripts/media/<name>.svg` with `rsvg-convert -w 32 -h 32`. No texture points into another addon's folder (`textures_test.lua`).
 
-- White, tinted in code: the price check chevrons (`writCheap`, `writHigh`, `writDontBuy`); the watcher's `stop.png` (an X: stopping a watcher session also closes the watcher), `pause.png`, `play.png` and `switch.png` (drawn at 10 px); `stop-square.png` (`stopSquare`, the stop tool of the Route page's Stops panel and of Today's running rows); the hub and panel icons `hub-today.png` (calendar), `hub-route.png` (dots on a path), `hub-reputation.png` (shield with a star), `hub-writs.png` (envelope), `hub-crafting.png` (anvil), `add.png`, `refresh.png`, `skip.png` (`>|`), `reset.png`, `toggle-on.png` and `toggle-off.png` (the pill switch).
+- White, tinted in code: the price check chevrons (`writCheap`, `writHigh`, `writDontBuy`); the watcher's `stop.png` (an X: stopping a watcher session also closes the watcher), `pause.png`, `play.png` and `switch.png` (drawn at 10 px); `stop-square.png` (`stopSquare`, the stop tool of the Route page's Stops panel); the hub and panel icons `hub-route.png` (dots on a path), `hub-reputation.png` (shield with a star), `hub-writs.png` (envelope), `hub-crafting.png` (anvil), `add.png`, `refresh.png`, `skip.png` (`>|`), `reset.png`, `toggle-on.png` and `toggle-off.png` (the pill switch).
 - In their natural colours: the chain, and `quest-item.png`, a leather pouch with a gold "!" for item-start quests.
 
 ## Title band
@@ -477,7 +477,7 @@ The frame is MEDIUM strata, clamped to the screen, with a `UI.WATCHER_ALPHA` fil
 
 - `label`, `title()`, `view()`, `running()`, `paused()`, `pause()`, `stop()`, `pauseDetail` and `stopDetail`.
 - Optional `tick()`, its per-second logic, which returns true when it changed what the mode shows.
-- Optional `titleClick(button, mouseButton)` with `titleVerb` and `titleDetail` (a string or a list, one grey line each; `P.ActionTooltip(owner, verb, detail)` takes either). The title then registers left and right clicks and is a washed button whose tooltip is the gold verb and the grey detail lines. The Farm title opens the Today page; the Rep title opens the Reputation page on the tracked faction on a left click and the faction menu on a right click.
+- Optional `titleClick(button, mouseButton)` with `titleVerb` and `titleDetail` (a string or a list, one grey line each; `P.ActionTooltip(owner, verb, detail)` takes either). The title then registers left and right clicks and is a washed button whose tooltip is the gold verb and the grey detail lines. The Farm title opens the Tracking page; the Rep title opens the Reputation page on the tracked faction on a left click and the faction menu on a right click.
 - Optional `legacyPointKey`: the feature key whose old `point` setting the watcher copies once into its own and clears, so a saved position survives the move.
 
 ### Ticker and API

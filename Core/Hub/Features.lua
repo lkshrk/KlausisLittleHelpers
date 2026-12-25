@@ -184,7 +184,7 @@ local function Build(host, width, height)
 end
 
 Features.SECTION = {
-    id = "features", group = "tools", order = 99, title = "Features", icon = "hubFeatures",
+    id = "features", group = "start", order = 10, title = "Features", icon = "hubFeatures",
     build = Build, count = Features.Count, show = Draw, refresh = Draw,
 }
 

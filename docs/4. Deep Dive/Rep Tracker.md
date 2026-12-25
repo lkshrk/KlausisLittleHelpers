@@ -7,7 +7,7 @@ The Rep Tracker follows a reputation farm on WoW Forever. It is a second mode of
 ## Files
 
 - **`Features/RepTracker/RepTracker.lua`**: `ns.RepTracker` (`RT`), registration, `/klh repfarm`, the model, the faction menu and the options.
-- **`Features/RepTracker/RepTrackerHub.lua`**: `RT.HubToday`, `RT.HubState`, `RT.HubRunning` (see Hub entry below).
+- **`Features/RepTracker/RepTrackerHub.lua`**: `RT.HandInText`, `RT.HubState`, `RT.HubRunning` (see Hub entry below).
 - **`Features/RepTracker/RepTrackerEvents.lua`**: the event frame, `E.Tick` (the rep mode's per-second logic, run by the watcher's ticker), the coalesced `E.Redraw` (one watcher refresh per frame) and the faction snapshot.
 - **`Features/RepTracker/RepTrackerState.lua`**: pure session state (start, stop, history, pause, idle, gain attribution, hand-in window, observed values, loot, bank).
 - **`Features/RepTracker/RepTrackerLogic.lua`**: pure rates, ETAs, message parsing and bank state.
@@ -58,15 +58,15 @@ The Rep Tracker follows a reputation farm on WoW Forever. It is a second mode of
 - **`RepTrackerState.lua`** (`ns.RepTrackerState`, pure session state): start, stop and history merge, pause, idle, gain attribution, the two-second hand-in window (it flags that gain's sample, `sample[3] = true`, so `RecentGain` leaves it out), `Settle` (writes `observed`), loot, bank and the manual faction.
 - **`RepTrackerEvents.lua`** (`ns.RepTrackerEvents`): `E.Tick` is the rep mode's `tick` (idle pause, settling hand-ins, the turn-ins poll); it returns true when it paused the session or settled a hand-in. `E.Redraw` coalesces into one `C_Timer.After(0)` watcher refresh per frame. Without a session, `UPDATE_FACTION`, `FACTION_STANDING_CHANGED` and the faction chat message read no standing and diff nothing.
 - **`RepTrackerItems.lua`** (`ns.RepTrackerItems`): builds the turn-ins of every faction of the player's side (a faction without `side` or with the player's `UnitFactionGroup`) from `RepQuests.Repeatables`, always with `quiet`, as the `ns.Async` job `KLH_RepTurnIns` (yield per faction). `BuildNow` only starts that job and returns true once it has ended; requests queued while it runs finish once each, and its end calls `ns.Hub.Refresh()`. A failed build is reported once and not retried (`I.Failed()`) until the Rep Finder index changes or a session starts. It caches the item id set, each faction's item set, the item -> faction map and the quest -> turn-in index, and drops them whenever a faction's turn-ins are built. A learned hand-in count rebuilds the turn-ins from the cached repeatables. Without a session a bag update counts nothing and redraws nothing; a session start counts the bags. Hand-ins come from `QUEST_TURNED_IN`.
-- **`RepTrackerLines.lua`** (`ns.RepTrackerLines`): `View(model)` is the pure watcher view (below); `HeldValue(model)` is the held turn-in value, nil without turn-ins; `MainItem` picks the item the Today line names.
+- **`RepTrackerLines.lua`** (`ns.RepTrackerLines`): `View(model)` is the pure watcher view (below); `HeldValue(model)` is the held turn-in value, nil without turn-ins; `MainItem` picks the main hand-in item.
 
 ## Hub entry
 
 `RepTracker.lua` registers the functions of `RepTrackerHub.lua` (loaded after it) through closures. Every function reads the cached session, never `RT.Model()`. `ns.Hub.Refresh()` is called only from `Notify`, the tick and the coalesced redraw while a session runs.
 
-- **`today`**: one "Rep hand-ins" line from `RepTrackerLines.HeldValue(model)`, none without turn-ins. Detail "<held> <item> held (<faction>)" from `RepTrackerLines.MainItem`, or "<held> held (<faction>)" while the item name is not cached (the line redraws with the next hub refresh; the Rep Tracker has no item info listener). Value "+N" in green. `iconFile` is the main item's icon (the texture from `GetItemInfo`, cached in the model's `itemNames`), else the faction icon. An `add` action "Add to the route" for `repitems` while `ns.RoutePlanner.Ready()`.
+- **`RT.HandInText()`**: "+N to hand in" from the held counts, the turn-ins and the live standing (`T.Value`), whichever watcher mode shows; nil without a session, turn-ins or held value. The Tracking page adds it to the running Rep Tracker's description; planning the hand-ins is the Route page's "Rep hand-ins" source.
 - **`helper`**: state "Tracking" or "Paused", `running`, `toggle` = `RT.Toggle`, `open` = the Reputation page on the tracked faction, `hint` "Track a faction from its page.".
-- **`running`**: the faction name with `icon` `hubReputation` and `detail` "<standing> - <recent rate>/h" (the standing alone without a rate, "Paused" while paused), linking to the Reputation page on that faction; or "Rep tracking" with "Waiting for a kill", linking to `today`, while no faction is set. It also carries `value` (the session clock), `bar` (the faction standing, none while capped), `paused`, `pause` and `stop`.
+- **`running`**: the faction name with `icon` `hubReputation` and `detail` "<standing> - <recent rate>/h" (the standing alone without a rate, "Paused" while paused), linking to the Reputation page on that faction; or "Rep tracking" with "Waiting for a kill", linking to `helpers`, while no faction is set.
 
 ## Which faction is tracked
 

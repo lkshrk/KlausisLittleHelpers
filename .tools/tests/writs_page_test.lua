@@ -156,9 +156,6 @@ do
     local calls = 0
     fx.ns.WritState.Snapshot = function() calls = calls + 1; error("dashboard read snapshot") end
     P.MarketIndex = function() calls = calls + 1; error("dashboard built market index") end
-    eq(P.HubToday(), nil)
-    P.MarketResult = function() return { rep = { tier = "cheap", pct = -0.12 } } end
-    eq(P.HubToday()[1].value, "-12%")
     eq(calls, 0, "the dashboard reads the cache only")
     fx.Done()
 end
@@ -238,16 +235,10 @@ end
 do
     local fx = Build({ atlases = "all" })
     local P = fx.P
-    local refreshes = 0
-    local refresh = fx.ns.Hub.Refresh
-    fx.ns.Hub.Refresh = function(...) refreshes = refreshes + 1; return refresh(...) end
     P.RefreshMarket()
     ok(P.MarketResult() ~= nil, "the market was computed")
-    ok(refreshes >= 1, "a new market result refreshes the hub's rail")
-    local n = refreshes
     P.ForgetMarket()
-    ok(refreshes > n, "forgetting it does too")
-    fx.ns.Hub.Refresh = refresh
+    eq(P.MarketResult(), nil, "and forgotten")
     fx.Done()
 end
 

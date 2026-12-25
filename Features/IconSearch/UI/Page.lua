@@ -178,7 +178,7 @@ local function Show(owner)
 end
 
 Page.HubSection = {
-    id = "icons", group = "tools", order = 10, title = "Icon Search", icon = "hubIcons",
+    id = "icons", group = "tools", order = 30, title = "Icon Search", icon = "hubIcons",
     build = Build,
     show = Show,
     onEscape = function(owner)

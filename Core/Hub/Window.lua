@@ -15,6 +15,7 @@ function ns.Hub.UI.CreateWindow(hooks)
         width = WIDTH,
         height = HEIGHT,
         titleHeight = TITLE_HEIGHT,
+        onSettings = function() Hub.OpenSettings() end,
         onEscape = function() return hooks.onEscape and hooks.onEscape() == true end,
         onShow = function() if hooks.onShow then hooks.onShow() end end,
     })
@@ -25,8 +26,8 @@ function ns.Hub.UI.CreateWindow(hooks)
     railHost:SetSize(RAIL_WIDTH, bodyHeight)
     win.rail = Hub.UI.Rail(railHost, {
         onSelect = function(id) Hub.Open(id) end,
-        onRunning = function(entry) Hub.Open(entry.section or "today", entry.target) end,
-        onMore = function() Hub.Open("today") end,
+        onRunning = function(entry) Hub.Open(entry.section or "helpers", entry.target) end,
+        onMore = function() Hub.Open("helpers") end,
     })
 
     win.pageHost = CreateFrame("Frame", nil, win.body)

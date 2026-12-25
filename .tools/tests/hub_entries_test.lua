@@ -9,25 +9,18 @@ do
     eq(spec.help, "Open with /klh rep, a key binding or the Reputation page of Klausi's Little Helpers (/klh). Click a faction to see its quests, and a quest to see what it needs. The map pin marks its NPC; the pin above the list marks the NPCs of every quest you can pick up.")
 
     R.window = nil
-    eq(hub.today(), nil, "no page, no lines")
     eq(hub.helper.state(), "Open Reputation to count quests", "no page: the instruction, never a claim")
     R.window = {}
-    eq(hub.today(), nil, "no model, no lines"); eq(hub.helper.state(), "Open Reputation to count quests")
+    eq(hub.helper.state(), "Open Reputation to count quests")
 
     local function Faction(id, name, available) return { available = available, faction = { id = id, name = name } } end
     local factions = { Faction(529, "Argent Dawn", 3), Faction(576, "Timbermaw Hold", 0), Faction(609, "Cenarion Circle", 2),
         Faction(21, "Booty Bay", 5), Faction(87, "Bloodsail Buccaneers", 1) }
     R.window.model = { available = 11, factions = factions, byId = {} }
-    local lines = hub.today()
-    eq(#lines, 1, "one line, starred factions have their own panel")
-    eq(lines[1].text, "Reputation quests"); eq(lines[1].detail, "Most: Booty Bay (5), Argent Dawn (3)"); eq(lines[1].value, "11")
-    eq(lines[1].section, "reputation"); eq(lines[1].target, nil); eq(lines[1].color, nil)
     eq(hub.helper.state(), "11 to pick up")
 
     R.window.model.available = 1
-    eq(hub.today()[1].value, "1")
     R.window.model.available = 0
-    eq(hub.today(), nil, "nothing to pick up, no lines")
     eq(hub.helper.state(), nil)
     R.window = nil
     S.Restore()
@@ -82,12 +75,8 @@ do
     local hub = spec.hub
     Guard(hub)
 
-    local lines = hub.today()
-    eq(#lines, 1); eq(lines[1].text, "Quest turn-ins"); eq(lines[1].value, "3", "writ quests are not counted"); eq(lines[1].section, "route")
     complete[2], complete[3] = nil, nil
-    eq(hub.today()[1].value, "1")
     complete[1] = nil
-    eq(hub.today(), nil, "nothing ready, no lines")
     eq(questieCalls, 0, "reading the log never asks Questie")
 
     eq(hub.running(), nil, "no route, nothing running"); eq(hub.helper.state(), nil)
@@ -136,7 +125,9 @@ do
     frame.OnEvent(frame, "QUEST_LOG_UPDATE"); RunTimers()
     eq(walks, 0, "a hidden hub walks no log"); eq(#timers, 0, "and queues nothing"); eq(refreshes, 0)
     shown = true
-    hub.today()
+    frame.OnEvent(frame, "QUEST_LOG_UPDATE"); RunTimers()
+    eq(refreshes, 1, "the first check of a shown hub refreshes")
+    refreshes = 0
     frame.OnEvent(frame, "QUEST_LOG_UPDATE"); frame.OnEvent(frame, "QUEST_LOG_UPDATE")
     eq(#timers, 1, "a burst queues one check")
     RunTimers()
@@ -212,21 +203,18 @@ do
     local spec = specs.Books
     local hub = spec.hub
     Guard(hub)
-    eq(spec.help, "Open with /klh books, a key binding or Open on the Helpers page. The pin on a book marks it; the pin above the list marks every book you still need. Route plans the fastest way to them on this continent or on all.")
+    eq(spec.help, "Open with /klh books or a key binding. The pin on a book marks it; the pin above the list marks every book you still need. Route plans the fastest way to them on this continent or on all.")
     spec.enable()
 
     local function Event()
         frames[1].OnEvent(frames[1], "QUEST_LOG_UPDATE")
         RunTimers()
     end
-    eq(hub.today(), nil, "nothing found, no lines")
     eq(hub.helper.state(), "2 to find", "the live books not found yet, not the rail's handed/total")
 
     logIndex[1], complete[1], logIndex[2], complete[2] = 1, true, 2, true
     Event()
     eq(refreshes, 0, "a hidden hub is not refreshed")
-    local lines = hub.today()
-    eq(#lines, 1); eq(lines[1].text, "Library Books"); eq(lines[1].detail, "2 ready to hand in"); eq(lines[1].value, "2"); eq(lines[1].section, "books")
 
     hubShown = true
     completed[1], logIndex[1], complete[1] = true, nil, nil
@@ -234,25 +222,21 @@ do
     eq(refreshes, 1, "a shown hub is refreshed when the progress changed")
     Event()
     eq(refreshes, 1, "and not when nothing changed")
-    lines = hub.today()
-    eq(#lines, 1); eq(lines[1].detail, "1 ready to hand in / Reward ready: Friend"); eq(lines[1].value, "1"); eq(lines[1].color, nil)
     eq(hub.helper.state(), "Every book is found.", "one handed in, one in the log")
 
     completed[900] = true
     completed[2], logIndex[2], complete[2] = true, nil, nil
     Event()
     eq(refreshes, 2)
-    eq(hub.today(), nil, "a reward behind a level gate shows no line")
     eq(hub.helper.state(), "Every book is handed in.")
     level = 40
     Event()
-    eq(hub.today()[1].detail, "Reward ready: Scholar", "the line shows once the level allows it")
     hubShown = false
     completed[901] = true
     Event()
     hubShown = true
     local before = refreshes
-    eq(hub.today(), nil, "a redraw after the closed hub's events reads the new progress")
+    eq(hub.helper.state(), "Every book is handed in.", "a redraw after the closed hub's events reads the new progress")
     Event()
     eq(refreshes, before, "a flush with unchanged facts after that redraw refreshes nothing")
     eq(questieCalls, 0, "the hub entry never asks Questie")

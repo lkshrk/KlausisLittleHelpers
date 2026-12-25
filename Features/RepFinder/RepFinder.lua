@@ -105,67 +105,6 @@ function R.Toggle()
     if ns.Hub then ns.Hub.Toggle("reputation") end
 end
 
-local MOST_LISTED = 2
-
-local function Starts(model)
-    if model.starts then return model.starts end
-    local list = {}
-    for _, fm in ipairs(model.factions or {}) do
-        for id in pairs(fm.recs or {}) do list[#list + 1] = { fm = fm, id = id } end
-    end
-    return list
-end
-
-local function HeldItemLines(model, lines)
-    local found, seen = {}, {}
-    for _, start in ipairs(Starts(model)) do
-        local fm, id = start.fm, start.id
-        local rec = fm.recs and fm.recs[id]
-        local item = rec and rec.startItem
-        if item and not seen[id] and rec.canStart and not rec.inProgress and (ns.Plain.Number(item.have) or 0) > 0 then
-            seen[id] = true
-            local faction = ns.Plain.Text(fm.faction and fm.faction.name)
-            found[#found + 1] = { id = id, text = ns.Plain.Text(item.name) or "Quest item", iconFile = item.icon,
-                detail = "Starts " .. tostring(rec.name) .. (faction and (" (" .. faction .. ")") or ""),
-                section = "reputation", target = { faction = fm.faction.id } }
-        end
-    end
-    table.sort(found, function(a, b)
-        if a.text ~= b.text then return a.text < b.text end
-        return a.id < b.id
-    end)
-    for _, line in ipairs(found) do
-        line.id = nil
-        lines[#lines + 1] = line
-    end
-end
-
-local function HubToday()
-    local model = R.CurrentModel()
-    if not model then return end
-    local lines = {}
-    local available = ns.Plain.Number(model.available)
-    if available and available > 0 then
-        local listed = {}
-        for _, fm in ipairs(model.factions or {}) do
-            local n, name = ns.Plain.Number(fm.available), ns.Plain.Text(fm.faction and fm.faction.name)
-            if n and n > 0 and name then listed[#listed + 1] = { name = name, n = n } end
-        end
-        table.sort(listed, function(a, b)
-            if a.n ~= b.n then return a.n > b.n end
-            return a.name < b.name
-        end)
-        local parts = {}
-        for i = 1, math.min(#listed, MOST_LISTED) do parts[i] = listed[i].name .. " (" .. ns.Numbers.Format(listed[i].n) .. ")" end
-        lines[1] = {
-            text = "Reputation quests", detail = #parts > 0 and "Most: " .. table.concat(parts, ", ") or nil,
-            value = ns.Numbers.Format(available), icon = "hubReputation", section = "reputation",
-        }
-    end
-    HeldItemLines(model, lines)
-    if lines[1] then return lines end
-end
-
 local LOADING = "Loading quests"
 
 local function HubState()
@@ -214,7 +153,7 @@ ns.RegisterFeature({
     optional = { "Questie", "BtWQuests" },
     optionalReason = { Questie = "the quest lists", BtWQuests = "quest chain names" },
     alwaysOn = true,
-    hub = { section = R.HubSection, today = HubToday, progress = R.HubCell, helper = { state = HubState } },
+    hub = { section = R.HubSection, progress = R.HubCell, helper = { state = HubState } },
     defaults = { hideFinished = false, collapsed = { repeatable = true, later = true } },
     commands = { "rep" },
     enable = function()

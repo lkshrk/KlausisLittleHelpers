@@ -7,7 +7,7 @@ local G = {}
 
 local function Lists(W)
     return {
-        controls = W.Allow(HUB.Join({ { "close", "sidecar close button" } }, {
+        controls = W.Allow(HUB.Join({ { "close", "sidecar close button" }, { "settings", "title-bar settings gear" } }, {
             { "optionRow", "plan option row, Layout.HEADER_H" },
             { "zoneHeader", "plan group header, Layout.HEADER_H" },
             { "targetHost", "the amount field's 22 px raw host (a skinned button holding a plain edit box)" },

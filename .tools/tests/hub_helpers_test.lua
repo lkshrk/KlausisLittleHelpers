@@ -31,6 +31,22 @@ for _, look in ipairs({ {}, { atlases = "all" }, { skinned = true } }) do
     ok(not page.view.rows[1].startButton:IsShown())
     fx.Done()
 end
+do
+    local fx = Build({ empty = true, probe = false })
+    local handIn = "+1,250 to hand in"
+    ns.RepTracker = { HandInText = function() return handIn end }
+    ns.Hub.AddFeature({ key = "RepTracker", title = "Rep Tracker", hub = {
+        helper = { running = function() return true end, toggle = function() end },
+        running = function() return { text = "Argent Dawn", detail = "Honored" } end,
+    } })
+    fx.OpenHelpers()
+    local desc = fx.helpers.view.rows[1].desc
+    eq(desc:GetText(), "Argent Dawn" .. ns.UI.Style.SEP .. "Honored" .. ns.UI.Style.SEP .. handIn, "the running Rep Tracker shows what can be handed in")
+    handIn = nil
+    ns.Hub.Refresh(); fx.env.RunTimers()
+    eq(fx.helpers.view.rows[1].desc:GetText(), "Argent Dawn" .. ns.UI.Style.SEP .. "Honored", "and nothing extra without items")
+    fx.Done()
+end
 local fx = Build({ empty = true, probe = false })
 fx.OpenHelpers()
 ok(fx.helpers.empty:IsShown(), "no trackers shows empty state")

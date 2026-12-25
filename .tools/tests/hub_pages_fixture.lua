@@ -67,12 +67,11 @@ return function(opts)
         }
         ns.Hub.AddFeature({ key = "Farm", title = "Farm Tracker", hub = { helper = false, running = function() return fx.farm.entry end } })
         ns.Hub.AddFeature({ key = "Rep", title = "Rep Finder", description = "Find reputation quests.", hub = {
-            section = PlainSection("reputation", "track", 10, "Reputation"),
-            today = function() return fx.rep.lines end,
+            section = PlainSection("reputation", "quests", 10, "Reputation"),
             helper = { state = function() return "Idle", "grey" end, running = function() return false end, toggle = function() end },
         } })
         ns.Hub.AddFeature({ key = "Gated", title = "Gated", description = "Needs an addon.", requires = { "Auctionator" }, hub = { helper = { open = function() end } } })
-        ns.Hub.AddFeature({ key = "Off", title = "Switchable", description = "Can be switched off.", hub = { helper = { open = function() end }, today = function() return { { text = "Never shown" } } end } })
+        ns.Hub.AddFeature({ key = "Off", title = "Switchable", description = "Can be switched off.", hub = { helper = { open = function() end } } })
         hubFx.SetRunning("Off", false)
         for _, key in ipairs({ "FarmTracker", "RepTracker" }) do
             ns.Hub.AddFeature({ key = key, title = key, hub = { helper = {
@@ -85,22 +84,11 @@ return function(opts)
     hubFx.Other()
 
     fx.ns, fx.env, fx.errors, fx.hubFx, fx.skinned = ns, env, errors, hubFx, opts.skinned == true
-    function fx.Open()
-        assert(hubFx.Open("today"), "hub_pages_fixture: the Today section did not open: " .. table.concat(errors, "; "))
-        env.RunTimers()
-        fx.hub = hubFx.Frame()
-        return fx.hub
-    end
     function fx.Done()
         eq(#errors, 0, "hub_pages_fixture: errors under the hub's error handler: " .. tostring(errors[1]))
         for name, v in pairs(saved) do _G[name] = v[1] end
         saved = {}
         env.Restore()
-    end
-    local build = ns.HubToday.SECTION.build
-    ns.HubToday.SECTION.build = function(...)
-        fx.today = build(...)
-        return fx.today
     end
     local helpersBuild = ns.HubHelpers.SECTION.build
     ns.HubHelpers.SECTION.build = function(...)
@@ -113,6 +101,6 @@ return function(opts)
         fx.hub = hubFx.Frame()
         return fx.hub
     end
-    fx.Open()
+    fx.OpenHelpers()
     return fx
 end

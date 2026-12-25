@@ -4,7 +4,6 @@ local PATTERNS = {
         count = true, total = true, have = true, need = true, held = true, amount = true, available = true, passed = true, gain = true } },
 }
 local EXCEPTIONS = {
-    ["Features/TurnInRoute/TurnInRoute.lua|tostring(count)"] = "complete quest log entries, at most the log size",
     ["Features/WritCrate/WritPlanRun.lua|tostring(gain)"] = "the target edit box, parsed back as a number",
     ["Features/CraftDemand/DemandMaterials.lua|tostring(count)"] = "a TSM price expression, never shown as text",
     ["Core/UI/ZoneHeader.lua|tostring(count)"] = "a count passed as text is shown as given",

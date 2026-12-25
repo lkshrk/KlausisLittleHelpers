@@ -201,7 +201,7 @@ Tiers: `PASS` (gold has a value) > `FAIL` (profit has a value) > `LOSS` (the los
 
 The tooltip block is added from an item tooltip post call (`TooltipDataProcessor.AddTooltipPostCall`), once per tooltip: a tooltip that already has a line "KLH Demand" is left alone. `DemandLogic.lua` returns each line as a label and a list of segments (`{ text, color }` or `{ coins, color }`); `DemandTooltip.lua` turns them into one colour-coded string per value (`Tip.Text`), never nesting colour codes.
 
-The rail count, the Helpers row state and every other hub function read only the cached scan and never call TSM (`hub_cheap_test.lua`, which walks them with `TSM_API` poisoned, and `crafting_page_test.lua`).
+The rail count, the helper state and every other hub function read only the cached scan and never call TSM (`hub_cheap_test.lua`, which walks them with `TSM_API` poisoned, and `crafting_page_test.lua`).
 
 ## Reference
 
@@ -210,7 +210,7 @@ The TOC order of the feature is: `DemandConfig`, `DemandStrings`, `DemandCooldow
 ### Registration and saved data
 
 - Key `CraftDemand`, `"forever"` in `ns.FEATURE_CLIENTS`, `alwaysOn`, its own options page titled "Crafting" (`pageTitle`, `pageOrder = 6`), `requires = { "TradeSkillMaster" }`. It never reads, copies or hooks ForeverRecipes or My Forever Recipe Book.
-- `hub = { section = D.Page.HubSection, helper = { state = View.State } }`: no `today` line and no running entry.
+- `hub = { section = D.Page.HubSection, helper = { state = View.State } }`: no running entry.
 - Profile settings: `profile` (default `regular`), `passOnly` (default true; the option "Hide failing recipes" is gone, the value only seeds the section folds, see `D.Collapsed`) and `tooltips` (default true, "Show on item tooltips"). `profile` and `passOnly` are the start values of a character that has made no choice.
 - Per character in `ns.CharData("craftDemand")`: `sort` (the profile), `passOnly` (legacy), `profession` (`"mine"`, `"all"` or a skill line id), `learned`, `collapsed` (by section key), `order` (`{ key, dir }`) and `scans` (the stored scan per profile).
 - `/klh demand` toggles the page (`ns.Hub.Toggle("crafting")`); `high`, `regular` and `premium` set the profile; `setup` checks the six sources; `summary` prints per profile through the cached scans, starting the missing ones and printing when they are done.

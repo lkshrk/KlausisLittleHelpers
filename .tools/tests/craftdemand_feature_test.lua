@@ -33,7 +33,7 @@ do
     local spec = fx.spec
     eq(spec.key, "CraftDemand"); eq(spec.title, "TradeSkillMaster Craft Demand"); eq(spec.page, nil); eq(spec.pageTitle, "Crafting"); eq(spec.pageOrder, 6); eq(spec.alwaysOn, true)
     eq(table.concat(spec.requires, ","), "TradeSkillMaster"); eq(spec.optional, nil)
-    eq(spec.hub.section.id, "crafting"); eq(spec.hub.section.group, "track"); eq(spec.hub.section.order, 15)
+    eq(spec.hub.section.id, "crafting"); eq(spec.hub.section.group, "tools"); eq(spec.hub.section.order, 10)
     eq(spec.hub.section.title, "Crafting"); eq(spec.hub.section.icon, "hubCrafting"); eq(spec.hub.today, nil)
     eq(spec.defaults.profile, "regular"); eq(spec.defaults.passOnly, nil, "the hide option is gone"); eq(spec.defaults.tooltips, true)
 

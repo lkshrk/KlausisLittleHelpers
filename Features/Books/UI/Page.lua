@@ -202,7 +202,7 @@ function B.CreatePage(host, width, height)
 end
 
 B.HubSection = {
-    id = "books", group = "track", order = 20, title = "Books", icon = "hubBooks",
+    id = "books", group = "quests", order = 30, title = "Books", icon = "hubBooks",
     build = function(h, w, ht)
         B.window = B.CreatePage(h, w, ht)
         return B.window

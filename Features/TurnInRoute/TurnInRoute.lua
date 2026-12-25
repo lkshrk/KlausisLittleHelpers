@@ -147,29 +147,6 @@ local function ReadyCount()
     return count
 end
 
-local MAX_TITLES = 2
-
-local function HubToday()
-    local count, titles = 0, {}
-    TS.EachCompleteQuest(TS.LogComplete, function(info)
-        count = count + 1
-        titles[#titles + 1] = ns.Plain.Text(info.title)
-    end)
-    lastReady = count
-    if count == 0 then return end
-    local shown = math.min(#titles, MAX_TITLES)
-    local detail
-    if shown > 0 then
-        detail = table.concat(titles, ", ", 1, shown)
-        if count > shown then detail = detail .. " and " .. (count - shown) .. " more" end
-    end
-    local line = { text = "Quest turn-ins", detail = detail, value = tostring(count), icon = "questActive", section = "route" }
-    if RP.Ready() then
-        line.action = { icon = "add", verb = "Add to the route", detail = "Routes every quest ready to turn in.", run = function() T.Plan({ "quests" }) end }
-    end
-    return { line }
-end
-
 local function HubShown()
     return ns.Hub ~= nil and ns.Hub.IsShown()
 end
@@ -179,7 +156,7 @@ local function CheckReady()
     if not HubShown() then return end
     local before, beforeWrits = lastReady, TS.LastWrits()
     local count, writs = ReadyCount(), TS.WritCount()
-    if (before ~= nil and count ~= before) or (beforeWrits ~= nil and writs ~= beforeWrits) then ns.Hub.Refresh() end
+    if count ~= before or (beforeWrits ~= nil and writs ~= beforeWrits) then ns.Hub.Refresh() end
 end
 
 local questLogFrame
@@ -201,10 +178,7 @@ local Stops = ns.RoutePage.Count
 local function HubRunning()
     local stops = Stops()
     if not stops then return end
-    local entry = { text = "Route", detail = stops .. " left", icon = "hubRoute", section = "route" }
-    local progress = RP.Progress()
-    if progress and progress.seconds then entry.value = ns.UI.Minutes(math.max(1, math.ceil(progress.seconds / 60))) end
-    return entry
+    return { text = "Route", detail = stops .. " left", icon = "hubRoute", section = "route" }
 end
 
 ns.RegisterFeature({
@@ -214,7 +188,6 @@ ns.RegisterFeature({
     launcher = { text = "Turn-in Route", onClick = PlanAll },
     hub = {
         section = ns.RoutePage.HubSection,
-        today = HubToday,
         progress = RP.HubCell,
         helper = {
             state = Stops,

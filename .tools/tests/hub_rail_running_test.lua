@@ -18,7 +18,7 @@ local rail = ns.Hub.UI.Rail(parent, {
 })
 
 local function Sec(id, group, title, icon) return { id = id, group = group, title = title, icon = icon } end
-local sections = { Sec("today", "go", "Today", "hubToday"), Sec("reputation", "track", "Reputation", "hubReputation"), Sec("books", "track", "Books") }
+local sections = { Sec("today", "start", "Today", "hubFeatures"), Sec("reputation", "quests", "Reputation", "hubReputation"), Sec("books", "quests", "Books") }
 rail:Update(sections, "reputation", { reputation = { text = "31/40" } }, {})
 
 local function Size(fs) return select(2, fs:GetFont()) end
@@ -128,8 +128,8 @@ do
     icon = Icon({ text = "f2", iconFile = 134401 })
     eq(icon.file, 134401); eq(icon.atlas, nil); eq(icon.width, 16); eq(icon.height, 16); eq(icon.iconName, nil)
     eq(icon.texCoord[1], T.ICON_INSET)
-    icon = Icon({ text = "n2", icon = "hubToday" })
-    eq(icon.file, T.Resolve("hubToday").file); eq(icon.atlas, nil)
+    icon = Icon({ text = "n2", icon = "hubFeatures" })
+    eq(icon.file, T.Resolve("hubFeatures").file); eq(icon.atlas, nil)
     icon = Icon({ text = "ghost", icon = "noSuchIcon" })
     eq(icon:IsShown(), false, "an unresolved name without a file draws nothing"); eq((At(Shown(rail.runLines)[1].text)), 32)
     icon = Icon({ text = "ghost2", icon = "noSuchIcon", iconFile = 134400 })
@@ -139,7 +139,7 @@ end
 
 -- the cap: two entries, then "+N more"
 local function Sec6()
-    return { Sec("today", "go", "Today"), Sec("route", "go", "Route"), Sec("reputation", "track", "Reputation"), Sec("books", "track", "Books"),
+    return { Sec("today", "start", "Today"), Sec("route", "start", "Route"), Sec("reputation", "quests", "Reputation"), Sec("books", "quests", "Books"),
         Sec("writs", "tools", "Writs"), Sec("helpers", "tools", "Helpers") }
 end
 local six = Sec6()
@@ -185,7 +185,7 @@ do
     rail:Update(six, "today", {}, five)
     eq(env.tooltip.shown, false, "a slot the mouse left shows none"); eq(slot.hl:IsShown(), false)
     env.Fire(slot, "OnEnter")
-    env.Fire(slot, "OnClick"); eq(selected[#selected], "more", "a click opens Today")
+    env.Fire(slot, "OnClick"); eq(selected[#selected], "more", "a click opens Tracking")
     local onMore = rail.handlers.onMore
     rail.handlers.onMore = nil
     local before = #selected

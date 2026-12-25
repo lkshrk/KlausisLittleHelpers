@@ -12,7 +12,7 @@ local ACTIONS = { setup = 3, notsm = 0 }
 local HOVER_FLOOR = { notsm = 0 }
 local G = { STATES = STATES }
 
-local Hidden = setfenv(assert(loadfile(".tools/tests/today_page_guards.lua")), getfenv(1))().Hidden
+local Hidden = setfenv(assert(loadfile(".tools/tests/hidden_pages.lua")), getfenv(1))()
 
 local function Lists(W)
     return {

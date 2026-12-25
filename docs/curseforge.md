@@ -2,16 +2,16 @@ Small helpers for questing, routes and professions. Runs on **retail** and **WoW
 
 ## The window
 
-`/klh`, the minimap button (left-click) or the key binding "Toggle KLH Window" opens Dashboard in a shared window. The first time it opens Features, which lists everything KLH can do and what still needs a key or a setting. Each page has a monochrome icon on the rail, with an accent bar on the current page. Settings is at the bottom; `/klh settings` and right-clicking the minimap button open it directly. Settings pages use tabs and three equally sized columns of controls.
+`/klh`, the minimap button (left-click) or the key binding "Toggle KLH Window" opens one shared window on the page you used last. The first time it opens Features, which lists everything KLH can do and what still needs a key or a setting. The cogwheel next to the X opens the settings of the page you are on. Each page has a monochrome icon on the rail, with an accent bar on the current page. Settings is at the bottom; `/klh settings` and right-clicking the minimap button open it directly. Settings pages use tabs and three equally sized columns of controls.
 
-The rail shows counts where available. Active lists up to two ongoing sessions or routes above Settings; hover for details or click to open the relevant page. Additional entries appear under "+N more", which opens Dashboard.
+The rail shows counts where available. Active lists up to two ongoing sessions or routes above Settings; hover for details or click to open the relevant page. Additional entries appear under "+N more", which opens Tracking.
 
-- **Dashboard** has compact Active and Ready now panels, with the daily reset time and counts in its header. Active shows ongoing sessions and routes, with elapsed time and available pause/stop actions. Ready now lists quest turn-ins, reputation quests and hand-ins, books ready to hand in and cheap writ markets, with relevant actions.
-- **Tracking** starts and stops the Reputation and Farm Trackers. Starting reputation tracking opens a faction selection menu; fishing starts automatically.
+- **Features** lists every feature with one button: turn it on, set it up or open it.
 - **Route** previews ready stops and lets you choose sources or plan a route. When active, it shows the current stop, available sources and ordered stops.
 - **Reputation** is the Rep Finder, below.
-- **Crafting** (Forever, needs TradeSkillMaster) ranks every profession recipe by the gold it should earn a day; see TradeSkillMaster Craft Demand below. Without TradeSkillMaster the page explains what it needs.
 - **Books** shows the book collection, selected book details and milestone rewards.
+- **Tracking** starts and stops the Reputation and Farm Trackers. Starting reputation tracking opens a faction selection menu; fishing starts automatically. While you track a reputation, it shows how much you can hand in.
+- **Crafting** (Forever, needs TradeSkillMaster) ranks every profession recipe by the gold it should earn a day; see TradeSkillMaster Craft Demand below. Without TradeSkillMaster the page explains what it needs.
 - **Settings** has a sidebar with General (what shows waypoints, where prices come from, the minimap button), one page per tool, QoL for the small helpers, Profiles and About. Each shared choice is set once, on General.
 
 ## Rep Finder (WoW Forever)
@@ -52,7 +52,7 @@ All 40 library books on one page of the KLH window, so you can see what is left 
 Plans the cheapest Craftsman's Writs, Waylaid Crates and Forged Delivery Receipts that reach a trade camp reputation or Merchant's Favor target, from your Auctionator or TradeSkillMaster prices. It needs one of the two; with only one installed KLH uses that one, and with both it uses Auctionator unless you pick TradeSkillMaster under **Prices** in the KLH options.
 
 - Open it with `/klh writs`, or the "Writ Planner" button beside the auction house. The button shows while the auction house is open and the planner is not visible (with TradeSkillMaster's auction window in front it sits above that window's top right corner, and the planner opens beside it, or over its right part when the window fills the screen), and carries a chevron and the change against the usual price for writs and for crates. "Plan writs" on a Merchant's Favor faction page of the Reputation page opens it too.
-- The top of the page shows your standing and Favor (click it to open that faction in Reputation), the Rep and Favor buttons, the amount to gain with an arrow that fills in the rep to reach a standing, Search and the settings gear.
+- The top of the page shows your standing and Favor (click it to open that faction in Reputation), the Rep and Favor buttons, the amount to gain with an arrow that fills in the rep to reach a standing, and Search. The cogwheel in the title bar opens its settings.
 - Search plans at the auction house: type an amount and press Search or Enter. It adds up live listings for the items you buy in bulk, and Cancel stops it. Away from the auction house you can browse the last result of the session.
 - The left column lists every option, cheapest first, with its cost and zones and a chevron when it is cheap, high or not worth buying against the usual price. Hover an option to see its cost breakdown. Click one to pick it: its groups (fold them by their header) and what to buy follow.
 - The right column shows the summary and the plan of the picked option. **Reset** clears the amount and the plan; **Create Auctionator list** makes a shopping list of what you still need to buy and opens it at the auction house. Without Auctionator the button reads **Copy TSM search** and shows the plan as a search you copy into TradeSkillMaster's Shopping tab.
@@ -68,7 +68,7 @@ Follows a reputation farm while you play. Open it with `/klh repfarm` (optionall
 - The summary shows your standing, elapsed time and rep gained as "this session (all time)", rep per hour and the rep in the turn-in items you hold.
 - "To <next standing>" and "To Exalted" show the time left. A "with turn-ins" line below counts the rep of the items you hold, and an "items" line shows how many of the main turn-in item you hold and need (or the rep, when every turn-in is capped).
 - Item rows show what you looted, hold, still need and what a hand-in gives.
-- Left-click the title to open the tracked faction on the Reputation page; right-click it to pick a faction, or leave it on Automatic. The Farm Tracker's title opens Dashboard.
+- Left-click the title to open the tracked faction on the Reputation page; right-click it to pick a faction, or leave it on Automatic. The Farm Tracker's title opens Tracking.
 - Pause and stop icons sit in the header. It pauses by itself after a few idle minutes, and a session survives /reload and relog.
 - **Rep hand-ins** is a Turn-in Route source: it adds a stop for each repeatable turn-in you can hand in with the items in your bags (not the bank), at the quest's finisher. It works with or without a running session, once the Rep Finder's quest data is loaded.
 
@@ -90,7 +90,7 @@ Follows a reputation farm while you play. Open it with `/klh repfarm` (optionall
 - **Conjured Trade** (Forever): one key binding, "Trade Conjured Items" (or `/click KLHConjuredTradeButton`), for warlocks and mages: each press does the next step, conjure, open a trade with your mouseover or target (or click a player), put the healthstone or the water and food in, accept. Mages set how many stacks of water and food go into one trade on the QoL settings page. Trades a group member opens with you are filled too; other trades are left alone.
 - **Mail Keep**: keeps mail from listed senders, or whose subject contains listed text or is exactly a listed subject (upper and lower case ignored), out of Open All Mail and TradeSkillMaster's bulk opening. Manage the lists on the Mail settings page or with `/klh mailkeep`.
 - **Layer Change Prompt** (retail and Forever): moves the layer change prompt where you want it (Shift-drag).
-- **Farm Tracker** (retail and Forever): tracks fishing and farming sessions with loot and per-area history. A click on its watcher title opens Dashboard.
+- **Farm Tracker** (retail and Forever): tracks fishing and farming sessions with loot and per-area history. A click on its watcher title opens Tracking.
 - **Rep Tracker** and **Library Books** (Forever): see their sections above.
 - **TustUI Enhanced XP Bar** (retail and Forever): session XP and XP/hour on TustUI's XP bar.
 - **Minimap Button** (retail and Forever): left-click opens the window, right-click the settings, also in the addon compartment. It can be hidden on the General settings page.

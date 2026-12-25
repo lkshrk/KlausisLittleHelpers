@@ -292,7 +292,7 @@ function Page.OnScan(sort)
 end
 
 Page.HubSection = {
-    id = "crafting", group = "track", order = 15, title = "Crafting", icon = "hubCrafting", listMissing = true,
+    id = "crafting", group = "tools", order = 10, title = "Crafting", icon = "hubCrafting", listMissing = true,
     build = Build,
     onEscape = function(owner)
         if D.Search() == "" then return false end

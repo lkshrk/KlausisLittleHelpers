@@ -94,7 +94,7 @@ return function(opts)
     local clock = { now = 1800000000 }
     SetG("time", function() return clock.now end)
     SetG("date", function(_, at) return "date " .. tostring(at) end)
-    local hubFx = setfenv(assert(loadfile(".tools/tests/hub_fixture.lua")), getfenv(1))().Install({ noToday = true, noHelpers = true })
+    local hubFx = setfenv(assert(loadfile(".tools/tests/hub_fixture.lua")), getfenv(1))().Install({ noHelpers = true })
     if opts.atlases == "all" then
         for _, spec in pairs(ns.UI.Textures.NAMES) do
             if spec.atlas then env.atlases[spec.atlas] = { file = "atlasfile", leftTexCoord = 0, rightTexCoord = 1, topTexCoord = 0, bottomTexCoord = 1 } end

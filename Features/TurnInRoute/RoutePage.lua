@@ -188,7 +188,7 @@ function RoutePage.Update()
 end
 
 RoutePage.HubSection = {
-    id = "route", group = "go", order = 20, title = "Route", icon = "hubRoute",
+    id = "route", group = "quests", order = 10, title = "Route", icon = "hubRoute",
     build = Build,
     show = function(owner) Draw(owner) end,
     count = RoutePage.Count,

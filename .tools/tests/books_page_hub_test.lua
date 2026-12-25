@@ -3,7 +3,7 @@ local Build = setfenv(assert(loadfile(".tools/tests/books_window_fixture.lua")),
 do
     local fx = Build({ atlases = "none" })
     local B, ns = fx.B, fx.ns
-    eq(B.HubSection.id, "books"); eq(B.HubSection.group, "track"); eq(B.HubSection.order, 20); eq(B.HubSection.title, "Books"); eq(B.HubSection.icon, "hubBooks")
+    eq(B.HubSection.id, "books"); eq(B.HubSection.group, "quests"); eq(B.HubSection.order, 30); eq(B.HubSection.title, "Books"); eq(B.HubSection.icon, "hubBooks")
     eq(ns.HubContract.Validate({ section = B.HubSection }), true)
     eq(B.HubCount(), "0/" .. B.model.progress.total)
     local live = fx.Live()

@@ -3,32 +3,15 @@ local _, ns = ...
 local RT = ns.RepTracker
 local S, L, T, E, I = ns.RepTrackerState, ns.RepTrackerLogic, ns.RepTrackerTurnIns, ns.RepTrackerEvents, ns.RepTrackerItems
 
-local function AddToRoute()
-    local planner = ns.RoutePlanner
-    if not (planner and planner.Ready()) then return end
-    planner.AddSources({ "repitems" }, function(message, _, quiet) if not quiet then ns.Print(message) end end)
-end
-
-function RT.HubToday()
+function RT.HandInText()
     local session = RT.Current()
     local id = session and session.faction
-    if not id or not I.TurnIns(id) then return end
-    local model = RT.lastFaction == id and RT.lastModel or nil
-    local value = model and ns.RepTrackerLines.HeldValue(model)
-    if not value or value <= 0 then return end
-    local line = { text = "Rep hand-ins", detail = model.name, value = "+" .. ns.UI.FormatNumber(value), valueColor = "green",
-        iconFile = (RT.FactionOf(id) or {}).icon, section = "reputation", target = { faction = id } }
-    local itemID = ns.RepTrackerLines.MainItem(model, T.Options(model.turnIns, model.sAfter, model.observed))
-    local info = itemID and model.itemNames[itemID]
-    if info and info.icon then line.iconFile = info.icon end
-    if itemID then
-        local name = info and info.name
-        line.detail = ns.UI.FormatNumber(model.held[itemID] or 0) .. (name and " " .. name or "") .. " held (" .. model.name .. ")"
-    end
-    if ns.RoutePlanner and ns.RoutePlanner.Ready() then
-        line.action = { icon = "add", verb = "Add to the route", detail = "Routes the hand-in NPCs.", run = AddToRoute }
-    end
-    return { line }
+    local list = id and I.TurnIns(id)
+    if not list then return end
+    local held, data = {}, E.FactionData(id)
+    for itemID in pairs(T.ItemIDs(list)) do held[itemID] = I.Held(itemID) end
+    local value = T.Value(list, held, data and data.currentStanding, E.Store().observed)
+    if value and value > 0 then return "+" .. ns.UI.FormatNumber(value) .. " to hand in" end
 end
 
 function RT.HubState()
@@ -49,24 +32,14 @@ local function Detail(session)
     return label .. ns.UI.Style.SEP .. ns.UI.FormatNumber(rate) .. "/h"
 end
 
-local function Bar(id)
-    local data = E.FactionData(id)
-    if not data then return end
-    local st = ns.Reputation.Standing(data, RT.StartOf(id))
-    if st.capped then return end
-    return { cur = st.cur, max = st.max, reaction = st.reaction }
-end
-
 function RT.HubRunning()
     local session = RT.Current()
     if not session then return end
-    local entry = { icon = "hubReputation", detail = Detail(session), value = ns.FarmLogic.Clock(S.Elapsed(E.Store(), E.Now())),
-        paused = session.paused == true or nil, pause = RT.TogglePause, stop = RT.Stop }
+    local entry = { icon = "hubReputation", detail = Detail(session) }
     if not session.faction then
-        entry.text, entry.section = "Rep tracking", "today"
+        entry.text, entry.section = "Rep tracking", "helpers"
     else
         entry.text, entry.section, entry.target = RT.NameOf(session.faction), "reputation", { faction = session.faction }
-        entry.bar = Bar(session.faction)
     end
     return entry
 end

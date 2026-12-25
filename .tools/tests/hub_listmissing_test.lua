@@ -22,7 +22,7 @@ local good, problem = pcall(function()
         ns.FEATURE_CLIENTS[key] = opts.client or "forever"
         ns.RegisterFeature({ key = key, alwaysOn = opts.alwaysOn ~= false, requires = opts.requires,
             enable = function() ran[key] = true; if opts.fail then error("boom") end end,
-            hub = { section = { id = key:lower(), group = "track", order = 1, title = key, listMissing = opts.list,
+            hub = { section = { id = key:lower(), group = "quests", order = 1, title = key, listMissing = opts.list,
                 build = function() end, show = function() end,
                 count = function() counted[key] = true; return "7" end } } })
     end

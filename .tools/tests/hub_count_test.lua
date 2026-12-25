@@ -7,12 +7,12 @@ ns.LABEL = "Klausi's Little Helpers"
 addon("Core/UI.lua"); addon("Core/Skin.lua")
 for _, f in ipairs({ "Palette", "Textures", "Style", "Button", "IconButton", "ScrollArea", "ZoneHeader", "EmptyState", "Window" }) do addon("Core/UI/" .. f .. ".lua") end
 local HF = setfenv(assert(loadfile(".tools/tests/hub_fixture.lua")), getfenv(1))()
-local fx = HF.Install({ noToday = true, noHelpers = true })
+local fx = HF.Install({ noHelpers = true })
 local Hub = ns.Hub
 
 local function Section(id, count)
     return {
-        id = id, group = "go", order = 10, title = id, count = count,
+        id = id, group = "start", order = 10, title = id, count = count,
         build = function(host, w, h)
             local page = CreateFrame("Frame", nil, host)
             page:SetAllPoints(host)

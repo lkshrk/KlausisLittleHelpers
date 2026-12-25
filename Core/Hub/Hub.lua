@@ -83,9 +83,8 @@ function Hub.Call(fn, ...)
     return xpcall(function() return fn(unpack(args, 1, n)) end, geterrorhandler())
 end
 
-local win, ready, currentId, refreshQueued, drawnId, closedAt
+local win, ready, currentId, refreshQueued, drawnId
 
-Hub.REMEMBER = 300
 local pages = {}
 local passDepth, memo = 0, {}
 
@@ -157,6 +156,13 @@ Hub.RailRunning = RailRunning
 local function DrawRail(list)
     list = list or Hub.Sections()
     win.rail:Update(list, currentId, Counts(list), RailRunning(list))
+    win.settings:SetShown(currentId ~= "settings")
+end
+
+function Hub.OpenSettings()
+    local row = byId[currentId]
+    if row and row.owner then return ns.OpenFeatureOptions(row.owner) end
+    ns.OpenOptions(row and row.section.settingsPage or "general")
 end
 
 local function Escape()
@@ -182,7 +188,6 @@ local function Window()
     if not win then
         -- Deferred: showing the page inside the window's OnShow would fire the page's OnShow twice.
         win = Hub.UI.CreateWindow({ onEscape = Escape, onShow = function() C_Timer.After(0, Reshow) end })
-        win:HookScript("OnHide", function() closedAt = _G.GetTime and _G.GetTime() or nil end)
     end
     return win
 end
@@ -220,7 +225,9 @@ function Hub.Open(sectionId, target)
     local list = Hub.Sections()
     local section
     if sectionId == nil then
-        section = Find(list, "today") or list[1]
+        section = Find(list, ns.CharData("hub").section)
+        -- Up to 0.8.0 the saved page could be Settings.
+        if not section or section.group == "settings" then section = list[1] end
     else
         section = Find(list, sectionId)
     end
@@ -231,11 +238,13 @@ function Hub.Open(sectionId, target)
     end
     local old = Hub.IsShown() and pages[currentId] or nil
     local page = pages[section.id] or BuildHidden(section, old)
-    if not page then return false end
+    if not page then
+        return sectionId == nil and section ~= list[1] and Hub.Open(list[1].id) or false
+    end
     ready = true
     currentId = section.id
     if old and old ~= page then old:Hide() end
-    ns.CharData("hub").section = section.id
+    if section.group ~= "settings" then ns.CharData("hub").section = section.id end
     Hub.Pass(function()
         page:Show()
         win:Show()
@@ -253,17 +262,11 @@ function Hub.Current()
     return Hub.IsShown() and currentId or nil
 end
 
-local function Remembered()
-    if not (currentId and closedAt and _G.GetTime) then return nil end
-    if _G.GetTime() - closedAt > Hub.REMEMBER or not Hub.HasSection(currentId) then return nil end
-    return currentId
-end
-
 function Hub.Toggle(sectionId)
     if Hub.IsShown() and (sectionId == nil or sectionId == currentId) then
         win:Hide()
     else
-        Hub.Open(sectionId or Remembered())
+        Hub.Open(sectionId)
     end
 end
 
