@@ -190,6 +190,16 @@ local coverage = {
     TustUIXPBar = { showSessionXP = "xpbar_test.lua: display behavior", rateSource = "xpbar_test.lua: rate behavior" },
     SoulstoneReminder = { instances = "soulstonewiring_test.lua: reminder wiring", banner = "soulstonewiring_test.lua: reminder wiring", announce = "soulstonewiring_test.lua: reminder wiring", whisper = "soulstonewiring_test.lua: reminder wiring", sound = "soulstonewiring_test.lua: reminder wiring", placed = "soulstonewiring_test.lua: placed announcements" },
     ConjuredTrade = { water = "conjuredtrade_feature_test.lua: amounts", food = "conjuredtrade_feature_test.lua: amounts" },
+    BossNotes = {
+        autoOpen = "bossnotes_settings_test.lua: closed on entry, opened by command, open window kept",
+        follow = "bossnotes_settings_test.lua: pinned boss, arrows, switching both ways, profile reset",
+        hideEmpty = "bossnotes_settings_test.lua: hidden, stepped boss visible, setting off",
+        combatLock = "bossnotes_settings_test.lua: title bar mouse, grip, buttons, a drag cut by combat, off",
+        fight = "bossnotes_settings_test.lua: show, fade, hide and back",
+        font = "bossnotes_settings_test.lua: both fonts",
+        fontSize = "bossnotes_settings_test.lua: size with either font, live preview, profile reset",
+        opacity = "bossnotes_settings_test.lua: fill alpha, zero, profile reset",
+    },
     MailKeep = {
         on = "mailkeep_feature_test.lua: default on, the toggle writes the account switch; mailkeep_state_test.lua: off keeps nothing (account-wide, no profile data)",
         senders = "mailkeep_feature_test.lua: add, duplicate and empty refused, remove; mailkeep_logic_test.lua: bare name and Name-Realm matching",
@@ -345,8 +355,8 @@ local seededList = SettingTargets({
 eq(#seededList, 1, "a second list control for one setting is caught")
 
 local SIDEBAR = {
-    [true] = "General,Route,Reputation,Rep Tracker,Library Books,Writ & Crate Planner,Crafting,Farm Tracker,Mail,QoL,About",
-    [false] = "General,Farm Tracker,Mail,QoL,About",
+    [true] = "General,Route,Reputation,Rep Tracker,Library Books,Writ & Crate Planner,Crafting,Farm Tracker,Mail,Boss Notes,QoL,About",
+    [false] = "General,Farm Tracker,Mail,Boss Notes,QoL,About",
 }
 local sharedSettings = ns.GetSettings
 ns.GetSettings = function(key) return key == "Guidance" and { provider = "auto" } or {} end

@@ -21,6 +21,10 @@ local KEPT_ON_RETAIL = {
     ["Core/GlobalPatterns.lua"] = "the Farm Tracker's coin lines",
 }
 
+local GATED_PARTS = {
+    ["Features/BossNotes/Data/Bosses.lua"] = "retail reads the raids from the Adventure Guide",
+}
+
 local function Read(path)
     local f = assert(io.open(path, "rb"), path)
     local text = f:read("*a")
@@ -54,9 +58,13 @@ for _, path in ipairs(listed) do
     if dir and folderOf[dir] then
         ok(gated[path], path .. ": Forever-only feature file loads on retail, tag it [AllowLoadGameType camelot]")
     end
-    if dir and not folderOf[dir] then
+    if dir and not folderOf[dir] and not GATED_PARTS[path] then
         ok(not gated[path], path .. ": gated but its feature is not Forever-only")
     end
+end
+
+for path in pairs(GATED_PARTS) do
+    ok(gated[path], path .. ": listed in GATED_PARTS but not gated")
 end
 
 for path in pairs(KEPT_ON_RETAIL) do
@@ -87,6 +95,7 @@ local ALLOWED_READS = {
     ["Core/Hub/Helpers.lua"] = { RepTracker = "guarded by `and ns.RepTracker`" },
     ["Core/Waypoints.lua"] = { RoutePlanner = "guarded by `RP and`" },
     ["Core/Reputation.lua"] = { Data = "guarded by `ns.Data and`" },
+    ["Features/BossNotes/BossNotesRaids.lua"] = { Data = "guarded by `ns.Data and`" },
 }
 
 local function Offenders()

@@ -13,6 +13,7 @@ UI.TRACK_ALPHA = 0.25
 UI.SELECTED_ALPHA = 0.15
 UI.WATCHER_ALPHA = 0.7
 UI.EDGE_ALPHA = 0.8
+UI.GLASS_ALPHA = 0.3
 UI.Layout = { PAD = 14, GROUP_GAP = 10, ROW_GAP = 4, BOTTOM = 10, LABEL_X = 10, HEADER_H = 26, STATUS_ICON = 14, SMALL_ICON = 12 }
 local FALLBACK_FONT = "Fonts\\FRIZQT__.TTF"
 
@@ -69,6 +70,14 @@ end
 
 function UI.FontPath()
     return _G.STANDARD_TEXT_FONT or FALLBACK_FONT
+end
+
+local OTHER_SCRIPT = { ruRU = true, koKR = true, zhCN = true, zhTW = true }
+
+-- Font addons replace STANDARD_TEXT_FONT; other scripts still need the client's choice.
+function UI.ClientFontPath()
+    if _G.GetLocale and OTHER_SCRIPT[_G.GetLocale()] then return UI.FontPath() end
+    return FALLBACK_FONT
 end
 
 local ARROW_ATLASES = { "common-dropdown-a-button", "common-dropdown-classic-a-buttonDown" }

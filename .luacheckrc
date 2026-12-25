@@ -5,6 +5,8 @@ exclude_files = { "Libs/**", ".release/**", ".ctxtmp/**", ".worktrees/**", ".cla
 read_globals = {
     "STANDARD_TEXT_FONT", "GameTooltip", "MenuUtil",
     "CreateFrame", "C_Timer", "InCombatLockdown", "IsInInstance", "GetInstanceInfo", "ReloadUI", "geterrorhandler", "hooksecurefunc",
+    "C_RaidLocks", "RequestRaidInfo", "GetSubZoneText", "GetMinimapZoneText", "GetServerExpansionLevel", "C_EncounterJournal",
+    "EJ_GetCurrentTier", "EJ_GetEncounterInfoByIndex", "EJ_GetInstanceByIndex", "EJ_GetInstanceInfo", "EJ_GetNumTiers", "EJ_SelectTier",
     "CreateMacro", "DeleteMacro", "EditMacro", "GetMacroIndexByName", "GetNumMacros",
     "print", "wipe", "CopyTable",
     "GameRulesUtil", "GetMaxLevelForPlayerExpansion", "GetTime", "UnitLevel", "UnitXP", "UnitXPMax",

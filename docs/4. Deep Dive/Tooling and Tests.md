@@ -48,7 +48,7 @@ graph LR
 | `scripts/media/*.svg` | Sources of the PNG icons in `Media/`. |
 | `.tools/check-toc.lua`, `.tools/errors.lua` | Lua helpers for `check.sh` and `errors.sh`. |
 | `.tools/tests/run.lua`, the `*_test.lua` and `*_test.py` files | Test runner and tests. |
-| `.tools/tests/frames.lua`, `hub_fixture.lua`, `hub_pages_fixture.lua`, `hub_pages_guards.lua`, `hub_walk_lists.lua`, `repfinder_givers_load.lua`, `route_page_fixture.lua`, `route_board_guards.lua`, `crafting_page_fixture.lua`, `crafting_page_guards.lua`, `craftdemand_kit.lua`, `layout_fixture.lua`, `layout_parts_guards.lua`, `hub_grid.lua`, `hub_grid_rect.lua`, `walk_controls.lua`, `repfinder_books_walk.lua`, `writs_page_fixture.lua`, `writs_page_guards.lua`, `repfinder_setup.lua`, `repfinder_window_fixture.lua`, `repfinder_walk.lua`, `routefiles.lua`, `fixtures/` | Shared test helpers and fixtures. |
+| `.tools/tests/frames.lua`, `hub_fixture.lua`, `hub_pages_fixture.lua`, `hub_pages_guards.lua`, `hub_walk_lists.lua`, `repfinder_givers_load.lua`, `route_page_fixture.lua`, `route_board_guards.lua`, `crafting_page_fixture.lua`, `crafting_page_guards.lua`, `bossnotes_page_fixture.lua`, `bossnotes_page_guards.lua`, `craftdemand_kit.lua`, `layout_fixture.lua`, `layout_parts_guards.lua`, `hub_grid.lua`, `hub_grid_rect.lua`, `walk_controls.lua`, `repfinder_books_walk.lua`, `writs_page_fixture.lua`, `writs_page_guards.lua`, `repfinder_setup.lua`, `repfinder_window_fixture.lua`, `repfinder_walk.lua`, `routefiles.lua`, `fixtures/` | Shared test helpers and fixtures. |
 | `.luarc.json` | LuaLS settings: Lua 5.1, the addon and test globals, and `~/.local/share/wow/vscode-wow-api/Annotations` as library. |
 | `lefthook.yml` | Git hooks. |
 | `.github/workflows/check.yml`, `release.yml` | CI and release. |
@@ -136,9 +136,10 @@ Each guard proves itself on a seeded violation inside its test, and names every 
 The design walk, tooltip shape and layout constants tests are "the three guards". Besides the hub window they run, through guard files, over every hub page:
 
 - `today_page_guards.lua` over the Today page (all atlases, none, skinned, plain and skinned with real widths; states sparse, typical and full; with Factions and Progress, without Factions, without Progress).
-- `hub_pages_guards.lua` over the Helpers page built by `hub_pages_fixture.lua` (every row kind: running, off, gated, failed; the hover wash and the Start, Open and gear tooltips). It also runs `today_page_guards.lua`, `route_board_guards.lua`, `writs_page_guards.lua` and `crafting_page_guards.lua`.
+- `hub_pages_guards.lua` over the Helpers page built by `hub_pages_fixture.lua` (every row kind: running, off, gated, failed; the hover wash and the Start, Open and gear tooltips). It also runs `today_page_guards.lua`, `route_board_guards.lua`, `writs_page_guards.lua`, `crafting_page_guards.lua` and `bossnotes_page_guards.lua`.
 - `writs_page_guards.lua` over the Writs page from `writs_page_fixture.lua` (all atlases, none, skinned; idle, adding up, options, an option picked, a group folded, away from the AH, plus the empty state without Auctionator), with its allowlists in the same file: option rows and zone headers are `HEADER_H` high, and the amount host and the standing arrow are the listed raw controls. Its layout guard checks the controls at `PAD`, the rule `ROW_GAP` below them, two `COLUMN_W` (378 px) columns with `COLUMN_GAP` between and `BOTTOM` under them, and the option, header and line gaps.
 - `crafting_page_guards.lua` over the Crafting page from `crafting_page_fixture.lua` (see the Craft Demand page).
+- `bossnotes_page_guards.lua` over the Boss Notes page from `bossnotes_page_fixture.lua` (all atlases, none, skinned; states typical, empty and folded).
 - `layout_parts_guards.lua` over the layout fixture (below).
 
 #### Design walk (`repfinder_design_walk_test.lua`)

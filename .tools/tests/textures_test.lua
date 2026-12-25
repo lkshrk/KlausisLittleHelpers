@@ -31,7 +31,8 @@ for key, entry in pairs(T.NAMES) do
 end
 
 local ICONS = { hubBooks = "hub-books", hubSettings = "hub-settings", hubActions = "hub-actions", hubToday = "hub-today", hubRoute = "hub-route", hubCrafting = "hub-crafting", hubReputation = "hub-reputation", hubWrits = "hub-writs",
-    add = "add", refresh = "refresh", skip = "skip", reset = "reset", toggleOn = "toggle-on", toggleOff = "toggle-off", stopSquare = "stop-square" }
+    add = "add", refresh = "refresh", skip = "skip", reset = "reset", toggleOn = "toggle-on", toggleOff = "toggle-off", stopSquare = "stop-square",
+    noteWindow = "note-window", player = "player", raidGroup = "raid-group" }
 for name, file in pairs(ICONS) do
     eq(T.Resolve(name).file, "Interface\\AddOns\\KlausisLittleHelpers\\Media\\" .. file .. ".png", name .. " is our media")
     eq(T.NAMES[name].atlas, nil, name .. " has no atlas"); eq(T.NAMES[name].eui, nil, name .. " has no EUI media")

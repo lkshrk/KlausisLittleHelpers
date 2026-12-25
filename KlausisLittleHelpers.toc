@@ -42,6 +42,7 @@ Core\UI\IconButton.lua
 Core\UI\WindowButton.lua
 Core\UI\ScrollArea.lua
 Core\UI\ScrollBar.lua
+Core\UI\TextArea.lua
 Core\UI\ScrollList.lua
 Core\UI\ProgressBar.lua
 Core\UI\ListRow.lua
@@ -280,6 +281,19 @@ Features\MailKeep\MailKeepCount.lua
 Features\MailKeep\MailKeepBlizzard.lua
 Features\MailKeep\MailKeepTsm.lua
 Features\MailKeep\MailKeep.lua
+Features\BossNotes\Data\Bosses.lua [AllowLoadGameType camelot]
+Features\BossNotes\BossNotesLogic.lua
+Features\BossNotes\BossNotesState.lua
+Features\BossNotes\BossNotesSettings.lua
+Features\BossNotes\BossNotesRaids.lua
+Features\BossNotes\BossNotesRaid.lua
+Features\BossNotes\BossNotesPreview.lua
+Features\BossNotes\BossNotesText.lua
+Features\BossNotes\BossNotesRefs.lua
+Features\BossNotes\UI\NoteWindow.lua
+Features\BossNotes\UI\InsertBar.lua
+Features\BossNotes\UI\Page.lua
+Features\BossNotes\BossNotes.lua
 Features\LayerPrompt\LayerPrompt.lua [AllowLoadGameType camelot]
 Features\MinimapButton\MinimapButton.lua
 Features\FarmTracker\FarmTrackerLogic.lua

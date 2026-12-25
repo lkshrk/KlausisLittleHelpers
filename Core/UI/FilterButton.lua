@@ -48,8 +48,8 @@ local function Place(b, needed)
     local width = math.max(b.minWidth, math.min(b.maxWidth, needed))
     b:SetWidth(width)
     if b.arrow then
-        local w, h = UI.Textures.DrawDims("foldClosed", ARROW)
-        b.arrow:SetShown(UI.Textures.Apply(b.arrow, "foldClosed") and true or false)
+        local w, h = UI.Textures.DrawDims("dropdownArrow", ARROW)
+        b.arrow:SetShown(UI.Textures.Apply(b.arrow, "dropdownArrow") and true or false)
         b.arrow:SetSize(w, h)
         b.arrow:SetAlpha(UI.IDLE_ALPHA)
     end
@@ -105,7 +105,7 @@ function UI.FilterButton(parent, opts)
     function b:Open(anchor)
         local items = {}
         for _, c in ipairs(Choices(self)) do
-            items[#items + 1] = c.divider and { divider = true } or { text = c.text, isActive = c.key == self.filterKey,
+            items[#items + 1] = c.divider and { divider = true } or { text = c.text, right = c.right, isActive = c.key == self.filterKey,
                 disabled = c.disabled, onClick = function() opts.onPick(c.key) end }
         end
         UI.DropdownMenu(anchor, items)

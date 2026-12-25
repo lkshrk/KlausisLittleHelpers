@@ -1,5 +1,5 @@
 local SKIP = { ["Core/UI/Style.lua"] = true, ["Core/Skin.lua"] = true }
-local ROLE_NAMES = { title = true, heading = true, body = true, small = true, count = true }
+local ROLE_NAMES = { title = true, heading = true, body = true, small = true, count = true, plain = true }
 local COLOR_NAMES = { gold = true, white = true, grey = true, green = true, red = true, accent = true, warn = true }
 local FONT_NAME = { "^%a*Font%a*$", "^GameFont%a+$", "^QuestTitleFont$", "^NumberFont%a*$", "^SystemFont%a*$", "^Fancy%a*$", "^QuestFont%a*$" }
 
@@ -153,7 +153,7 @@ eq(type(ns.UI.Style.ROLES), "table", "roles are public")
 for name in pairs(ROLE_NAMES) do ok(ns.UI.Style.ROLES[name], "role " .. name) end
 local count = 0
 for _ in pairs(ns.UI.Style.ROLES) do count = count + 1 end
-eq(count, 5, "exactly five roles")
+eq(count, 6, "exactly six roles")
 eq(ns.UI.Style.Font, nil, "Style.Font is private"); eq(ns.UI.Style.SetFont, nil, "Style.SetFont is private")
 
 local win = fixture.win

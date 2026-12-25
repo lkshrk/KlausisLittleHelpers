@@ -58,10 +58,16 @@ function UI.Window(opts)
     f:SetMovable(true)
     f:SetClampedToScreen(true)
     if opts.name and f.SetDontSavePosition then f:SetDontSavePosition(true) end
-    local backdrop = UI.Solid(f, "BACKGROUND", P.bg[1], P.bg[2], P.bg[3], 1)
-    backdrop:SetAllPoints()
-    UI.SkinReplaces(f, backdrop, UI.Border(f, 1, 1, 1, 0.15))
-    UI.SkinWindow(f)
+    if opts.alpha then
+        f.fill = UI.PanelFill(f, "BACKGROUND", P.bg, opts.alpha)
+        f.fill:SetAllPoints()
+        UI.Border(f, 1, 1, 1, 0.15)
+    else
+        local backdrop = UI.Solid(f, "BACKGROUND", P.bg[1], P.bg[2], P.bg[3], 1)
+        backdrop:SetAllPoints()
+        UI.SkinReplaces(f, backdrop, UI.Border(f, 1, 1, 1, 0.15))
+        UI.SkinWindow(f)
+    end
 
     local titleHeight = opts.titleHeight or TITLE_HEIGHT
     f.titleBar = CreateFrame("Frame", nil, f)
@@ -71,8 +77,9 @@ function UI.Window(opts)
     f.titleBar:SetHeight(titleHeight)
     f.titleBar:EnableMouse(true)
     f.titleBar:RegisterForDrag("LeftButton")
-    UI.PanelFill(f.titleBar):SetAllPoints()
-    local line = UI.Solid(f.titleBar, "BORDER", P.lineSoft[1], P.lineSoft[2], P.lineSoft[3], 1)
+    local titleFill = UI.PanelFill(f.titleBar, "BACKGROUND", nil, opts.alpha)
+    titleFill:SetAllPoints()
+    local line = UI.Solid(f.titleBar, "BORDER", P.lineSoft[1], P.lineSoft[2], P.lineSoft[3], opts.alpha or 1)
     line:SetHeight(1)
     line:SetPoint("BOTTOMLEFT", f.titleBar, "BOTTOMLEFT", 0, 0)
     line:SetPoint("BOTTOMRIGHT", f.titleBar, "BOTTOMRIGHT", 0, 0)
@@ -104,6 +111,12 @@ function UI.Window(opts)
             self:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
         end
     end
+    --- Only for a window built with `alpha`.
+    function f:SetGlass(alpha)
+        self.fill:SetFillAlpha(alpha)
+        titleFill:SetFillAlpha(alpha)
+        line:SetColorTexture(P.lineSoft[1], P.lineSoft[2], P.lineSoft[3], alpha)
+    end
     function f:Toggle()
         self:SetShown(not self:IsShown())
     end
@@ -115,13 +128,14 @@ function UI.Window(opts)
         if opts.onDragStart then opts.onDragStart() end
         f:StartMoving()
     end)
-    f.titleBar:SetScript("OnDragStop", function()
-        f:StopMovingOrSizing()
+    function f:FinishDrag()
+        self:StopMovingOrSizing()
         if opts.onDragStop then opts.onDragStop() end
         if not (opts.settingsKey and ns.GetSettings) then return end
-        local point, _, relPoint, x, y = f:GetPoint(1)
+        local point, _, relPoint, x, y = self:GetPoint(1)
         ns.GetSettings(opts.settingsKey).windowPoint = { point, relPoint, x, y }
-    end)
+    end
+    f.titleBar:SetScript("OnDragStop", function() f:FinishDrag() end)
     f:RestorePosition()
     f:Hide()
     if opts.keyboard ~= false then
