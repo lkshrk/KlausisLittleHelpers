@@ -153,7 +153,7 @@ function Stops.Fill(panel, ctx)
         local done = p.done or #(ctx.view.doneBlocks or {})
         local mixed = Mixed(list)
         panel:SetCount(tostring(p.total or #list))
-        panel:SetNote(done > 0 and (done .. " done") or nil)
+        panel:SetNote(done > 0 and (UI.FormatNumber(done) .. " done") or nil)
         for i, block in ipairs(list) do
             rows[i] = Pooled(panel, i, ctx.handlers)
             LegRow(rows[i], block, ctx.view, mixed)

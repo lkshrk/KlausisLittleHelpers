@@ -52,9 +52,13 @@ local function Matched(m)
     return UI.Plural(m.matched, "1 recipe", "%d recipes")
 end
 
+local function Passed(m)
+    return UI.FormatNumber(m.passed) .. " pass"
+end
+
 local function BandTip(m)
     if not m.at then return nil end
-    local lines = { { left = "Scan", gold = true }, { left = m.passed .. " pass" .. UI.Style.SEP .. Matched(m) },
+    local lines = { { left = "Scan", gold = true }, { left = Passed(m) .. UI.Style.SEP .. Matched(m) },
         { left = "Scanned " .. Ago(m) } }
     local stamp = D.Format.Stamp(m.at)
     if stamp then lines[#lines + 1] = { left = stamp } end
@@ -69,8 +73,8 @@ local function BandText(m)
     if m.state == "setup" then return "TSM setup needed", table.concat(m.missing, ", ") end
     if m.state == "idle" then return "Not evaluated yet" end
     if m.state == "scanning" and m.done == 0 then return "" end
-    if m.outdated then return m.passed .. " pass", "|cff" .. UI.HexCode(UI.Style.Color("warn")) .. "outdated|r" end
-    return m.passed .. " pass", Matched(m)
+    if m.outdated then return Passed(m), "|cff" .. UI.HexCode(UI.Style.Color("warn")) .. "outdated|r" end
+    return Passed(m), Matched(m)
 end
 
 local function EmptyText(m)

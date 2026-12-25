@@ -230,7 +230,7 @@ local function CountText(ctx)
     if not known then return "" end
     local total = 0
     for _, n in pairs(best) do total = total + n end
-    return total > 0 and ("+" .. total .. " new") or "nothing new"
+    return total > 0 and ("+" .. UI.FormatNumber(total) .. " new") or "nothing new"
 end
 
 function Sources.Fill(panel, ctx)
