@@ -138,7 +138,7 @@ ready() { [[ -x "$ROOT/$(asset "$1")/wow-sim" && -f "$(interface "$1")/.wow-ui-s
 
 # Copies the store pictures that changed to docs/screenshots, numbered in upload order.
 save_pictures() {
-    local page name i target
+    local page name i target bad=0
     for page in "$@"; do
         [[ -f "$OUT/store/$page.png" ]] || continue
         # Simulator 0.1.42 draws notes with icons in one colour (Osso/wow-ui-sim pull request 92).
@@ -152,14 +152,19 @@ save_pictures() {
         for i in "${!scenes[@]}"; do
             [[ "${scenes[$i]}" != "$page" ]] || target="$(printf 'docs/screenshots/%02d-%s.png' "$((i + 1))" "$name")"
         done
-        [[ -n "$target" ]] || { echo "$page is not a store picture" >&2; return 1; }
+        [[ -n "$target" ]] || { echo "$page is not a store picture" >&2; bad=1; continue; }
         if [[ -f "$target" ]] && magick compare -metric AE "$OUT/store/$page.png" "$target" null: 2>/dev/null; then
             echo "same: $target"
         else
-            magick "$OUT/store/$page.png" -strip -alpha off -define png:compression-level=9 -define png:compression-filter=5 "$target"
-            echo "saved: $target"
+            if magick "$OUT/store/$page.png" -strip -alpha off -define png:compression-level=9 -define png:compression-filter=5 "$target"; then
+                echo "saved: $target"
+            else
+                echo "not saved: $target" >&2
+                bad=1
+            fi
         fi
     done
+    return "$bad"
 }
 
 case "$command" in

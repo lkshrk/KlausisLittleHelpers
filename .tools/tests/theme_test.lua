@@ -63,7 +63,11 @@ local function Faults(path, src)
     local out = {}
     if not OWN_REPAINT[path] then
         for _, shade in ipairs({ "bg", "panel", "raise", "lineSoft", "line", "edge" }) do
-            if src:find("[Pp]alette%." .. shade .. "%f[^%w_]") then out[#out + 1] = shade end
+            local hit = src:find("[Pp]alette%." .. shade .. "%f[^%w_]")
+            for alias in src:gmatch("([%a_][%w_]*) = UI%.Palette%f[^%w_.]") do
+                hit = hit or src:find("%f[%w_]" .. alias .. "%." .. shade .. "%f[^%w_]")
+            end
+            if hit then out[#out + 1] = shade end
         end
     end
     if src:find("UI%.Skin%u") then out[#out + 1] = "skin call" end
@@ -73,6 +77,7 @@ local function Faults(path, src)
     return table.concat(out, ",")
 end
 eq(Faults("Core/X.lua", "local c = UI.Palette.line"), "line", "seeded: a shade read as numbers")
+eq(Faults("Core/X.lua", "local P = UI.Palette\nlocal c = P.line[1]"), "line", "seeded: through a short name")
 eq(Faults("Core/X.lua", "UI.SkinButton(b)"), "skin call", "seeded: a skin call")
 eq(Faults("Core/Theme.lua", "theme.Button(b)"), "Button", "seeded: an EUI painter")
 local scanned = 0

@@ -99,63 +99,61 @@ local function SyncWash(row)
     row.hl:SetShown(row:IsMouseOver() and true or false)
 end
 
-local function NewRow(page)
-    return function(parent)
-        local row = CreateFrame("Frame", nil, parent)
-        page.rows[#page.rows + 1] = row
-        row:SetHeight(ROW_H)
-        row:EnableMouse(true)
-        UI.Fill(row, "BACKGROUND", "raise", UI.TILE_ALPHA):SetAllPoints(row)
-        row.hl = UI.HoverWash(row, { manual = true })
-        row.title = UI.Style.Text(row, "body")
-        row.title:SetWordWrap(false)
-        row.title:SetPoint("TOPLEFT", row, "TOPLEFT", UI.Layout.LABEL_X, -UI.Layout.ROW_GAP)
-        row.desc = UI.Style.Text(row, "small", "grey")
-        row.desc:SetWordWrap(false)
-        row.desc:SetPoint("TOPLEFT", row.title, "BOTTOMLEFT", 0, -4)
-        row.state = UI.Style.Text(row, "small")
-        row.state:SetWordWrap(false)
-        row.state:SetJustifyH("RIGHT")
-        row.state:SetPoint("TOPRIGHT", row, "TOPRIGHT", -UI.Layout.LABEL_X, -UI.Layout.ROW_GAP)
-        row.startButton = ActionButton(row, "Start")
-        row.startButton:SetPoint("BOTTOMRIGHT", row, "BOTTOMRIGHT", -UI.Layout.LABEL_X, 6)
-        row:SetScript("OnEnter", function(self)
-            self.hl:Show()
-            local lines = RowTip(self)
-            if lines then UI.ShowLinesTooltip(self, lines) end
-        end)
-        row:SetScript("OnLeave", function(self)
-            SyncWash(self)
-            Retire(self)
-        end)
-        row:SetScript("OnHide", function(self)
-            self.hl:Hide()
-            Retire(self)
-        end)
-        row.startButton:HookScript("OnEnter", function() row.hl:Show() end)
-        row.startButton:HookScript("OnLeave", function() SyncWash(row) end)
-        return row
+local function NewRow(parent)
+    local row = CreateFrame("Frame", nil, parent)
+    row:SetHeight(ROW_H)
+    row:EnableMouse(true)
+    row.hl = UI.HoverWash(row, { manual = true })
+    row.title = UI.Style.Text(row, "body")
+    row.title:SetWordWrap(false)
+    row.title:SetPoint("TOPLEFT", row, "TOPLEFT", UI.Layout.LABEL_X, -UI.Layout.ROW_GAP)
+    row.desc = UI.Style.Text(row, "small", "grey")
+    row.desc:SetWordWrap(false)
+    row.desc:SetPoint("TOPLEFT", row.title, "BOTTOMLEFT", 0, -4)
+    row.state = UI.Style.Text(row, "small")
+    row.state:SetWordWrap(false)
+    row.state:SetJustifyH("RIGHT")
+    row.state:SetPoint("TOPRIGHT", row, "TOPRIGHT", -UI.Layout.LABEL_X, -UI.Layout.ROW_GAP)
+    row.startButton = ActionButton(row, "Start")
+    row.startButton:SetPoint("BOTTOMRIGHT", row, "BOTTOMRIGHT", -UI.Layout.LABEL_X, 6)
+    row:SetScript("OnEnter", function(self)
+        self.hl:Show()
+        local lines = RowTip(self)
+        if lines then UI.ShowLinesTooltip(self, lines) end
+    end)
+    row:SetScript("OnLeave", function(self)
+        SyncWash(self)
+        Retire(self)
+    end)
+    row:SetScript("OnHide", function(self)
+        self.hl:Hide()
+        Retire(self)
+    end)
+    row.startButton:HookScript("OnEnter", function() row.hl:Show() end)
+    row.startButton:HookScript("OnLeave", function() SyncWash(row) end)
+
+    function row:SetRowWidth(width)
+        self:SetWidth(width)
+        self.title:SetWidth(width - 2 * UI.Layout.LABEL_X - 100)
+        self.state:SetWidth(96)
+        self.desc:SetWidth(width - 2 * UI.Layout.LABEL_X - (self.data.toggle and BUTTON_W + UI.Layout.ROW_GAP or 0))
     end
+    return row
 end
 
-local function ReshowHovered(area, rows)
-    if not area:IsMouseOver() then return end
+local function ReshowHovered(rows)
     for _, row in ipairs(rows) do
         if UI.IsMouseFocus(row) then return row:GetScript("OnEnter")(row) end
         if UI.IsMouseFocus(row, true) then return row.hl:Show() end
     end
 end
 
-local function Fill(row, data, width)
+local function Fill(row, data)
     Retire(row)
     row.data = data
     row.hl:Hide()
-    row:SetWidth(width)
     row.title:SetText(data.title)
-    row.title:SetWidth(width - 2 * UI.Layout.LABEL_X - 100)
-    row.state:SetWidth(96)
     row.desc:SetText(data.description or "")
-    row.desc:SetWidth(width - 2 * UI.Layout.LABEL_X - (data.toggle and BUTTON_W + UI.Layout.ROW_GAP or 0))
     row.state:SetText(data.state or "")
     row.state:SetTextColor(UI.Style.Color(data.stateColor or "white"))
     if data.toggle then row.startButton:SetText(data.toggleLabel) end
@@ -163,89 +161,33 @@ local function Fill(row, data, width)
 end
 
 local function Draw(page)
-    local L = UI.Layout
-    local area = page.area
-    local groups = Helpers.Groups()
-    local offset = area:GetScroll()
-    area:ReleaseAll()
-    page.view = { headers = {}, rows = {} }
-    if #groups == 0 then
-        area:Hide()
-        page.empty:Set({ heading = EMPTY })
-        page.empty:Show()
-        return
+    local group = Helpers.Groups()[1]
+    local rows, running, kinds = {}, 0, "farming"
+    for i, data in ipairs(group and group.rows or {}) do
+        local row = page.pool[i] or NewRow(page.panel:Body())
+        page.pool[i], rows[i] = row, row
+        Fill(row, data)
+        if data.key == "RepTracker" then kinds = "reputation or farming" end
+        if data.toggleLabel == "Stop" then running = running + 1 end
     end
-    page.empty:Hide()
-    area:Show()
-    local width = area:ContentWidth()
-    if width <= 0 then width = page:GetWidth() - 2 * L.PAD - area.gutter end
-    local y = 0
-
-    local function Place(frame, height)
-        frame:ClearAllPoints()
-        frame:SetPoint("TOPLEFT", area.content, "TOPLEFT", 0, -y)
-        y = y + height
-    end
-
-    for _, g in ipairs(groups) do
-        if y > 0 then y = y + L.GROUP_GAP end
-        local h = area:Acquire("header", page.newHeader)
-        h:SetWidth(width)
-        h:Set(g.id, g.label, #g.rows, false)
-        h:SetLocked(true)
-        h:SetStatus(nil)
-        page.view.headers[#page.view.headers + 1] = h
-        Place(h, h:GetHeight())
-        for i, data in ipairs(g.rows) do
-            if i % 2 == 1 then y = y + L.ROW_GAP end
-            local row = area:Acquire("row", page.newRow)
-            local tileWidth = math.floor((width - L.ROW_GAP) / 2)
-            Fill(row, data, tileWidth)
-            page.view.rows[#page.view.rows + 1] = row
-            row:ClearAllPoints()
-            row:SetPoint("TOPLEFT", area.content, "TOPLEFT", ((i - 1) % 2) * (tileWidth + L.ROW_GAP), -y)
-            if i % 2 == 0 or i == #g.rows then y = y + ROW_H end
-        end
-    end
-    area:SetContentHeight(y + L.BOTTOM)
-    area:SetScroll(offset)
-    ReshowHovered(area, page.view.rows)
+    page.rows = rows
+    page.panel:SetEmpty(#rows == 0 and { heading = EMPTY } or nil)
+    page.panel:SetCount(#rows > 0 and tostring(#rows) or "")
+    page.panel:SetFooter(#rows > 0 and ("Start a " .. kinds .. " session to track your gains. Fishing starts automatically.") or "")
+    page.panel:Stack(rows, { columns = 2 })
+    page.band:SetSummary(running > 0 and (running .. " of " .. #rows .. " running") or "Nothing running")
+    ReshowHovered(rows)
 end
 
 local function Build(host, width, height)
-    local L = UI.Layout
     local page = CreateFrame("Frame", nil, host)
     page:SetAllPoints(host)
     page:SetSize(width, height)
-    page.headers, page.rows, page.view = {}, {}, { headers = {}, rows = {} }
-    page.newRow = NewRow(page)
-    page.newHeader = function(parent)
-        local h = UI.ZoneHeader(parent)
-        page.headers[#page.headers + 1] = h
-        return h
-    end
-    page.head = CreateFrame("Frame", nil, page)
-    page.head:SetPoint("TOPLEFT", page, "TOPLEFT", L.PAD, -L.PAD)
-    page.head:SetPoint("TOPRIGHT", page, "TOPRIGHT", -L.PAD, -L.PAD)
-    page.head:SetHeight(L.HEADER_H + 18)
-    page.title = UI.Style.Text(page.head, "heading")
-    page.title:SetPoint("TOPLEFT", page.head, "TOPLEFT", 0, 0)
-    page.title:SetText("Tracking")
-    page.help = UI.Style.Text(page.head, "body", "grey")
-    page.help:SetPoint("TOPLEFT", page.title, "BOTTOMLEFT", 0, -4)
-    page.help:SetText("Start a reputation or farming session to track your gains. Fishing starts automatically.")
-    page.rule = page:CreateTexture(nil, "ARTWORK")
-    page.rule:SetHeight(1)
-    page.rule:SetPoint("TOPLEFT", page.head, "BOTTOMLEFT", 0, 0)
-    page.rule:SetPoint("TOPRIGHT", page.head, "BOTTOMRIGHT", 0, 0)
-    UI.PaintRule(page.rule)
-    UI.OnLooksChanged(function() UI.PaintRule(page.rule) end)
-    page.area = UI.ScrollArea(page)
-    page.area:SetPoint("TOPLEFT", page.rule, "BOTTOMLEFT", 0, -L.ROW_GAP)
-    page.area:SetPoint("BOTTOMRIGHT", page, "BOTTOMRIGHT", -L.PAD, L.BOTTOM)
+    page.pool, page.rows = {}, {}
+    page.band = UI.TitleBand(page)
+    page.band:SetTitle("Tracking")
+    page.panel = UI.Panel(page, { slot = { 0, UI.Grid.COLS, 0, UI.Grid.TRACKS }, title = "Sessions", footer = true })
     page:SetScript("OnHide", function() UI.CloseMenus() end)
-    page.empty = UI.EmptyState(page)
-    page.empty:SetPoint("CENTER", page.area, "CENTER", 0, 0)
     return page
 end
 

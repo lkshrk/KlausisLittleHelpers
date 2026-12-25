@@ -153,9 +153,6 @@ function B.UI.BookRow(parent, handlers)
     row:SetScript("OnClick", function(self)
         if self.book and self.openable then handlers.onSelect(self.book) end
     end)
-    UI.OnLooksChanged(function()
-        if row.book then row:Paint() end
-    end)
 
     function row:SetRowWidth(w)
         self.width = w

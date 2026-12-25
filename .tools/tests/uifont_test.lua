@@ -49,12 +49,12 @@ local sized = UI.Font(UIParent, 12, 0.9, 0.1, 0.2)
 _G.GameFontNormalHuge = nil
 local pathOnly = UI.Font(UIParent, 20, 1, 1, 1)
 _G.GameFontNormalHuge = objects.GameFontNormalHuge
-eq(early.font, nil, "before the skin registers nothing is re-fonted")
+eq(early.font, nil, "before the theme registers nothing is re-fonted")
 
 local fontPath = "Interface\\AddOns\\EllesmereUI\\media\\fonts\\Expressway.ttf"
 local S = { GetFont = function() return fontPath, "THICKOUTLINE" end }
 register(S)
-eq(font(early)[1], fontPath, "a string made before the skin takes EUI's font when it registers")
+eq(font(early)[1], fontPath, "a string made before the theme takes EUI's font when it registers")
 eq(font(early)[2], 16, "at the size of its font object")
 eq(font(early)[3], "OUTLINE", "with its own flags")
 eq(early.justifyH, "CENTER", "keeping its justification")
@@ -78,7 +78,7 @@ _G.EllesmereUI = { RegisterSkin = function(_, fn) register = fn end }
 Load()
 local noGetter = ns.UI.Style.Text(UIParent, "heading")
 register({})
-eq(noGetter.font, nil, "a skin without GetFont leaves the font alone")
+eq(noGetter.font, nil, "a theme without GetFont leaves the font alone")
 
 for name in pairs(objects) do _G[name] = saved[name] end
 _G.EllesmereUI = nil

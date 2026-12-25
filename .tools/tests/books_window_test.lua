@@ -333,4 +333,12 @@ do
     fx.Done()
 end
 
-
+do
+    local fx = Build({ atlases = "all", themed = true })
+    local row = fx.Row("Bewitchments and Glamours")
+    local paints, paint = 0, row.Paint
+    row.Paint = function(...) paints = paints + 1; return paint(...) end
+    fx.Looks()
+    ok(paints > 0, "a looks change repaints the book rows")
+    fx.Done()
+end

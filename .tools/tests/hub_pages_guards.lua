@@ -32,7 +32,7 @@ end
 
 local function RowProblems(page, L, fire)
     local bad = {}
-    for i, row in ipairs(page.view.rows) do
+    for i, row in ipairs(page.rows) do
         local wash = WashProblems(row, ns.UI, fire)
         if wash then bad[#bad + 1] = "row " .. i .. " " .. wash end
         if row:GetHeight() ~= 62 then bad[#bad + 1] = "row " .. i .. " at " .. row:GetHeight() end
@@ -49,8 +49,7 @@ end
 local function DesignHelpers(ctx)
     local W, Walk, Report = ctx.W, ctx.Walk, ctx.Report
     local L = ns.UI.Layout
-    local own = { { "zoneHeader", "group header, Layout.HEADER_H" } }
-    local lists = G.Lists(W, own)
+    local lists = G.Lists(W, {})
     local Hidden = setfenv(assert(loadfile(".tools/tests/hidden_pages.lua")), getfenv(1))()
     local function WalkShown(f, run, what, Check)
         local restore = Hidden(f.ns.Hub.Frame())
@@ -58,7 +57,7 @@ local function DesignHelpers(ctx)
         restore()
     end
     local seededRow = { GetHeight = function() return 30 end }
-    local seeded = { view = { rows = { seededRow } } }
+    local seeded = { rows = { seededRow } }
     seededRow.startButton = { width = 80, height = 24, template = "UIMenuButtonStretchTemplate" }
     seededRow.gear = { width = 24, height = 24 }
     seededRow.title = { points = { { "TOPLEFT", nil, nil, 3 } } }
@@ -71,10 +70,10 @@ local function DesignHelpers(ctx)
         local fx = Build(run)
         fx.OpenHelpers()
         local function Check(list, what) Report(list, name .. ": " .. what) end
-        ok(#fx.helpers.view.rows == 2 and #fx.helpers.view.headers >= 1, name .. ": the walk reaches the rows")
+        ok(#fx.helpers.rows == 2, name .. ": the walk reaches the rows")
         Check(RowProblems(fx.helpers, L, fx.env.Fire), "row geometry and wash")
         if run == RUNS[1] then
-            local row = fx.helpers.view.rows[1]
+            local row = fx.helpers.rows[1]
             local hl, alpha = row.hl, row.hl.colorTexture
             hl:SetColorTexture(1, 1, 1, 0.2)
             found = table.concat(RowProblems(fx.helpers, L, fx.env.Fire), "; ")
@@ -86,7 +85,7 @@ local function DesignHelpers(ctx)
             found = table.concat(RowProblems(fx.helpers, L, fx.env.Fire), "; ")
             ok(found:find("startButton at 80x24", 1, true), "seeded: a built row's 24 px button is flagged: " .. found)
             b:SetSize(b.width, h)
-            local row1 = fx.helpers.view.rows[1]
+            local row1 = fx.helpers.rows[1]
             row1:SetHeight(30)
             ok(table.concat(RowProblems(fx.helpers, L, fx.env.Fire), "; "):find("row 1 at 30", 1, true), "seeded: a built 30 px row is flagged")
             row1:SetHeight(62)
@@ -96,7 +95,7 @@ local function DesignHelpers(ctx)
         fx.Done()
         local empty = Build({ atlases = run.atlases, themed = run.themed, empty = true, probe = false })
         empty.OpenHelpers()
-        ok(empty.helpers.empty:IsShown(), name .. ": the empty state shows")
+        ok(empty.helpers.panel.empty:IsShown(), name .. ": the empty state shows")
         WalkShown(empty, run, "empty: ", Check)
         empty.Done()
     end
@@ -123,7 +122,7 @@ function G.Tooltips(ctx)
     setfenv(assert(loadfile(".tools/tests/bossnotes_page_guards.lua")), getfenv(1))().Tooltips(ctx)
     setfenv(assert(loadfile(".tools/tests/features_page_guards.lua")), getfenv(1))().Tooltips(ctx)
     local W, Hover = ctx.W, ctx.Hover
-    local plain = W.Allow(HUB.plain)
+    local plain = W.Allow({ HUB.plain[1], { "summaryHit", "cut band text, shown in full" }, { "titleHit", "cut panel title, shown in full" } })
     local item, titleOnly = W.Allow({}), W.Allow({})
     for _, page in ipairs({ "helpers" }) do
         for _, run in ipairs({ { name = "plain" }, { name = "themed", themed = true } }) do
@@ -156,31 +155,16 @@ function G.Tooltips(ctx)
 end
 
 local function HelpersLayout(ctx)
-    local W, Point = ctx.W, ctx.Point
+    local Point = ctx.Point
     local L = ns.UI.Layout
     local fx = Build({})
     fx.OpenHelpers()
     local page = fx.helpers
-    local a, b = page.view.rows[1], page.view.rows[2]
+    local a, b = page.rows[1], page.rows[2]
     eq(a:GetWidth(), b:GetWidth(), "tracking tiles have equal widths")
     eq(Point(a, "TOPLEFT")[5], Point(b, "TOPLEFT")[5], "tracking tiles share the top edge")
-    eq(Point(b, "TOPLEFT")[4], a:GetWidth() + L.ROW_GAP, "tracking tile gap")
-    local head, rule = Point(page.head, "TOPLEFT"), page.rule
-    eq(head[4], L.PAD, "helpers: the header at PAD"); eq(head[5], -L.PAD)
-    eq(rule:GetHeight(), 1, "helpers: a 1 px rule")
-    eq(Point(page.area, "TOPLEFT")[2], rule, "helpers: the list starts at the rule"); eq(Point(page.area, "TOPLEFT")[5], -L.ROW_GAP)
-    eq(Point(page.area, "BOTTOMRIGHT")[5], L.BOTTOM, "helpers: the list bottom at BOTTOM")
-    eq(Point(page.area, "BOTTOMRIGHT")[4], -L.PAD, "helpers: the list right edge at PAD")
-    local headers = 0
-    W.Each(page, function(o)
-        if W.Kind(o) == "zoneHeader" then
-            headers = headers + 1
-            eq(o.height, L.HEADER_H, "helpers: header height")
-            eq(Point(o.label, "LEFT")[4], L.LABEL_X, "helpers: header label at LABEL_X")
-        end
-    end)
-    ok(headers >= 1, "helpers: headers checked")
-    local first = page.view.rows[1]
+    eq(Point(b, "TOPLEFT")[4], Point(a, "TOPLEFT")[4] + a:GetWidth() + ns.UI.Grid.GUTTER, "tracking tile gap")
+    local first = page.rows[1]
     eq(first.gear, nil, "no per-row settings gear")
     eq(first.openButton, nil, "no redundant Open button")
     eq(Point(first.startButton, "BOTTOMRIGHT")[4], -L.LABEL_X)

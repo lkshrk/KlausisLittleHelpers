@@ -92,7 +92,7 @@ _G.YOU_LOOT_MONEY, _G.LOOT_MONEY_SPLIT = "You loot %s", "Your share of the loot 
 _G.YOU_LOOT_MONEY_GUILD = "You loot %s (%s deposited to guild bank)"
 _G.LOOT_MONEY_SPLIT_GUILD = "Your share of the loot is %s. (%s deposited to guild bank)"
 _G.LOOT_MONEY = "%s loots %s."
-local panelFills, washes, tip = {}, {}, nil
+local panelFills, borders, washes, tip = {}, {}, {}, nil
 local colours = { gold = { 1, 0.82, 0 }, white = { 1, 1, 1 }, green = { 0.1, 1, 0.1 }, grey = { 0.5, 0.5, 0.5 } }
 
 local good, problem = pcall(function()
@@ -133,7 +133,7 @@ local good, problem = pcall(function()
             return t
         end,
         Border = function() end,
-        Edge = function() end,
+        Edge = function(frame, shade, alpha) borders[#borders + 1] = { frame, shade, alpha } end,
         FormatMoney = function(c) return tostring(c) .. "c" end,
         ShowTooltip = function() end,
         HideTooltip = function() end,
@@ -210,6 +210,8 @@ local good, problem = pcall(function()
     eq(back and back.parent, watcher, "watcher background is a themed fill")
     eq(back.shade, "bg", "in the shared background shade")
     eq(back.fillAlpha, 0.7, "and stays translucent")
+    eq(borders[1] and borders[1][1], watcher, "the border is a themed edge"); eq(borders[1][2], "line"); eq(borders[1][3], ns.UI.EDGE_ALPHA)
+    eq(panelFills[3].layer, "BORDER", "the title line"); eq(panelFills[3].shade, "lineSoft"); eq(panelFills[3].fillAlpha, ns.UI.EDGE_ALPHA)
     eq(title.shade, "panel", "the title strip is one shade lighter")
     eq(title.fillAlpha, 0.7, "the title strip stacks over the background at its own alpha")
     eq(watcher.texts[1].role, "body", "watcher heading uses window typography")
@@ -283,7 +285,7 @@ local good, problem = pcall(function()
             "summary value clears label")
     end
     ok(divider() and divider().shown, "divider shown above item rows")
-    eq(divider().shade, "lineSoft")
+    eq(divider().shade, "lineSoft"); eq(divider().fillAlpha, ns.UI.EDGE_ALPHA)
     eq(rowText("Oily Blackmouth"), "|cffffffffOily Blackmouth|r(2 : 66.7%, 2 : 66.7%)")
     eq(rowText("Raw Longjaw Mud Snapper"), "|cffffffffRaw Longjaw Mud Snapper|r(1 : 33.3%, 1 : 33.3%)")
     local rowsByY, nameRight = {}, 0

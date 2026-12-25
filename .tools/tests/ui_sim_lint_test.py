@@ -1,4 +1,6 @@
+import contextlib
 import importlib.util
+import io
 import tempfile
 from pathlib import Path
 
@@ -55,5 +57,18 @@ finds("no picture", *good, picture=False)
 assert problems(texture("134400", alpha=0), text("Unknown", alpha=0)) == [], "hidden parts do not count"
 assert problems(*good, extra="Lua error: .../AddOns/Blizzard_X/SecureHelper.lua:74: assertion failed!\n") == [], "Blizzard's own errors do not count"
 finds("another window is on the picture: Setup", *good, extra="KLHFOREIGN Setup\n")
+
+finds("error in the log", *good, extra="KLHERROR .../Helpers/Core/UI.lua:1: late\n")
+with tempfile.TemporaryDirectory() as folder:
+    bad, fine = Path(folder) / "bad.log", Path(folder) / "fine.log"
+    line = "x [FontString] a text=\"" + "\\t".join(str(cell) for cell in frame()) + "\" font=\n"
+    bad.write_text(line + "KLHFOREIGN Other\n")
+    fine.write_text(line)
+    for log in (bad, fine):
+        log.with_suffix(".png").write_bytes(b"")
+    with contextlib.redirect_stdout(io.StringIO()):
+        assert L.main(["--strict", str(fine)]) == 0, "a clean picture passes"
+        assert L.main(["--strict", str(fine), str(bad)]) == 1, "one finding fails the strict run"
+        assert L.main([str(bad)]) == 0, "without --strict it only reports"
 
 print("ui_sim_lint_test: ok")

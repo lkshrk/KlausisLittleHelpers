@@ -115,6 +115,9 @@ return function(opts)
 
     local fixture = { errors = errors, win = win, hub = hubfx.Frame(), hubfx = hubfx, B = B, ns = ns, env = env, game = game, tomtom = tomtom, route = route, shows = shows, adds = adds,
         settings = settings, printed = printed, charData = charData, themed = opts.themed == true }
+    function fixture.Looks()
+        for _, fn in ipairs(looks) do fn() end
+    end
     function fixture.Refresh()
         local fresh = { UI = ns.UI }
         addonInto("Core/Waypoints.lua", fresh)

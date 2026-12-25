@@ -207,7 +207,7 @@ Test: `ui_confirm_test.lua`.
 - `SetSized(fs, role, size)` sets a role's font at another size (the Boss Notes window, whose size is a setting).
 - `MatchFont(fs, source)` gives a font string the font another one actually uses (for example a hidden measuring string).
 - `DifficultyColor`, `QualityColor`.
-- `ButtonFace(button, repaint)` makes a child frame over a button for its icons, kept as `button.faceFrame`, so EUI restrips keep them; `Button:SetActive` dims it, and it registers `repaint` for looks changes.
+- `ButtonFace(button)` makes a child frame over a button for its icons, kept as `button.faceFrame`; `Button:SetActive` dims it.
 - `ROLES` is public for the tests.
 - `Button` makes template buttons. Labels use KLH's own font objects `KLHButtonFont` and `KLHButtonDisabledFont` (see Settings widgets above); the Blizzard objects stand in when `CreateFont` is missing.
 - `UI.Style.SEP` is the shared middle dot separator.
@@ -247,8 +247,8 @@ Entry fields for the file fallback only: `fileDesaturate`, `fileTint`. `atlasGly
 - `questRepeatableNow` is the game's `repeatableavailablequesticon` (native 24), else the available "!" desaturated and tinted `UI.Palette.repeatable`. Blue "!" = a repeatable to pick up; blue "?" (`questRepeatable`) = a repeatable ready to turn in.
 - `barFlat` (a white pixel, the flat bar), `renownRadialFill`, `moneyGold`, `moneySilver`, `moneyCopper`.
 - Controls with our own icon: `close`, `info`, `gear`, `mapPin`, `star`, `starEmpty`, `completedShown` (open eye), `completedHidden` (crossed-out eye), and the arrows `foldClosed`, `foldOpen`, `dropdownArrow`, `sortAsc`, `sortDesc`, `pagePrev`, `pageNext`.
-- `itemUnknown` (file id 134400), `hubFishing` (136245, `Trade_Fishing`) and `hubFarming` (136248, `Trade_Mining`); both hub icons cropped, ids checked against the community listfile.
-- Our own `Media/` files, no atlas, 32x32 checked by `textures_test.lua`: `hubRoute`, `hubReputation`, `hubTracking`, `hubWrits`, `hubCrafting`, `add`, `refresh`, `skip`, `reset`, `toggleOn`, `toggleOff`, `noteWindow`, `player` and `raidGroup`. The Writs page's price check chevrons `writCheap`, `writHigh` and `writDontBuy` are our own PNGs too, tinted in code.
+- `itemUnknown` (file id 134400), checked against the community listfile.
+- Our own `Media/` files, no atlas, 32x32 checked by `textures_test.lua`: `hubRoute`, `hubReputation`, `hubTracking`, `hubWrits`, `hubCrafting`, `hubFishing`, `hubFarming`, `add`, `refresh`, `skip`, `reset`, `toggleOn`, `toggleOff`, `noteWindow`, `player` and `raidGroup`. The Writs page's price check chevrons `writCheap`, `writHigh` and `writDontBuy` are our own PNGs too, tinted in code.
 - `loreBook`: `Campaign-QuestLog-LoreBook`, `atlasDims = { 36, 31 }` from wago.tools UiTextureAtlasMember for the wowf build, else the cropped `INV_Misc_Book_09` icon file (the book rows and the Library Books empty state). `hubBooks` is the same table.
 - `dungeon` and `raid`, the route instance icons, fall back to `Interface\LFGFrame\LFGIcon-Dungeon` and `-Raid` (the Quest Route banner and entrance rows).
 - The Journeys renown ring, the upcoming clock, the overview status icons (`lockQuest` native 18, `stepCheck` native 19), and the quest log lock and step check atlases are named with their native sizes in mind and never drawn larger.
@@ -261,7 +261,7 @@ No feature hard-codes a texture path or file id. `textures_test.lua` scans every
 
 KLH has one flat design; only the colours and the font follow EllesmereUI (see Theme). No part draws Blizzard's frame art.
 
-- `UI.FlatButton(button)` (`Core/UI/Style.lua`) hides the template art and draws the `Palette.raise` fill, a 1 px `Palette.edge` border (`button.flatBorder`) and the hover wash; `UI.Style.Button`, the page arrows `UI.SearchBox` and the planner's amount box use it. The Crafting search hides the border, since it sits in the table's header row.
+- `UI.FlatButton(button)` (`Core/UI/Style.lua`) hides the template art and draws the `Palette.raise` fill, a 1 px `Palette.edge` border (`button.themeEdge`) and the hover wash; `UI.Style.Button`, the page arrows, `UI.SearchBox` and the planner's amount box use it. The Crafting search hides the border, since it sits in the table's header row.
 - A pressed button is filled with the accent in both looks (`button.pressedFill`).
 - Input fields and buttons have a 1 px border in the `edge` shade (`UI.Edge`).
 - Blizzard's art stays for quest marks, locks, item and money icons and the checkmark. The game's font stays too.

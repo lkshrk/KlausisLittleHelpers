@@ -61,7 +61,7 @@ sameAccent(accentText.textColor, "accent text follows the accent")
 local later = UI.ProgressBar(UIParent, { width = 50 }); later:SetValue(1, 1)
 accent = { 0.3, 0.9, 0.2 }
 FireLooks()
-sameAccent(later.fill.colorTexture, "a bar created after the skin follows later changes")
+sameAccent(later.fill.colorTexture, "a bar created after the theme follows later changes")
 eq(calls, 3)
 
 local reads = 0

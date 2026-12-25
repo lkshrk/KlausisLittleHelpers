@@ -140,6 +140,8 @@ function K.Scene(page)
     K.Pump(0.5)
     K.Alone(shown)
     K.Pump(0.2)
+    if type(_G.EllesmereUI) == "table" and not KLH.UI.Themed() then io.write("KLHERROR EllesmereUI is loaded, but its theme never reached KLH\n") end
+    for line in K.Errors():gmatch("[^\n]+") do io.write("KLHERROR " .. line .. "\n") end
     for _, name in ipairs(K.Foreign(shown)) do io.write("KLHFOREIGN " .. name .. "\n") end
     io.write(("KLHSIZE %d %d\n"):format(math.ceil(shown:GetWidth() * SCALE), math.ceil(shown:GetHeight() * SCALE)))
 end

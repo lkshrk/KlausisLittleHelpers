@@ -9,9 +9,9 @@ ok(button ~= nil, "AH button created")
 for _, child in ipairs(button.children) do
     if child.kind == "Texture" then child:SetAlpha(0) end
 end
-eq(button.market.rep.icon.alpha, 1, "late skin keeps rep icon visible")
-eq(button.market.favor.icon.alpha, 1, "late skin keeps favor icon visible")
-eq(button.market.sep.alpha, 1, "late skin keeps market separator visible")
+eq(button.market.rep.icon.alpha, 1, "late theme keeps rep icon visible")
+eq(button.market.favor.icon.alpha, 1, "late theme keeps favor icon visible")
+eq(button.market.sep.alpha, 1, "late theme keeps market separator visible")
 fx.slash("")
 local page, c = fx.win, fx.win.controls
 ok(page ~= nil, "the hub page opened")

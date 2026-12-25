@@ -61,6 +61,8 @@ Textures.NAMES = {
     hubTrade = { file = "Interface\\AddOns\\KlausisLittleHelpers\\Media\\hub-trade.png" },
     hubGuide = { file = "Interface\\AddOns\\KlausisLittleHelpers\\Media\\hub-guide.png" },
     hubXP = { file = "Interface\\AddOns\\KlausisLittleHelpers\\Media\\hub-xp.png" },
+    hubFishing = { file = "Interface\\AddOns\\KlausisLittleHelpers\\Media\\hub-fishing.png" },
+    hubFarming = { file = "Interface\\AddOns\\KlausisLittleHelpers\\Media\\hub-farming.png" },
     stepPrev = { file = "Interface\\AddOns\\KlausisLittleHelpers\\Media\\step-prev.png" },
     stepNext = { file = "Interface\\AddOns\\KlausisLittleHelpers\\Media\\step-next.png" },
     noteEdit = { file = "Interface\\AddOns\\KlausisLittleHelpers\\Media\\note-edit.png" },
@@ -98,8 +100,6 @@ Textures.NAMES = {
     raidMarker6 = { file = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_6" },
     raidMarker7 = { file = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_7" },
     raidMarker8 = { file = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_8" },
-    hubFishing = { file = 136245, coords = { 0.08, 0.92, 0.08, 0.92 } },
-    hubFarming = { file = 136248, coords = { 0.08, 0.92, 0.08, 0.92 } },
 }
 
 local function HasAtlas(atlas)

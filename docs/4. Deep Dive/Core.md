@@ -372,7 +372,7 @@ Page lifecycle:
 
 ### Tracking (`Helpers.lua`)
 
-`ns.HubHelpers`: section `helpers`, title "Tracking", group `quests`, order 40. `Helpers.Groups()` makes one "Sessions" group of tiles for the Farm Tracker and the Rep Tracker (features whose `helper` has `toggle`), two per row. A tile shows the title, a description (the running entry's text and detail while one runs, for the Rep Tracker also `RT.HandInText()`, e.g. "+1,250 to hand in") and a state: "Requires: ..." when addons are missing, "Off" when not running, "Unavailable" when `ns.EnableFailed`, else `helper.state()`. Its Start or Stop button calls `helper.toggle`; the Rep Tracker's Start opens a faction menu. Live elapsed clocks belong to the watcher, not the tiles. Empty: "No trackers available.".
+`ns.HubHelpers`: section `helpers`, title "Tracking", group `quests`, order 40. `Helpers.Groups()` makes one "Sessions" group for the Farm Tracker and the Rep Tracker (features whose `helper` has `toggle`). The page is a title band ("1 of 2 running" or "Nothing running") and one full-size "Sessions" panel, two trackers per row, with the help line as its footer. A row shows the title, a description (the running entry's text and detail while one runs, for the Rep Tracker also `RT.HandInText()`, e.g. "+1,250 to hand in") and a state: "Requires: ..." when addons are missing, "Off" when not running, "Unavailable" when `ns.EnableFailed`, else `helper.state()`. Its Start or Stop button calls `helper.toggle`; the Rep Tracker's Start opens a faction menu. Live elapsed clocks belong to the watcher, not the rows. Empty: "No trackers available.".
 
 ### Features page (`Features.lua`, `FeatureHints.lua`, `ns.HubFeatures`)
 

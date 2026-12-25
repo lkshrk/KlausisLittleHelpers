@@ -127,7 +127,6 @@ env.atlases["questlog-questtypeicon-lock"] = nil
 eq(T.Apply(tex, "chain"), true, "a file entry applies"); eq(tex.file, CHAIN); eq(tex.atlas, nil)
 local asset, isAtlas = T.Asset("barFlat"); eq(asset, "Interface\\Buttons\\WHITE8X8", "the flat bar file"); eq(isAtlas, false)
 eq(T.Asset("itemUnknown"), 134400, "the question-mark item icon")
-eq(T.Asset("hubFishing"), 136245, "the Fishing trade icon"); eq(T.Asset("hubFarming"), 136248, "the Mining trade icon")
 for _, unit in ipairs({ "Gold", "Silver", "Copper" }) do eq(T.Asset("money" .. unit), "Interface\\MoneyFrame\\UI-" .. unit .. "Icon") end
 eq(T.Asset("renownRadialFill"), nil, "an atlas the client lacks has no asset"); eq(T.AtlasInfo("renownRadialFill"), nil)
 env.atlases["ui-journeys-renown-radial-fill"] = { file = 99 }

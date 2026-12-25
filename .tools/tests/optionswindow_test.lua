@@ -134,8 +134,8 @@ local ran, err = pcall(function()
         if name == "AceDBOptions-3.0" then return { GetOptionsTable = function() return profilesTable end } end
     end
 
-    local registerSkin
-    _G.EllesmereUI = { RegisterSkin = function(_, callback) registerSkin = callback end }
+    local registerTheme
+    _G.EllesmereUI = { RegisterSkin = function(_, callback) registerTheme = callback end }
     addon("Core/Core.lua")
     addon("Core/UI.lua")
     addon("Core/Theme.lua")
@@ -244,15 +244,15 @@ local ran, err = pcall(function()
     eq(Win.dividers[2].points[1][5], Entry("Profiles").points[1][5] + 5, "the second sits above Profiles")
     eq(Entry("About").points[1][5], Entry("Profiles").points[1][5] - ns.UI.Layout.HEADER_H, "About follows Profiles with no rule")
     eq(Entry("Window B").width, 154, "a line spans the sidebar")
-    local skinAccent, looksChanged = { 0.3, 0.4, 0.5 }, {}
-    local skinPanel = { 0.2, 0.3, 0.4, 0.9 }
-    registerSkin({ GetAccentColor = function() return skinAccent[1], skinAccent[2], skinAccent[3] end,
-        GetPanelColor = function() return skinPanel[1], skinPanel[2], skinPanel[3], skinPanel[4] end,
+    local themeAccent, looksChanged = { 0.3, 0.4, 0.5 }, {}
+    local themePanel = { 0.2, 0.3, 0.4, 0.9 }
+    registerTheme({ GetAccentColor = function() return themeAccent[1], themeAccent[2], themeAccent[3] end,
+        GetPanelColor = function() return themePanel[1], themePanel[2], themePanel[3], themePanel[4] end,
         OnLooksChanged = function(fn) looksChanged[#looksChanged + 1] = fn end })
     for i, value in ipairs({ 0.3, 0.4, 0.5 }) do
-        eq(Entry("Window B").bar.color[i], value, "late skin repaints tab accent")
+        eq(Entry("Window B").bar.color[i], value, "late theme repaints tab accent")
     end
-    skinAccent = { 0.8, 0.1, 0.6 }
+    themeAccent = { 0.8, 0.1, 0.6 }
     for _, fn in ipairs(looksChanged) do fn() end
     for i, value in ipairs({ 0.8, 0.1, 0.6 }) do
         eq(Entry("Window B").bar.color[i], value, "a looks change repaints tab accent")

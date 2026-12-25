@@ -15,7 +15,7 @@ QUESTION_MARK = re.compile(r"^(134400|.*inv_misc_questionmark.*)$", re.I)
 PLACEHOLDER = re.compile(r"\bUnknown\b|\bItem \d+|\bnil\b|%[ds]\b|(^|\s)\?($|\s)")
 KLH_ERROR = re.compile(r"^(?:Lua error: )?\S*(?:Helpers\w*|Libs|\w+-3\.0)/\S+\.lua:.*", re.M)
 FOREIGN = re.compile(r"^KLHFOREIGN (.*)", re.M)
-SCENE_ERROR = re.compile(r"^Lua error: \(string\):\d+: .*", re.M)
+SCENE_ERROR = re.compile(r"^(?:Lua error: \(string\):\d+: |KLHERROR ).*", re.M)
 
 
 def number(text):

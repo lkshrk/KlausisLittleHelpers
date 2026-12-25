@@ -2,11 +2,12 @@ local G = assert(loadfile(".tools/tests/hub_grid.lua"))()
 local W = dofile(".tools/tests/repfinder_walk.lua")
 
 local EXEMPT = W.Allow({
-    { "helpers", "until phase 7" },
     { "reputation", "keeps its nav row and 109 px header; the spec leaves it off the grid" },
 })
 
-local RHYTHM = W.Allow({})
+local RHYTHM = W.Allow({
+    { "Sessions: no gaps", "the two trackers share one row" },
+})
 
 local STAND_INS = W.Allow({
     { "other", "hub_fixture.Other(): an empty stand-in section the fixtures switch to" },

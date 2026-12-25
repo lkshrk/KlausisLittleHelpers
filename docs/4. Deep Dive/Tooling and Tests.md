@@ -222,7 +222,7 @@ It also hovers the Books page inside the hub (plain, themed, without the planner
 
 `hub_grid_sections_test.lua` opens every section of `ns.Hub.Sections()` in the fixture that builds its real page (`hub_pages_fixture` for `helpers`, `repfinder_window_fixture`, `books_window_fixture`, `route_page_fixture`, `crafting_page_fixture`) and runs `G.Judge` on it. Another fixture's stand-in of a real id is skipped, and so is `hub_fixture`'s `other`, through a stale-checked list. The rhythm allowlist is empty.
 
-Exemptions: `helpers` (until phase 7) and `reputation` (permanent). `today`, `books`, `route` and `crafting` pass. The Writ & Crate Planner has its own window and no hub section. An unknown section must be on the grid, and a page phase removes its entry when its page passes.
+Exemptions: `reputation` (permanent). `today`, `books`, `route` and `crafting` pass. The Writ & Crate Planner has its own window and no hub section. An unknown section must be on the grid, and a page phase removes its entry when its page passes.
 
 The grid test also runs the layout fixture with every atlas, with none, themed, and with real text widths: `.tools/tests/frames.lua` with `env.realWidths = true` (opt-in) measures characters x 0.55 x the string's font size, colour codes stripped; the default is 5 px a character.
 
