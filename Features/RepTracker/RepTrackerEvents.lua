@@ -228,4 +228,5 @@ function E.Enable()
     for _, event in ipairs(EVENTS) do frame:RegisterEvent(event) end
     frame:SetScript("OnEvent", function(_, event, ...) HANDLERS[event](...) end)
     ns.QuestItemCounts.OnProgress(Items("OnProgress"))
+    ns.Reputation.OnBonusChanged(Items("OnBonus"))
 end

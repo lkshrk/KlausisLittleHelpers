@@ -100,3 +100,73 @@ function Rep.Color(reaction)
     local c = STANDING_FALLBACK[reaction] or STANDING_FALLBACK[4]
     return c[1], c[2], c[3]
 end
+
+local LEGACY_SYSTEM = 45
+local DIPLOMAT_SPELL = 1225485
+local PERCENT_PER_RANK, MAX_RANKS = 2, 5
+local percent, announced
+local watchers, frame = {}, nil
+
+local function NodeRank(api, config, node)
+    local info = api.GetNodeInfo(config, node)
+    for _, entryID in ipairs(type(info) == "table" and info.entryIDs or {}) do
+        local entry = api.GetEntryInfo(config, entryID)
+        local definition = entry and entry.definitionID and api.GetDefinitionInfo(entry.definitionID)
+        if definition and ns.Plain.Number(definition.spellID) == DIPLOMAT_SPELL then
+            return ns.Plain.Number(info.currentRank)
+        end
+    end
+end
+
+local function ReadRank()
+    local api = _G.C_Traits
+    local config = api and api.GetConfigIDBySystemID and api.GetConfigIDBySystemID(LEGACY_SYSTEM)
+    local info = config and api.GetConfigInfo(config)
+    if type(info) ~= "table" or type(info.treeIDs) ~= "table" then return nil end
+    for _, tree in ipairs(info.treeIDs) do
+        for _, node in ipairs(api.GetTreeNodes(tree) or {}) do
+            local rank = NodeRank(api, config, node)
+            if rank then return rank end
+        end
+    end
+end
+
+function Rep.BonusPercent()
+    if percent then return percent end
+    if not ns.IS_FOREVER then return 0 end
+    local ok, rank = pcall(ReadRank)
+    if not ok or not rank then
+        announced = announced or 0
+        return 0
+    end
+    percent = math.max(0, math.min(MAX_RANKS, rank)) * PERCENT_PER_RANK
+    announced = announced or percent
+    return percent
+end
+
+function Rep.WithBonus(amount)
+    if type(amount) ~= "number" or amount <= 0 then return amount end
+    return math.floor(amount * (100 + Rep.BonusPercent()) / 100)
+end
+
+function Rep.Rescale(amount, from)
+    local now = Rep.BonusPercent()
+    if type(from) ~= "number" or from == now then return amount end
+    return math.floor(amount * (100 + now) / (100 + from) + 0.5)
+end
+
+function Rep.OnBonusChanged(fn)
+    if not ns.IS_FOREVER then return end
+    watchers[#watchers + 1] = fn
+    if frame then return end
+    frame = CreateFrame("Frame")
+    frame:RegisterEvent("TRAIT_CONFIG_UPDATED")
+    frame:RegisterEvent("TRAIT_CONFIG_LIST_UPDATED")
+    frame:SetScript("OnEvent", function()
+        percent = nil
+        local now = Rep.BonusPercent()
+        if now == (announced or 0) then return end
+        announced = now
+        for _, watcher in ipairs(watchers) do watcher() end
+    end)
+end

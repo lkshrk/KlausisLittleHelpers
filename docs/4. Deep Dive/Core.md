@@ -252,6 +252,8 @@ The one home of reputation standing data, read by the Rep Finder, the Rep Tracke
 | `Color(reaction)` | `FACTION_BAR_COLORS`, else a fallback table. |
 | `FactionName(id)` | The client's name through `ns.Plain.Text`, else the `ns.Data.RepFactions` name, else nil. `R.UI.Style.FactionName` in the Rep Finder is an alias. |
 
+The Diplomat legacy talent (Forever only, open to every race) raises reputation gains by 2% a rank, five ranks at most. `Rep.BonusPercent()` finds it by its spell 1225485 in the trait system 45 and caches it; an unreadable tree counts as 0 and is read again. `Rep.WithBonus(amount)` raises a gain and drops the fraction, a loss stays as it is. `Rep.Rescale(amount, from)` moves a measured amount from the percent it was measured at to the current one. `Rep.OnBonusChanged(fn)` calls back only when the percent changed. Temporary buffs are left out, since plans outlast them. Sources: the client tables TraitDefinition 141631, TraitDefinitionEffectPoints and CurvePoint curve 97578 (build 1.60.1.71542), and Questie's `QuestieReputation.lua`. Whether the game rounds down is not checked in game. Test: `reputation_bonus_test.lua`.
+
 ### `ns.GlobalPatterns` (`Core/GlobalPatterns.lua`)
 
 `GP` turns a client global string template into Lua patterns. It knows `%s`, `%d`, `%f`, `%1$s`, the grammar codes `|4a:b;` and `|1a;b;`, and `%%`.

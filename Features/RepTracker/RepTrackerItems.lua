@@ -171,6 +171,13 @@ local function RebuildTurnIns()
     I.RefreshBags()
 end
 
+function I.OnBonus()
+    if not next(turnIns) then return end
+    RebuildTurnIns()
+    E.Redraw()
+    if ns.Hub then ns.Hub.Refresh() end
+end
+
 local function TurnInOf(questID)
     if not questIndex then
         questIndex = {}
