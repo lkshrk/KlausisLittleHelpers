@@ -6,7 +6,8 @@ ns.HubFeatures = Features
 
 local ROW, COLUMNS, TRACKS = 36, 2, 6
 local FALLBACK_ICON = "hubFeatures"
-local ADDED_SINCE_0_8_0 = { BossNotes = true }
+local NEW_ON_RETAIL = not ns.IS_FOREVER
+local ADDED_SINCE_0_8_0 = { BossNotes = true, SoulstoneReminder = NEW_ON_RETAIL, QuestieRXPSync = NEW_ON_RETAIL, LayerPrompt = NEW_ON_RETAIL }
 
 local function Listed(spec)
     return spec.intro ~= nil and not ns.EnableFailed(spec.key) and ns.Relevant(spec)

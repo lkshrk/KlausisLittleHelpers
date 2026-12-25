@@ -28,7 +28,7 @@ end
 local function ReadRaid(map, journal)
     local name = P.Text((EJ_GetInstanceInfo(journal)))
     if not name then return nil, false end
-    local raid = { map = map, name = name, journal = journal, wings = { { "raid", name } }, bosses = {} }
+    local raid = { map = map, name = name, journal = journal, bosses = {} }
     for index = 1, MAX_BOSSES do
         local title, _, id, _, _, _, encounter = EJ_GetEncounterInfoByIndex(index, journal)
         if AnyHidden(title, id, encounter) then return nil, false end

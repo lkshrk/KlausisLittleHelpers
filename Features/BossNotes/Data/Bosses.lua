@@ -10,10 +10,6 @@ end
 ns.Data.RaidBosses = {
     {
         map = 2981, name = "Hyjal Summit",
-        wings = {
-            { "entrance", "The Rootspire" }, { "verdant", "Verdant Labyrinth" }, { "undergrove", "The Undergrove" },
-            { "peaks", "Southern Peaks" }, { "summit", "After the wings" },
-        },
         rooms = { ["The Sunken Monolith"] = 16805, ["Burial Chamber"] = 16805, ["Hyjal Caverns"] = 16805 },
         bosses = {
             B(3337, "Bandalar, Summit Guardian", "entrance"),
@@ -33,7 +29,6 @@ ns.Data.RaidBosses = {
     },
     {
         map = 3052, name = "The Barrow Deeps",
-        wings = { { "open", "Open bosses" }, { "prison", "Behind the door" }, { "hidden", "Hidden boss" } },
         bosses = {
             B(3491, "Chillhowl", "open", 17179),
             B(3484, "Amethrax", "open", 17179),
@@ -48,7 +43,6 @@ ns.Data.RaidBosses = {
     },
     {
         map = 249, name = "Onyxia's Lair",
-        wings = { { "lair", "Onyxia's Lair" } },
         bosses = { B(1084, "Onyxia", "lair") },
     },
 }

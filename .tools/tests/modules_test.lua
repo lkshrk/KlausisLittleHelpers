@@ -90,3 +90,61 @@ ns.GetSettings("SoulstoneReminder").enabled = true
 ns.ApplyFeature("SoulstoneReminder")
 ok(events[4]:find("KlausisLittleHelpers_Soulstone could not be loaded", 1, true), "a missing folder is named: " .. tostring(events[4]))
 eq(ns.EnableFailed("SoulstoneReminder"), true)
+
+local ALL = { RXPGuides = true, Tust_EUI = true, EllesmereUI = true, TradeSkillMaster = true }
+local SWITCHES = { "BossNotes", "SoulstoneReminder", "QuestieRXPSync" }
+local function Login(build, on, addons, class)
+    local fresh, asked, loader = {}, {}, nil
+    local store = { char = {}, global = {}, profile = { features = {} } }
+    for _, key in ipairs(on and SWITCHES or {}) do store.profile.features[key] = { enabled = true } end
+    _G.GetBuildInfo = function() return "1", "2", "3", build end
+    _G.UnitClass = function() return class, class end
+    _G.LibStub = function(name) if name == "AceDB-3.0" then return { New = function() return store end } end end
+    _G.C_AddOns = {
+        IsAddOnLoaded = function(name) return addons[name] == true end,
+        LoadAddOn = function(name) asked[#asked + 1] = name:match("_(%w+)$"); return nil, "MISSING" end,
+    }
+    _G.CreateFrame = function(...) loader = create(...); return loader end
+    addonInto("Core/Core.lua", fresh)
+    fresh.Print = function() end
+    addonInto("Core/Modules.lua", fresh); addonInto("Core/Plain.lua", fresh)
+    addonInto("Features/Modules.lua", fresh)
+    loader.scripts.OnEvent(loader, "PLAYER_LOGIN")
+    table.sort(asked)
+    return table.concat(asked, ","), fresh
+end
+local RETAIL, FOREVER = 120105, 16001
+for _, build in ipairs({ RETAIL, FOREVER }) do
+    eq(Login(build, false, {}, "ROGUE"), "", build .. ": nothing on, nothing loads")
+    eq(Login(build, true, {}, "ROGUE"), "BossNotes,Soulstone", build .. ": switched on, but RestedXP is missing")
+    eq(Login(build, false, { RXPGuides = true }, "ROGUE"), "", build .. ": RestedXP alone switches nothing on")
+end
+eq(Login(RETAIL, true, ALL, "MAGE"), "BossNotes,QuestSync,Soulstone,TustUIXPBar", "retail never loads a Forever-only folder")
+eq(Login(FOREVER, true, ALL, "MAGE"), "BossNotes,ConjuredTrade,CraftDemand,QuestSync,Soulstone,TustUIXPBar", "Forever loads them all")
+
+local _, retail = Login(RETAIL, false, {}, "ROGUE")
+for _, key in ipairs({ "QuestieRXPSync", "SoulstoneReminder" }) do
+    local spec = retail.features[key]
+    eq(spec.optional, nil); ok(not (spec.description .. spec.help):find("Questie", 1, true) and not spec.help:find("dungeon", 1, true), key .. ": retail texts name retail things only")
+end
+retail.ApplyFeature("BossNotes")
+local said
+retail.Print = function(text) said = text end
+retail.GetSettings("BossNotes").enabled = true
+retail.ApplyFeature("BossNotes"); retail.RunCommand("notes")
+eq(said, "Boss Notes could not be loaded.", "its command says why")
+
+local _, core = Login(FOREVER, false, {}, "ROGUE")
+for _, m in ipairs(TOC.modules) do
+    for key, spec in pairs(core.features) do
+        if spec.module == m.name then
+            eq(Read(m.path):find("\n## AllowLoadGameType: camelot", 1, true) ~= nil, core.FEATURE_CLIENTS[key] == "forever",
+                m.name .. ": its TOC allows the clients FEATURE_CLIENTS names")
+        end
+    end
+end
+local pipe, callers = io.popen("grep -rlE 'LoadModule\\(|LoadAddOn\\(' Core Features --include='*.lua' | sort"), {}
+for path in pipe:lines() do callers[#callers + 1] = path end
+pipe:close()
+eq(table.concat(callers, " "), "Core/Core.lua Core/Modules.lua Features/IconSearch/Data.lua Features/IconSearch/Index.lua "
+    .. "Features/TurnInRoute/RoutePath.lua Features/TurnInRoute/RouteZones.lua", "a feature's folder loads only from Core's enable check, data only on use")

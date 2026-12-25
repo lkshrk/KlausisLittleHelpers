@@ -9,12 +9,11 @@ eq(L.Raid(raids, 1), nil)
 eq(#hyjal.bosses, 13); eq(#barrow.bosses, 9); eq(#onyxia.bosses, 1)
 local seen = {}
 for _, raid in ipairs(raids) do
-    local wings, done, current = {}, {}, nil
-    for _, wing in ipairs(raid.wings) do wings[wing[1]] = true end
+    local done, current = {}, nil
     for _, boss in ipairs(raid.bosses) do
         ok(not seen[boss.id], "duplicate id " .. boss.id)
         seen[boss.id] = true
-        ok(wings[boss.wing], boss.name .. ": unknown wing")
+        ok(type(boss.wing) == "string", boss.name .. " has a wing")
         if boss.wing ~= current then
             ok(not done[boss.wing], boss.name .. ": wing split in two")
             done[boss.wing], current = true, boss.wing

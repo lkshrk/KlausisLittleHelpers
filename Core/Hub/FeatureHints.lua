@@ -26,12 +26,14 @@ function Features.OnEvent(event)
     Features.WatchHints()
 end
 
---- Listens only to the events of hints still to come; without any there is no frame.
+--- Listens only to the events of hints still to come; without any there is no frame. A feature in use needs no hint later.
 function Features.WatchHints()
     local store = Features.Store()
     if frame then frame:UnregisterAllEvents() end
     for _, key in ipairs(ns.featureOrder) do
-        local hint = Pending(ns.features[key], store)
+        local spec = ns.features[key]
+        if spec.intro and spec.intro.hint and Features.State(spec).group == "ready" then store.hinted[key] = true end
+        local hint = Pending(spec, store)
         if hint then
             if not frame then
                 frame = CreateFrame("Frame")

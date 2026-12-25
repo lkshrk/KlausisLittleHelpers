@@ -86,6 +86,19 @@ Clear(); local groups = Menu(bar.group); eq(#groups, 8); groups[3].onClick(); eq
 Clear(); local members = Menu(bar.member)
 eq(#members, 4, "three players and a line between groups"); eq(members[1].text, "|cffffffffAnna|r"); eq(members[1].right, "Group 1"); eq(members[3].divider, true)
 members[1].onClick(); eq(Added(), "@Anna")
+roster[4] = { "Bert-Other", 0, 2, 60, "Priest", "PRIEST" }; fx.env.FireEvent("GROUP_ROSTER_UPDATE")
+Clear(); members = Menu(bar.member)
+local rows = {}
+for _, row in ipairs(members) do if row.text then rows[row.text] = row end end
+ok(rows["|cffffff00Bert|r"], "two players with one name are told apart")
+rows["|cffffffffBert-Other|r"].onClick(); eq(Added(), "@Bert-Other")
+roster[4] = nil; fx.env.FireEvent("GROUP_ROSTER_UPDATE")
+
+local plain = { group = function(n) return "G" .. n end, member = function(name) return name == "Bert" and "OK" or name == "Dora-Kel'Thuzad" and "DORA" or nil end, stranger = function(name) return "?" .. name end }
+for text, want in pairs({ ["[@Bert]"] = "[OK]", ["<@Bert>"] = "<OK>", ["@Bert+@Bert"] = "OK+OK", ["@Bert&@g1"] = "OK&G1", ["@Bert=x"] = "OK=x", ["@Bert*"] = "OK*", ["@g1+@g2"] = "G1+G2",
+    ["@Bert's"] = "OK's", ["'@Bert'"] = "'OK'", ["@Zed's"] = "?Zed's", ["@Dora-Kel'Thuzad"] = "DORA", ["@'x"] = "@'x", ["@Bert-x"] = "OK-x" }) do
+    eq(fx.ns.BossNotesText.Render(text, plain), want, text)
+end
 
 local LINKS = {
     { "|cff71d5ff|Hspell:17:0|h[Power Word: Shield]|h|r", "{spell:17}" }, { "|cffff8000|Hitem:19019::::|h[Thunderfury]|h|r", "{item:19019}" },

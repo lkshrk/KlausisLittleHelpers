@@ -56,7 +56,7 @@ end
 local function WindowTool(owner)
     if BN.InRaid() then
         local reason = BN.Window.Reason()
-        return "Show window", reason or "Brings back the window you closed.", reason == nil
+        return "Show window", reason or "Opens the note window for this raid.", reason == nil
     elseif BN.Preview() then
         return "End preview", BN.Window.Locked() and "Hides the window. It is locked while you are in combat."
             or "Hides the window. Drag its title bar to move it, its bottom right corner to resize it.", true

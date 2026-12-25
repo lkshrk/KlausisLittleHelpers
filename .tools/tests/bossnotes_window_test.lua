@@ -287,5 +287,11 @@ do
     eq(f:GetWidth(), 200); eq(f:GetHeight(), 800, "kept within the limits")
     W.Reset()
     eq(settings.BossNotes.windowSize, nil); eq(f:GetWidth(), 300); eq(f:GetHeight(), 26 + 8 + f.text:GetStringHeight() + 16, "fits the note again")
+    local fitted = f:GetHeight()
+    ok(fitted < 80, "a short note makes a window below the smallest height")
+    for _, h in ipairs({ fitted, 80 }) do
+        Resize(300, h); frames.Fire(f.grip, "OnMouseUp", "LeftButton")
+        eq(settings.BossNotes.windowSize, nil, "a click on the grip without a drag saves no size"); eq(f:GetHeight(), fitted)
+    end
     Enter(0)
 end

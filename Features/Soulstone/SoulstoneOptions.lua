@@ -22,7 +22,7 @@ local function Toggle(a, key, order, name, desc)
 end
 
 function ns.SoulstoneOptions(a)
-    return {
+    local options = {
         instances = {
             type = "select", order = 1, name = "Active in", desc = "Instance types the reminder runs in.",
             values = INSTANCE_VALUES, sorting = INSTANCE_ORDER,
@@ -62,4 +62,6 @@ function ns.SoulstoneOptions(a)
             end,
         },
     }
+    if not ns.IS_FOREVER then options.instances, options.whisper = nil, nil end
+    return options
 end

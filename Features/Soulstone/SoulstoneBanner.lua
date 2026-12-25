@@ -41,7 +41,7 @@ local function ApplyPosition()
 end
 
 local function ItemIcon()
-    local get = _G.C_Item and _G.C_Item.GetItemIconByID
+    local get = ns.IS_FOREVER and _G.C_Item and _G.C_Item.GetItemIconByID
     return get and get(ICON_ITEM) or ICON_FALLBACK
 end
 

@@ -4,7 +4,7 @@ local BN = ns.BossNotes
 local L = ns.BossNotesLogic
 local P = ns.Plain
 
-local raid, retry, visit, fight, frame, stepped
+local raid, retry, visit, fight, frame
 local lock = {}
 local queued = false
 
@@ -79,7 +79,7 @@ local handlers = {
 
 local function EnterRaid()
     local map, level = ReadInstance()
-    raid, retry, stepped = nil, nil, nil
+    raid, retry = nil, nil
     if map then raid, retry = BN.RaidFor(map) end
     if not raid then return end
     StartVisit(BN.Char().visit, map, level)
@@ -147,7 +147,7 @@ function BN.Current()
     if not raid then return nil end
     local boss, index = L.Shown(raid, visit, lock, BN.Setting("follow"))
     if not boss then return nil end
-    return { boss = boss, raid = raid, index = index, total = #raid.bosses, note = BN.Note(boss.id), stepped = stepped == boss.id }
+    return { boss = boss, raid = raid, index = index, total = #raid.bosses, note = BN.Note(boss.id), stepped = L.Stepped(visit, boss.id, BN.Setting("follow")) }
 end
 
 function BN.IsClosed()
@@ -178,7 +178,7 @@ end
 
 function BN.Step(delta)
     if not raid then return end
-    stepped = L.Step(raid, visit, lock, delta, time(), BN.Setting("follow"))
+    L.Step(raid, visit, lock, delta, time(), BN.Setting("follow"))
     BN.Changed()
 end
 
@@ -199,7 +199,7 @@ end
 function BN.Stop()
     if not frame then return end
     for event in pairs(handlers) do frame:UnregisterEvent(event) end
-    raid, retry, fight, stepped, lock = nil, nil, nil, nil, {}
+    raid, retry, fight, lock = nil, nil, nil, {}
     BN.StopPreview()
     BN.Changed()
 end

@@ -150,9 +150,14 @@ function L.Step(raid, visit, lock, delta, now, follow)
     local _, index = L.Shown(raid, visit, lock, follow)
     index = index or (delta > 0 and 0 or 1)
     local id = raid.bosses[(index - 1 + delta) % #raid.bosses + 1].id
-    visit.at = now
+    visit.at, visit.stepped = now, id
     if follow then visit.picked, visit.manual = id, true else visit.pinned = id end
     return id
+end
+
+--- Whether the shown boss is there because the player went to it with the arrows.
+function L.Stepped(visit, id, follow)
+    return visit.stepped == id and (not follow or visit.manual == true)
 end
 
 function L.Sync(raid, visit, lock, now)

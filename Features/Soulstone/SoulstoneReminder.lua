@@ -2,8 +2,9 @@ local _, ns = ...
 
 local KEY = "SoulstoneReminder"
 local EVENTS = { "GROUP_ROSTER_UPDATE", "UNIT_AURA", "PLAYER_ENTERING_WORLD", "ZONE_CHANGED_NEW_AREA",
-    "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED", "READY_CHECK", "BAG_UPDATE_COOLDOWN", "UNIT_SPELLCAST_SUCCEEDED" }
+    "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED", "READY_CHECK", "BAG_UPDATE_COOLDOWN", "UNIT_SPELLCAST_SUCCEEDED", "PLAYER_ROLES_ASSIGNED" }
 local RETRY_DELAY = 1
+local UNSURE_DELAY = 5
 local TEST_SECONDS = 30
 local PREFIX = "KLH"
 local HELLO = "SSR1:HELLO"
@@ -14,6 +15,8 @@ local HELLO_WAIT = 2
 local Game = ns.SoulstoneGame
 local Plain, Now, ServerOffset, InCombat, InstanceType = Game.Plain, Game.Now, Game.ServerOffset, Game.InCombat, Game.InstanceType
 local GroupUnits, GroupBusy, FullName = Game.GroupUnits, Game.GroupBusy, Game.FullName
+
+local Evaluate = ns.IS_FOREVER and ns.Soulstone.Evaluate or ns.Soulstone.EvaluateRaid
 
 local BUFF_SET = {}
 for _, id in ipairs(Game.BUFF_IDS) do BUFF_SET[id] = true end
@@ -40,6 +43,7 @@ local function Settings()
 end
 
 local function InstanceAllowed(kind)
+    if not ns.IS_FOREVER then return kind == "raid" end
     if kind ~= "party" and kind ~= "raid" then return false end
     local allowed = Settings().instances
     return allowed == "both" or allowed == kind
@@ -61,6 +65,8 @@ Banner.Hooks({
 })
 
 local function Send(text, kind, target)
+    local locked = _G.C_ChatInfo and _G.C_ChatInfo.InChatMessagingLockdown
+    if locked and locked() then return end
     local send = (_G.C_ChatInfo and _G.C_ChatInfo.SendChatMessage) or _G.SendChatMessage
     if send then send(text, kind, nil, target) end
 end
@@ -159,7 +165,7 @@ Refresh = function()
     end
     if GroupBusy() then
         HideBanner()
-        if heldTrigger then ScheduleRetry(RETRY_DELAY) end
+        if heldTrigger or not InCombat() then ScheduleRetry(RETRY_DELAY) end
         return
     end
     local now = Now()
@@ -178,10 +184,14 @@ Refresh = function()
     heldTrigger = nil
     if trigger then dismissed = false end
     local snap = Snapshot()
-    Placed(snap)
-    local result = ns.Soulstone.Evaluate(snap)
+    if not snap.aurasHidden then Placed(snap) end
+    local result, _, unsure = Evaluate(snap)
     if not result then
         HideBanner()
+        if unsure then
+            heldTrigger = trigger
+            ScheduleRetry(UNSURE_DELAY)
+        end
         return
     end
     if Settings().banner and not dismissed then ShowBanner(result.rows) else HideBanner() end
@@ -205,7 +215,7 @@ local function ShowTest()
     testToken = testToken + 1
     local token = testToken
     SetTesting(true)
-    ShowBanner({ ns.Soulstone.HEADLINE, "Ready: Gul'dan", "Ready: Kanrethad" })
+    ShowBanner({ ns.Soulstone.HEADLINE, ns.IS_FOREVER and "Ready: Gul'dan" or "Put your soulstone on Anduin", ns.IS_FOREVER and "Ready: Kanrethad" or nil })
     if _G.C_Timer and _G.C_Timer.After then
         _G.C_Timer.After(TEST_SECONDS, function()
             if not (testing and token == testToken) then return end
@@ -239,7 +249,7 @@ local function MemberLine(m, snap)
     else
         state = (m.visible == false and "too far away" or "in range") .. ", " .. (m.hasStone and "has a soulstone" or "no soulstone")
     end
-    if m.elsewhere then state = "outside the instance (" .. m.zone .. "), counts as no soulstone" end
+    if m.elsewhere then state = "outside the instance (" .. m.zone .. "), not counted" end
     if m.connected == false then state = "offline" end
     return ("  %s (%s%s): %s"):format(m.name, m.class:lower(), level, state)
 end
@@ -250,14 +260,16 @@ local function Explain()
         return
     end
     local snap = Snapshot()
-    local result, reason = ns.Soulstone.Evaluate(snap)
+    local result, reason = Evaluate(snap)
     if result then
         ns.Print(("Soulstone Reminder would show now (%s): %s"):format(snap.instance, result.announce))
     else
         ns.Print(("Soulstone Reminder shows nothing (%s): %s."):format(snap.instance, reason or "unknown"))
     end
     for _, m in ipairs(snap.members) do
-        if ns.Soulstone.REZ_LEVEL[m.class] or m.class == "WARLOCK" then ns.Print(MemberLine(m, snap)) end
+        local listed = m.isHealer
+        if ns.IS_FOREVER then listed = ns.Soulstone.REZ_LEVEL[m.class] or m.class == "WARLOCK" end
+        if listed then ns.Print(MemberLine(m, snap)) end
     end
 end
 
@@ -310,7 +322,7 @@ local function OnEvent(_, event, unit, arg2, spellId, sender)
     elseif event == "READY_CHECK" then
         QueueRefresh(NextTrigger("ready"))
     elseif event == "UNIT_AURA" then
-        if not IsGroupUnit(unit) then return end
+        if not IsGroupUnit(unit) or (not ns.IS_FOREVER and InCombat()) then return end
         local key = StoneKey(unit)
         if stoneSeen[unit] == key then return end
         stoneSeen[unit] = key

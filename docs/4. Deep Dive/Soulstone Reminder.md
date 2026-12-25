@@ -2,7 +2,7 @@
 
 ## Overview
 
-Soulstone Reminder (feature key `SoulstoneReminder`, Forever only, QoL settings page) warns in a dungeon or raid when a warlock's soulstone is ready and no Priest, Paladin, Shaman or Druid has the Soulstone Resurrection buff. It is switchable live: an Enable toggle, off by default, that takes effect without a reload (the spec has `disable`). `enable` creates the event frame, banner, tracker, throttle and peers once and reuses them, and registers the `KLH` prefix once. `disable` unregisters every event, hides the banner, ends test mode and clears held triggers, queued refreshes and HELLO state; a `running` flag makes timers that fire afterwards do nothing.
+Soulstone Reminder (feature key `SoulstoneReminder`, both clients, QoL settings page) warns on Forever in a dungeon or raid when a warlock's soulstone is ready and no Priest, Paladin, Shaman or Druid has the Soulstone Resurrection buff. It is switchable live: an Enable toggle, off by default, that takes effect without a reload (the spec has `disable`). `enable` creates the event frame, banner, tracker, throttle and peers once and reuses them, and registers the `KLH` prefix once. `disable` unregisters every event, hides the banner, ends test mode and clears held triggers, queued refreshes and HELLO state; a `running` flag makes timers that fire afterwards do nothing.
 
 ## Files
 
@@ -13,7 +13,13 @@ Soulstone Reminder (feature key `SoulstoneReminder`, Forever only, QoL settings 
 - **`Features/Soulstone/SoulstoneReminder.lua`**: listens to events, decides when to show the banner and sends chat and addon messages; registers the feature.
 - Tests: `.tools/tests/soulstone_test.lua` (decision, tracker, throttle, placed watch and lines), `.tools/tests/soulstonewiring_test.lua` (events, banner, chat, options) and `.tools/tests/soulstonecomms_test.lua` (peer HELLO messages and lowest-GUID sender election). `.tools/tests/livefeature_test.lua` covers the live switch.
 
+## Retail
+
+`Soulstone.EvaluateRaid(snap)` replaces `Evaluate`: in a raid, out of combat, the reminder shows when no healer (role `HEALER`, any class) has the buff 20707. Soulstone cooldowns, class and level play no part. It stays quiet without a healer or a warlock in the raid, while a healer is too far away to read, and while `C_Secrets.ShouldSpellAuraBeSecret(20707)` is true (`snap.aurasHidden`), since a hidden buff reads as a missing one; in both cases it asks again every five seconds and keeps the pending chat line. Members who are offline or in another zone are skipped. Nothing is sent during `C_ChatInfo.InChatMessagingLockdown()`. "Active in" and "Whisper warlock" are left out of the settings.
+
 ## Rules
+
+These are the Forever rules; retail shares the triggers, banner and chat.
 
 - Active only in `party` or `raid` instances, as chosen by "Active in".
 - Nothing is drawn or sent while the group is busy: the player in combat, any group unit `UnitAffectingCombat`, `IsEncounterInProgress()`, or the player `UnitIsDeadOrGhost`. A trigger (combat end, ready check) that arrives then is held and retried every second until the group is clear, then fires once.
