@@ -3,26 +3,17 @@ local env = F.Install()
 local register
 _G.EllesmereUI = { RegisterSkin = function(_, fn) register = fn end }
 addon("Core/UI.lua"); addon("Core/Skin.lua")
-for _, f in ipairs({ "Palette", "Textures", "Style", "Button", "IconButton", "RequirementLine" }) do addon("Core/UI/" .. f .. ".lua") end
+for _, f in ipairs({ "Palette", "Textures", "Style", "IconButton", "RequirementLine" }) do addon("Core/UI/" .. f .. ".lua") end
 local UI = ns.UI
 ok(register, "skin registered")
 eq(UI.Skinned(), false)
 
-local early = UI.Button(UIParent, { text = "Hide finished" })
-local function edges(b)
-    local out = {}
-    for _, c in ipairs(b.art.children) do
-        if c.layer == "BORDER" and c.colorTexture then out[#out + 1] = c end
-    end
-    return out
-end
-eq(#edges(early), 4, "four border edges")
-for _, e in ipairs(edges(early)) do eq(e.colorTexture[4], 1, "before the skin the idle border is drawn") end
+local pending = CreateFrame("Button")
+UI.SkinButton(pending)
 local applied = 0
 register({ Button = function() applied = applied + 1 end })
 eq(applied, 1, "pending button skinned")
 eq(UI.Skinned(), true)
-for _, e in ipairs(edges(early)) do eq(e.colorTexture[4], 0, "a button built before the skin repaints when it arrives") end
 local skinnedWith = {}
 register({ Button = function(f, keep) skinnedWith[f] = keep or true end })
 local arrow = UI.IconButton(UIParent, { icon = "info", skin = true })

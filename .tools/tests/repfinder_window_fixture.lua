@@ -1,6 +1,6 @@
 local TT = dofile(".tools/tests/tomtom_stub.lua")
-local CORE = { "Palette", "Textures", "Style", "FilterButton", "SearchBox", "Button", "IconButton", "ScrollArea", "ProgressBar", "ZoneHeader", "HideToggle", "EmptyState", "MarkButton", "Section", "RequirementLine", "Window" }
-local FEATURE = { "Data/Currencies", "Logic/Standing", "Logic/Grouping", "Currencies", "State", "Givers", "Professions", "Map", "RewardQuest", "Vendors", "MapMarks", "RouteGivers", "UI/Style", "UI/Crest", "UI/TopFrame", "UI/FactionRow", "UI/HubFactions",
+local CORE = { "Palette", "Textures", "Style", "FilterButton", "SearchBox", "IconButton", "ScrollArea", "ProgressBar", "ZoneHeader", "HideToggle", "EmptyState", "MarkButton", "Section", "RequirementLine", "Window" }
+local FEATURE = { "Data/Currencies", "Logic/Standing", "Logic/Grouping", "Currencies", "State", "Givers", "Professions", "Map", "RewardQuest", "Vendors", "MapMarks", "RouteGivers", "UI/Style", "UI/Crest", "UI/TopFrame", "UI/FactionRow",
     "UI/SearchBox", "UI/FilterButton", "UI/PageActions", "UI/WritLink", "UI/Overview", "UI/QuestRow", "UI/StepRow", "UI/QuestList", "UI/ItemEntry",
     "UI/DetailBody", "UI/DetailMapButton", "UI/DetailPage", "UI/VendorLine", "UI/RewardsPage", "UI/FactionPage", "UI/Page" }
 

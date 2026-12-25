@@ -12,6 +12,7 @@ ROOT="${KLH_UI_SIM_DIR:-$HOME/.cache/klh/ui-sim}"
 WOW_DIR="${WOW_ROOT:-/mnt/stuff/Games/World of Warcraft}"
 OUT="$ROOT/out"
 STAGE="$ROOT/stage"
+ADDED="$STAGE/with-addons"
 LIMIT=90
 
 usage() { sed -n '2,4s/^# //p' "$0" >&2; exit 1; }
@@ -105,8 +106,10 @@ fetch_forever_interface() {
     rm -rf "$tmp"
 }
 
+# stage <client> [test file ...]
 stage() {
-    local client="$1" addons="$STAGE/_$1_/Interface/AddOns"
+    local client="$1" addons="$STAGE/_$1_/Interface/AddOns" tests=("${@:2}")
+    [[ "${#tests[@]}" -gt 0 ]] || tests=(.tools/ui-sim/tests/*.lua)
     rm -rf "${STAGE:?}/_${client}_"
     mkdir -p "$addons" "$OUT" "$ROOT/home"
     WOW_ROOT="$STAGE" scripts/sync.sh "$client" >/dev/null
@@ -114,7 +117,7 @@ stage() {
     [[ "$client" == forever ]] || sed -i '/\[AllowLoadGameType camelot\]/d' "$addons"/KlausisLittleHelpers*/*.toc
     mkdir -p "$addons/KlausisLittleHelpers/tests"
     cp .tools/ui-sim/kit.lua "$addons/KlausisLittleHelpers/tests/00-kit.lua"
-    cp .tools/ui-sim/tests/*.lua "$addons/KlausisLittleHelpers/tests/"
+    cp "${tests[@]}" "$addons/KlausisLittleHelpers/tests/"
     local pattern
     for pattern in "${others[@]}"; do
         find "$WOW_DIR/_${client}_/Interface/AddOns" -mindepth 1 -maxdepth 1 -name "$pattern" -exec cp -R {} "$addons/" \;
@@ -148,14 +151,29 @@ case "$command" in
         failed=0
         for client in "${clients[@]}"; do
             ready "$client" || { echo "run scripts/ui-sim.sh setup $client first" >&2; exit 1; }
+            logs=("$OUT/test-$client.log")
             stage "$client"
-            echo "== $client"
-            sim "$client" no no run-tests KlausisLittleHelpers > "$OUT/test-$client.log" 2>&1 || failed=1
-            sed -n '/^Running .* test file/,$p' "$OUT/test-$client.log" | sed '/^KLHRAN/d'
-            grep -Eq '[1-9][0-9]* passed' "$OUT/test-$client.log" || { tail -20 "$OUT/test-$client.log"; failed=1; }
-            python3 -I scripts/ui-sim-coverage.py "$client" "$OUT/test-$client.log" || failed=1
-            # Errors in timers and while a file loads never reach the error handler, only the log.
-            if grep -E '^[^ ]*KlausisLittleHelpers[A-Za-z_]*/[^ ]+\.lua:([0-9]+:)? ' "$OUT/test-$client.log" | grep -v '/KlausisLittleHelpers/tests/'; then failed=1; fi
+            if [[ "$client" == forever ]]; then
+                logs+=("$OUT/test-$client-addons.log")
+                STAGE="$ADDED" stage "$client" .tools/ui-sim/tests/{pages,sweeps,zz-coverage}.lua .tools/ui-sim/tests-addons/*.lua
+                cp -R .tools/ui-sim/addons/. "$ADDED/_${client}_/Interface/AddOns/"
+            fi
+            export THROWAWAY=1
+            sim "$client" no no run-tests KlausisLittleHelpers > "${logs[0]}" 2>&1 & pids=($!)
+            # A plain run (CI) has no throwaway layer, so its two runs take turns.
+            [[ -z "${CI:-}" ]] || wait "${pids[0]}" || failed=1
+            if [[ -n "${logs[1]:-}" ]]; then
+                STAGE="$ADDED" sim "$client" no no run-tests KlausisLittleHelpers > "${logs[1]}" 2>&1 & pids+=($!)
+            fi
+            for pid in "${pids[@]}"; do wait "$pid" || failed=1; done
+            for log in "${logs[@]}"; do
+                echo "== $(basename "$log" .log)"
+                sed -n '/^Running .* test file/,$p' "$log" | sed '/^KLHRAN/d'
+                grep -Eq '[1-9][0-9]* passed' "$log" || { tail -20 "$log"; failed=1; }
+                # Errors in timers and while a file loads never reach the error handler, only the log.
+                if grep -E '^(Lua error: )?[^[:space:]]*Helpers[A-Za-z_]*/[^[:space:]]+\.lua:([0-9]+:)? ' "$log" | grep -v 'Helpers/tests/'; then failed=1; fi
+            done
+            python3 -I scripts/ui-sim-coverage.py "$client" "${logs[@]}" || failed=1
         done
         exit "$failed"
         ;;

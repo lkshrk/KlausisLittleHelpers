@@ -138,11 +138,9 @@ local ran, err = pcall(function()
     addon("Core/UI.lua")
     addon("Core/Skin.lua")
     addon("Core/UI/Palette.lua")
-    addon("Core/UI/Button.lua")
     addon("Core/UI/Style.lua")
     addon("Core/UI/Menu.lua")
     addon("Core/OptionsModel.lua")
-    addon("Core/UI/WindowButton.lua")
     for _, f in ipairs({ "UI/Textures", "UI/IconButton", "UI/Confirm", "Widgets", "Widgets/Checkbox", "Widgets/Dropdown", "Widgets/Slider", "Widgets/Action", "Widgets/Input", "Widgets/List" }) do addon("Core/" .. f .. ".lua") end
     local W = ns.Widgets
     ok(W, "ns.Widgets exists")

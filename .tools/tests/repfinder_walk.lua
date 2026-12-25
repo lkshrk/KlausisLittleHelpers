@@ -41,7 +41,6 @@ local KINDS = {
     { "cellHit", function(o) return o.cellHit end },
     { "tableRow", function(o) return o.ShowColumn and o.SetRowWidth end },
     { "twoLineRow", function(o) return o.SetTools and o.SetDim end },
-    { "statCell", function(o) return o.SetCell end },
     { "panel", function(o) return o.AddTool and o.Body end },
     { "titleBand", function(o) return o.SetActions end },
     { "factLine", function(o) return o.SetFact end },

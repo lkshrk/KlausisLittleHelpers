@@ -3,7 +3,7 @@ local env = F.Install()
 local register
 _G.EllesmereUI = { RegisterSkin = function(_, fn) register = fn end }
 addon("Core/UI.lua"); addon("Core/Skin.lua")
-for _, f in ipairs({ "Palette", "Textures", "Style", "Menu", "Button", "IconButton", "ProgressBar", "GroupHeader",
+for _, f in ipairs({ "Palette", "Textures", "Style", "Menu", "IconButton", "ProgressBar",
     "RequirementLine", "ScrollArea" }) do addon("Core/UI/" .. f .. ".lua") end
 ns.GetSettings = function() return {} end
 local UI = ns.UI
@@ -55,10 +55,7 @@ UI.SkinPanel(optioned, { inset = 4 })
 local bar = UI.ProgressBar(UIParent, { width = 100 }); bar:SetValue(1, 2)
 local tinted = UI.ProgressBar(UIParent, { width = 100, color = { 0.9, 0.8, 0.7 } }); tinted:SetValue(1, 2)
 local icon = UI.IconButton(UIParent, { icon = "info" }); icon:SetPressed(true)
-local header = UI.GroupHeader(UIParent, { text = "Later", count = 2 })
 local plainLine = UI.RequirementLine(UIParent, { width = 200 }); plainLine:Set("Quest", true)
-local primary = UI.Button(UIParent, { text = "Go", variant = "primary" })
-local pressed = UI.Button(UIParent, { text = "Tab" }); pressed:SetPressed(true)
 local accentText = UI.Style.Text(UIParent, "body", "accent")
 
 register(Facade(true))
@@ -82,13 +79,7 @@ eq(target.hits, 2)
 sameAccent(bar.fill.colorTexture, "progress bar fill follows the accent")
 near(tinted.fill.colorTexture[1], 0.9, "a coloured progress bar keeps its colour")
 sameAccent(icon.icon.vertexColor, "pressed icon button follows the accent")
-sameAccent(header.mark.textColor, "group header mark follows the accent")
-local boxEdge
-for _, c in ipairs(header.box.children) do if c.layer == "BORDER" then boxEdge = c end end
-sameAccent(boxEdge and boxEdge.colorTexture, "group header box border follows the accent")
 near(plainLine.text.textColor[1], 1, "an idle requirement line stays white"); near(plainLine.text.textColor[2], 1)
-sameAccent(primary.bg.colorTexture, "primary button follows the accent")
-sameAccent(pressed.label.textColor, "pressed button label follows the accent")
 sameAccent(accentText.textColor, "accent text follows the accent")
 
 local later = UI.ProgressBar(UIParent, { width = 50 }); later:SetValue(1, 1)
@@ -108,8 +99,7 @@ end
 local before = ReadsPerChange()
 ok(before > 0, "a looks change reads the accent")
 for _ = 1, 3 do
-    bar:SetValue(1, 3); icon:SetPressed(true); header:SetCount(4)
-    primary:SetText("Go"); pressed:SetPressed(true)
+    bar:SetValue(1, 3); icon:SetPressed(true)
     UI.Style.SetText(accentText, "body", "accent")
 end
 eq(ReadsPerChange(), before, "redraws add no listeners")

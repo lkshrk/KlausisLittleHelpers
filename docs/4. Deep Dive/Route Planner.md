@@ -61,7 +61,7 @@ graph TB
 - **`Features/TurnInRoute/RoutePlanner.lua`**: `ns.RoutePlanner` (`RP`), lifecycle and public API. `RP.Render` calls `ns.Hub.Refresh()`.
 - **`Features/TurnInRoute/RouteTravel.lua`**, **`RouteState.lua`**, **`RouteSources.lua`**: `ns.RouteTravel` (travel graph assembly and planning; also exports `ContinentOf` and `PlayerContinent`), `ns.RouteState` (legs, source keys and saving; see Route state and saving) and `ns.RouteSources` (`Src`: the registered sources and `PlanSources`).
 - **`Features/TurnInRoute/RouteMix.lua`**: `ns.RouteMix` (`Mix`), loaded after `RouteSources.lua`; see Mixed routes below.
-- **`Features/TurnInRoute/RouteProgress.lua`**: loaded after `RoutePlanner.lua`; `RP.Progress()` and `RP.HubCell()`; see Leg times and progress.
+- **`Features/TurnInRoute/RouteProgress.lua`**: loaded after `RoutePlanner.lua`; `RP.Progress()`; see Leg times and progress.
 - **`Features/TurnInRoute/TurnInRouteSources.lua`**: `ns.TurnInRouteSources` (`TS`), listed after `RouteProgress.lua`: the `quests` and `writs` sources (see Sources).
 - **`Features/TurnInRoute/RouteStop.lua`**: `RP.ConfirmStop()`; see Stopping a route.
 - **`Features/TurnInRoute/RouteRows.lua`**, **`RouteLeg.lua`**, **`RouteWindow.lua`**: `ns.RouteRows` builds the pure view model, `RouteLeg.lua` draws leg blocks, and `ns.RouteWindow` owns the strip window; see Quest Route window.
@@ -409,9 +409,8 @@ A leg's `time` is its planned seconds (`TV.Plan` legs carry it, from `searches[a
 - A restored route keeps its original numbers; a replan through `RP.Start` (Refresh, an add) renumbers legs from 1 and drops done history.
 - After a reload `p.done` can exceed `#view.doneBlocks`, since done legs are not saved; `allSeconds` covers held legs only.
 - Minutes shown are at least 1.
-- `RP.HubCell()` is the hub's "Route stop" cell: "<index> of <total>", a bar done/total, "<m> min left", "<h>h <mm>m left" or "<left> stops left", "Next: <NPC>"; without a route "No route" in grey, line 2 "Plan one on Route", and `RouteMix.LastMessage()` as the cell `tip`.
 
-Test: `route_time_test.lua`.
+Tests: `route_time_test.lua`, `route_progress_test.lua`.
 
 ### Source options
 

@@ -241,34 +241,6 @@ local function Methods(panel)
         return tallest
     end
 
-    function panel:Cells(cells)
-        local G = UI.Grid
-        cells = cells or {}
-        local n = math.max(1, #cells)
-        local body = self:Body()
-        local w = math.floor((self:BodyWidth() - (n - 1) * G.GUTTER) / n)
-        local base = self.area and 0 or G.INSET
-        local keep = {}
-        for i, cell in ipairs(cells) do
-            keep[cell] = true
-            if cell:GetParent() ~= body then cell:SetParent(body) end
-            cell:ClearAllPoints()
-            cell:SetPoint("TOPLEFT", body, "TOPLEFT", base + (i - 1) * (w + G.GUTTER), 0)
-            cell:SetCellSize(w, self:BodyHeight())
-            cell:SetFirst(i == 1)
-            cell:Show()
-        end
-        for _, cell in ipairs(self.cells or {}) do
-            if not keep[cell] then
-                if cell:GetParent() == body then
-                    cell:ClearAllPoints()
-                    cell:Hide()
-                end
-            end
-        end
-        self.cells = { unpack(cells) }
-    end
-
     function panel:SetEmpty(spec)
         if spec then
             self.empty:Set(spec)

@@ -1,0 +1,5 @@
+## Interface: 16001
+## Title: TradeSkillMaster
+## Notes: Stand-in for the simulator tests, not the real addon.
+
+TradeSkillMaster.lua

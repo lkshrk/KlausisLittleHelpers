@@ -146,17 +146,13 @@ local function Walk()
     for _, e in ipairs(entries) do
         local hub = e.hub
         local functions = {
-            running = hub.running, progress = hub.progress, state = hub.helper and hub.helper.state, count = hub.section and hub.section.count,
+            running = hub.running, state = hub.helper and hub.helper.state, count = hub.section and hub.section.count,
             helperRunning = hub.helper and hub.helper.running, refresh = hub.section and hub.section.refresh,
         }
         for name, fn in pairs(functions) do
             local good, err = pcall(fn)
             if not good then failures[#failures + 1] = e.key .. " " .. name .. " errors: " .. tostring(err) end
         end
-    end
-    do
-        local good, err = pcall(R.HubFactions, 12)
-        if not good then failures[#failures + 1] = "R.HubFactions errors: " .. tostring(err) end
     end
     for _, s in ipairs(ns.Hub.Sections()) do
         local good, err = pcall(ns.Hub.OwnerOf, s.id)
@@ -214,9 +210,9 @@ eq(R.outdated, false, "and leaves the model current")
 ok(#ns.Hub.Running() > 0, "the rail lists running entries")
 ok(#ns.HubHelpers.Groups() > 0, "the Helpers page lists rows")
 local EXPECT = {
-    RepFinder = { count = "5", state = "5 to pick up", progress = "table" },
-    Books = { count = "0/1", state = "Every book is found.", progress = "table" },
-    TurnInRoute = { count = "2 stops", state = "2 stops", progress = "table", running = "table", helperRunning = true },
+    RepFinder = { count = "5", state = "5 to pick up" },
+    Books = { count = "0/1", state = "Every book is found." },
+    TurnInRoute = { count = "2 stops", state = "2 stops", running = "table", helperRunning = true },
     WritCratePlanner = { count = nil },
     CraftDemand = { count = nil, state = "Open Crafting to evaluate recipes" },
     FarmTracker = { state = "Farming", running = "table", helperRunning = true },
@@ -243,12 +239,8 @@ local seeds = {
     tsm = function() local _ = _G.TSM_API.GetCustomPriceValue end,
     error = function() error("boom") end,
 }
-local repHub
-for _, e in ipairs(entries) do if e.key == "RepFinder" then repHub = e.hub end end
 local targets = {
     { name = "running", tbl = turnIn, field = "running" },
-    { name = "progress", tbl = repHub, field = "progress" },
-    { name = "HubFactions", tbl = R, field = "HubFactions" },
     { name = "the quests preview", tbl = routeSources.quests, field = "preview" },
     { name = "the books preview", tbl = routeSources["books-here"], field = "preview" },
     { name = "the rep givers preview", tbl = routeSources.repgivers, field = "preview" },

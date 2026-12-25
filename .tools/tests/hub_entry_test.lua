@@ -8,7 +8,7 @@ _G.LibStub = function(name) if name == "AceDB-3.0" then return { New = function(
 addon("Core/Core.lua")
 eq(ns.IS_FOREVER, false)
 addon("Core/UI.lua"); addon("Core/Skin.lua")
-for _, f in ipairs({ "Palette", "Textures", "Style", "Button", "IconButton", "ScrollArea", "ZoneHeader", "EmptyState", "Window", "Menu" }) do addon("Core/UI/" .. f .. ".lua") end
+for _, f in ipairs({ "Palette", "Textures", "Style", "IconButton", "ScrollArea", "ZoneHeader", "EmptyState", "Window", "Menu" }) do addon("Core/UI/" .. f .. ".lua") end
 local HF = setfenv(assert(loadfile(".tools/tests/hub_fixture.lua")), getfenv(1))()
 HF.Install()
 ns.Print = function() end

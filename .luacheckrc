@@ -20,7 +20,9 @@ for _, name in ipairs({ "routeevents_fixture", "routepause_test", "routemarks_te
     "routerestore_test", "route_stop_confirm_test", "routewiring_test", "routeoptions_wiring_test", "route_time_test", "routejobs_test" }) do
     files[".tools/tests/" .. name .. ".lua"] = { read_globals = { "eq", "ok", "find", "has", "addon", "addonInto" }, globals = { "ns" }, ignore = { "11" } }
 end
-files[".tools/ui-sim/**"] = { globals = { "KLHSim", "print" }, read_globals = { "KLH", "KLHHubWindow", "KLHBossNotesWindow", "UIParent", "CreateFrame", "A_Admin",
+files[".tools/ui-sim/addons/**"] = { globals = { "Questie", "QuestieLoader", "Auctionator", "TSM_API", "TradeSkillMasterDB" } }
+files[".tools/ui-sim/**"] = { globals = { "KLHSim", "print", "GetLooseMacroIcons", "GetLooseMacroItemIcons", "GetMacroIcons", "GetMacroItemIcons" }, read_globals = { "KLH", "KLHHubWindow", "KLHBossNotesWindow", "UIParent", "CreateFrame", "A_Admin",
     "seterrorhandler", "test", "OpenAllMail", "ShardTransferImminentFrame", "KLHConjuredTradeButton",
-    "UnitName", "C_UnitAuras", "GetInboxNumItems", "GetInboxHeaderInfo", "Questie" } }
+    "UnitName", "C_UnitAuras", "GetInboxNumItems", "GetInboxHeaderInfo", "Questie", "CreateVector2D",
+    "C_AddOns", "LibStub", "WorldMapFrame", "KLHWritCratePlannerWindow", "CreateAndInitFromMixin", "IconDataProviderMixin", "IconDataProviderExtraType" } }
 files["Features/TustUIXPBar/TustUIXPBar.lua"] = { read_globals = { "EllesmereUI", "EUI_CLIENT_BLOCKED" } }

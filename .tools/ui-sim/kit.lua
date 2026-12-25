@@ -3,12 +3,18 @@ local K = KLHSim
 local errors = {}
 
 A_Admin.SetManualClock(0)
+-- The simulator has no icon list: ambush, vanish and two swords stand in for it.
+function GetLooseMacroIcons() end
+function GetLooseMacroItemIcons() end
+function GetMacroIcons(list) for _, id in ipairs({ 132089, 132331 }) do list[#list + 1] = id end end
+function GetMacroItemIcons(list) for _, id in ipairs({ 135274, 135276 }) do list[#list + 1] = id end end
 -- The simulator gives plain frames this button method; the game does not.
 getmetatable(CreateFrame("Frame")).__index.SetEnabled = nil
 
+-- Lua cuts a long path from the left ("...lausisLittleHelpers/Features/..."), so only its end is matched.
 seterrorhandler(function(err)
     local text = tostring(err)
-    if text:gsub("KlausisLittleHelpers/tests/", ""):find("KlausisLittleHelpers", 1, true) then errors[#errors + 1] = text end
+    if text:gsub("Helpers/tests/", ""):find("Helpers[%w_]*/") then errors[#errors + 1] = text end
 end)
 
 local ran = {}
@@ -109,6 +115,34 @@ function K.Printed(fn)
     print = original
     if not ok then error(err, 0) end
     return table.concat(lines, "\n")
+end
+
+--- Every shown frame below and including root.
+function K.Walk(root, found)
+    found = found or {}
+    if root:IsShown() then
+        found[#found + 1] = root
+        for _, child in ipairs({ root:GetChildren() }) do K.Walk(child, found) end
+    end
+    return found
+end
+
+--- Hovers every shown frame below root; returns how many react.
+function K.HoverAll(root, what)
+    local hovered = 0
+    for _, frame in ipairs(K.Walk(root)) do
+        local enter, leave = frame:GetScript("OnEnter"), frame:GetScript("OnLeave")
+        if enter then
+            local ok, err = pcall(function()
+                enter(frame, true)
+                if leave then leave(frame, true) end
+            end)
+            K.True(ok, what .. ": " .. tostring(err))
+            hovered = hovered + 1
+        end
+    end
+    K.Clean(what)
+    return hovered
 end
 
 function K.EnableBossNotes(on)

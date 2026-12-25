@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: scripts/ui-sim-coverage.py forever|retail <test log> [--list]
+"""Usage: scripts/ui-sim-coverage.py forever|retail <test log>... [--list]
 Fails when the simulator tests leave a UI file mostly unused. --list prints every UI file's share."""
 import importlib.util
 import re
@@ -17,79 +17,26 @@ RAN = re.compile(r"^KLHRAN KlausisLittleHelpers(_[A-Za-z]+)?/(.+\.lua):(\d+)$", 
 
 
 FOREVER, RETAIL, BOTH = ("forever",), ("retail",), ("forever", "retail")
-QUESTIE = "needs Questie's quests"
-TSM = "needs TradeSkillMaster's prices"
-PRICES = "needs auction prices"
 TUSTUI = "needs TustUI and EllesmereUI"
 EUI = "needs EllesmereUI's icon picker"
-ICONS = "the simulator has no icon list"
-SHARED = "only the pages above that need another addon use it"
+LOADING = "runs only while KLH loads, before the tests count"
 FOREVER_ONLY = "only Forever pages use it"
-UNTESTED = "no test types or picks in it yet"
-UNUSED = "no page uses it now"
 EXCEPTIONS = {
-    "Core/UI.lua": (RETAIL, FOREVER_ONLY),
-    "Core/UI/Button.lua": (BOTH, UNUSED),
-    "Core/UI/ColumnHeader.lua": (BOTH, SHARED),
-    "Core/UI/CopyText.lua": (BOTH, ICONS),
-    "Core/UI/FactLine.lua": (BOTH, SHARED),
-    "Core/UI/GroupHeader.lua": (BOTH, UNUSED),
+    "Core/UI/ColumnHeader.lua": (RETAIL, FOREVER_ONLY),
+    "Core/UI/FactLine.lua": (RETAIL, FOREVER_ONLY),
     "Core/UI/HideToggle.lua": (RETAIL, FOREVER_ONLY),
-    "Core/UI/ListRow.lua": (BOTH, UNUSED),
     "Core/UI/MarkButton.lua": (RETAIL, FOREVER_ONLY),
-    "Core/UI/Palette.lua": (BOTH, SHARED),
+    "Core/UI/Palette.lua": (BOTH, LOADING),
     "Core/UI/ProgressBar.lua": (RETAIL, FOREVER_ONLY),
     "Core/UI/RequirementLine.lua": (RETAIL, FOREVER_ONLY),
-    "Core/UI/ScrollList.lua": (BOTH, SHARED),
-    "Core/UI/Section.lua": (BOTH, SHARED),
-    "Core/UI/StatCell.lua": (BOTH, UNUSED),
-    "Core/UI/TableRow.lua": (BOTH, SHARED),
+    "Core/UI/ScrollList.lua": (RETAIL, FOREVER_ONLY),
+    "Core/UI/Section.lua": (RETAIL, FOREVER_ONLY),
+    "Core/UI/TableRow.lua": (RETAIL, FOREVER_ONLY),
     "Core/UI/WatcherParts.lua": (RETAIL, FOREVER_ONLY),
-    "Core/UI/WindowButton.lua": (BOTH, UNUSED),
-    "Core/Widgets/Dropdown.lua": (BOTH, UNTESTED),
-    "Core/Widgets/Input.lua": (BOTH, UNTESTED),
-    "Core/Widgets/List.lua": (BOTH, UNTESTED),
-    "Features/CraftDemand/UI/Page.lua": (FOREVER, TSM),
-    "Features/CraftDemand/UI/RecipeList.lua": (FOREVER, TSM),
-    "Features/CraftDemand/UI/SearchHead.lua": (FOREVER, TSM),
-    "Features/CraftDemand/UI/TeachTool.lua": (FOREVER, TSM),
+    "Core/Widgets/Input.lua": (RETAIL, FOREVER_ONLY),
     "Features/IconSearch/EUIPicker.lua": (BOTH, EUI),
-    "Features/IconSearch/IconSearch.lua": (BOTH, ICONS),
-    "Features/IconSearch/UI/Grid.lua": (BOTH, ICONS),
     "Features/Modules.lua": (RETAIL, FOREVER_ONLY),
-    "Features/RepFinder/UI/DetailBody.lua": (FOREVER, QUESTIE),
-    "Features/RepFinder/UI/DetailMapButton.lua": (FOREVER, QUESTIE),
-    "Features/RepFinder/UI/DetailPage.lua": (FOREVER, QUESTIE),
-    "Features/RepFinder/UI/HubFactions.lua": (FOREVER, QUESTIE),
-    "Features/RepFinder/UI/ItemEntry.lua": (FOREVER, QUESTIE),
-    "Features/RepFinder/UI/QuestList.lua": (FOREVER, QUESTIE),
-    "Features/RepFinder/UI/QuestRow.lua": (FOREVER, QUESTIE),
-    "Features/RepFinder/UI/SearchBox.lua": (FOREVER, UNTESTED),
-    "Features/RepFinder/UI/StepRow.lua": (FOREVER, QUESTIE),
-    "Features/RepFinder/UI/VendorLine.lua": (FOREVER, QUESTIE),
-    "Features/TurnInRoute/RouteCurrentStop.lua": (FOREVER, QUESTIE),
-    "Features/TurnInRoute/RouteDraw.lua": (FOREVER, QUESTIE),
-    "Features/TurnInRoute/RouteLeg.lua": (FOREVER, QUESTIE),
-    "Features/TurnInRoute/RoutePage.lua": (FOREVER, QUESTIE),
-    "Features/TurnInRoute/RouteSourcesPanel.lua": (FOREVER, QUESTIE),
-    "Features/TurnInRoute/RouteStart.lua": (FOREVER, QUESTIE),
-    "Features/TurnInRoute/RouteStop.lua": (FOREVER, QUESTIE),
-    "Features/TurnInRoute/RouteStopColumns.lua": (FOREVER, QUESTIE),
-    "Features/TurnInRoute/RouteStopRow.lua": (FOREVER, QUESTIE),
-    "Features/TurnInRoute/RouteStopsPanel.lua": (FOREVER, QUESTIE),
-    "Features/TurnInRoute/RouteWindow.lua": (FOREVER, QUESTIE),
-    "Features/TurnInRoute/TurnInRoute.lua": (FOREVER, QUESTIE),
     "Features/TustUIXPBar/TustUIXPBar.lua": (BOTH, TUSTUI),
-    "Features/WritCrate/UI/AHButton.lua": (FOREVER, PRICES),
-    "Features/WritCrate/UI/AHHost.lua": (FOREVER, PRICES),
-    "Features/WritCrate/UI/Controls.lua": (FOREVER, PRICES),
-    "Features/WritCrate/UI/Layout.lua": (FOREVER, PRICES),
-    "Features/WritCrate/UI/LineRow.lua": (FOREVER, PRICES),
-    "Features/WritCrate/UI/OptionRow.lua": (FOREVER, PRICES),
-    "Features/WritCrate/UI/Page.lua": (FOREVER, PRICES),
-    "Features/WritCrate/UI/PlanPane.lua": (FOREVER, PRICES),
-    "Features/WritCrate/WritCrateUse.lua": (FOREVER, PRICES),
-    "Features/WritCrate/WritPlanList.lua": (FOREVER, PRICES),
 }
 
 
@@ -150,7 +97,8 @@ def main(argv):
     if len(argv) < 3 or argv[1] not in ("forever", "retail"):
         sys.exit(__doc__)
     client = argv[1]
-    log = Path(argv[2]).read_text(encoding="utf-8", errors="replace")
+    logs = [arg for arg in argv[2:] if arg != "--list"]
+    log = "\n".join(Path(name).read_text(encoding="utf-8", errors="replace") for name in logs)
     if not RAN.search(log):
         sys.exit("ui coverage: the test log names no KLH function")
     share = shares(client_files(client), log)

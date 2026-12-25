@@ -3,7 +3,7 @@ local env = F.Install()
 local register
 _G.EllesmereUI = { RegisterSkin = function(_, fn) register = fn end }
 addon("Core/UI.lua"); addon("Core/Skin.lua")
-for _, f in ipairs({ "Palette", "Textures", "Style", "Button", "IconButton", "ScrollArea", "ListRow", "Window", "WindowButton" }) do
+for _, f in ipairs({ "Palette", "Textures", "Style", "IconButton", "ScrollArea", "Window" }) do
     addon("Core/UI/" .. f .. ".lua")
 end
 for _, f in ipairs({ "UI/Textures", "UI/IconButton", "UI/Confirm", "Widgets", "Widgets/Checkbox", "Widgets/Dropdown", "Widgets/Slider", "Widgets/Action", "Widgets/Input" }) do addon("Core/" .. f .. ".lua") end
@@ -55,7 +55,6 @@ local function Hover(dd)
     f.scripts.OnLeave(f)
     return wash, arrow
 end
-local row = UI.ListRow(UIParent, { width = 200 })
 local overlay = UI.PanelFill(UIParent, "BACKGROUND", P.bg, 0.7)
 local orphan = CreateFrame("Frame")
 local orphanBorder = UI.Border(orphan, 1, 1, 1, 1)
@@ -82,7 +81,6 @@ eq(dropdown.arrow.shown, true, "an unskinned dropdown draws its own arrow")
 local washed, lit = Hover(dropdown)
 eq(washed, true, "and the row's hover wash"); eq(lit, 1, "and lights its arrow on hover")
 color(fill(window.titleBar), P.panel[1], P.panel[2], P.panel[3], 1, "unskinned title bar")
-color(fill(row), P.raise[1], P.raise[2], P.raise[3], 1, "unskinned list row")
 color(overlay, P.bg[1], P.bg[2], P.bg[3], 0.7, "an unskinned overlay fill keeps its colour and alpha")
 
 local panel = { 0.2, 0.3, 0.4, 0.9 }
@@ -135,20 +133,15 @@ local afterBare = CreateFrame("Frame")
 UI.SkinPanel(afterBare, { noBorder = true })
 UI.SkinReplaces(afterBare, UI.Border(afterBare, 1, 1, 1, 1))
 bordered(afterBare, true, "parts named after a noBorder panel stay")
-bordered(row, true, "EUI draws no list row border, so the row keeps its own")
 
 near(select(1, UI.PanelColor()), 0.2, "the skinned panel colour is EUI's"); near(select(4, UI.PanelColor()), 0.9)
 color(fill(window.titleBar), 0.2, 0.3, 0.4, 0.9, "skinned title bar")
-color(fill(row), 0.2, 0.3, 0.4, 0.9, "skinned list row")
 color(overlay, 0.2, 0.3, 0.4, 0.7, "a skinned overlay fill takes the panel colour at its own alpha")
 
 panel = { 0.5, 0.4, 0.3, 0.8 }
 for _, fn in ipairs(looksFns) do fn() end
 color(fill(window.titleBar), 0.5, 0.4, 0.3, 0.8, "title bar follows a panel colour change")
-color(fill(row), 0.5, 0.4, 0.3, 0.8, "list row follows a panel colour change")
 color(overlay, 0.5, 0.4, 0.3, 0.7, "an overlay fill keeps its alpha through a panel colour change")
-local late = UI.ListRow(UIParent, { width = 200 })
-color(fill(late), 0.5, 0.4, 0.3, 0.8, "a row created after the skin starts in the panel colour")
 local lateWindow = UI.Window({ title = "Late" })
 bordered(lateWindow, false, "a window built after the skin hides its border at once")
 

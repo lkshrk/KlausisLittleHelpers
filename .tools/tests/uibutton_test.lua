@@ -1,49 +1,10 @@
 local F = assert(loadfile(".tools/tests/frames.lua"))()
 local env = F.Install()
 addon("Core/UI.lua"); addon("Core/Skin.lua")
-for _, f in ipairs({ "Palette", "Textures", "Style", "Button", "IconButton" }) do addon("Core/UI/" .. f .. ".lua") end
+for _, f in ipairs({ "Palette", "Textures", "Style", "IconButton" }) do addon("Core/UI/" .. f .. ".lua") end
 local UI = ns.UI
-local skinned = {}
-UI.SkinButton = function(b) skinned[b] = true end
-local function edge(f)
-    for _, c in ipairs((f.art or f).children) do
-        if c.layer == "BORDER" and c.colorTexture then return c.colorTexture end
-    end
-end
 local function near(a, b, msg) ok(math.abs(a - b) < 1e-6, msg) end
-local clicks = 0
-local b = UI.Button(UIParent, { text = "Route all", variant = "primary", color = { 0.5, 0.75, 0.42 }, tooltip = "One route", onClick = function() clicks = clicks + 1 end })
-eq(b.width, 9 * 5 + 24, "auto width from the text"); eq(b.height, 26)
-env.Fire(b, "OnClick"); eq(clicks, 1)
-eq(skinned[b], nil, "primary keeps its tint")
-near(b.bg.colorTexture[4], 0.16, "primary idle bg alpha"); near(b.bg.colorTexture[1], 0.5)
-near(edge(b)[4], 0.6, "primary idle border alpha"); near(b.label.textColor[2], 0.75, "primary label tint")
-b:SetSelected(true); near(b.bg.colorTexture[4], 1, "selected primary has a solid background")
-near(b.label.textColor[1], 0.027, "selected primary has a dark label")
-env.Fire(b, "OnEnter"); env.Fire(b, "OnLeave"); near(b.bg.colorTexture[4], 1, "selected primary survives hover")
-b:SetActive(false); near(b.bg.colorTexture[4], 0.16, "disabled selected primary uses idle background")
-b:SetActive(true); near(b.bg.colorTexture[4], 1, "re-enabled primary restores selected background")
-b:SetSelected(false); near(b.bg.colorTexture[4], 0.16, "unselected primary returns to idle")
-env.Fire(b, "OnEnter")
-near(b.bg.colorTexture[4], 1, "primary hover bg"); near(b.label.textColor[1], 0.027, "dark hover label")
-near(b.label.textColor[3], 0.051)
-b:SetColor(1, 0, 0); near(b.bg.colorTexture[1], 1, "SetColor repaints while hovered"); near(b.bg.colorTexture[4], 1)
-env.Fire(b, "OnLeave"); near(b.bg.colorTexture[4], 0.16); b:SetColor(0.5, 0.75, 0.42)
-b:SetText("Go"); eq(b.width, 2 * 5 + 24, "SetText re-fits auto width")
-b:SetText("Route all")
-env.Fire(b, "OnEnter"); eq(env.tooltip.text, "One route"); env.Fire(b, "OnLeave"); eq(env.tooltip.shown, false)
-b:SetActive(false); eq(b:IsEnabled(), false); eq(b.label.alpha, 0.35)
-env.Fire(b, "OnEnter"); eq(env.tooltip.shown, true, "tooltip while disabled")
-b:SetActive(true)
-env.Fire(b, "OnEnter"); b:SetActive(false); near(b.bg.colorTexture[4], 0.16, "disabled repaints idle"); near(b.label.alpha, 0.35)
-env.Fire(b, "OnLeave")
-b:SetActive(true); b:SetActive(false)
-local p = UI.Button(UIParent, { text = "Hide finished", icon = "info", onClick = function() end })
-eq(skinned[p], true, "plain buttons use the skin"); eq(p.width, 13 * 5 + 24 + 20)
 local P = UI.Palette
-near(p.label.textColor[1], P.text2[1], "plain idle label"); near(edge(p)[1], P.line[1], "plain idle border")
-env.Fire(p, "OnEnter"); near(p.label.textColor[1], P.text[1], "plain hover label"); env.Fire(p, "OnLeave")
-p:SetPressed(true); local r, _, bl = UI.Accent(); eq(p.label.textColor[1], r); eq(p.label.textColor[3], bl)
 local i = UI.IconButton(UIParent, { icon = "questAvailable", size = 36, round = true, onClick = function() end })
 eq(i.width, 36); ok(i.ring and i.ring.file == "Interface\\Minimap\\MiniMap-TrackingBorder", "round has the ring")
 do
@@ -70,10 +31,6 @@ do
 end
 i:SetIcon("gear"); i:SetActive(false)
 eq(i.icon.file, "Interface\\WorldMap\\GEAR_64GREY"); eq(i.icon.alpha, 0.35); eq(i.ring.desaturated, true); eq(ns.UI.IDLE_ALPHA, 0.6); eq(ns.UI.DISABLED_ALPHA, 0.35)
-p:SetPressed(false); near(p.label.textColor[1], P.text2[1], "unpressed")
-local fixed = UI.Button(UIParent, { text = "A very long label", width = 50 })
-eq(fixed.width, 50); eq(fixed.label.width, 26, "label constrained to the button"); eq(fixed.label.wordWrap, false)
-ok(UI.Button(UIParent), "nil opts")
 ok(UI.IconButton(UIParent), "nil opts icon button")
 local dotted = UI.IconButton(UIParent, { icon = "mapPin", dot = true, size = 20 })
 eq(dotted.iconName, nil); eq(dotted.icon.colorTexture[1], 1, "dot = true: a plain dot without the art"); eq(dotted.icon.width, UI.Textures.DOT); ok(dotted.icon.shown ~= false)
@@ -113,66 +70,4 @@ local plainIdle = UI.IconButton(UIParent, { icon = "gear" })
 near(plainIdle.icon.vertexColor[1], 1, "default idle stays white"); near(plainIdle.icon.alpha, 1)
 eq(UI.TextWidth(UI.Font(UIParent, 12)), 0)
 local tw = UI.Font(UIParent, 12); tw:SetText("abcd"); eq(UI.TextWidth(tw), 20, "unbounded text width")
-local function fade(btn)
-    for _, region in ipairs({ btn:GetRegions() }) do region:SetAlpha(0) end
-end
-UI.SkinButton = fade
-local sb = UI.Button(UIParent, { text = "Skinned", icon = "info" })
-local function edges(btn)
-    local out = {}
-    for _, c in ipairs((btn.art or btn).children) do
-        if c.layer == "BORDER" and c.colorTexture then out[#out + 1] = c end
-    end
-    return out
-end
-sb:SetPressed(true); fade(sb)
-ok(sb.icon.alpha > 0 and sb.icon.shown, "skin fade leaves the icon visible")
-ok(sb.label.alpha > 0, "skin fade leaves the label visible")
-local ar, ag = UI.Accent()
-eq(#edges(sb), 4, "four border edges")
-for _, e in ipairs(edges(sb)) do
-    ok(e.alpha > 0, "pressed border edge survives the fade"); near(e.colorTexture[1], ar); near(e.colorTexture[2], ag)
-    ok(e.colorTexture[4] > 0, "pressed border edge is opaque")
-end
-local skinnedNow = true
-UI.Skinned = function() return skinnedNow end
-sb:SetPressed(false); fade(sb)
-for _, e in ipairs(edges(sb)) do eq(e.colorTexture[4], 0, "idle plain border yields to the skin") end
-sb:SetPressed(true)
-for _, e in ipairs(edges(sb)) do eq(e.colorTexture[4], 1, "pressed accent shows while skinned") end
-skinnedNow = false; sb:SetPressed(false)
-for _, e in ipairs(edges(sb)) do eq(e.colorTexture[4], 1, "unskinned idle border is drawn") end
-skinnedNow = true
-local skinCalls = 0
-UI.SkinButton = function() skinCalls = skinCalls + 1 end
-local nb = UI.Button(UIParent, { text = "Nav", fill = P.raise, hoverBorder = P.text3 })
-eq(skinCalls, 1, "a filled plain button still takes the skin")
-for _, e in ipairs(edges(nb)) do eq(e.colorTexture[4], 0, "idle border yields to the skin") end
-env.Fire(nb, "OnEnter")
-for _, e in ipairs(edges(nb)) do near(e.colorTexture[1], P.text3[1], "skinned hover border colour"); eq(e.colorTexture[4], 1, "skinned hover border shows") end
-env.Fire(nb, "OnLeave")
-for _, e in ipairs(edges(nb)) do eq(e.colorTexture[4], 0, "skinned border hides again") end
-skinnedNow = false
-local ub = UI.Button(UIParent, { text = "Nav", fill = P.raise, hoverBorder = P.text3 })
-eq(ub.bg.shown, true); near(ub.bg.colorTexture[1], P.raise[1], "fill colour"); eq(ub.bg.colorTexture[4], 1)
-for _, e in ipairs(edges(ub)) do eq(e.colorTexture[4], 1, "unskinned border drawn"); near(e.colorTexture[1], P.line[1], "idle border is line") end
-env.Fire(ub, "OnEnter")
-for _, e in ipairs(edges(ub)) do near(e.colorTexture[1], P.text3[1], "hover border") end
-env.Fire(ub, "OnLeave")
-for _, e in ipairs(edges(ub)) do near(e.colorTexture[1], P.line[1], "border back to line") end
-local reusable = UI.Button(UIParent, { text = "First", tooltip = function(self) return self.label.text end })
-reusable:SetSelected(true); eq(reusable.pressed, true, "selected aliases pressed")
-env.Fire(reusable, "OnEnter"); eq(env.tooltip.text, "First", "tooltip receives button")
-reusable:SetText("Second"); reusable:SetSelected(false); reusable:SetActive(false)
-eq(reusable.pressed, false); eq(reusable.label.alpha, 0.35)
-reusable:SetActive(true); reusable:OnSkinned(); eq(reusable.label.alpha, 1)
-env.Fire(reusable, "OnLeave")
-local plainHover = UI.Button(UIParent, { text = "Plain" })
-skinnedNow = true; env.Fire(plainHover, "OnEnter")
-for _, e in ipairs(edges(plainHover)) do eq(e.colorTexture[4], 0, "without hoverBorder the skin keeps the hover") end
-env.Fire(plainHover, "OnLeave"); skinnedNow = false
-local clickButton, clickDown
-local clickWindow = UI.Button(UIParent, { width = 60, onClick = function(_, button, down) clickButton, clickDown = button, down end })
-env.Fire(clickWindow, "OnClick", "RightButton", true)
-eq(clickButton, "RightButton", "click button forwarded"); eq(clickDown, true, "click down forwarded")
 env.Restore()

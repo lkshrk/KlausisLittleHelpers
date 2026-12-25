@@ -1,5 +1,5 @@
 local TT = dofile(".tools/tests/tomtom_stub.lua")
-local CORE = { "Palette", "Textures", "Style", "Button", "IconButton", "ScrollArea", "Menu", "ZoneHeader", "HideToggle", "EmptyState",
+local CORE = { "Palette", "Textures", "Style", "IconButton", "ScrollArea", "Menu", "ZoneHeader", "HideToggle", "EmptyState",
     "MarkButton", "RequirementLine", "Window" }
 local FEATURE = { "Data/Books", "Logic", "Route", "UI/Header", "UI/BookRow", "UI/HintBlock", "UI/Page", "Books" }
 

@@ -1,4 +1,4 @@
-local CORE = { "Palette", "Textures", "Style", "Button", "IconButton", "ScrollArea", "ZoneHeader", "EmptyState", "Window",
+local CORE = { "Palette", "Textures", "Style", "IconButton", "ScrollArea", "ZoneHeader", "EmptyState", "Window",
     "ProgressBar", "Grid", "TitleBand", "Panel", "TwoLineRow", "FactLine", "Confirm", "Menu" }
 local STATES = assert(loadfile(".tools/tests/route_board_states.lua"))()
 

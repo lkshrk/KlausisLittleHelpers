@@ -4,7 +4,7 @@
 
 Library Books (feature key `Books`, Forever only, a settings page of its own) lists the 40 library books of WoW Forever, 38 of them live. For each book it shows what you have found and handed in, where it lies, and a hint. It marks the books you still need on the map and adds them to your route. It is the Books page of the hub window (`KLHHubWindow`, group Track): `/klh books`, the "Toggle Library Books" key binding and the launcher call `ns.Hub.Toggle("books")`, the rail line opens it, and so does the Features page. The rail line shows handed in/total (`B.HubCount()`, style `"done"` once every live book is handed in, nil without data). Its `helper.state` reads "N to find" (`remaining`), "Every book is found." or "Every book is handed in." (`B.Progress(notify)` caches the progress, recomputed from the facts once an event made it stale and never through Questie, and refreshes the hub only when it changed).
 
-The hub entry is `hub = { section = B.HubSection, progress = B.HubCell, helper = { state } }`.
+The hub entry is `hub = { section = B.HubSection, helper = { state } }`.
 
 Registration: key `Books`, `"forever"` in `ns.FEATURE_CLIENTS`, `alwaysOn`, an options page of its own (`pageOrder = 4`, `uses = { "Guidance" }`), launcher "Library Books", `/klh books`, binding `KLH_TOGGLE_BOOKS` ("Toggle Library Books"). The feature has no Enable toggle, no options of its own and no profile settings. The old window's saved `features.Books.windowPoint` is stale and unused. `TomTom` and `Questie` are `optional`: without TomTom the pins set the game's own waypoint, and the route and the hand-in line need Questie. Data sources are in `docs/books.md`.
 

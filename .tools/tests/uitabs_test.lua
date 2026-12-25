@@ -6,7 +6,7 @@ local function Load(withEUI)
     register = nil
     _G.EllesmereUI = withEUI and { RegisterSkin = function(_, fn) register = fn end } or nil
     addon("Core/UI.lua"); addon("Core/Skin.lua")
-    for _, f in ipairs({ "Palette", "Textures", "Style", "ZoneHeader", "HideToggle", "EmptyState", "MarkButton", "Button", "IconButton", "ScrollArea", "Section", "RequirementLine" }) do
+    for _, f in ipairs({ "Palette", "Textures", "Style", "ZoneHeader", "HideToggle", "EmptyState", "MarkButton", "IconButton", "ScrollArea", "Section", "RequirementLine" }) do
         addon("Core/UI/" .. f .. ".lua")
     end
 end

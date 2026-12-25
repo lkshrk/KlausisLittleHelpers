@@ -54,7 +54,7 @@ function fx.Install(opts)
     if not ns.SwitchesLive then ns.SwitchesLive = function(spec) return spec.disable ~= nil or spec.live == true end end
     if not ns.AddonTitle then ns.AddonTitle = function() return nil end end
     local SKIP = { Helpers = opts.noHelpers }
-    for _, f in ipairs({ "Grid", "ProgressBar", "TitleBand", "ColumnHeader", "Panel", "TwoLineRow", "StatCell" }) do
+    for _, f in ipairs({ "Grid", "ProgressBar", "TitleBand", "ColumnHeader", "Panel", "TwoLineRow" }) do
         if not UI[f] then addon("Core/UI/" .. f .. ".lua") end
     end
     for _, f in ipairs({ "Contract", "Hub", "Rail", "Window", "Helpers" }) do

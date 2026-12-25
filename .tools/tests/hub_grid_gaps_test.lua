@@ -217,7 +217,7 @@ do
 
     local fx = Build({ atlases = "all", state = "typical" })
     local UI = fx.ns.UI
-    local function Rhythm() return W.Allow({ { "progress: no gaps", "the fixture's three stat cells sit side by side" } }) end
+    local function Rhythm() return W.Allow({ { "progress: no gaps", "the fixture's three cells sit side by side" } }) end
     eq(#G.Judge("layout", fx.page, UI, nil, Rhythm()), 0, "a gridded page passes")
     local stale = W.Allow({ { "layout", "seeded" } })
     ok(Has(G.Judge("layout", fx.page, UI, stale, Rhythm()), "stale exemption layout"))

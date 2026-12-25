@@ -47,11 +47,11 @@ eq(win.RestorePosition, nil, "the hub owns the position")
 ok(hub.settings:IsShown(), "the title gear"); eq(win.settings, nil, "no gear on the page")
 eq(R.building, true, "opening Reputation starts the index"); eq(win.model.indexing, true, "the model built meanwhile says the index is building")
 eq(win.model.loading, nil, "and keeps the page's own loading state")
-local factions = ns.UI.Panel(hub.pageHost, { slot = { 6, 6, 2, 4 }, title = "Factions", scroll = true })
+
 Hub.Open("helpers"); eq(Hub.Current(), "helpers")
-R.UI.FillHubFactions(factions)
-eq(factions.empty.heading:GetText(), "Loading factions...", "the Factions panel says the index is building")
-eq(R.HubCell().detail, "Loading quests", "the cell says so too"); eq(R.HubCell().detail2, nil)
+
+
+
 eq(S.spec.hub.helper.state(), "Loading quests", "and the helper state")
 local indexRefreshes, realRefresh = 0, Hub.Refresh
 Hub.Refresh = function(...) indexRefreshes = indexRefreshes + 1; return realRefresh(...) end
@@ -61,9 +61,9 @@ Hub.Refresh = realRefresh
 eq(R.building, false, "the index is built")
 eq(builds, 1, "the index done with Tracking current builds the model once in the background")
 eq(indexRefreshes, 1, "and refreshes the hub once")
-R.UI.FillHubFactions(factions)
-eq(factions.empty:IsShown(), false, "the factions appear"); ok(#factions.rows > 0)
-factions:Hide()
+
+
+
 Hub.Open("reputation")
 h.Flush()
 ok(win.model and win.model.byId[576], "the index build renders the model")
@@ -201,7 +201,6 @@ do
     eq(R.outdated, true, "the model is outdated")
     eq(R.HubCount(), "4", "the rail count keeps the last model while outdated")
     eq(spec.helper.state(), "4 to pick up", "so does the Helpers state")
-    ok(R.HubFactions(12), "and the Factions list"); eq(R.HubCell().value, "4 quests", "and the To pick up cell")
     eq(starts, startsBefore, "no index start from a hub function"); eq(ensures, 0)
     R.index = index
 

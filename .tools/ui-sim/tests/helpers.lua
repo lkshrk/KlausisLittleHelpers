@@ -78,3 +78,36 @@ K.Test("a confirmation runs the answer that was clicked", function()
     K.Equal("yes, no", table.concat(answers, ", "), "answers")
     K.True(not _G.StaticPopup_Visible("KLH_SIM_CONFIRM"), "the dialog stays open")
 end)
+
+K.Test("a value can be copied from a popup", function()
+    K.Later(function() _G.StaticPopup_Hide("KLH_SIM_COPY") end)
+    K.True(KLH.UI.CopyText("KLH_SIM_COPY", { text = "Copy this", value = "132834" }), "the popup did not open")
+    local dialog = _G[_G.StaticPopup_Visible("KLH_SIM_COPY")]
+    local box = dialog.EditBox or dialog.editBox or _G[dialog:GetName() .. "EditBox"]
+    K.Equal("132834", box:GetText(), "text to copy")
+    box:GetScript("OnEscapePressed")(box)
+    K.True(not _G.StaticPopup_Visible("KLH_SIM_COPY"), "Escape does not close the popup")
+end)
+
+K.Test("names typed into a settings list are added and removed", function()
+    K.Later(function() KLH.RunCommand("mailkeep remove sender Simone") end)
+    KLH.OpenOptions(KLH.OptionsPageId("MailKeep"))
+    K.Pump(0.5)
+    local list
+    for _, frame in ipairs(K.Walk(KLHHubWindow)) do
+        if not list and frame:GetObjectType() == "EditBox" then list = frame end
+    end
+    K.True(list, "no text box on the Mail page")
+    list:SetFocus()
+    list:SetText("Simone")
+    local changed = list:GetScript("OnTextChanged")
+    if changed then changed(list, true) end
+    list:GetScript("OnEnterPressed")(list)
+    K.Pump(0.2)
+    local senders = KLH.MailKeep.Store().senders
+    K.Equal("Simone", senders[#senders], "sender added")
+    for _, frame in ipairs(K.Walk(KLHHubWindow)) do
+        if frame.entry == "Simone" then frame.remove:GetScript("OnClick")(frame.remove, "LeftButton") break end
+    end
+    K.True(senders[#senders] ~= "Simone", "the remove button leaves the sender")
+end)

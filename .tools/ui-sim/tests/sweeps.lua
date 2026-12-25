@@ -82,3 +82,18 @@ K.Test("every button on every page can be clicked", function()
     end
     K.True(clicked >= 60, "only " .. clicked .. " buttons")
 end)
+
+K.Test("everything on every page can be hovered", function()
+    K.Later(function() KLH.Hub.Open("features") end)
+    K.EnableBossNotes(true)
+    for _, section in ipairs(KLH.Hub.Sections()) do
+        KLH.Hub.Open(section.id)
+        K.Pump(0.5)
+        K.True(K.HoverAll(KLHHubWindow, "hover on " .. section.id) > 5, section.id .. ": hardly anything reacts")
+    end
+    for _, page in ipairs({ "general", "qol", KLH.OptionsPageId("MailKeep") }) do
+        KLH.OpenOptions(page)
+        K.Pump(0.3)
+        K.HoverAll(KLHHubWindow, "hover on settings " .. page)
+    end
+end)

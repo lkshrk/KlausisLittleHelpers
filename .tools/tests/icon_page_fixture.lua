@@ -1,4 +1,4 @@
-local CORE = { "Palette", "Textures", "Style", "Button", "IconButton", "ScrollArea", "ScrollBar", "ZoneHeader", "HideToggle", "EmptyState", "Window",
+local CORE = { "Palette", "Textures", "Style", "IconButton", "ScrollArea", "ScrollBar", "ZoneHeader", "HideToggle", "EmptyState", "Window",
     "ProgressBar", "Grid", "TitleBand", "Panel", "TwoLineRow", "FilterButton", "Menu", "SearchBox", "CopyText" }
 local FILES = { "Data", "Index", "UI/Grid", "UI/Page", "IconSearch" }
 local SPELL, ITEM = 1, 2

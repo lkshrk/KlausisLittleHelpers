@@ -1,5 +1,5 @@
-local CORE = { "Palette", "Textures", "Style", "Button", "IconButton", "ScrollArea", "ProgressBar", "ZoneHeader", "EmptyState",
-    "HideToggle", "Window", "Grid", "TitleBand", "ColumnHeader", "Panel", "TwoLineRow", "StatCell", "FactLine" }
+local CORE = { "Palette", "Textures", "Style", "IconButton", "ScrollArea", "ProgressBar", "ZoneHeader", "EmptyState",
+    "HideToggle", "Window", "Grid", "TitleBand", "ColumnHeader", "Panel", "TwoLineRow", "FactLine" }
 local STRETCH = "UIMenuButtonStretchTemplate"
 local READY = { typical = 4, sparse = 0, full = 12, variant = 4 }
 local FACTIONS = { typical = 6, sparse = 1, full = 15, variant = 8 }
@@ -62,17 +62,15 @@ local function Panels(page, UI)
     factions:AddTool("reset", Tool(UI, page, "reset"))
     factions:SetFooter("Kept per character")
 
-    local data = {
-        { title = "Books", value = "31 / 40", cur = 31, max = 40, ticks = { 0.25, 0.5, 0.625, 0.875 }, detail = "4 more to next reward" },
-        { title = "Reputation", value = "5", cur = 5, max = 12, detail = "quests to pick up", detail2 = "2 in progress", section = "reputation" },
-        { title = "Stops", value = "9", detail = "on the route" },
-    }
     page.cells = {}
-    for i, d in ipairs(data) do
-        page.cells[i] = UI.StatCell(progress:Body())
-        page.cells[i]:SetCell(d)
+    local width = math.floor((progress:BodyWidth() - 2 * UI.Grid.GUTTER) / 3)
+    for i = 1, 3 do
+        local cell = CreateFrame("Frame", nil, progress:Body())
+        cell.gridName = "cell" .. i
+        cell:SetSize(width, progress:BodyHeight())
+        cell:SetPoint("TOPLEFT", progress:Body(), "TOPLEFT", UI.Grid.INSET + (i - 1) * (width + UI.Grid.GUTTER), 0)
+        page.cells[i] = cell
     end
-    progress:Cells(page.cells)
     page.panels = { ready, progress, running, factions }
     return ready, running, factions
 end
