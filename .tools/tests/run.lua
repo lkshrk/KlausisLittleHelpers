@@ -72,6 +72,9 @@ local function NewEnv()
         if not target.Numbers and path ~= "Core/Numbers.lua" then
             assert(loadfile("Core/Numbers.lua"))("KlausisLittleHelpers", target)
         end
+        if not target.Reputation and path ~= "Core/Reputation.lua" and path ~= "Core/Plain.lua" then
+            assert(loadfile("Core/Reputation.lua"))("KlausisLittleHelpers", target)
+        end
         if not target.Bags and path ~= "Core/Bags.lua" and path ~= "Core/Plain.lua" then
             assert(loadfile("Core/Bags.lua"))("KlausisLittleHelpers", target)
         end

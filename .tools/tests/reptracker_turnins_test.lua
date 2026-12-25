@@ -185,3 +185,12 @@ eq(value, 300, "two full sets"); eq(left[274895], 0); eq(left[20560], 0)
 eq(T.Value(marks, { [20558] = 6, [20559] = 6, [20560] = 6, [274895] = 2 }, 0, {}), 0, "no set without the extra item")
 local learnedMarks = T.Build({ { id = 8385, rep = 150, items = { 20560, 20559, 20558 } } }, ns.Data.RepTurnInCounts, { [8385] = { [274895] = 4 } }, {})
 eq(learnedMarks[1].items[4][2], 4, "a learned count wins over the extra count")
+
+local percent = ns.Reputation.BonusPercent
+ns.Reputation.BonusPercent = function() return 10 end
+local raised = only(96246)[1]
+eq(raised.rep, 110, "a hand-in not done yet counts Diplomat")
+eq(T.RepOf(raised, { [96246] = { rep = 110, bonus = 10 } }), 110, "a measured amount already holds the bonus")
+eq(T.RepOf(raised, { [96246] = { rep = 100, bonus = 0 } }), 110, "measured before the talent")
+eq(T.Build({ { id = 1, rep = 5, items = { 9 } } }, { [1] = { [9] = 3, rep = 150 } }, {}, {})[1].rep, 165, "a listed amount counts it too")
+ns.Reputation.BonusPercent = percent

@@ -24,6 +24,7 @@ local function ObservedRep(observed, row)
     local t = observed and observed.writRep and observed.writRep[row.tier]
     local rep = t and t.rep
     if type(rep) ~= "number" or t.base ~= row.rep then return nil end
+    if not t.plain and ns.Reputation.BonusPercent() > 0 then return nil end
     local floored = math.floor(rep / REP_STEP) * REP_STEP
     if floored > 0 then return floored end
 end
@@ -105,7 +106,7 @@ function W.Observe(store, event)
         store.writRep[event.tier] = t
         local rep = event.rep
         if Plausible(rep, event.rowRep) or t.unconfirmed == rep then
-            t.rep, t.base, t.unconfirmed = rep, event.rowRep, nil
+            t.rep, t.base, t.unconfirmed, t.plain = rep, event.rowRep, nil, true
         else
             t.unconfirmed = rep
         end
@@ -295,7 +296,10 @@ function Learner:Settle(standing, expired, out)
     local rep = W.SettleWrit(t, Current(standing))
     if rep then
         self.turnedIn = nil
-        out[#out + 1] = { kind = "writ", tier = t.tier, rep = rep, rowRep = t.rowRep }
+        local _, known = ns.Reputation.BonusPercent()
+        if known then
+            out[#out + 1] = { kind = "writ", tier = t.tier, rep = ns.Reputation.WithoutBonus(rep), rowRep = t.rowRep }
+        end
     elseif expired then
         self.turnedIn = nil
     end

@@ -39,7 +39,7 @@ end
 local function add(out, byKey, quest, entry, learnedFor)
     local items, unknown = itemsOf(quest, entry, learnedFor)
     if #items == 0 then return end
-    local rep = number(entry and entry.rep) or quest.rep
+    local rep = ns.Reputation.WithBonus(number(entry and entry.rep) or quest.rep)
     local key = mergeKey(items, rep)
     local found = byKey[key]
     if found then
@@ -67,7 +67,7 @@ function T.RepOf(t, observed)
     for _, questID in ipairs(t.quests) do
         local seen = observed and observed[questID]
         local rep = type(seen) == "table" and number(seen.rep)
-        if rep and rep > 0 then return rep end
+        if rep and rep > 0 then return ns.Reputation.Rescale(rep, number(seen.bonus)) end
     end
     return t.rep
 end

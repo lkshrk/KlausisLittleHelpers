@@ -182,9 +182,11 @@ function S.TurnedIn(store, rt, questID, factionID, baseRep, standing, now)
         local f = factionEntry(session, factionID)
         f.turnInGain = f.turnInGain + sum
     end
+    local bonus, known = ns.Reputation.BonusPercent()
     rt.pending = rt.pending or {}
     rt.pending[#rt.pending + 1] = {
         questID = questID, factionID = factionID, baseRep = baseRep, standing = standing, at = now, sum = sum,
+        bonus = known and bonus or nil,
     }
 end
 
@@ -197,7 +199,7 @@ function S.Settle(store, rt, now)
         if now - p.at < WINDOW then
             kept[#kept + 1] = p
         elseif p.sum > 0 and ns.RepTrackerLogic.Plausible(p.sum, p.baseRep) then
-            store.observed[p.questID] = { rep = p.sum }
+            store.observed[p.questID] = { rep = p.sum, bonus = p.bonus }
         elseif p.sum == 0 then
             store.observed[p.questID] = { rep = 0, standing = p.standing }
         end

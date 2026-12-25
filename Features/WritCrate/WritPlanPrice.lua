@@ -119,10 +119,11 @@ local function MarketSources(input)
     local cands = ns.WritState.BuildCandidates(input)
     local writs, crates = {}, {}
     for _, c in ipairs(cands.writs) do
-        if (c.rep or 0) > 0 then
-            writs[#writs + 1] = { unit = c.cost / c.rep, ids = { c.ref.writID, c.ref.itemID }, name = P.WritName(c.ref),
+        local rep = ns.Reputation.WithBonus(c.rep or 0)
+        if rep > 0 then
+            writs[#writs + 1] = { unit = c.cost / rep, ids = { c.ref.writID, c.ref.itemID }, name = P.WritName(c.ref),
                 components = { { itemID = c.ref.writID, cost = input.prices[c.ref.writID] },
-                    { itemID = c.ref.itemID, cost = input.prices[c.ref.itemID] * (c.ref.qty or 1) } }, gain = c.rep }
+                    { itemID = c.ref.itemID, cost = input.prices[c.ref.itemID] * (c.ref.qty or 1) } }, gain = rep }
         end
     end
     for _, c in ipairs(cands.crates) do

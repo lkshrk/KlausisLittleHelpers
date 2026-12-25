@@ -1,3 +1,4 @@
+addon("Core/Reputation.lua")
 addon("Features/RepTracker/RepTrackerLogic.lua")
 addon("Features/RepTracker/RepTrackerState.lua")
 local S = ns.RepTrackerState
@@ -55,7 +56,15 @@ local st3, rt3 = {}, rtNew()
 S.Start(st3, 0); S.QuestDialog(rt3, 10); S.Gain(st3, rt3, 576, 100, 10.5, true)
 eq(st3.session.faction, nil, "a quest gain never sets the faction")
 S.TurnedIn(st3, rt3, 96246, 576, 100, 22000, 11); S.Settle(st3, rt3, 14)
-eq(st3.session.factions[576].turnInGain, 100); eq(st3.observed[96246].rep, 100)
+eq(st3.session.factions[576].turnInGain, 100); eq(st3.observed[96246].rep, 100); eq(st3.observed[96246].bonus, 0, "the bonus at the time is kept")
+do
+    local percent, unread, seen = ns.Reputation.BonusPercent, {}, {}
+    ns.Reputation.BonusPercent = function() return 0, false end
+    S.Start(unread, 0); S.QuestDialog(seen, 10); S.TurnedIn(unread, seen, 96246, 576, 100, 22000, 11)
+    S.Gain(unread, seen, 576, 110, 11.5, true); S.Settle(unread, seen, 14)
+    eq(unread.observed[96246].rep, 110); eq(unread.observed[96246].bonus, nil, "an unread bonus is not saved as none")
+    ns.Reputation.BonusPercent = percent
+end
 eq(st3.session.factions[576].gain, 100, "turn-in gains are part of the gain")
 S.QuestDialog(rt3, 20); S.TurnedIn(st3, rt3, 8466, 576, 50, 41500, 21); S.Settle(st3, rt3, 24)
 eq(st3.observed[8466].rep, 0); eq(st3.observed[8466].standing, 41500, "a zero hand-in records the cap")

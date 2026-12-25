@@ -224,7 +224,7 @@ local c = ns.RepFinderLogic.Chain(101, R.ChainContext(ns.Data.RepFactions[6]))
 eq(#c, 2); eq(c[1].name, "Pouches"); eq(c[2].state, "current")
 eq(#ns.RepFinderLogic.Chain(100, R.ChainContext(ns.Data.RepFactions[6])), 2, "next in chain is followed")
 eq(c[1].rep, 150, "chain steps carry their rep to the faction"); eq(c[2].rep, 100)
-eq(R.StepRep(102, 576), 75, "a completed quest keeps its rep"); eq(R.StepRep(999, 576), nil, "no Questie data, no rep")
+eq(R.BaseRep(102, 576), 75, "a completed quest keeps its rep"); eq(R.BaseRep(999, 576), nil, "no Questie data, no rep")
 
 db[105] = { name = "Started", reputationReward = { { 576, 20 } }, requiredMinRep = { 576, 3000 } }
 states[105] = 2
@@ -356,30 +356,35 @@ db[144] = { name = "Net loss", reputationReward = { { 576, -500 }, { 576, 100 },
 local net = R.Record(144, 576, {})
 eq(net.rep, 0, "a net loss in the faction itself never makes rep negative")
 eq(#net.losses, 1); eq(net.losses[1].id, 576); eq(net.losses[1].amount, 400, "it is listed as a loss of the net amount")
-local stepRep, stepLosses = R.StepRep(140, 576)
+local stepRep, stepLosses = R.BaseRep(140, 576)
 eq(stepRep, 25); eq(stepLosses[1].id, 92); eq(stepLosses[1].amount, 100, "a step lists losses to other factions")
-eq(R.StepRep(141, 576), 15, "a step sums its own-faction entries")
-local netRep, netLosses = R.StepRep(144, 576)
+eq(R.BaseRep(141, 576), 15, "a step sums its own-faction entries")
+local netRep, netLosses = R.BaseRep(144, 576)
 eq(netRep, -400, "a step's net loss to the faction stays negative"); eq(netLosses, nil, "and is not listed as a loss")
-eq(R.StepRep(140, 92), -100, "the rep is to the faction asked for")
+eq(R.BaseRep(140, 92), -100, "the rep is to the faction asked for")
 db[145] = { name = "Outside" }
-eq(R.StepRep(145, 576), 0, "a Questie quest without a reward gives 0")
+eq(R.BaseRep(145, 576), 0, "a Questie quest without a reward gives 0")
 ns.Data.RepQuestFixes[146] = { quest = { name = "Fix without reward", npc = 8001 } }
-eq(R.StepRep(146, 576), nil, "a fix-only quest without a reward has no data")
+eq(R.BaseRep(146, 576), nil, "a fix-only quest without a reward has no data")
 ns.Data.RepQuestFixes[147] = { rep = { { 576, 60 } }, quest = { name = "Fix with reward", npc = 8001 } }
-eq(R.StepRep(147, 576), 60, "a fix-only quest's reward counts")
+eq(R.BaseRep(147, 576), 60, "a fix-only quest's reward counts")
 ns.Data.RepFactions[6].notLive = { { 140, 141 } }
-eq(R.StepRep(140, 576), nil, "a notLive quest has no data"); eq(R.StepRep(144, 576), -400)
+eq(R.BaseRep(140, 576), nil, "a notLive quest has no data"); eq(R.BaseRep(144, 576), -400)
 local ctxRep = R.ChainContext(ns.Data.RepFactions[6]).rep
-eq(ctxRep(140), nil, "the chain context's rep skips notLive quests like StepRep")
+eq(ctxRep(140), nil, "the chain context's rep skips notLive quests like BaseRep")
 ns.Data.RepFactions[6].notLive = nil
 eq(ctxRep(140), nil, "a context answers each quest once per build")
 ctxRep = R.ChainContext(ns.Data.RepFactions[6]).rep
 for _, id in ipairs({ 102, 140, 144, 145, 146, 147, 999 }) do
     local a, al = ctxRep(id)
-    local b, bl = R.StepRep(id, 576)
-    eq(a, b, "the chain context's rep matches StepRep for " .. id); eq(al and al[1].amount, bl and bl[1].amount)
+    local b, bl = R.BaseRep(id, 576)
+    eq(a, b, "the chain context's rep matches BaseRep for " .. id); eq(al and al[1].amount, bl and bl[1].amount)
 end
+local percent = ns.Reputation.BonusPercent
+ns.Reputation.BonusPercent = function() return 10 end
+eq(R.Record(147, 576, {}).rep, 66, "a quest's rep counts Diplomat"); eq(R.BaseRep(147, 576), 60, "the base stays the base")
+eq(R.ChainContext(ns.Data.RepFactions[6]).rep(147), 66, "a chain step's rep counts it too")
+ns.Reputation.BonusPercent = percent
 db[142] = { name = "Listed", reputationReward = { { 576, 10 } } }
 db[143] = { name = "Listed done", reputationReward = { { 576, 10 } } }
 h.done[143] = true

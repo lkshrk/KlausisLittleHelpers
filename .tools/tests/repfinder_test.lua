@@ -323,7 +323,7 @@ eq(R.view.expanded[100], nil, "and the other open chain collapses")
 local kinds = {}
 for i, st in ipairs(win.page.steps) do kinds[i] = st.markKind end
 eq(table.concat(kinds, ","), "done,current,todo,gate", "the markers follow the real model")
-eq(win.page.steps[1].rep.text, "+" .. R.StepRep(160, 576), "a done step's rep comes from R.StepRep"); eq(win.page.steps[1].rep.text, "+50")
+eq(win.page.steps[1].rep.text, "+" .. R.BaseRep(160, 576), "a done step's rep comes from R.BaseRep"); eq(win.page.steps[1].rep.text, "+50")
 local gated = win.page.steps[4]
 ok(gated.step.gateReason, "the own gate carries its reason")
 env.Fire(gated, "OnEnter"); eq(env.tooltip.lines[2].left, gated.step.gateReason, "the lock's tooltip names the gate"); env.Fire(gated, "OnLeave")

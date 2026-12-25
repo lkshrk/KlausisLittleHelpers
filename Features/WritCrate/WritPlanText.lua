@@ -27,7 +27,7 @@ local function QuestTodo(q)
 end
 
 local function QuestGain(q, mode)
-    return ("+%s %s"):format(P.FormatNumber(mode == "favor" and q.favor or q.rep), mode == "favor" and "Favor" or "rep")
+    return ("+%s %s"):format(P.FormatNumber(mode == "favor" and q.favor or ns.Reputation.WithBonus(q.rep)), mode == "favor" and "Favor" or "rep")
 end
 
 function P.QuestLine(q, mode)
@@ -36,7 +36,7 @@ end
 
 function P.QuestRef(q, mode)
     local title = ns.WritQuests.Title(q)
-    local gain = ("+%s %s"):format(P.FormatNumber(mode == "favor" and q.favor or q.rep), mode == "favor" and "Favor" or "reputation")
+    local gain = ("+%s %s"):format(P.FormatNumber(mode == "favor" and q.favor or ns.Reputation.WithBonus(q.rep)), mode == "favor" and "Favor" or "reputation")
     local lines = { { left = title, gold = true }, { left = gain }, { left = (QuestTodo(q):gsub("^%l", string.upper)) } }
     if q.inLog == false and q.need > 0 then
         lines[#lines + 1] = { left = "Accept it first: only hand-ins made while it is in your log are sure to count.", grey = true }
@@ -212,7 +212,7 @@ function P.PlanLines(r, o, title)
     end
     stat("Gain", ("+%s %s"):format(P.FormatNumber(plan.gain or 0), unit))
     for _, q in ipairs(plan.quests or {}) do
-        stat("  " .. ns.WritQuests.Title(q), ("+%s"):format(P.FormatNumber(r.mode == "favor" and q.favor or q.rep)))
+        stat("  " .. ns.WritQuests.Title(q), ("+%s"):format(P.FormatNumber(r.mode == "favor" and q.favor or ns.Reputation.WithBonus(q.rep))))
         lines[#lines].quest = P.QuestRef(q, r.mode)
     end
     local pc = r.priceCheck

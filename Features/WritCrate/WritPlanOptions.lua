@@ -14,9 +14,50 @@ local LEVELS = { 0, 0.05, 0.1, 0.2, 0.4 }
 
 local BUY_PENALTY = 1e7
 
-local function RepPlan(S, writs, target, receipts, pending, crates)
+local function BasePlan(S, writs, target, receipts, pending, crates)
     if pending and #pending > 0 then return ns.WritQuests.RepPlan(S, writs, target, receipts, pending, crates) end
     return S.RepPlan(writs, target, receipts)
+end
+
+local function LineGain(line)
+    local count = line.count or 1
+    return count > 0 and ns.Reputation.WithBonus(line.gain / count) * count or 0
+end
+
+local function RaisedGain(plan)
+    local gain = 0
+    for _, line in ipairs(plan.lines) do
+        if line.kind ~= "crate" then gain = gain + LineGain(line) end
+    end
+    for _, q in ipairs(plan.quests or {}) do gain = gain + ns.Reputation.WithBonus(q.rep) end
+    return gain
+end
+
+local function Raise(plan, target)
+    if ns.Reputation.BonusPercent() == 0 then return plan end
+    plan.gain, plan.target = RaisedGain(plan), target
+    plan.short = math.max(0, target - plan.gain)
+    for _, line in ipairs(plan.lines) do
+        if line.kind ~= "crate" then line.gain = LineGain(line) end
+    end
+    return plan
+end
+
+local ROUNDING_TRIES = 4
+
+-- Each hand-in loses a fraction to rounding, so the base target grows until the real one is covered.
+local function RepPlan(S, writs, target, ...)
+    local percent = ns.Reputation.BonusPercent()
+    if percent == 0 then return BasePlan(S, writs, target, ...) end
+    local base = math.ceil(target * 100 / (100 + percent))
+    local plan
+    for _ = 1, ROUNDING_TRIES do
+        plan = BasePlan(S, writs, base, ...)
+        local missing = target - RaisedGain(plan)
+        if missing <= 0 or plan.short > 0 then break end
+        base = base + math.max(1, missing)
+    end
+    return plan
 end
 
 function P.FewestBuys(S, writs, target, receipts, pending, crates)
@@ -122,7 +163,8 @@ function P.CheapestAt(r, prices, settings)
     local cands = ns.WritState.BuildCandidates(input)
     local plan = CheapestPlan(r, input, cands, settings or Settings())
     if not plan or #plan.lines == 0 then return nil end
-    return P.RepriceLines(plan, prices, input, BundlesOf(cands))
+    plan = P.RepriceLines(plan, prices, input, BundlesOf(cands))
+    return r.mode == "favor" and plan or Raise(plan, r.target)
 end
 
 function P.Unit(plan)
@@ -137,10 +179,11 @@ local function RepOptions(r, settings, pick)
         local copy = {}
         for k, v in pairs(plan) do copy[k] = v end
         local tied = S.Tiebreak(copy, cands.writs, level)
-        options[#options + 1] = { level = level, plan = P.RepriceLines(tied, input.prices, input, r.bundleOf) }
+        if RaisedGain(tied) < r.target and RaisedGain(plan) >= r.target then tied = plan end
+        options[#options + 1] = { level = level, plan = Raise(P.RepriceLines(tied, input.prices, input, r.bundleOf), r.target) }
     end
     local fewest = P.FewestBuys(S, cands.writs, r.target, receipts, input.quests, cands.crates)
-    local buys = { level = -1, kind = "buys", plan = P.RepriceLines(fewest, input.prices, input, r.bundleOf) }
+    local buys = { level = -1, kind = "buys", plan = Raise(P.RepriceLines(fewest, input.prices, input, r.bundleOf), r.target) }
     SetOptions(r, options, buys, pick)
 end
 

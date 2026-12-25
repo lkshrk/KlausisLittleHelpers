@@ -161,6 +161,7 @@ function R.WatchEvents()
     ns.QuestItemCounts.OnProgress(function(_, _, changed)
         if changed then QueueRefresh() end
     end)
+    ns.Reputation.OnBonusChanged(QueueRefresh)
     local events = CreateFrame("Frame")
     for _, event in ipairs(EVENTS) do events:RegisterEvent(event) end
     events:SetScript("OnEvent", function(_, event, ...)

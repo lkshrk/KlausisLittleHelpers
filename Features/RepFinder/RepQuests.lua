@@ -49,7 +49,7 @@ function RepQuests.Repeatables(factionID)
     local fixes = ns.Data.RepQuestFixes
     for _, id in ipairs(R.index[factionID] or {}) do
         ns.Async.Yield()
-        local rep = R.StepRep(id, factionID)
+        local rep = R.BaseRep(id, factionID)
         local entry = rep and rep > 0 and R.Static(id)
         local shared = entry and ns.RepFinderLogic.SharedFrom(factionID, entry.data[F_REP])
         if entry and not shared and (tonumber(entry.data[F_FLAGS]) or 0) % 2 == 1 and R.State(id) ~= "excluded" then

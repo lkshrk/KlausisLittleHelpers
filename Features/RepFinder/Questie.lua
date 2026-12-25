@@ -225,11 +225,11 @@ local function NextId(data)
     return type(nextId) == "number" and nextId ~= 0 and nextId or nil
 end
 
-local function SumRep(rewards, factionId)
+local function SumRep(rewards, factionId, base)
     local rep, losses = 0, nil
     for _, reward in ipairs(rewards or {}) do
         if reward[1] == factionId then
-            rep = rep + reward[2]
+            rep = rep + (base and reward[2] or ns.Reputation.WithBonus(reward[2]))
         elseif type(reward[2]) == "number" and reward[2] < 0 then
             losses = losses or {}
             losses[#losses + 1] = { id = reward[1], amount = -reward[2] }
@@ -238,17 +238,17 @@ local function SumRep(rewards, factionId)
     return rep, losses
 end
 
-local function StepRepFor(id, faction, factionId)
+local function StepRepFor(id, faction, factionId, base)
     if faction and not ns.RepFinderLogic.IsLive(faction, id) then return nil end
     local entry = R.Static(id)
     if not entry or (not entry.inQuestie and entry.data[F_REP] == nil) then return nil end
-    return SumRep(entry.data[F_REP], factionId)
+    return SumRep(entry.data[F_REP], factionId, base)
 end
 
 R.StepRepFor = StepRepFor
 
-function R.StepRep(id, factionId)
-    return StepRepFor(id, ns.RepFinderLogic.FactionById(factionId), factionId)
+function R.BaseRep(id, factionId)
+    return StepRepFor(id, ns.RepFinderLogic.FactionById(factionId), factionId, true)
 end
 
 function R.Record(id, factionId, inSet, kind, text)
