@@ -42,8 +42,63 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITLEAKS_VERSION: 8.30.1
 
+  ui-sim:
+    strategy:
+      fail-fast: false
+      matrix:
+        client: [forever, retail]
+    name: ui-sim (${{ matrix.client }})
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    env:
+      CLIENT: ${{ matrix.client }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Hash what this client loads
+        id: inputs
+        run: |
+          hash="$(python3 -I scripts/ui-sim-inputs.py "$CLIENT")"
+          echo "hash=$hash" >> "$GITHUB_OUTPUT"
+      # Starting the workflow by hand always tests both clients.
+      - name: Look for a passed run of the same files
+        id: passed
+        if: github.event_name != 'workflow_dispatch'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ui-sim-passed
+          key: ui-sim-passed-${{ matrix.client }}-${{ steps.inputs.outputs.hash }}
+          lookup-only: true
+      - name: Install rsync, Subversion and the simulator's libraries
+        if: steps.passed.outputs.cache-hit != 'true'
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends rsync subversion libasound2t64 libbrotli1 libicu78
+      - name: Fetch libraries
+        if: steps.passed.outputs.cache-hit != 'true'
+        run: scripts/libs.sh
+      - name: Cache the simulator
+        if: steps.passed.outputs.cache-hit != 'true'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cache/klh/ui-sim/home
+            ~/.cache/klh/ui-sim/wow-ui-sim-*
+          key: ui-sim-${{ matrix.client }}-${{ hashFiles('scripts/ui-sim.sh') }}
+      - name: Set up the simulator
+        if: steps.passed.outputs.cache-hit != 'true'
+        run: scripts/ui-sim.sh setup "$CLIENT"
+      - name: Test in the simulated client
+        if: steps.passed.outputs.cache-hit != 'true'
+        run: scripts/ui-sim.sh test "$CLIENT" && date > ui-sim-passed
+      - name: Remember the passed run
+        if: steps.passed.outputs.cache-hit != 'true' && github.event_name != 'workflow_dispatch'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ui-sim-passed
+          key: ui-sim-passed-${{ matrix.client }}-${{ steps.inputs.outputs.hash }}
+
   package:
-    needs: check
+    needs: [check, ui-sim]
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     steps:

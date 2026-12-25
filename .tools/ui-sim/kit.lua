@@ -1,0 +1,110 @@
+KLHSim = {}
+local K = KLHSim
+local errors = {}
+
+A_Admin.SetManualClock(0)
+-- The simulator gives plain frames this button method; the game does not.
+getmetatable(CreateFrame("Frame")).__index.SetEnabled = nil
+
+seterrorhandler(function(err)
+    local text = tostring(err)
+    if text:gsub("KlausisLittleHelpers/tests/", ""):find("KlausisLittleHelpers", 1, true) then errors[#errors + 1] = text end
+end)
+
+function K.Errors()
+    local list = table.concat(errors, "\n")
+    errors = {}
+    return list
+end
+
+function K.Pump(seconds)
+    for _ = 1, math.ceil((seconds or 1) / 0.05) do A_Admin.AdvanceTime(0.05) end
+end
+
+function K.True(value, what)
+    if not value then error(what, 2) end
+end
+
+function K.Equal(expected, actual, what)
+    if expected ~= actual then
+        error(("%s: expected %s, got %s"):format(what, tostring(expected), tostring(actual)), 2)
+    end
+end
+
+function K.Clean(what)
+    local found = K.Errors()
+    if found ~= "" then error(what .. ": " .. found, 2) end
+end
+
+local stubs, cleanups = {}, {}
+
+function K.Stub(owner, key, value)
+    stubs[#stubs + 1] = { owner, key, owner[key] }
+    owner[key] = value
+end
+
+--- Runs fn when the test ends, also when it fails; the last one added runs first.
+function K.Later(fn)
+    cleanups[#cleanups + 1] = fn
+end
+
+--- Whether a visible page title below the frame reads exactly this.
+function K.ShowsTitle(frame, text)
+    for _, region in ipairs({ frame:GetRegions() }) do
+        if region:IsObjectType("FontString") and region:IsVisible() and region:GetText() == text
+            and select(2, region:GetFont()) > 13 then return true end
+    end
+    for _, child in ipairs({ frame:GetChildren() }) do
+        if child:IsVisible() and K.ShowsTitle(child, text) then return true end
+    end
+    return false
+end
+
+--- A test that cleans up and puts stubbed functions back even when it fails.
+function K.Test(name, fn)
+    test(name, function()
+        K.Errors()
+        local ok, err = pcall(fn)
+        local undo = cleanups
+        cleanups = {}
+        for i = #undo, 1, -1 do
+            local cleaned, problem = pcall(undo[i])
+            if ok and not cleaned then ok, err = false, problem end
+        end
+        for i = #stubs, 1, -1 do stubs[i][1][stubs[i][2]] = stubs[i][3] end
+        stubs = {}
+        if not ok then error(err, 0) end
+        K.Clean(name)
+    end)
+end
+
+--- Lines printed to chat while fn runs.
+function K.Printed(fn)
+    local lines, original = {}, print
+    print = function(...) lines[#lines + 1] = tostring((...)) end
+    local ok, err = pcall(fn)
+    print = original
+    if not ok then error(err, 0) end
+    return table.concat(lines, "\n")
+end
+
+function K.EnableBossNotes(on)
+    KLH.GetSettings("BossNotes").enabled = on
+    KLH.ApplyFeature("BossNotes")
+    K.Pump(0.5)
+end
+
+function K.Open(page)
+    local settings = page:match("^settings%-(.+)$")
+    if page:find("^bossnotes") or settings == "bossnotes" then K.EnableBossNotes(true) end
+    if settings then
+        KLH.OpenOptions(settings == "bossnotes" and KLH.OptionsPageId("BossNotes") or settings)
+    else
+        KLH.Hub.Open((page:gsub("%-window$", "")))
+    end
+    K.Pump(2)
+    if page == "bossnotes-window" then
+        KLH.RunCommand("notes show")
+        K.Pump(0.5)
+    end
+end

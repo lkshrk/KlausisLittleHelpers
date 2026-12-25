@@ -35,7 +35,7 @@ R.UI.FillHubFactions(panel)
 eq(panel.count:GetText(), "2 starred"); eq(panel.empty:IsShown(), false)
 local row = panel.rows[1]
 eq(row.fm.faction.id, 9003); eq(row:GetWidth(), panel:BodyWidth()); eq(row:GetWidth(), 368)
-eq(row.name:GetWidth(), 130); eq(row.standing.points[1][4], 166); eq(row.count.points[1][4], 255); eq(row.bar.points[1][4], 166)
+eq(row.name:GetWidth(), 160); eq(row.standing.points[1][4], 194); eq(row.count.points[1][4], 271); eq(row.bar.points[1][4], 194)
 eq(panel.rows[3].text:GetText(), "Most to pick up", "starred rows, then the group label")
 eq(panel.rows[3].stackX, UI.Layout.LABEL_X - UI.Grid.INSET)
 ns.Hub.Open("reputation"); fx.env.Fire(panel.rows[4], "OnClick"); eq(ns.Hub.Current(), "reputation")
@@ -102,9 +102,9 @@ eq(panel.empty:IsShown(), false, "an outdated model keeps its rows"); ok(#panel.
 R.outdated = false
 
 local over = R.UI.FactionRow(fx.win, {})
-eq(over:GetWidth(), 384, "the overview row keeps its width"); eq(over.name:GetWidth(), 146); eq(over.standing.points[1][4], 182)
-over:SetRowWidth(344); eq(over.name:GetWidth(), 106); eq(over.standing.points[1][4], 142)
-over:SetRowWidth(500); eq(over:GetWidth(), 384, "a wider width lays out as 384"); eq(over.name:GetWidth(), 146)
+eq(over:GetWidth(), 384, "the overview row keeps its width"); eq(over.name:GetWidth(), 176); eq(over.standing.points[1][4], 210)
+over:SetRowWidth(344); eq(over.name:GetWidth(), 136); eq(over.standing.points[1][4], 170)
+over:SetRowWidth(500); eq(over:GetWidth(), 384, "a wider width lays out as 384"); eq(over.name:GetWidth(), 176)
 ok(not pcall(over.SetRowWidth, over, 300), "a width under 344 is refused")
 over:SetRowWidth(368); over:Update(model.factions[1], false)
 local env = fx.env

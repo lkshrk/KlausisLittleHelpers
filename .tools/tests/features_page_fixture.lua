@@ -34,7 +34,7 @@ return function(opts)
         Spec("Plain", "General choice"),
         Spec("Route", "Turn-in Route", { text = "The fastest route to hand in your quests.", open = Act("open Route") }, { icon = "hubRoute" }),
         Spec("Farm", "Farm Tracker", { text = "Counts what you fish and farm.", open = "helpers" }, { icon = "hubFarming" }),
-        Spec("Books", "Library Books", { text = "Where the 40 library books are.", open = Act("open Books") }, { icon = "hubBooks" }),
+        Spec("Books", "Library Books", { text = "Where the library books are.", open = Act("open Books") }, { icon = "hubBooks" }),
         Spec("Layer", "Layer Change Prompt", { text = "Keeps the layer change prompt in sight.", icon = "hubLayers" }),
         Spec("Craft", "TradeSkillMaster Craft Demand", { text = "Which recipes earn the most gold.", open = Act("open Craft") },
             { icon = "hubCrafting", requires = { "TradeSkillMaster" } }),

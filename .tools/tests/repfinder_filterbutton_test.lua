@@ -37,7 +37,7 @@ local setText, labelTexts = label.SetText, {}
 label.SetText = function(self, t) labelTexts[#labelTexts + 1] = t; return setText(self, t) end
 b.measure.GetUnboundedStringWidth = function(self) return #self.text * 8 end
 b:SetState("all"); local wide = b.width
-eq(wide, 24 + #"Show: To pick up now" * 8, "fits the widest label")
+eq(wide, 24 + 16 + #"Show: To pick up now" * 8, "fits the widest label")
 eq(b.text, "Show: All"); eq(b.measure.shown, false, "the measuring string stays hidden")
 eq(table.concat(labelTexts, ","), "Show: All", "the label only ever gets the shown text; measuring never writes it")
 label.SetText = nil
@@ -51,7 +51,7 @@ b.measure.GetUnboundedStringWidth = nil
 b:SetState("discovered")
 eq(label.width, ns.UI.TextWidth(label), "the label as wide as its text")
 eq(label.justifyH, "CENTER", "the label is centred")
-local la = Anchor(label, "CENTER"); eq(la[2], b); eq(la[3], "CENTER"); eq(la[4], 0)
+local la = Anchor(label, "CENTER"); eq(la[2], b); eq(la[3], "CENTER"); eq(la[4], -8, "centred in the room beside the arrow"); eq(b.arrow:IsShown(), true)
 eq(label.wordWrap, false, "and truncates")
 env.Fire(b, "OnEnter")
 eq(#env.tooltip.lines, 2); eq(env.tooltip.lines[1].left, "Show", "an action tooltip: the verb as a gold title")

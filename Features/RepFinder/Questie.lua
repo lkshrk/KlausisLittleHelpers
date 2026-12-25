@@ -19,6 +19,7 @@ local OPEN = { "AVAILABLE", "NO_PREQUESTSINGLE", "NO_PREQUESTGROUP" }
 local IN_PROGRESS = { "QUEST_LOG", "PARENT_ACTIVE" }
 local EMPTY_NOTICE = "Rep Finder: Questie has no reputation quests for these factions. Update Questie or KLH."
 local NO_LOADER = "Rep Finder: can't read Questie. Update Questie or KLH."
+local NOT_INSTALLED = "Rep Finder: install Questie to see which quests give reputation."
 local API = {
     { "QuestieDB", "QuestPointers", "table" }, { "QuestieDB", "DoableStates", "table" }, { "QuestieDB", "QueryQuest" }, { "QuestieDB", "IsDoableVerbose" },
     { "QuestieDB", "GetQuest" }, { "QuestieDB", "GetNPC" }, { "ZoneDB", "GetUiMapIdByAreaId" },
@@ -78,7 +79,7 @@ function R.ApplyFix(data, fix)
 end
 
 function R.Connect(loader)
-    if not (loader and loader.ImportModule) then return NO_LOADER end
+    if not (loader and loader.ImportModule) then return ns.QuestieLoaded() and NO_LOADER or NOT_INSTALLED end
     QuestieDB = loader:ImportModule("QuestieDB")
     ZoneDB = loader:ImportModule("ZoneDB")
     DistanceUtils = loader:ImportModule("DistanceUtils")

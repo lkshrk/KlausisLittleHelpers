@@ -94,6 +94,26 @@ After the Lua tests, `test.sh` runs the Python tests with `python3 -I`: `writ_da
 
 Finds `<WOW_DIR>/<flavor>/WTF/Account/*/SavedVariables/!BugGrabber.lua` and runs `.tools/errors.lua` on each. The default pattern is `KlausisLittleHelpers`. Without `--all-sessions` it only prints errors of the latest session (`BugGrabberDB.session`). Output: counter, session, UTC time, message, stack, and a final count. It needs `!BugGrabber` installed and a `/reload` so the SavedVariables are written.
 
+### `scripts/ui-sim.sh setup|test|shots [forever|retail|all] [--eui] [page ...]`
+
+Runs KLH in [wow-ui-sim](https://github.com/Osso/wow-ui-sim), a simulated client that loads Blizzard's real interface code. The version and checksums are pinned in the script; everything lives in `~/.cache/klh/ui-sim/` (`KLH_UI_SIM_DIR`), nothing of it in the repository. Locally each run is boxed in with bubblewrap: no network outside `setup`, no home folder, only `Data`, `.build.info` and `.product.db` of the game folder, read only.
+
+- **`setup`**: downloads the simulator, then the interface code (retail: Blizzard's CDN; Forever: the pinned commit of the public mirror).
+- **`test`**: every file in `.tools/ui-sim/tests/` on both clients, about 20 s. It fails on any Lua error of KLH, also one in a timer or while a file loads, which reach only the log. It needs no game install; CI runs it.
+  - `01-login.lua`: the chat hint on entering a raid, before any other test touches KLH.
+  - `pages.lua`: every hub and settings page opens, the slash command, the Boss Notes preview and switch.
+  - `raid.lua`: Boss Notes in a raid: entering, areas, pull, wipe, kill, lockout, arrows, closing, difficulty, the fight and combat settings, leaving and coming back.
+  - `group.lua`: Soulstone Reminder, the steps of the Conjured Trade key and Rep Tracker (both Forever only), icon search, the Features page's "Turn on".
+  - `helpers.lua`: Mail Keep, Layer Change Prompt, Farm Tracker.
+  - `sweeps.lua`: changes every toggle, slider and menu setting and puts it back; clicks every button on every hub page.
+- **`shots`**: draws pages with the game's own fonts and art to `~/.cache/klh/ui-sim/out/<client>[-eui]-<page>.png` and runs `scripts/ui-sim-lint.py` over their frames: Lua errors, cut-off text, text outside the window or over other text, two lines close together. It needs the installed game, so it is local only. `--eui` adds the installed EllesmereUI. Look at the pictures before syncing a change to the UI; the lint does not judge looks.
+
+Page names: a hub section id, `bossnotes-window` or `settings-<page id>`. `.tools/ui-sim/kit.lua` holds the helpers and loads first: time stands still until `KLHSim.Pump(seconds)`. Write tests with `K.Test`, `K.True` and `K.Equal`, whose last argument names the case; the simulator's own `assert*` functions drop such a message. `K.Stub(owner, key, value)` replaces what the simulator cannot supply (the instance map id, roles, loot, auras of others) until the test ends; `K.Later(fn)` cleans up, also after a failure. So these tests prove how KLH reacts, not what the real game reports. `A_Admin.SetPartySize(10)` makes a raid group.
+
+The simulator's own GitHub Action is not used: it runs a retail-only image with one addon folder, and KLH needs Forever and its load-on-demand folders.
+
+Limits: the Route page needs Questie; the icon list is empty, so Icon Search shows no icons; speed says nothing about the game. Simulated retail does not know the `camelot` game type, so the staged retail TOCs leave those files out. More than two pictures at once run out of memory and hang.
+
 ### `scripts/ui-source.sh update | grep <regex> [live|forever]`
 
 `update` clones or refreshes `https://github.com/Gethe/wow-ui-source` (branches `live` and `forever`, depth 1) into `~/.local/share/wow/` (override with `WOW_UI_SOURCE`), and `https://github.com/Ketho/vscode-wow-api` into `~/.local/share/wow/vscode-wow-api`, whose `Annotations` folder `.luarc.json` uses for WoW globals. `grep` searches `*.lua` and `*.xml` under `Interface/` and shows the first 200 hits.
@@ -241,7 +261,8 @@ See [Data and Generators](<Data and Generators.md>) for `scripts/rep-quests.py`,
 Triggers: push to `main`, pull requests, manual. `contents: read`, concurrency per ref (cancels older runs except on `main`).
 
 - Job `check`: `ubuntu-26.04`, installs `lua5.1`, `lua-check`, `rsync`, `shellcheck`, runs `scripts/check.sh`, then shellcheck, actionlint and gitleaks. `check.sh` fails when luacheck is missing and `CI` is set.
-- Job `package` (needs `check`): checks out with full history, runs the BigWigs packager with `-d` (no upload) and uploads `.release/*.zip` as an artifact kept 14 days.
+- Job `ui-sim`, once per client in parallel: `scripts/ui-sim.sh setup` and `test`, `~/.cache/klh/ui-sim` cached by the hash of the script. It skips a client when the files that client loads already passed: `scripts/ui-sim-inputs.py <client>` hashes them (TOC gates decide; a file without a known gate counts for both; `--list` shows them), and a passed run leaves a small cache entry under that hash. A failed run leaves none, so it is tested again until it passes. Starting the workflow by hand tests both.
+- Job `package` (needs `check` and `ui-sim`): checks out with full history, runs the BigWigs packager with `-d` (no upload) and uploads `.release/*.zip` as an artifact kept 14 days.
 
 Actions are pinned by commit SHA.
 

@@ -1,0 +1,60 @@
+local K = KLHSim
+
+K.Test("Mail Keep keeps listed mail from Open All", function()
+    K.Later(function()
+        KLH.RunCommand("mailkeep remove sender Bert")
+        A_Admin.CloseMailbox()
+        A_Admin.ClearInbox()
+    end)
+    KLH.RunCommand("mailkeep add sender Bert")
+    A_Admin.ClearInbox()
+    A_Admin.AddMail("Bert", "Keep me", "text", 100)
+    A_Admin.AddMail("Anna", "Open me", "text", 100)
+    A_Admin.OpenMailbox()
+    K.Pump(0.5)
+    local verdict = {}
+    for i = 1, GetInboxNumItems() do
+        local _, _, sender = GetInboxHeaderInfo(i)
+        verdict[sender] = OpenAllMail.ShouldSkipCurrentMail({ mailIndex = i }) and true or false
+    end
+    K.Equal(true, verdict.Bert, "mail of the listed sender is skipped")
+    K.Equal(false, verdict.Anna, "other mail is skipped")
+end)
+
+K.Test("the layer prompt sits where KLH puts it", function()
+    local toast = ShardTransferImminentFrame
+    if not toast then
+        -- The simulated retail client never loads the game's own prompt.
+        toast = CreateFrame("Frame", "ShardTransferImminentFrame", UIParent)
+        toast:SetSize(250, 50)
+        A_Admin.FireEvent("ADDON_LOADED", "Blizzard_SocialToast")
+    end
+    K.True(toast, "the game's prompt is missing")
+    toast:Show()
+    K.Pump(0.2)
+    K.Equal("DIALOG", toast:GetFrameStrata(), "strata of the prompt")
+    local top = toast:GetTop()
+    toast:Hide()
+    K.True(math.abs(UIParent:GetHeight() - top - 320) < 2, "the prompt is not 320 below the top")
+end)
+
+K.Test("Farm Tracker counts a loot window once", function()
+    local FT = KLH.FarmTracker
+    if FT.Current() then FT.Stop() end
+    K.Stub(_G, "GetNumLootItems", function() return 1 end)
+    K.Stub(_G, "GetLootSourceInfo", function() return "Creature-0-1-1-1-1-1", 1 end)
+    K.Stub(_G, "GetLootSlotLink", function() return "|Hitem:2589::::::::1:::::|h[Linen Cloth]|h" end)
+    K.Stub(_G, "GetLootSlotType", function() return 1 end)
+    K.Stub(_G, "GetLootSlotInfo", function() return 0, "Linen Cloth", 3, nil, 1 end)
+    FT.ToggleFarming()
+    for _ = 1, 2 do
+        A_Admin.FireEvent("LOOT_READY", false)
+        A_Admin.FireEvent("LOOT_CLOSED")
+        K.Pump(0.2)
+    end
+    local item = FT.Current().items[2589]
+    local count = type(item) == "table" and (item.quantity or item.count) or item
+    FT.Stop()
+    K.Equal(3, count, "cloth counted")
+    K.True(not FT.Current(), "the session goes on after stopping")
+end)

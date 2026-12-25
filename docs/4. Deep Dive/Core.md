@@ -398,7 +398,7 @@ Tests: `hub_progress_test.lua` (the three cells through a real 118 px `UI.StatCe
 ### Hub tests
 
 - Contract, rail and window: `hub_contract_test.lua`, `hub_contract_clean_test.lua`, `hub_count_test.lua`, `hub_rail_test.lua`, `hub_rail_running_test.lua`, `hub_window_test.lua`.
-- Pages and providers: `hub_order_test.lua` (the rail order per client), `hub_helpers_test.lua`, `hub_empty_test.lua`, `hub_entries_test.lua` (what each feature reports), `hub_entry_test.lua`, `repfinder_hub_test.lua`, `hub_cheap_test.lua`.
+- Pages and providers: `hub_providers_test.lua` (one call per draw, a failing provider), `hub_order_test.lua` (the rail order per client), `hub_helpers_test.lua`, `hub_empty_test.lua`, `hub_entries_test.lua` (what each feature reports), `hub_entry_test.lua`, `repfinder_hub_test.lua`, `hub_cheap_test.lua`.
 - Fixtures: `hub_fixture.lua` (`Install` opt `noHelpers`), `hub_pages_fixture.lua` (the Tracking page). `repfinder_setup.lua` is the setup `repfinder_test.lua` and `repfinder_hub_test.lua` share.
 - Guards: `hub_pages_guards.lua` runs the design, tooltip and layout guards over the Tracking page. The walk allowlists live in `hub_walk_lists.lua`.
 

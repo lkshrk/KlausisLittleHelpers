@@ -66,7 +66,7 @@ The Rep Tracker follows a reputation farm on WoW Forever. It is a second mode of
 
 - **`RT.HandInText()`**: "+N to hand in" from the held counts, the turn-ins and the live standing (`T.Value`), whichever watcher mode shows; nil without a session, turn-ins or held value. The Tracking page adds it to the running Rep Tracker's description; planning the hand-ins is the Route page's "Rep hand-ins" source.
 - **`helper`**: state "Tracking" or "Paused", `running`, `toggle` = `RT.Toggle`, `open` = the Reputation page on the tracked faction, `hint` "Track a faction from its page.".
-- **`running`**: the faction name with `icon` `hubReputation` and `detail` "<standing> - <recent rate>/h" (the standing alone without a rate, "Paused" while paused), linking to the Reputation page on that faction; or "Rep tracking" with "Waiting for a kill", linking to `helpers`, while no faction is set.
+- **`running`**: the faction name with `icon` `hubTracking` and `detail` "<standing> - <recent rate>/h" (the standing alone without a rate, "Paused" while paused), linking to the Reputation page on that faction; or "Rep tracking" with "Waiting for a kill", linking to `helpers`, while no faction is set.
 
 ## Which faction is tracked
 

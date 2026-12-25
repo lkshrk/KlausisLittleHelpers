@@ -236,9 +236,9 @@ do
     local fx = Build({ atlases = "all" })
     local P = fx.P
     P.RefreshMarket()
-    ok(P.MarketResult() ~= nil, "the market was computed")
+    ok(P.market ~= nil, "the market was computed")
     P.ForgetMarket()
-    eq(P.MarketResult(), nil, "and forgotten")
+    eq(P.market, nil, "and forgotten")
     fx.Done()
 end
 

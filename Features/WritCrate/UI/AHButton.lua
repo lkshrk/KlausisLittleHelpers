@@ -14,7 +14,7 @@ local FLOAT_POINT = { "TOP", "TOP", 0, -120 }
 local FLOAT_DEFER = "KLH_WritPlannerFloatButton"
 local DOCK_GAP = 4
 local depth = P.depth
-local ahButton, floatButton, market
+local ahButton, floatButton
 local dock = setmetatable({}, { __mode = "v" })
 local dragging = false
 
@@ -40,7 +40,7 @@ P.MARKET_KEY = MARKET
 
 function P.ForgetMarket()
     ns.Async.Cancel(MARKET)
-    market = nil
+    P.market = nil
 end
 
 local function PaintPart(part, m)
@@ -61,8 +61,8 @@ function P.PaintMarket()
     for _, button in ipairs({ ahButton or false, floatButton or false }) do
         if button then
             local parts = button.market
-            local rep = PaintPart(parts.rep, market and market.rep)
-            local favor = PaintPart(parts.favor, market and market.favor)
+            local rep = PaintPart(parts.rep, P.market and P.market.rep)
+            local favor = PaintPart(parts.favor, P.market and P.market.favor)
             parts.sep:SetShown(rep and favor)
         end
     end
@@ -75,13 +75,9 @@ function P.RefreshMarket()
         local settings = Settings()
         return P.MarketIndex(ns.WritState.Snapshot(settings), settings)
     end, function(good, result)
-        market = good and result or nil
+        P.market = good and result or nil
         P.PaintMarket()
     end)
-end
-
-function P.MarketResult()
-    return market
 end
 
 local scanWatch = { scanning = false, elapsed = 0 }
@@ -122,7 +118,7 @@ local function Build(parent, extra)
     sep:Hide()
     button.market = { favor = favor, sep = sep, rep = Part(sep, 7) }
     button:HookScript("OnEnter", function(self)
-        local lines = market and P.MarketLines(market) or { NO_MARKET_TIP[1], NO_MARKET_TIP[2] }
+        local lines = P.market and P.MarketLines(P.market) or { NO_MARKET_TIP[1], NO_MARKET_TIP[2] }
         local extraLine = extra and extra()
         if extraLine then lines[#lines + 1] = { left = extraLine, grey = true } end
         UI.ShowLinesTooltip(self, lines, true)

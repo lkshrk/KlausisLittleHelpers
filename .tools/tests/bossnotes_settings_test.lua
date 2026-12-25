@@ -12,7 +12,7 @@ _G.GetMinimapZoneText = function() return "" end
 _G.C_Map = { GetAreaInfo = function() return nil end }
 
 local db, settings, printed, spec = { global = {}, char = {} }, {}, {}, nil
-local addonNS = { Data = {} }
+local addonNS = { Data = {}, Hub = { Frame = function() end } }
 addonInto("Core/Core.lua", addonNS)
 addonNS.GetDB = function() return db end
 addonNS.GetSettings = function(key) settings[key] = settings[key] or {}; return settings[key] end

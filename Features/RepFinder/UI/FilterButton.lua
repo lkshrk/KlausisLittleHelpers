@@ -6,6 +6,6 @@ ns.RepFinder = R
 R.UI = R.UI or {}
 
 function R.UI.FilterButton(parent, handlers)
-    return ns.UI.FilterButton(parent, { label = "Show", min = R.UI.Layout.BAR_WIDTH, max = 220, choices = L.OVERVIEW_FILTERS,
+    return ns.UI.FilterButton(parent, { label = "Show", arrow = true, min = R.UI.Layout.BAR_WIDTH, max = 220, choices = L.OVERVIEW_FILTERS,
         onPick = function(key) R.UI.Call(handlers, "onFilter", key) end })
 end

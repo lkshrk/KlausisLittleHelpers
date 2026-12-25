@@ -277,7 +277,7 @@ end
 ns.RegisterFeature({
     key = "Books",
     title = "Library Books",
-    intro = { text = "Where the 40 library books are." },
+    intro = { text = "Where the library books are." },
     pageOrder = 3, uses = { "Guidance" },
     description = "Lists the 40 library books of WoW Forever with what you have found and handed in, marks the rest on the map and routes to them.",
     help = "Open with /klh books or a key binding. The pin on a book marks it; the pin above the list marks"
