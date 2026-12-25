@@ -11,19 +11,7 @@ end)
 
 local TIMBERMAW = 576
 
-local function Texts(root)
-    local out = {}
-    for _, frame in ipairs(K.Walk(root)) do
-        for _, region in ipairs({ frame:GetRegions() }) do
-            if region:GetObjectType() == "FontString" and region:IsShown() then out[#out + 1] = region:GetText() end
-        end
-    end
-    return table.concat(out, "\n")
-end
-
-local function Sees(root, text, what)
-    K.True(Texts(root):find(text, 1, true), (what or "page") .. " does not show " .. text)
-end
+local Texts, Sees = K.Texts, K.Sees
 
 local function Type(root, text)
     for _, frame in ipairs(K.Walk(root)) do
@@ -62,6 +50,7 @@ end
 local function Page() return KLHHubWindow end
 
 local function OpenFaction()
+    K.Samples.Character()
     K.Open("reputation")
     K.Pump(5)
     KLH.RepFinder.OpenFaction(TIMBERMAW)
@@ -73,17 +62,17 @@ K.Test("a faction lists its quests, chains and details", function()
     local R = KLH.RepFinder
     OpenFaction()
     Sees(KLHHubWindow, "Timbermaw", "the faction page")
-    Sees(KLHHubWindow, "Sim Delivery", "the quest list")
+    Sees(KLHHubWindow, "Deadwood of the North", "the quest list")
     K.HoverAll(KLHHubWindow, "hover on a faction")
-    R.SelectQuest(TIMBERMAW, 90003)
+    R.SelectQuest(TIMBERMAW, 8466)
     R.Redraw()
     K.Pump(1)
-    Sees(KLHHubWindow, "Sim Hand-in", "the quest detail")
+    Sees(KLHHubWindow, "Feathers for Grazle", "the quest detail")
     K.HoverAll(KLHHubWindow, "hover on a quest")
-    R.SelectQuest(TIMBERMAW, 90002)
+    R.SelectQuest(TIMBERMAW, 8465)
     R.Redraw()
     K.Pump(1)
-    Sees(KLHHubWindow, "Sim Follow-up", "the chain")
+    Sees(KLHHubWindow, "Speak to Salfa", "the chain")
     K.HoverAll(KLHHubWindow, "hover on a chain")
     K.Later(function() KLH.RoutePlanner.Abort() end)
     ClickAll(Page, "faction page", function()
@@ -116,9 +105,9 @@ end)
 K.Test("a vendor line says who sells and where", function()
     local line = KLH.RepFinder.UI.VendorLine(UIParent)
     K.Later(function() line:Hide() end)
-    line:Set({ name = "Sim Vendor", zone = "Winterspring",
-        npc = { name = "Sim Vendor", mapID = 1452, x = 0.61, y = 0.38 } }, 300)
-    K.True(line.text:GetText():find("Sim Vendor", 1, true), "the vendor's name is missing")
+    line:Set({ name = "Meilosh", zone = "Felwood",
+        npc = { name = "Meilosh", mapID = 1448, x = 0.657, y = 0.028 } }, 300)
+    K.True(line.text:GetText():find("Meilosh", 1, true), "the vendor's name is missing")
     K.HoverAll(line, "hover on a vendor")
     local marked
     K.Stub(KLH.Waypoints, "Show", function(target) marked = target end)
@@ -157,7 +146,7 @@ K.Test("a planned route shows its stops and stops when confirmed", function()
     K.Pump(20)
     K.True(RP.LegCount() > 0, "no stops planned: " .. tostring(KLH.RouteMix.LastMessage()))
     K.Open("route")
-    Sees(KLHHubWindow, "Sim Giver", "the Route page")
+    Sees(KLHHubWindow, "Grazle", "the Route page")
     K.HoverAll(KLHHubWindow, "hover on the route")
     RP.ShowWindow()
     K.Pump(0.5)
@@ -312,7 +301,7 @@ K.Test("a teaching item names its vendor and marks it", function()
     K.Stub(KLH.Waypoints, "Show", function(target) marked = target end)
     K.Stub(_G, "IsControlKeyDown", function() return true end)
     K.True(Teach.Click(tool), "Ctrl+click does nothing")
-    K.Equal(1452, marked and marked.mapID, "map of the mark")
+    K.Equal(1448, marked and marked.mapID, "map of the mark")
 end)
 
 K.Test("the crate buttons aim at the right bag slots", function()

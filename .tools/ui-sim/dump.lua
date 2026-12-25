@@ -44,16 +44,13 @@ local function Walk(f, parent, clip)
     for _, child in ipairs({ f:GetChildren() }) do Walk(child, me, clip) end
 end
 
-function K.Shot(page)
+--- Hands the layout of the given windows to scripts/ui-sim-lint.py.
+function K.Dump(...)
     rows, id = {}, 0
-    K.Open(page)
-    for _ = 1, 60 do
-        if page ~= "reputation" or not Questie or KLH.RepFinder.RealModel(KLH.RepFinder.CurrentModel()) then break end
-        K.Pump(1)
+    for i = 1, select("#", ...) do
+        local window = select(i, ...)
+        if window then Walk(window, 0, 0) end
     end
-    K.Alone(KLHHubWindow, KLHBossNotesWindow or false)
-    Walk(KLHHubWindow, 0, 0)
-    if KLHBossNotesWindow then Walk(KLHBossNotesWindow, 0, 0) end
     local err = K.Errors()
     if err ~= "" then Add(0, 0, 0, "E", S(err)) end
     -- print never reaches the simulator's output; the dumped tree does.
@@ -61,4 +58,14 @@ function K.Shot(page)
     out:SetSize(1, 1)
     out:SetPoint("BOTTOMLEFT", -5000, -5000)
     for _, row in ipairs(rows) do out:CreateFontString(nil, "OVERLAY", "GameFontNormal"):SetText(row) end
+end
+
+function K.Shot(page)
+    K.Open(page)
+    for _ = 1, 60 do
+        if page ~= "reputation" or not Questie or KLH.RepFinder.RealModel(KLH.RepFinder.CurrentModel()) then break end
+        K.Pump(1)
+    end
+    K.Alone(KLHHubWindow, KLHBossNotesWindow or false)
+    K.Dump(KLHHubWindow, KLHBossNotesWindow or false)
 end

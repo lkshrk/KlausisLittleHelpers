@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Usage: scripts/ui-sim.sh setup|test [forever|retail|all]
 #        scripts/ui-sim.sh shots [forever|retail|all] [--eui] [--addons] [page ...]
-#        scripts/ui-sim.sh store [forever] [--eui] [--addons] [page ...]
+#        scripts/ui-sim.sh store [forever] [--save | --addons] [page ...]
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -14,6 +14,7 @@ OUT="$ROOT/out"
 STAGE="$ROOT/stage"
 ADDED="$STAGE/with-addons"
 LIMIT=90
+KIT=(.tools/ui-sim/{kit,items,samples,store}.lua)
 
 usage() { sed -n '2,4s/^# //p' "$0" >&2; exit 1; }
 
@@ -24,16 +25,19 @@ case "${1:-}" in
     forever|retail) clients=("$1"); shift ;;
     all) shift ;;
 esac
-look="" others=()
+look="" others=() save=""
 while [[ "${1:-}" == --* ]]; do
     [[ "$command" == shots || "$command" == store ]] || usage
     case "$1" in
         --eui) others+=('Ellesmere*' 'Tust_EUI*'); look+="-eui" ;;
         --addons) others+=(Questie QuestieDB TomTom Auctionator TradeSkillMaster); look+="-addons" ;;
+        --save) [[ "$command" == store ]] || usage; save=yes ;;
         *) usage ;;
     esac
     shift
 done
+[[ -z "$save" || "$look" != *-addons* ]] || { echo "--save draws the sample data: leave out --addons" >&2; exit 1; }
+if [[ "$command" == store && "$look" != *-eui* ]]; then others+=('Ellesmere*' 'Tust_EUI*'); look+="-eui"; fi
 
 asset() { [[ "$1" == forever ]] && echo "wow-ui-sim-v$VERSION-forever-linux-x86_64" || echo "wow-ui-sim-v$VERSION-linux-x86_64"; }
 checksum() {
@@ -46,7 +50,7 @@ interface() { [[ "$1" == forever ]] && echo "$ROOT/home/.cache/wow-ui-sim/blizza
 sim() {
     local client="$1" network="$2" art="$3" bin env=()
     shift 3
-    bin="$ROOT/$(asset "$client")"
+    bin="${KLH_UI_SIM_PROGRAM:-$ROOT/$(asset "$client")}"
     env=(PATH=/usr/bin:/bin WOW_SIM_NO_SOUND=1 WOW_SIM_SOFTWARE_RENDER=1 WOW_SIM_NO_SAVED_VARS=1 "WOW_SIM_MAX_CORES=$(nproc)"
         WOW_SIM_ADDONS_PATH_EXCLUSIVE=1)
     [[ "$art" == yes ]] || env+=(WOW_SIM_CASC=0)
@@ -116,7 +120,8 @@ stage() {
     # The simulated retail client does not know Forever's game type and would load its files; the real one skips them.
     [[ "$client" == forever ]] || sed -i '/\[AllowLoadGameType camelot\]/d' "$addons"/KlausisLittleHelpers*/*.toc
     mkdir -p "$addons/KlausisLittleHelpers/tests"
-    cp .tools/ui-sim/kit.lua "$addons/KlausisLittleHelpers/tests/00-kit.lua"
+    local part n=0
+    for part in "${KIT[@]}"; do cp "$part" "$addons/KlausisLittleHelpers/tests/00-$((n++))-${part##*/}"; done
     cp "${tests[@]}" "$addons/KlausisLittleHelpers/tests/"
     local pattern
     for pattern in "${others[@]}"; do
@@ -129,6 +134,32 @@ stage() {
 }
 
 ready() { [[ -x "$ROOT/$(asset "$1")/wow-sim" && -f "$(interface "$1")/.wow-ui-sim-blizzard-ui-complete" ]]; }
+
+# Copies the store pictures that changed to docs/screenshots, numbered in upload order.
+save_pictures() {
+    local page name i target
+    for page in "$@"; do
+        [[ -f "$OUT/store/$page.png" ]] || continue
+        # Simulator 0.1.42 draws notes with icons in one colour (Osso/wow-ui-sim pull request 92).
+        if [[ "$page" == bossnotes-window && -z "${KLH_UI_SIM_PROGRAM:-}" ]]; then
+            echo "kept: bossnotes-window (set KLH_UI_SIM_PROGRAM to a simulator that draws its colours)"
+            continue
+        fi
+        name="$page"
+        [[ "$page" != helpers ]] || name=tracking
+        target=""
+        for i in "${!scenes[@]}"; do
+            [[ "${scenes[$i]}" != "$page" ]] || target="$(printf 'docs/screenshots/%02d-%s.png' "$((i + 1))" "$name")"
+        done
+        [[ -n "$target" ]] || { echo "$page is not a store picture" >&2; return 1; }
+        if [[ -f "$target" ]] && magick compare -metric AE "$OUT/store/$page.png" "$target" null: 2>/dev/null; then
+            echo "same: $target"
+        else
+            magick "$OUT/store/$page.png" -strip -alpha off -define png:compression-level=9 -define png:compression-filter=5 "$target"
+            echo "saved: $target"
+        fi
+    done
+}
 
 case "$command" in
     setup)
@@ -208,13 +239,16 @@ case "$command" in
         [[ "${#clients[@]} ${clients[0]}" != "1 retail" ]] || { echo "store pictures are drawn on Forever only" >&2; exit 1; }
         ready "$client" || { echo "run scripts/ui-sim.sh setup $client first" >&2; exit 1; }
         stage "$client"
+        [[ -d "$STAGE/_${client}_/Interface/AddOns/EllesmereUI" ]] || { echo "store pictures show the EllesmereUI look: install EllesmereUI in $WOW_DIR" >&2; exit 1; }
+        [[ "$look" == *-addons* ]] || cp -R .tools/ui-sim/addons/. "$STAGE/_${client}_/Interface/AddOns/"
         pages=("$@")
-        (( ${#pages[@]} )) || pages=(features route reputation faction bossnotes bossnotes-window)
+        scenes=(features route reputation faction books crafting helpers writs icons bossnotes bossnotes-window)
+        (( ${#pages[@]} )) || pages=("${scenes[@]}")
         mkdir -p "$OUT/store"
         for page in "${pages[@]}"; do
-            { cat .tools/ui-sim/kit.lua .tools/ui-sim/store.lua; echo "KLHSim.Scene('$page')"; } > "$OUT/store/$page.lua"
+            { cat "${KIT[@]}" .tools/ui-sim/dump.lua; echo "KLHSim.Scene('$page')"; } > "$OUT/store/$page.lua"
             rm -f "$OUT/store/$page.png"
-            THROWAWAY=1 sim "$client" no yes --exec-lua "@/out/store/$page.lua" --delay 300 screenshot --png --width 3200 --height 1800 \
+            THROWAWAY=1 sim "$client" no yes --exec-lua "@/out/store/$page.lua" --delay 300 screenshot --png --dump-tree KLHOUT --width 3200 --height 1800 \
                 -o "/out/store/$page.png" > "$OUT/store/$page.log" 2>&1 &
             while (( $(jobs -rp | wc -l) >= 2 )); do wait -n || true; done
         done
@@ -228,7 +262,12 @@ case "$command" in
             fi
             magick "$OUT/store/$page.png" -crop "${width}x${height}+0+0" +repage "$OUT/store/$page.png"
         done
+        clean=()
+        for page in "${pages[@]}"; do
+            if python3 -I scripts/ui-sim-lint.py --strict "$OUT/store/$page.log"; then clean+=("$page"); else failed=1; fi
+        done
         echo "pictures: $OUT/store"
+        [[ -z "$save" ]] || save_pictures "${clean[@]}" || failed=1
         exit "$failed"
         ;;
     *) usage ;;

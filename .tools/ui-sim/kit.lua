@@ -55,6 +55,15 @@ function K.Pump(seconds)
     for _ = 1, math.ceil((seconds or 1) / 0.05) do A_Admin.AdvanceTime(0.05) end
 end
 
+--- Lets time pass until ready() is true, at most so many seconds.
+function K.Until(ready, seconds, what)
+    for _ = 1, seconds do
+        if ready() then return end
+        K.Pump(1)
+    end
+    error(what .. " not ready after " .. seconds .. " seconds", 2)
+end
+
 function K.True(value, what)
     if not value then error(what, 2) end
 end
@@ -132,6 +141,21 @@ function K.Walk(root, found)
     return found
 end
 
+--- Every visible text below a frame, one per line.
+function K.Texts(root)
+    local out = {}
+    for _, frame in ipairs(K.Walk(root)) do
+        for _, region in ipairs({ frame:GetRegions() }) do
+            if region:GetObjectType() == "FontString" and region:IsShown() then out[#out + 1] = region:GetText() end
+        end
+    end
+    return table.concat(out, "\n")
+end
+
+function K.Sees(root, text, what)
+    K.True(K.Texts(root):find(text, 1, true), (what or "page") .. " does not show " .. text)
+end
+
 --- Hovers every shown frame below root; returns how many react.
 function K.HoverAll(root, what)
     local hovered = 0
@@ -167,9 +191,27 @@ end
 function K.Alone(...)
     local keep = {}
     for i = 1, select("#", ...) do keep[select(i, ...) or 0] = true end
+    -- A hidden parent also hides a window whose own fade-in sets its alpha again.
+    local hidden = CreateFrame("Frame")
+    hidden:Hide()
     for _, child in ipairs({ UIParent:GetChildren() }) do
-        if not keep[child] then child:SetAlpha(0) end
+        if not keep[child] then
+            child:SetParent(hidden)
+            child:Hide()
+            child:SetAlpha(0)
+        end
     end
+end
+
+--- Names of other visible windows on the screen.
+function K.Foreign(own)
+    local found = {}
+    for _, child in ipairs({ UIParent:GetChildren() }) do
+        if child ~= own and child:IsVisible() and child:GetEffectiveAlpha() > 0 and (child:GetWidth() or 0) > 50 and (child:GetHeight() or 0) > 20 then
+            found[#found + 1] = child:GetName() or "a window without a name"
+        end
+    end
+    return found
 end
 
 function K.Open(page)

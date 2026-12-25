@@ -2,4 +2,5 @@
 ## Title: Questie
 ## Notes: Stand-in for the simulator tests, not the real addon.
 
+Quests.lua
 Questie.lua

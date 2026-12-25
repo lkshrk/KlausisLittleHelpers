@@ -70,7 +70,7 @@ Show, in one message:
 - the plan as a table (subject, player or not, short shas, mixed commits noted);
 - the changelog as it will read (render it with `notes.render` from `scripts/klhrelease/notes.py`);
 - the version: `minor` when any player topic adds a feature, `patch` for fixes only, never `major` unless the user asks; name the resulting X.Y.Z (the base tag with that bump);
-- what happens on approval: the check squash, the real squash with its backup branch, docs and changelog, `scripts/check.sh`, tag X.Y.Z and push `main` and the tag, wait for CI and the release, delete the backup branch; and that each squash run asks for one signature per topic (two runs).
+- what happens on approval: the check squash, the real squash with its backup branch, docs, screenshots and changelog, `scripts/check.sh`, tag X.Y.Z and push `main` and the tag, wait for CI and the release, delete the backup branch; and that each squash run asks for one signature per topic (two runs).
 
 End with one question asking to approve the plan and release X.Y.Z. On any change the user asks for (a regrouping, a wording, the other bump), update the plan file and show it all again. That approval covers steps 5 to 8; do not ask again unless something below stops the run.
 
@@ -99,9 +99,10 @@ python3 -I scripts/release-squash.py <plan> --apply
 ## 6. Docs and changelog
 
 - Update `README.md` (feature sections, optional addons, data sources) and the Deep Dive docs where a player topic changes what they describe and the topic commits do not already. `docs/curseforge.md` follows by itself: the pre-commit hook regenerates and stages it with `README.md`. Confirm with `python3 -I scripts/curseforge.py --check`.
+- `scripts/ui-sim.sh store forever --save` redraws the store screenshots in `docs/screenshots/` (about 40 s; run `scripts/ui-sim.sh setup forever` first when it asks). It checks every picture and does not save one with a finding (exit 1). Then open every `saved:` picture at full size, not only a contact sheet, next to its version in the last tag, and look for what the check cannot see: cut-off or overlapping text, missing icons, an empty panel, a selected button or row that does not stand out, the EllesmereUI look missing, values that make no sense. Any finding of either kind stops the release and is reported. When the note window changed since the last tag, redraw `bossnotes-window` too with `KLH_UI_SIM_PROGRAM` set (`docs/4. Deep Dive/Tooling and Tests.md`, `store`). Changed pictures go into the `Prepare release` commit.
 - Every topic commit is final now; doc edits go into the `Prepare release` commit.
 - `python3 -I scripts/release-notes.py` writes `CHANGELOG.md` from the commit messages (`# What's new`, then `## Features` and `## Bug fixes`). It must match the changelog the user approved; never edit the file by hand.
-- Commit `CHANGELOG.md` and the doc edits, staged by path, with a message file (in the mktemp folder) holding exactly: subject `Prepare release X.Y.Z`, a blank line, one body sentence, a blank line, `Release-Notes: skip`. Then `python3 -I scripts/release-notes.py --check` (exit 1: stale, 2: git error; `scripts/test.sh` does not run it).
+- Commit `CHANGELOG.md`, the doc edits and changed screenshots, staged by path, with a message file (in the mktemp folder) holding exactly: subject `Prepare release X.Y.Z`, a blank line, one body sentence, a blank line, `Release-Notes: skip`. Then `python3 -I scripts/release-notes.py --check` (exit 1: stale, 2: git error; `scripts/test.sh` does not run it).
 - `scripts/check.sh` must pass on the final tree, never `--no-verify`. A failure caused by the step-6 edits is fixed and amended into the `Prepare release` commit (`git commit --amend --no-edit`). Any other failure existed at the original HEAD: stop and report it; nothing is pushed.
 
 ## 7. Tag, push and wait
@@ -119,4 +120,4 @@ printf 'y\n' | scripts/release.sh <bump>
 ## 8. Clean up and report
 
 - Only after the release is published: `git branch -D <backup>`, then `git branch --list 'backup/pre-release-*'` must be empty of it.
-- Report once: the new commits, the tag and its release time and assets, that the backup branch is gone, and the check results. Tell the user to paste `docs/curseforge.md` into the CurseForge project description, which has no API for it.
+- Report once: the new commits, the tag and its release time and assets, that the backup branch is gone, and the check results. Tell the user to paste `docs/curseforge.md` into the CurseForge project description, which has no API for it. When screenshots changed, name them so the user can upload them to CurseForge and Wago.

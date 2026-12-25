@@ -39,3 +39,4 @@ python3 -I .tools/tests/git_env_test.py
 python3 -I .tools/tests/release_safety_test.py
 python3 -I .tools/tests/ui_sim_inputs_test.py
 python3 -I .tools/tests/ui_sim_coverage_test.py
+python3 -I .tools/tests/ui_sim_lint_test.py

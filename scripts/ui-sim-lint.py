@@ -1,4 +1,7 @@
-"""Layout problems in the frame dumps that scripts/ui-sim.sh shots writes. Usage: ui-sim-lint.py <log> ..."""
+"""Layout problems in the frame dumps that scripts/ui-sim.sh shots writes. Usage: ui-sim-lint.py [--strict] <log> ...
+
+--strict (store pictures) also fails on missing icons, placeholder names and errors in the log,
+and exits 1 when a picture has a problem."""
 import re
 import sys
 from pathlib import Path
@@ -8,6 +11,11 @@ ROW = re.compile(r'\[FontString\].*? text="(\d+\\t.*)" font=')
 
 # The Books page shortens its hints on purpose; the row's tooltip has the full text.
 SHORTENED = "\u00b7"
+QUESTION_MARK = re.compile(r"^(134400|.*inv_misc_questionmark.*)$", re.I)
+PLACEHOLDER = re.compile(r"\bUnknown\b|\bItem \d+|\bnil\b|%[ds]\b|(^|\s)\?($|\s)")
+KLH_ERROR = re.compile(r"^(?:Lua error: )?\S*(?:Helpers\w*|Libs|\w+-3\.0)/\S+\.lua:.*", re.M)
+FOREIGN = re.compile(r"^KLHFOREIGN (.*)", re.M)
+SCENE_ERROR = re.compile(r"^Lua error: \(string\):\d+: .*", re.M)
 
 
 def number(text):
@@ -111,12 +119,43 @@ def lint(path):
     return problems + list(text_problems(texts, frames)) + list(line_problems([box for box, clip in textures if visible(box, frames.get(clip))]))
 
 
+def content_problems(path):
+    log = Path(path).read_text(errors="replace")
+    missing = False
+    for cells in load(path):
+        box = [number(cell) for cell in cells[5:10]] if len(cells) > 10 else [0] * 5
+        if box[4] <= 0.05:
+            continue
+        if cells[3] == "X" and QUESTION_MARK.match(cells[10]):
+            missing = True
+            yield "missing icon"
+        elif cells[3] == "T" and PLACEHOLDER.search(re.sub(r"\|c[0-9a-fA-F]{8}|\|r", "", cells[10])):
+            missing = True
+            yield f"placeholder text: {cells[10][:50]!r}"
+    items = sorted(set(re.findall(r"^KLHITEM (\d+)", log, re.M)), key=int)
+    if missing and items:
+        yield "one of these is missing from items.lua: " + ", ".join(items)
+    for name in sorted(set(FOREIGN.findall(log))):
+        yield "another window is on the picture: " + name
+    for error in sorted(set(KLH_ERROR.findall(log) + SCENE_ERROR.findall(log))):
+        yield "error in the log: " + error[:110]
+
+
+def store_problems(path):
+    return list(dict.fromkeys(lint(path) + list(content_problems(path))))
+
+
 def main(paths):
-    for path in paths:
-        problems = lint(path)
+    strict = "--strict" in paths
+    failed = False
+    for path in [path for path in paths if path != "--strict"]:
+        problems = store_problems(path) if strict else lint(path)
+        failed = failed or bool(problems)
         print(f"== {Path(path).stem}: {'ok' if not problems else len(problems)}")
         for problem in problems[:12]:
             print("  ", problem)
+    return 1 if strict and failed else 0
 
 
-main(sys.argv[1:])
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
