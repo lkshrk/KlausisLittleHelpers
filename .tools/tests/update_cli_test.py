@@ -37,7 +37,8 @@ def fixture(case, retail="12.1.7.71586", forever="1.60.1.71542"):
 
 class DetectTest(unittest.TestCase):
     def test_detect_prints_report_with_provenance(self):
-        root = fixture(self)
+        recorded = json.loads((SCRIPTS / "data" / "sources.json").read_text())
+        root = fixture(self, recorded["retail"], recorded["forever"])
         cache = tempfile.TemporaryDirectory()
         self.addCleanup(cache.cleanup)
         env = dict(os.environ, WOW_ROOT=str(root), WOW_DIR=str(root), XDG_CACHE_HOME=cache.name)
@@ -48,7 +49,7 @@ class DetectTest(unittest.TestCase):
         self.assertTrue(last.startswith("report: "))
         data = json.loads((pathlib.Path(last[8:]).parent / "report.json").read_text())
         tails = {c["name"]: c["tail"] for c in data["detect"]["checks"]}
-        self.assertIn("forever: 1.60.1.71542", tails["provenance"])
+        self.assertIn("forever: " + recorded["forever"], tails["provenance"])
         self.assertIn("questie: 1.1.15", tails["provenance"])
         diff = tails["differences to sources.json"]
         self.assertNotIn("forever:", diff)

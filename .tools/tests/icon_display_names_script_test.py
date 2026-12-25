@@ -4,6 +4,7 @@ import importlib
 import importlib.util
 import io
 import pathlib
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -63,6 +64,14 @@ class IconDisplayNamesTest(unittest.TestCase):
         text = (self.dir / 'IconIDsRetail.lua').read_text()
         self.assertIn('\nif ns.IS_FOREVER then return end\n', text)
         self.assertIn('ns.IconPacked.ids = "', text)
+
+    def test_default_output_is_the_icons_folder(self):
+        (self.dir / 'Data/Icons').mkdir(parents=True)
+        subprocess.run([sys.executable, str(SCRIPT), 'forever', '1.0.0.1', str(self.dir)],
+                       cwd=self.dir, check=True, stdout=subprocess.DEVNULL)
+        self.assertEqual(sorted(p.name for p in (self.dir / 'Data/Icons').iterdir()),
+                         ['IconDisplayNamesForever.lua', 'IconIDsForever.lua'])
+        self.assertEqual([p.name for p in (self.dir / 'Data').iterdir()], ['Icons'])
 
     def test_custom_output_name_needs_an_ids_path(self):
         names = self.dir / 'names.lua'

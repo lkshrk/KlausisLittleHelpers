@@ -90,6 +90,6 @@ if __name__ == '__main__':
     parser.add_argument('--output', type=Path)
     parser.add_argument('--ids-output', type=Path)
     args = parser.parse_args()
-    output = args.output or Path('Data') / ('IconDisplayNames' + args.edition.title() + '.lua')
-    ids_output = args.ids_output or (None if args.output else Path('Data') / ('IconIDs' + args.edition.title() + '.lua'))
+    output = args.output or Path('Data/Icons') / ('IconDisplayNames' + args.edition.title() + '.lua')
+    ids_output = args.ids_output or (None if args.output else Path('Data/Icons') / ('IconIDs' + args.edition.title() + '.lua'))
     generate(args.csv_dir, args.build, args.edition == 'forever', output, ids_output)

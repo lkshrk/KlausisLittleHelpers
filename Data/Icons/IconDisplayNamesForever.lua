@@ -1,6 +1,6 @@
 local _, ns = ...
 if not ns.IS_FOREVER then return end
--- Generated from wago.tools DB2 CSV build 1.60.1.71542.
+-- Generated from wago.tools DB2 CSV build 1.60.1.71619.
 ns.IconPacked = ns.IconPacked or {}
 ns.IconPacked.display = "\
 132089=feral instinct\000ggggfg\000heightened senses\000humanoid tracking\000prowl\000quickness passive\000ryson's all seeing eye\000shadowmeld\000summon dalaran serpent\000test language item\000vanish\000winterax wisdom\
@@ -4167,7 +4167,7 @@ ns.IconPacked.display = "\
 7949967=black druid moose mount\
 7949968=white druid moose mount\
 7949969=green druid moose mount\
-7949972=gray druid moose mount\
+7949972=mossmane groverunner\
 7956963=bulwark of lost seasons\000evergreen shield\
 7957558=greenhammer\
 7957675=forest defender's axe\000rotcleaver\
@@ -4185,7 +4185,7 @@ ns.IconPacked.display = "\
 7962719=white devilsaur mount\
 7967612=black warden saber mount\
 7967613=brown warden saber mount\
-7967614=gray warden saber mount\
+7967614=shadowsong prowler\
 7967615=white warden saber mount\
 8101155=shen'dorei tabard\
 8119728=tabard of eternal exploration\

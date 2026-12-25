@@ -72,7 +72,7 @@ graph LR
 `Data/Icons/IconNames.lua` holds searchable filenames for 33,316 icon IDs from the wowdev community listfile (`scripts/icon-catalog.py`), only for the icons Blizzard's icon picker can offer on either client; one table serves both. The picker fills its list from `GetLooseMacroIcons`, `GetLooseMacroItemIcons`, `GetMacroIcons` and `GetMacroItemIcons`, plus the player's spellbook, talent, equipped-item and transmog icons (`Blizzard_FrameXMLBase/IconDataProvider.lua`). The client builds those lists from its own files, so the catalog keeps the union over both installed builds of the `Interface\Icons` rows of `ManifestInterfaceData`, `Item.IconFileDataID`, `SpellMisc.SpellIconFileDataID` and `ItemAppearance.DefaultIconFileDataID` (`scripts/klhdata/iconlists.py`), and always the question mark (134400). Run it with the builds whose wago.tools tables are cached in `~/.cache/klh/wago/<build>/`; a missing table stops it instead of trimming the catalog short:
 
 ```sh
-python3 -I scripts/icon-catalog.py <community-listfile.csv> --build 1.60.1.71542 --build 12.1.7.71586
+python3 -I scripts/icon-catalog.py <community-listfile.csv> --build 1.60.1.71619 --build 12.1.7.71586
 python3 -I scripts/icon-visual/merge.py --trim
 ```
 
@@ -92,7 +92,7 @@ Download the English CSV exports of `Item`, `ItemSparse`, `SpellMisc`, and `Spel
 
 ```sh
 python3 -I scripts/icon-display-names.py retail 12.1.7.71586 <retail-csv-dir>
-python3 -I scripts/icon-display-names.py forever 1.60.1.71542 <forever-csv-dir>
+python3 -I scripts/icon-display-names.py forever 1.60.1.71619 <forever-csv-dir>
 ```
 
 The generator joins `ItemSparse.ID` (`Display_lang`) to `Item.ID` (`IconFileDataID`), and `SpellName.ID` (`Name_lang`) to `SpellMisc.SpellID` (`SpellIconFileDataID`), retaining all distinct icon/name pairs, including difficulty variants. Coverage for the exact source builds:
@@ -100,11 +100,11 @@ The generator joins `ItemSparse.ID` (`Display_lang`) to `Item.ID` (`IconFileData
 | Edition | Named item IDs joined | Named spell IDs joined | Distinct icon/name pairs | Icons |
 |---|---:|---:|---:|---:|
 | Retail 12.1.7.71586 | 124692 / 176750 | 414918 / 420374 | 215807 | 25221 |
-| Forever 1.60.1.71542 | 18533 / 19470 | 32912 / 33176 | 26321 | 4200 |
+| Forever 1.60.1.71619 | 18533 / 19470 | 32922 / 33186 | 26321 | 4200 |
 
 Blank names, missing joins and nonpositive icon IDs are omitted, and so is any icon with more than 200 names (`MAX_NAMES`): those are placeholder art shared by thousands of unrelated records (67 icons on Retail, 12 on Forever, e.g. `trade_engineering` with 90895 names), which would otherwise match almost every query. They stay searchable by filename and visual tags. The table counts are after that cut. The TOC loads each file only on its own client (`[AllowLoadGameType standard]` for Retail, `[AllowLoadGameType camelot]` for Forever), so the other edition's table is never parsed (`.tools/check-toc.lua` strips that suffix when it checks TOC coverage); the `ns.IS_FOREVER` guard in each file stays as a second check. DB2 includes unused and internal records; only the native picker's icons are returned. English catalog search works regardless of what the player owns, while spellbook, bag and equipped-item names also supply localized aliases from the live client. No server requests occur at runtime.
 
-`Data/Icons/IconVisualTags.lua` adds lowercase visual search terms for 33,220 icon IDs, based on the installed clients' decodable icon textures. Identical RGBA images share tags; 21 IDs with different art in Forever have edition-specific overrides. The visual search matches all space-separated words against complete tags, in any order. `python3 -I scripts/icon-search-lower.py` regenerates `Data/Icons/IconSearchLower.lua`, the Unicode lowercase mapping for localized runtime names and queries. Icons without readable texture data remain searchable by their filename and display-name aliases.
+`Data/Icons/IconVisualTags.lua` adds lowercase visual search terms for 33,256 icon IDs, based on the installed clients' decodable icon textures. Identical RGBA images share tags; 21 IDs with different art in Forever have edition-specific overrides. The visual search matches all space-separated words against complete tags, in any order. `python3 -I scripts/icon-search-lower.py` regenerates `Data/Icons/IconSearchLower.lua`, the Unicode lowercase mapping for localized runtime names and queries. Icons without readable texture data remain searchable by their filename and display-name aliases.
 
 To tag new icons after a client update:
 
