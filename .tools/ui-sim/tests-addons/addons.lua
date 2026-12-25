@@ -174,14 +174,19 @@ K.Test("a planned route shows its stops and stops when confirmed", function()
     K.Equal(0, RP.LegCount(), "stops left after Stop")
 end)
 
+local function PlannerButton()
+    for _, frame in ipairs(K.Walk(UIParent)) do
+        if frame:GetObjectType() == "Button" and frame.market then return frame end
+    end
+end
+
 K.Test("the writ planner finds and shows plans", function()
     local P = KLH.WritPlanner
     K.Later(function()
-        P.OnAHClosed()
-        P.CloseAttachedWindow()
+        A_Admin.FireEvent("AUCTION_HOUSE_CLOSED")
         if KLHWritCratePlannerWindow then KLHWritCratePlannerWindow:Hide() end
     end)
-    P.OnAHOpened()
+    A_Admin.FireEvent("AUCTION_HOUSE_SHOW")
     P.OpenWindow(false)
     K.Pump(1)
     P.SetMode("favor")
@@ -204,50 +209,47 @@ K.Test("the writ planner finds and shows plans", function()
 end)
 
 K.Test("the writ button docks at the auction house and opens the planner", function()
-    local P = KLH.WritPlanner
-    local house = CreateFrame("Frame", nil, UIParent)
-    house:SetSize(800, 500)
-    house:SetPoint("CENTER")
-    K.Stub(_G, "AuctionHouseFrame", house)
-    K.Later(function()
-        P.OnAHClosed()
-        P.HideAHButton()
-        P.CloseAttachedWindow()
-        house:Hide()
-    end)
-    P.OnAHOpened()
-    P.ShowAHButton()
+    K.Later(function() A_Admin.FireEvent("AUCTION_HOUSE_CLOSED") end)
+    A_Admin.FireEvent("AUCTION_HOUSE_SHOW")
     K.Pump(3)
-    K.True(K.HoverAll(house, "hover on the auction house") > 0, "no button at the auction house")
-    ClickAll(function() return house end, "auction house", function() end)
+    local button = PlannerButton()
+    K.True(button, "no button at the auction house")
+    K.Equal(AuctionHouseFrame, button:GetParent(), "window it sits on")
+    K.HoverAll(button, "hover on the writ button")
+    button:Click()
     K.True(KLHWritCratePlannerWindow:IsShown(), "the button does not open the planner")
+    A_Admin.FireEvent("AUCTION_HOUSE_CLOSED")
+    K.Pump(0.5)
+    K.True(not KLHWritCratePlannerWindow:IsShown(), "the planner stays open after the auction house")
+    K.True(not PlannerButton(), "the button stays after the auction house")
 end)
 
 K.Test("the writ button follows TradeSkillMaster's window and can be dragged", function()
-    local P = KLH.WritPlanner
-    local window = CreateFrame("Frame", nil, UIParent)
-    window:SetSize(700, 400)
-    window:SetPoint("CENTER")
-    local target = window
-    K.Stub(P, "TsmFront", function() return true end)
-    K.Stub(P, "TsmFrame", function() return target end)
-    local settings = KLH.GetSettings("WritCratePlanner")
+    local settings, open = KLH.GetSettings("WritCratePlanner"), false
+    K.Stub(TSM_API, "IsUIVisible", function(name) return open and name == "AUCTION" end)
     K.Stub(settings, "ahButtonPoint", nil)
+    local window = CreateFrame("Frame", nil, UIParent)
+    window:SetSize(900, 500)
+    window:SetPoint("CENTER")
+    window:SetMovable(true)
+    window:EnableMouse(true)
+    window:SetToplevel(true)
+    window:Hide()
+    K.Stub(_G, tostring(window), window)
     K.Later(function()
-        P.OnAHClosed()
-        P.HideAHButton()
+        A_Admin.FireEvent("AUCTION_HOUSE_CLOSED")
         window:Hide()
     end)
-    P.OnAHOpened()
-    P.SyncAHButton()
-    local button
-    for _, frame in ipairs(K.Walk(UIParent)) do
-        if frame:GetObjectType() == "Button" and frame.market and frame:IsShown() then button = frame end
-    end
+    A_Admin.FireEvent("AUCTION_HOUSE_SHOW")
+    K.Pump(1)
+    open = true
+    window:Show()
+    K.Pump(1)
+    local button = PlannerButton()
     K.True(button, "no button beside TradeSkillMaster")
     K.Equal(window, (select(2, button:GetPoint(1))), "docked to")
-    target = nil
-    P.SyncAHButton()
+    window:Hide()
+    K.Pump(1)
     K.Equal(UIParent, (select(2, button:GetPoint(1))), "undocked to")
     button:GetScript("OnDragStart")(button)
     button:GetScript("OnDragStop")(button)
@@ -277,8 +279,20 @@ end)
 K.Test("Crafting ranks recipes by gold", function()
     K.Open("crafting")
     K.Pump(30)
-    K.True(KLH.CraftDemand.View.Count() ~= nil, "no scan result")
-    K.True(K.HoverAll(KLHHubWindow, "hover on Crafting") > 20, "no recipe rows")
+    local model, last = KLH.CraftDemand.View.Model(), nil
+    K.Equal("ready", model.state, "state of the scan")
+    local ranked = model.sections[1].rows
+    K.True(#ranked > 20, "only " .. #ranked .. " recipes ranked")
+    for _, row in ipairs(ranked) do
+        K.True(not last or row.e.gold <= last, "a recipe with more gold comes later")
+        last = row.e.gold
+    end
+    local drawn = {}
+    for _, frame in ipairs(K.Walk(KLHHubWindow)) do
+        if frame.row and frame.row.item then drawn[frame.row.item] = true end
+    end
+    for i = 1, 5 do K.True(drawn[ranked[i].entry.item], "recipe " .. i .. " is not drawn") end
+    K.HoverAll(KLHHubWindow, "hover on Crafting")
 end)
 
 K.Test("a teaching item names its vendor and marks it", function()
@@ -314,6 +328,23 @@ K.Test("the crate buttons aim at the right bag slots", function()
         K.True(said ~= "", name .. " says nothing without a match")
         button:GetScript("PostClick")(button)
     end
+    local labeled = KLH.Data.WaylaidCrates[1]
+    local bundle = labeled.bundles[1]
+    slots = {
+        { bag = 0, slot = 1, itemID = crate, count = 1 },
+        { bag = 0, slot = 3, itemID = KLH.Data.DeliveryReceipt, count = 1 },
+        { bag = 1, slot = 5, itemID = labeled.itemID, count = 1 },
+        { bag = 2, slot = 7, itemID = bundle.itemID, count = bundle.count },
+    }
+    local function Aim(name)
+        K.Pump(30)
+        local button = _G[name]
+        button:GetScript("PreClick")(button)
+        return ("%s > %s %s"):format(tostring(button:GetAttribute("item")), tostring(button:GetAttribute("target-bag")),
+            tostring(button:GetAttribute("target-slot")))
+    end
+    K.Equal("item:262902 > 0 1", Aim("KLHApplyReceiptButton"), "receipt")
+    K.Equal("1 5 > 2 7", Aim("KLHFillCrateButton"), "fill")
     local made = {}
     K.Stub(_G, "GetMacroIndexByName", function(name) return made[name] or 0 end)
     K.Stub(_G, "GetNumMacros", function() return 0 end)

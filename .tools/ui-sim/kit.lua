@@ -12,9 +12,14 @@ function GetMacroItemIcons(list) for _, id in ipairs({ 135274, 135276 }) do list
 getmetatable(CreateFrame("Frame")).__index.SetEnabled = nil
 
 -- Lua cuts a long path from the left ("...lausisLittleHelpers/Features/..."), so only its end is matched.
+local function Ours(text)
+    text = text:gsub("Helpers/tests/", "")
+    return text:find("Helpers[%w_]*/") or text:find("Libs/", 1, true) or text:find("%a%-3%.0/")
+end
+
 seterrorhandler(function(err)
     local text = tostring(err)
-    if text:gsub("Helpers/tests/", ""):find("Helpers[%w_]*/") then errors[#errors + 1] = text end
+    if Ours(text) then errors[#errors + 1] = text end
 end)
 
 local ran = {}
@@ -155,6 +160,15 @@ function K.WaitForQuestie()
     for _ = 1, 120 do
         if not Questie or Questie.started then return end
         K.Pump(1)
+    end
+end
+
+--- Leaves only these windows on the screen: first-run windows of other addons would cover them.
+function K.Alone(...)
+    local keep = {}
+    for i = 1, select("#", ...) do keep[select(i, ...) or 0] = true end
+    for _, child in ipairs({ UIParent:GetChildren() }) do
+        if not keep[child] then child:SetAlpha(0) end
     end
 end
 

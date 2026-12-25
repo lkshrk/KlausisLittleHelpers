@@ -24,5 +24,5 @@ files[".tools/ui-sim/addons/**"] = { globals = { "Questie", "QuestieLoader", "Au
 files[".tools/ui-sim/**"] = { globals = { "KLHSim", "print", "GetLooseMacroIcons", "GetLooseMacroItemIcons", "GetMacroIcons", "GetMacroItemIcons" }, read_globals = { "KLH", "KLHHubWindow", "KLHBossNotesWindow", "UIParent", "CreateFrame", "A_Admin",
     "seterrorhandler", "test", "OpenAllMail", "ShardTransferImminentFrame", "KLHConjuredTradeButton",
     "UnitName", "C_UnitAuras", "GetInboxNumItems", "GetInboxHeaderInfo", "Questie", "CreateVector2D",
-    "C_AddOns", "LibStub", "WorldMapFrame", "KLHWritCratePlannerWindow", "CreateAndInitFromMixin", "IconDataProviderMixin", "IconDataProviderExtraType" } }
+    "TSM_API", "AuctionHouseFrame", "C_AddOns", "LibStub", "WorldMapFrame", "KLHWritCratePlannerWindow", "CreateAndInitFromMixin", "IconDataProviderMixin", "IconDataProviderExtraType" } }
 files["Features/TustUIXPBar/TustUIXPBar.lua"] = { read_globals = { "EllesmereUI", "EUI_CLIENT_BLOCKED" } }

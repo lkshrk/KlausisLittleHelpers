@@ -59,6 +59,25 @@ K.Test("Farm Tracker counts a loot window once", function()
     K.True(not FT.Current(), "the session goes on after stopping")
 end)
 
+K.Test("the farm watcher shows its session and can be dragged", function()
+    local FT, W = KLH.FarmTracker, KLH.UI.Watcher
+    if FT.Current() then FT.Stop() end
+    local settings = KLH.GetSettings("Watcher")
+    K.Stub(settings, "point", settings.point)
+    K.Later(function() if FT.Current() then FT.Stop() end end)
+    FT.ToggleFarming()
+    K.Pump(2)
+    local frame = W.Frame()
+    K.True(frame and frame:IsShown(), "no watcher while farming")
+    K.True(K.HoverAll(frame, "hover on the watcher") > 0, "nothing reacts on the watcher")
+    -- Without a mouse the simulated retail client loses the place of a frame that starts moving.
+    K.Stub(frame, "StartMoving", function() end)
+    K.Stub(frame, "StopMovingOrSizing", function() end)
+    frame:GetScript("OnDragStart")(frame)
+    frame:GetScript("OnDragStop")(frame)
+    K.True(type(settings.point) == "table", "the dragged place is not kept")
+end)
+
 K.Test("a confirmation runs the answer that was clicked", function()
     local answers = {}
     local function Ask()

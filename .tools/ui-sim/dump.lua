@@ -47,6 +47,11 @@ end
 function K.Shot(page)
     rows, id = {}, 0
     K.Open(page)
+    for _ = 1, 60 do
+        if page ~= "reputation" or not Questie or KLH.RepFinder.RealModel(KLH.RepFinder.CurrentModel()) then break end
+        K.Pump(1)
+    end
+    K.Alone(KLHHubWindow, KLHBossNotesWindow or false)
     Walk(KLHHubWindow, 0, 0)
     if KLHBossNotesWindow then Walk(KLHBossNotesWindow, 0, 0) end
     local err = K.Errors()

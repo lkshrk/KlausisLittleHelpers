@@ -24,4 +24,10 @@ assert not C.problems({"A.lua": 0.1}, "forever", gap)
 assert C.problems({"A.lua": 0.1}, "retail", gap), "an exception counts only for its client"
 assert C.problems({"A.lua": 0.9}, "forever", gap), "a covered file must lose its exception"
 assert C.problems({}, "forever", gap), "an exception for a missing file must go"
+# Lua keeps the last 52 characters of a long path; "Helpers/" must survive for the error filters.
+modules = {path.parent for path in C.ROOT.glob("*/*/*.toc")}
+long = [path for path in (path.relative_to(C.ROOT) for folder in ("Core", "Data", "Features") for path in (C.ROOT / folder).rglob("*.lua"))
+        if len(str(path)) > 52 - len("Helpers/") and not any(C.ROOT / parent in modules for parent in path.parents)]
+assert not long, f"paths too long for the simulator's error filters: {long}"
+
 print("ui_sim_coverage_test: ok")

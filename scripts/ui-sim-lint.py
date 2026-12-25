@@ -39,7 +39,8 @@ def text_problems(texts, frames):
         if SHORTENED not in cells[10] and box[2] > 0 and needs > box[2] + 1 and number(cells[13]) <= number(cells[14]) * 1.6:
             yield f"cut-off text: {cells[10][:50]!r} needs {needs:.0f}, has {box[2]:.0f}"
         x, y, w, h = text_box(cells, box)
-        placed.append((cells, x, y, w, h))
+        if visible((x, y, w, h), frames.get(int(cells[2]))):
+            placed.append((cells, *shown((x, y, w, h), frames.get(int(cells[2])))))
         root = frames.get(1)
         if cells[2] == "0" and root:
             left, bottom, width, height, _ = root
@@ -70,6 +71,14 @@ def line_problems(textures):
             if kind == kind2 and 0.6 < gap <= 7 and min(end, end2) - max(start, start2) > 60 and key not in seen:
                 seen.add(key)
                 yield f"two parallel lines {gap:.0f} px apart ({kind} at {min(at, at2):.0f})"
+
+
+def shown(box, clip):
+    """The part of a box its scroll area lets through."""
+    if not clip:
+        return box
+    x, y = max(box[0], clip[0]), max(box[1], clip[1])
+    return x, y, min(box[0] + box[2], clip[0] + clip[2]) - x, min(box[1] + box[3], clip[1] + clip[3]) - y
 
 
 def visible(box, clip):

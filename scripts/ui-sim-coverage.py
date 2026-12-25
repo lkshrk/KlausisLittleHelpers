@@ -32,7 +32,6 @@ EXCEPTIONS = {
     "Core/UI/ScrollList.lua": (RETAIL, FOREVER_ONLY),
     "Core/UI/Section.lua": (RETAIL, FOREVER_ONLY),
     "Core/UI/TableRow.lua": (RETAIL, FOREVER_ONLY),
-    "Core/UI/WatcherParts.lua": (RETAIL, FOREVER_ONLY),
     "Core/Widgets/Input.lua": (RETAIL, FOREVER_ONLY),
     "Features/IconSearch/EUIPicker.lua": (BOTH, EUI),
     "Features/Modules.lua": (RETAIL, FOREVER_ONLY),

@@ -171,7 +171,7 @@ case "$command" in
                 sed -n '/^Running .* test file/,$p' "$log" | sed '/^KLHRAN/d'
                 grep -Eq '[1-9][0-9]* passed' "$log" || { tail -20 "$log"; failed=1; }
                 # Errors in timers and while a file loads never reach the error handler, only the log.
-                if grep -E '^(Lua error: )?[^[:space:]]*Helpers[A-Za-z_]*/[^[:space:]]+\.lua:([0-9]+:)? ' "$log" | grep -v 'Helpers/tests/'; then failed=1; fi
+                if grep -E '^(Lua error: )?[^[:space:]]*(Helpers[A-Za-z_]*|Libs|[A-Za-z]+-3\.0)/[^[:space:]]+\.lua:([0-9]+:)? ' "$log" | grep -v 'Helpers/tests/'; then failed=1; fi
             done
             python3 -I scripts/ui-sim-coverage.py "$client" "${logs[@]}" || failed=1
         done

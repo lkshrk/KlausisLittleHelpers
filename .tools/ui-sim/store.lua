@@ -46,9 +46,7 @@ function K.Scene(page)
     if after[page] then after[page]() end
     K.Pump(1)
     local shown = page == "bossnotes-window" and KLHBossNotesWindow or KLHHubWindow
-    for _, child in ipairs({ UIParent:GetChildren() }) do
-        if child ~= shown then child:SetAlpha(0) end
-    end
+    K.Alone(shown)
     shown:SetScale(SCALE)
     shown:ClearAllPoints()
     shown:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 0, 0)

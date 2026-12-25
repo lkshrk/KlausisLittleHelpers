@@ -69,7 +69,7 @@ do
     local stale = W.Allow({ { "layout", "seeded: this page passes the grid" } })
     local Build = setfenv(assert(loadfile(".tools/tests/layout_fixture.lua")), getfenv(1))()
     local fx = Build({ atlases = "all" })
-    local function Rhythm() return W.Allow({ { "progress: no gaps", "the fixture's three stat cells sit side by side" } }) end
+    local function Rhythm() return W.Allow({ { "progress: no gaps", "the fixture's three sample frames sit side by side" } }) end
     local f = G.Judge("layout", fx.page, fx.ns.UI, stale, Rhythm())
     eq(table.concat(f, "; "), "stale exemption layout", "an exempt page that passes fails as stale")
     local unlisted = G.Judge("layout", fx.page, fx.ns.UI, W.Allow({}), Rhythm())
