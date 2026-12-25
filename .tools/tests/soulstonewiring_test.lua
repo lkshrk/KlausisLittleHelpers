@@ -556,6 +556,91 @@ local good, problem = pcall(function()
     Party()
     auras.player = nil
     store.placed = "off"
+
+    ns.features.SoulstoneReminder.disable()
+    ns.IS_FOREVER = false
+    for i = #frames, 1, -1 do frames[i] = nil end
+    for _, name in ipairs({ "SoulstoneLogic", "SoulstoneGame", "SoulstoneBanner", "SoulstoneOptions" }) do addon("Features/Soulstone/" .. name .. ".lua") end
+    local register, retail, print = ns.RegisterFeature, nil, ns.Print
+    ns.RegisterFeature = function(live) retail = live end
+    addon("Features/Soulstone/SoulstoneReminder.lua")
+    ns.RegisterFeature = register
+    local shown = retail.options()
+    eq(shown.instances, nil, "retail: raids only, no choice"); eq(shown.whisper, nil, "retail: no readiness to whisper about")
+    ok(shown.announce and shown.banner and shown.placed, "the rest stays")
+    local lines = {}
+    ns.Print = function(text) lines[#lines + 1] = text end
+    local role, hidden, locked = _G.UnitGroupRolesAssigned, false, false
+    _G.UnitGroupRolesAssigned = function(u) return roster[u] and roster[u].role or "DAMAGER" end
+    _G.C_Secrets = { ShouldSpellAuraBeSecret = function(id) eq(id, 20707); return hidden end }
+    _G.C_ChatInfo.InChatMessagingLockdown = function() return locked end
+    raid = true
+    roster = {
+        player = { guid = "me", name = "Anduin", class = "PRIEST", level = 90, role = "HEALER" },
+        raid1 = { guid = "me", name = "Anduin", class = "PRIEST", level = 90, role = "HEALER" },
+        raid2 = { guid = "w1", name = "Gul'dan", class = "WARLOCK", level = 90 },
+    }
+    for k in pairs(auras) do auras[k] = nil end
+    encounter, dead, now = false, false, now + 1000
+    store.announce, store.whisper, store.sound, store.instances = true, false, false, "party"
+    local command = ns.RegisterSlashCommand
+    ns.RegisterSlashCommand = function(_, fn) retail.explain = fn end
+    retail.enable()
+    local function Shown()
+        for _, f in ipairs(frames) do if f.isSoulstoneBanner == true then return f.shown end end
+        return false
+    end
+    instance = "party"
+    Fire("READY_CHECK"); Settle()
+    eq(Shown(), false, "retail: quiet in a dungeon")
+    instance = "raid"
+    local chatBefore = #sent
+    Fire("READY_CHECK"); Settle()
+    eq(Shown(), true, "retail: no healer has one, the Forever instance choice is ignored")
+    eq(#sent, chatBefore + 1); eq(sent[#sent].text, "No healer has a soulstone."); eq(sent[#sent].kind, "RAID")
+    auras.raid1 = { [20707] = { spellId = 20707, sourceUnit = "raid2", duration = 900, expirationTime = now + 900 } }
+    Fire("UNIT_AURA", "raid1"); Settle()
+    eq(Shown(), false, "retail: a stone on the healer ends it")
+    auras.raid1 = nil
+    Fire("UNIT_AURA", "raid1"); Settle()
+    eq(Shown(), true, "retail: back when the stone is gone")
+    hidden = true
+    Fire("GROUP_ROSTER_UPDATE"); Settle()
+    eq(Shown(), false, "retail: hidden buffs are not read as missing")
+    hidden = false
+    Settle(5)
+    eq(Shown(), true, "retail: asked again once buffs can be read")
+
+    roster.raid1.far, now, chatBefore = true, now + 1000, #sent
+    Fire("READY_CHECK"); Settle()
+    eq(Shown(), false, "retail: a healer out of sight is unknown"); eq(#sent, chatBefore)
+    roster.raid1.far = nil
+    Settle(5)
+    eq(Shown(), true, "retail: shown once the healer is back"); eq(#sent, chatBefore + 1, "with the held chat line")
+
+    roster.raid2.combat = true
+    Fire("GROUP_ROSTER_UPDATE"); Settle()
+    eq(Shown(), false, "someone else fights")
+    roster.raid2.combat = nil
+    Settle(1)
+    eq(Shown(), true, "it returns after their fight"); eq(#sent, chatBefore + 1, "without another chat line")
+
+    roster.raid1.role, roster.player.role = "DAMAGER", "DAMAGER"
+    Fire("PLAYER_ROLES_ASSIGNED"); Settle()
+    eq(Shown(), false, "retail: a role change is noticed")
+    roster.raid1.role, roster.player.role = "HEALER", "HEALER"
+    Fire("PLAYER_ROLES_ASSIGNED"); Settle()
+
+    hidden, locked, now, chatBefore = false, true, now + 1000, #sent
+    Fire("READY_CHECK"); Settle()
+    eq(Shown(), true); eq(#sent, chatBefore, "retail: nothing is sent while the game locks chat")
+    lines = {}
+    retail.explain()
+    ok(lines[1]:find("No healer has a soulstone.", 1, true), "explains the retail rule")
+    eq(#lines, 2, "and lists healers only")
+    retail.disable()
+    ns.RegisterSlashCommand = command
+    _G.UnitGroupRolesAssigned, _G.C_Secrets, ns.Print = role, nil, print
 end)
 for _, k in ipairs(names) do _G[k] = saved[k] end
 ok(good, tostring(problem))

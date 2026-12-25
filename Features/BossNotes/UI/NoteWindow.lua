@@ -109,9 +109,13 @@ end
 
 local function StopSizing()
     if not sizing then return end
+    local from = sizing
     sizing = nil
     frame:FinishDrag()
     local w, h = frame:GetSize()
+    -- The client lifts a window below the smallest height as soon as sizing starts.
+    local sameHeight = math.abs(h - from[2]) < 1 or from[2] < MIN_H and math.abs(h - MIN_H) < 1
+    if sameHeight and math.abs(w - from[1]) < 1 then return W.Update() end
     ns.GetSettings("BossNotes").windowSize = { w, h }
     Layout()
 end
@@ -124,7 +128,7 @@ local function BuildGrip()
     frame.grip:SetFrameLevel(frame.area:GetFrameLevel() + 10)
     frame.grip:SetScript("OnMouseDown", function(_, button)
         if button ~= "LeftButton" then return end
-        sizing = true
+        sizing = { frame:GetSize() }
         frame:StartSizing("BOTTOMRIGHT")
     end)
     frame.grip:SetScript("OnMouseUp", StopSizing)
@@ -148,6 +152,7 @@ local function Build()
         frame:RegisterEvent("PLAYER_REGEN_ENABLED")
     end)
     frame:HookScript("OnHide", function()
+        if moving then frame:FinishDrag() end
         frame:UnregisterEvent("PLAYER_REGEN_DISABLED")
         frame:UnregisterEvent("PLAYER_REGEN_ENABLED")
     end)

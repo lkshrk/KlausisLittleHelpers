@@ -301,3 +301,50 @@ do
     ok(store.w1 ~= nil, "prune keeps a running cooldown")
     eq(S.NewTracker(nil, function() return nil end):Ready("w1", 0), true, "no clock: unknown means ready")
 end
+
+do
+    local function Raid(over)
+        local s = {
+            instance = "raid", inCombat = false, now = 1000, player = "me",
+            members = {
+                Member("me", "Anduin", "PRIEST", { isHealer = true }),
+                Member("h2", "Chi-Ji", "MONK", { isHealer = true }),
+                Member("w1", "Gul'dan", "WARLOCK"),
+            },
+        }
+        for k, v in pairs(over or {}) do s[k] = v end
+        return s
+    end
+    local function Why(change)
+        local s = Raid()
+        change(s)
+        local result, reason = S.EvaluateRaid(s)
+        eq(result, nil, "quiet: " .. tostring(reason))
+        return reason
+    end
+    local all = S.EvaluateRaid(Raid())
+    eq(table.concat(all.rows, " | "), S.HEADLINE); eq(all.announce, "No healer has a soulstone."); eq(#all.whispers, 0)
+    eq(table.concat(S.EvaluateRaid(Raid({ player = "w1" })).rows, " | "), S.HEADLINE .. " | Put your soulstone on Anduin")
+    eq(Why(function(s) s.members[2].hasStone = true end), "Chi-Ji already has a soulstone", "any healer class counts")
+    eq(Why(function(s) s.members[1].visible, s.members[2].hasStone = false, true end), "Chi-Ji already has a soulstone", "a stone in sight settles it")
+    eq(Why(function(s) s.members[2].visible = false end), "Chi-Ji is too far away to check for a soulstone")
+    eq(Why(function(s) s.instance = "party" end), "not in a raid")
+    eq(Why(function(s) s.inCombat = true end), "in combat")
+    eq(Why(function(s) s.aurasHidden = true end), "the game hides buffs right now")
+    eq(Why(function(s) s.members[3] = nil end), "no warlock in the raid")
+    eq(Why(function(s) s.members[1].isHealer, s.members[2].connected = nil, false end), "no healer in the raid")
+    local s = Raid()
+    s.members[3].hasStone = true
+    ok(S.EvaluateRaid(s), "a stone on someone who does not heal does not count")
+end
+
+do
+    local watch = S.NewPlacedWatch()
+    local healer = Member("h1", "Anna", "PRIEST", { role = "HEALER", isHealer = true })
+    local function Check(stone, visible) healer.hasStone, healer.visible = stone, visible; return #watch:Check({ healer }) end
+    eq(Check(false, true), 0); eq(Check(true, true), 1, "a new stone is announced")
+    eq(Check(false, false), 0); eq(Check(true, true), 0, "coming back into sight with the same stone is not")
+    eq(Check(false, true), 0); eq(Check(true, true), 1, "a stone used and placed again is")
+    watch:Reset()
+    eq(Check(false, false), 0); eq(Check(true, true), 0, "first seen out of sight: nothing to compare with")
+end

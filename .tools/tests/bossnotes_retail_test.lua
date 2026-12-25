@@ -107,7 +107,7 @@ end
 Restart()
 eq(Names(), "Raid A,Raid B", "the newest tier without its world bosses"); eq(tier, 3, "the tier selected before is back")
 local raid = BN.Raids()[1]
-eq(raid.map, A); eq(raid.journal, 900); eq(#raid.wings, 1); eq(raid.wings[1][1], "raid"); eq(raid.wings[1][2], "Raid A")
+eq(raid.map, A); eq(raid.journal, 900);
 eq(#raid.bosses, 3)
 local boss = raid.bosses[2]
 eq(boss.id, 3002); eq(boss.journal, 2502); eq(boss.name, "Two"); eq(boss.wing, "raid"); eq(boss.area, nil)
@@ -371,7 +371,7 @@ eq(lookups + journalReads + selects, 0, "nor for a raid the journal does not kno
 _G.C_EncounterJournal.GetInstanceForGameMap, _G.EJ_GetInstanceInfo = lookup, info
 
 Restart()
-Load({ RaidBosses = { { map = 249, name = "Onyxia's Lair", wings = {}, bosses = { { id = 1084, name = "Onyxia" } } } } })
+Load({ RaidBosses = { { map = 249, name = "Onyxia's Lair", bosses = { { id = 1084, name = "Onyxia" } } } } })
 eq(Names(), "Onyxia's Lair"); eq(selects, 0, "the shipped list never opens the journal")
 BN.SetNote(1084, "x"); eq(db.global.BossNotes.raids, nil, "and stores no journal ids"); eq(BN.CanRun(), true)
 

@@ -138,6 +138,34 @@ function Soulstone.Evaluate(snap)
     }
 end
 
+-- Retail: a soulstone on any healer is the raid's wipe protection, so readiness, class and level do not matter.
+--- A true third value means it could not tell yet: ask again.
+function Soulstone.EvaluateRaid(snap)
+    if snap.instance ~= "raid" then return nil, "not in a raid" end
+    if snap.inCombat then return nil, "in combat" end
+    if snap.aurasHidden then return nil, "the game hides buffs right now", true end
+    local healer, unseen, warlock, selfWarlock = nil, nil, false, false
+    for _, m in ipairs(snap.members or {}) do
+        if m.connected ~= false and not m.elsewhere then
+            if m.isHealer then
+                if m.hasStone then return nil, m.name .. " already has a soulstone" end
+                if m.visible == false then unseen = unseen or m.name end
+                healer = healer or m.name
+            end
+            if m.class == "WARLOCK" then
+                warlock = true
+                if m.guid == snap.player then selfWarlock = true end
+            end
+        end
+    end
+    if not healer then return nil, "no healer in the raid" end
+    if unseen then return nil, unseen .. " is too far away to check for a soulstone", true end
+    if not warlock then return nil, "no warlock in the raid" end
+    local rows = { HEADLINE }
+    if selfWarlock then rows[2] = "Put your soulstone on " .. healer end
+    return { suggest = healer, selfWarlock = selfWarlock, rows = rows, announce = "No healer has a soulstone.", whispers = {} }
+end
+
 local function Short(name)
     return name and (name:match("^([^-]+)") or name)
 end
@@ -159,7 +187,8 @@ function Soulstone.NewPlacedWatch()
             if m.guid then
                 local had = seen[m.guid]
                 local key = m.hasStone and (m.stoneBy or true) or false
-                now[m.guid] = key
+                -- A stone out of sight reads as none; keeping the last answer stops a second announcement.
+                if m.visible == false and not key then now[m.guid] = had else now[m.guid] = key end
                 local restoned = type(had) == "string" and type(key) == "string" and had ~= key
                 if (had == false or restoned) and m.hasStone and Heals(m) then placed[#placed + 1] = m end
             end

@@ -1,11 +1,8 @@
 local TAG = "%[AllowLoadGameType camelot%]"
 
 local FOLDERS = {
-    QuestieRXPSync = "QuestSync",
     TurnInRoute = "TurnInRoute",
     WritCratePlanner = "WritCrate",
-    SoulstoneReminder = "Soulstone",
-    LayerPrompt = "LayerPrompt",
     RepFinder = "RepFinder",
     RepTracker = "RepTracker",
     Books = "Books",

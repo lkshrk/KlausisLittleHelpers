@@ -19,15 +19,17 @@ local function GroupItems(area)
 end
 
 local function MemberItems(area)
-    local list, out = { unpack(BN.Roster()) }, {}
+    local list, out, named = { unpack(BN.Roster()) }, {}, {}
+    for _, member in ipairs(list) do named[member.name] = (named[member.name] or 0) + 1 end
     table.sort(list, function(a, b)
         if a.group ~= b.group then return (a.group or 0) < (b.group or 0) end
         return a.full < b.full
     end)
     for i, member in ipairs(list) do
         if i > 1 and list[i - 1].group ~= member.group then out[#out + 1] = { divider = true } end
-        out[#out + 1] = { text = BN.MemberText(member), right = member.group and "Group " .. member.group or "",
-            onClick = function() area:InsertWord("@" .. member.name) end }
+        local name = named[member.name] > 1 and member.full or member.name
+        out[#out + 1] = { text = BN.MemberText(setmetatable({ name = name }, { __index = member })), right = member.group and "Group " .. member.group or "",
+            onClick = function() area:InsertWord("@" .. name) end }
     end
     return out
 end

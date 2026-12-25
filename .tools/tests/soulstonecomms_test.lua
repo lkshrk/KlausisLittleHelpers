@@ -133,7 +133,7 @@ local function Banner(c) for _, f in ipairs(c.frames) do if rawget(f, "isSoulsto
 local good, problem = pcall(function()
     for _, c in ipairs(clients) do
         As(c, function()
-            c.ns = { Data = {} }
+            c.ns = { Data = {}, IS_FOREVER = true }
             c.ns.UI = {
                 Accent = function() return 0, 1, 0 end,
                 Font = function() return NewObject() end,

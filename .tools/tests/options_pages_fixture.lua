@@ -129,7 +129,10 @@ return function(opts)
         fx.Win = ns.OptionsWindow
         fx.Win.Build(host, 800, 470)
         fx.ns = ns
-        function fx.SetClient(client) forever = client == "forever" end
+        function fx.SetClient(client)
+            forever = client == "forever"
+            ns.IS_FOREVER = forever
+        end
         function fx.Entries() return ns.OptionsModel.Entries(ns.OptionsRoot()) end
     end)
     if not good then

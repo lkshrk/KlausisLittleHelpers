@@ -2,7 +2,7 @@
 
 ## Overview
 
-RestedXP Quest Sync (`Features/QuestSync/QuestieRXPSync.lua`, feature key `QuestieRXPSync`, title "RestedXP Quest Sync", Forever only) keeps the quest tracker (Questie's, the default one or EllesmereUI's) in step with the current RestedXP guide. It tracks the quests the guide mentions and untracks all other quests. It changes nothing while the RestedXP guide window is closed.
+RestedXP Quest Sync (`Features/QuestSync/QuestieRXPSync.lua`, feature key `QuestieRXPSync`, title "RestedXP Quest Sync", both clients; retail has no Questie, so it always uses the game's own tracker) keeps the quest tracker (Questie's, the default one or EllesmereUI's) in step with the current RestedXP guide. It tracks the quests the guide mentions and untracks all other quests. It changes nothing while the RestedXP guide window is closed.
 
 ## Responsibilities
 
@@ -32,7 +32,7 @@ stateDiagram-v2
 ## Public Interface
 
 - No `ns.` table: the tests capture the spec through a stubbed `ns.RegisterFeature` and call `spec.enable()`.
-- Feature spec: `requires = { "RXPGuides" }`, `optional = { "Questie" }`. It has no options and no defaults. It is not `alwaysOn`, so `ns.ShouldEnable` also needs a saved `enabled` flag (see below).
+- Feature spec (`Features/Modules.lua`): `requires = { "RXPGuides" }`, `optional = { "Questie" }` on Forever only. It has no options and no defaults. It is not `alwaysOn`, so `ns.ShouldEnable` also needs a saved `enabled` flag (see below).
 
 ## Implementation Notes
 

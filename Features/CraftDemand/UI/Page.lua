@@ -13,9 +13,8 @@ local RELEARN_DELAY = 2
 local REFRESH_TIP = "Reads TradeSkillMaster's prices again."
 local FOOTER = "Prices and sales come from TradeSkillMaster."
 local EVALUATING = "Evaluating %s of %s recipes"
-local NO_TSM = { heading = "Crafting needs TradeSkillMaster.",
-    text = "This page ranks every profession recipe by the gold it should earn a day. It reads TradeSkillMaster's regional sales data. "
-        .. "After you install TradeSkillMaster, create the six custom sources that /klh demand setup lists." }
+local NO_TSM = { heading = "TradeSkillMaster gives no prices.",
+    text = "TradeSkillMaster is loaded but does not answer. Update it, then type /reload." }
 local COLUMNS = D.RecipeList.COLUMNS
 local WIDTHS = {}
 for _, col in ipairs(COLUMNS) do WIDTHS[col.key] = col.width end
@@ -66,7 +65,7 @@ local function BandTip(m)
 end
 
 local function BandText(m)
-    if m.state == "notsm" then return "Needs TradeSkillMaster" end
+    if m.state == "notsm" then return "No TradeSkillMaster prices" end
     if m.state == "setup" then return "TSM setup needed", table.concat(m.missing, ", ") end
     if m.state == "idle" then return "Not evaluated yet" end
     if m.state == "scanning" and m.done == 0 then return "" end

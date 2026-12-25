@@ -347,11 +347,10 @@ do
     eq(panel.empty.heading:GetText(), "Create the TSM custom sources first: regprofit, reggold."); ok(not band.refresh:IsShown())
     eq(#band:Actions(), 3, "the dropdowns stay"); eq(fx.ns.Hub.CountOf("crafting"), nil)
     fx.SetState("notsm")
-    eq(band.summary:GetText(), "Needs TradeSkillMaster"); eq(panel.empty.heading:GetText(), "Crafting needs TradeSkillMaster.")
+    eq(band.summary:GetText(), "No TradeSkillMaster prices"); eq(panel.empty.heading:GetText(), "TradeSkillMaster gives no prices.")
     local detail = panel.empty.detail
-    ok(detail:IsShown()); eq(detail:GetText(), "This page ranks every profession recipe by the gold it should earn a day. It reads TradeSkillMaster's regional sales data. "
-        .. "After you install TradeSkillMaster, create the six custom sources that /klh demand setup lists.")
-    ok(detail:GetWidth() <= panel:BodyWidth() and detail:GetStringHeight() > 12, "the explanation wraps inside the body")
+    ok(detail:IsShown()); eq(detail:GetText(), "TradeSkillMaster is loaded but does not answer. Update it, then type /reload.")
+    ok(detail:GetWidth() <= panel:BodyWidth(), "the explanation stays inside the body")
     eq(panel.empty:GetHeight(), panel.empty.heading:GetStringHeight() + 8 + detail:GetStringHeight(), "the block spans heading and explanation, so it centres")
     eq(#band:Actions(), 0, "no dropdowns and no Refresh without TradeSkillMaster")
     ok(not fx.page.search:IsShown(), "no search box"); eq(#panel.columnSpecs, 0, "no column heads")
@@ -479,7 +478,7 @@ do
     local fx = Build({ state = "notsm", enable = false })
     local D, panel = fx.D, fx.page.panel
     eq(D.running, nil, "the page builds and shows while Enable never ran")
-    eq(fx.page.model.state, "notsm"); eq(panel.empty.heading:GetText(), "Crafting needs TradeSkillMaster.")
+    eq(fx.page.model.state, "notsm"); eq(panel.empty.heading:GetText(), "TradeSkillMaster gives no prices.")
     ok(panel.empty.detail:IsShown()); eq(#fx.page.band:Actions(), 0); eq(panel.footerText:GetText(), "", "no footer on the info screen")
     eq(fx.ns.Hub.CountOf("crafting"), nil, "no rail count"); eq(#fx.tsm.asked, 0, "nothing asks TradeSkillMaster")
     eq(fx.spec.hub.section.listMissing, true, "listed in the hub while TradeSkillMaster is missing")
@@ -624,5 +623,22 @@ do
     row.mouseOver = false
     fx.env.Fire(row, "OnLeave")
     UI.ShowItemTooltip = realTip
+    fx.Done()
+end
+
+do
+    local fx = Build({ state = "typical" })
+    local entry
+    addonInto("Features/Modules.lua", setmetatable({
+        RegisterFeature = function(spec) if spec.key == "CraftDemand" then entry = spec end end,
+        LoadModule = function(name) error("opening the page loads " .. name) end,
+    }, { __index = fx.ns }))
+    local page = entry.hub.section.build(fx.page:GetParent(), fx.page:GetWidth(), fx.page:GetHeight())
+    eq(page.band.summary:GetText(), "Needs TradeSkillMaster")
+    eq(page.panel.empty.heading:GetText(), "Crafting needs TradeSkillMaster.", "without TradeSkillMaster the page says so and loads nothing")
+    local detail = page.panel.empty.detail
+    ok(detail:IsShown()); eq(detail:GetText(), "This page ranks every profession recipe by the gold it should earn a day. It reads TradeSkillMaster's regional sales data. "
+        .. "After you install TradeSkillMaster, create the six custom sources that /klh demand setup lists.")
+    ok(detail:GetWidth() <= page.panel:BodyWidth() and detail:GetStringHeight() > 12, "the explanation wraps inside the body")
     fx.Done()
 end

@@ -241,7 +241,7 @@ Features\MailKeep\MailKeepCount.lua
 Features\MailKeep\MailKeepBlizzard.lua
 Features\MailKeep\MailKeepTsm.lua
 Features\MailKeep\MailKeep.lua
-Features\LayerPrompt\LayerPrompt.lua [AllowLoadGameType camelot]
+Features\LayerPrompt\LayerPrompt.lua
 Features\MinimapButton\MinimapButton.lua
 Features\FarmTracker\FarmTrackerLogic.lua
 Features\FarmTracker\FarmTrackerLoot.lua

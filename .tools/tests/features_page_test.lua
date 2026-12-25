@@ -81,6 +81,14 @@ fx = Build({ state = "done" })
 fx.instance = "raid"
 fx.ns.HubFeatures.OnEvent("PLAYER_ENTERING_WORLD")
 eq(#fx.printed, 0, "no hint for a feature that is set up")
+local hints = 0
+for key, spec in pairs(fx.ns.features) do
+    if spec.intro and spec.intro.hint and fx.ns.HubFeatures.State(spec).group == "ready" then
+        hints = hints + 1
+        eq(fx.ns.HubFeatures.Store().hinted[key], true, key .. ": none later either, when it is switched off again")
+    end
+end
+ok(hints > 0, "features with hints are ready here")
 fx.Done()
 
 local PLAIN = { Guidance = true, Prices = true, MinimapButton = true }

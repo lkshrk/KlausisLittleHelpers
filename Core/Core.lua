@@ -75,11 +75,11 @@ end
 -- A feature missing from this table loads on no client.
 ns.FEATURE_CLIENTS = {
     TustUIXPBar = "all",
-    QuestieRXPSync = "forever",
+    QuestieRXPSync = "all",
     TurnInRoute = "forever",
     WritCratePlanner = "forever",
-    SoulstoneReminder = "forever",
-    LayerPrompt = "forever",
+    SoulstoneReminder = "all",
+    LayerPrompt = "all",
     IconSearch = "all",
     RepFinder = "forever",
     MinimapButton = "all",
@@ -99,7 +99,6 @@ ns.CLIENT_COMMANDS = {
     repfarm = "RepTracker",
     books = "Books",
     writs = "WritCratePlanner",
-    soulstone = "SoulstoneReminder",
     demand = "CraftDemand",
 }
 
@@ -330,7 +329,7 @@ local function OpenedFirstTime()
     if type(global) ~= "table" or global.hubIntroShown or not ns.HubFeatures then return false end
     ns.HubFeatures.Store()
     global.hubIntroShown = true
-    return ns.Hub.Open("features")
+    return not ns.Hub.IsShown() and ns.Hub.Open("features")
 end
 
 function ns.PrintOff(key)
@@ -357,6 +356,8 @@ local function OnSlash(msg)
         ns.Print(owner.title .. ": " .. ns.RequiresText(missing, ns.AddonTitle))
     elseif ownerKey and not ns.ClientAllows(ownerKey, ns.IS_FOREVER) then
         ns.Print("Not available on this client.")
+    elseif ns.EnableFailed(ownerKey) then
+        ns.Print(owner.title .. " could not be loaded.")
     elseif owner and not ns.IsRunning(ownerKey) then
         ns.PrintOff(ownerKey)
     else

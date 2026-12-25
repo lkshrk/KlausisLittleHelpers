@@ -25,7 +25,7 @@ local good, problem = pcall(function()
                 eq(table.concat(list, " "), "1:help 2:enabled 3:autoOpen 3:follow 4:hideEmpty 4:combatLock 5:fight 6:lookHeader 7:font 8:fontSize 9:opacity",
                     client .. ": Boss Notes: Enabled alone, behaviour, then the look under its header")
             end
-            if client == "forever" and entry.id == "qol" then
+            if entry.id == "qol" then
                 local soul, rows = {}, {}
                 for _, p in ipairs(Win.placed) do
                     local key = tostring(p.control.key)
@@ -36,8 +36,9 @@ local good, problem = pcall(function()
                     end
                 end
                 for i, row in ipairs(soul) do soul[i] = table.concat(row, "+") end
-                eq(table.concat(soul, " | "), "help | enabled | instances | placed | banner+sound+announce | whisper | test+resetPosition",
-                    "Soulstone: text, Enabled alone, both dropdowns, toggles, then both actions on the last row")
+                eq(table.concat(soul, " | "), client == "forever" and "help | enabled | instances | placed | banner+sound+announce | whisper | test+resetPosition"
+                    or "help | enabled | placed | banner+sound+announce | test+resetPosition",
+                    client .. ": Soulstone: text, Enabled alone, dropdowns, toggles, then both actions on the last row")
             end
         end
     end

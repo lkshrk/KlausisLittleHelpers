@@ -66,7 +66,7 @@ The page lists the current expansion's raids, the raid the player is in, and eve
 
 ## Window and page
 
-The window is movable, not protected, and stays visible in combat. Its title is the boss name and position in the list, with the arrows directly beside it; the background is see-through (`UI.GLASS_ALPHA`) and the note uses the game's own font at 12 (role `plain`). Until the player resizes it, the window is 300 px wide and grows with the note up to 240 px of text. The grip at the bottom right sets width and height (200 x 80 to 900 x 800), kept for every boss. A note that does not fit scrolls, from the top for each boss. A boss without a note shows the title bar only. The edit icon opens the page on that boss; the close button hides the window for the rest of the visit. The preview below changes what the arrows and the close button do.
+The window is movable, not protected, and stays visible in combat. Its title is the boss name and position in the list, with the arrows directly beside it; background opacity, font and font size are settings (see-through and the game's own font at 12 by default). Until the player resizes it, the window is 300 px wide and grows with the note up to 240 px of text. The grip at the bottom right sets width and height (200 x 80 to 900 x 800), kept for every boss. A note that does not fit scrolls, from the top for each boss. A boss without a note hides the window, or shows the title bar only with `hideEmpty` off or when the arrows picked it. A press on the grip without a drag saves no size. The edit icon opens the page on that boss; the close button hides the window for the rest of the visit. The preview below changes what the arrows and the close button do.
 
 The page saves as you type; a blank note is deleted. It opens on the next boss inside a raid, else on the last selected one. Showing it again while it is open keeps the selected boss, unless it comes with a target (the window's edit icon). Two dropdowns of one fixed width (`UI.FilterButton`) at the top right choose the raid and the boss; the raid menu counts the notes per raid beside a note icon, the boss menu marks bosses with a note with that icon and draws a line between wings. Another raid starts on the next boss when the player is in it, else on its first boss. Only the dropdowns name the raid and the boss. Below them is one text box over the whole page, without a panel, heading or button row. Its bottom edge holds flat 20 px icons (`foot` of `UI.TextArea`): markers, player and group at the left, the raid window at the right. An empty box shows what to write in grey.
 
@@ -84,7 +84,7 @@ A note is stored as typed; the window shows these codes drawn (`BossNotesText.lu
 
 Anything else stays as typed. The marker and spell codes are those of Method Raid Tools. A name still loading reads "Spell 17" and is asked for once per session. The roster is read again after `GROUP_ROSTER_UPDATE`; unreadable names keep the last one.
 
-The icons at the bottom left of the text box (`UI/InsertBar.lua`) inserts markers, players and groups at the cursor, with a space on each side. While the box has the focus, a shift-clicked link (`ChatFrameUtil.InsertLink`, post-hooked) becomes a code: items, spells and Adventure Guide abilities (`journal:2`, whose section gives the spell). Items and spells can be dragged in too.
+The icons at the bottom left of the text box (`UI/InsertBar.lua`) insert markers, players and groups at the cursor, with a space on each side. While the box has the focus, a shift-clicked link (`ChatFrameUtil.InsertLink`, post-hooked) becomes a code: items, spells and Adventure Guide abilities (`journal:2`, whose section gives the spell). Items and spells can be dragged in too.
 
 ### Preview
 
@@ -104,7 +104,7 @@ The feature is off until its "Enabled" switch is on. `BN.Stop` and `BN.StopRefs`
 |---|---|---|
 | `autoOpen` | on | Off: a visit starts closed. `visit.closed` is nil until the player opens (`false`) or closes (`true`) the window; switching the setting never closes an open window. |
 | `follow` | on | Off: `visit.pinned` holds the shown boss, set about a second after entering, once the lockout is read. Only the arrows change it. The tracking runs on, so switching it on jumps to the real next boss. |
-| `hideEmpty` | on | Hides the window for a boss without a note, unless the arrows picked that boss. |
+| `hideEmpty` | on | Hides the window for a boss without a note, unless the arrows picked that boss (`visit.stepped`, kept over a reload; a pull or a kill ends it). |
 | `combatLock` | on | From `PLAYER_REGEN_DISABLED` to `PLAYER_REGEN_ENABLED`: no mouse on the title bar and no grip, and a running drag ends; buttons and the mouse wheel keep working. |
 | `fight` | `show` | `fade` draws the window at `UI.DISABLED_ALPHA`, `hide` hides it, from `ENCOUNTER_START` to `ENCOUNTER_END`. A reload during a fight forgets it. |
 | `font`, `fontSize` | `game`, 12 | `UI.Style.SetSized` with role `plain` or `body` (the interface's font), 10 to 20. |

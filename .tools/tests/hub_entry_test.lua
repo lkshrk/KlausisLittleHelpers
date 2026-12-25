@@ -24,3 +24,12 @@ ok(ns.Hub.IsShown(), "bare /klh shows the hub on retail")
 eq(ns.Hub.Current(), "today")
 ns.RunCommand("")
 ok(not ns.Hub.IsShown(), "a second /klh hides it")
+
+ns.RunCommand("")
+fakeDB.global.hubIntroShown = nil
+ns.RunCommand("")
+ok(not ns.Hub.IsShown(), "an open window closes even before the first bare /klh"); eq(fakeDB.global.hubIntroShown, true)
+fakeDB.global.features = nil
+ns.featureOrder = { "SoulstoneReminder", "QuestieRXPSync", "LayerPrompt", "MailKeep" }
+local seen = ns.HubFeatures.Store().seen
+eq(seen.MailKeep, true); ok(not (seen.SoulstoneReminder or seen.QuestieRXPSync or seen.LayerPrompt), "what 0.8.0 had on Forever only is new on retail")

@@ -80,7 +80,7 @@ classDiagram
 | Function | Behavior |
 |---|---|
 | `ns.RegisterFeature(spec)` | Asserts `spec.key` (string) and `spec.enable` (function), rejects a duplicate key, returns when `ClientAllows` is false, stores the spec, appends the key to `featureOrder`, and maps each of `spec.commands` (lower case) to the key. |
-| `ns.FEATURE_CLIENTS` | Table `key -> "all" / "forever" / "retail"`. Missing key means no client, and `RegisterFeature` prints a one-time developer error for it. Current: `TustUIXPBar`, `MinimapButton` and `FarmTracker` `"all"`; `QuestieRXPSync`, `TurnInRoute`, `WritCratePlanner`, `SoulstoneReminder`, `LayerPrompt`, `RepFinder`, `RepTracker`, `Books` `"forever"`; `MailKeep` `"all"`. |
+| `ns.FEATURE_CLIENTS` | Table `key -> "all" / "forever" / "retail"`. Missing key means no client, and `RegisterFeature` prints a one-time developer error for it. Current: `TustUIXPBar`, `MinimapButton`, `FarmTracker`, `QuestieRXPSync`, `SoulstoneReminder` and `LayerPrompt` `"all"`; `TurnInRoute`, `WritCratePlanner`, `RepFinder`, `RepTracker`, `Books` `"forever"`; `MailKeep` `"all"`. |
 | `ns.EnableFailed(key)` | True when the feature's `enable` raised an error at login or in `ApplyFeature`. The hub lists no section, ready line or running entry of such a feature; its Tracking tile reads "Unavailable". |
 | `ns.ClientAllows(key, isForever)` | Pure check against `FEATURE_CLIENTS`. |
 | `ns.MissingAddons(spec, isLoaded)` | Returns the names in `spec.requires` that `isLoaded` rejects. |
@@ -119,13 +119,13 @@ The loader frame handles two events. On `ADDON_LOADED` for this addon it calls `
 A feature that is off, missing its addon or meant for another class must cost nothing, and WoW only skips files that sit in another addon folder. So these ship as separate load-on-demand addons, each with its own TOC in its source folder: `BossNotes`, `Soulstone`, `QuestSync`, `TustUIXPBar`, `CraftDemand` (with its recipes), `ConjuredTrade` under `Features/`, `Data/Icons` and `Data/Maps`. `move-folders` in `.pkgmeta` names them; the packager and `scripts/sync.sh` turn each into `KlausisLittleHelpers_<Name>`.
 
 - `Features/Modules.lua` (last in the main TOC) registers one entry per feature: title, texts, page, `requires`, commands, `intro`, and `module = "<Name>"`. The feature's own `ns.RegisterFeature` holds only behaviour (`enable`, `disable`, `options`, `defaults`, `hub`) and completes that entry.
-- `ns.LoadModule(name)` (`Core/Modules.lua`) loads a folder once. Startup and `ns.ApplyFeature` call it when `ns.ShouldEnable` says the feature runs; `spec.available()` false (wrong class) keeps it unloaded and off the settings. The Crafting page loads its folder when opened without TradeSkillMaster, to show its info screen. The settings of an unloaded feature are its text and its switch.
+- `ns.LoadModule(name)` (`Core/Modules.lua`) loads a folder once. Startup and `ns.ApplyFeature` call it when `ns.ShouldEnable` says the feature runs; `spec.available()` false (wrong class) keeps it unloaded and off the settings. No page loads a folder: without TradeSkillMaster the Crafting page is an info screen drawn by `Features/Modules.lua`. The settings of an unloaded feature are its text and its switch.
 - `Module.lua`, first in each folder, points the folder's private table at `KLH`, so its files use `ns` as everywhere else.
 - Icon data loads with the first search, icon hover or Icon Search page; map data with the first route or travel time while `terrainPaths` is on.
 - WoW cannot unload code: a feature turned off stops all its work at once, and its memory is free after the next reload.
 - Mail Keep installs its hooks with the first list entry, and `ns.HubFeatures.WatchHints` listens only to events of hints still to come.
 
-Compiled size (Lua 5.1, KB), Forever / retail: main addon 3538 / 1099, Icons 3538 / 8360, Maps 1430 / -, CraftDemand 869 / -, BossNotes 147 / 141, Soulstone 81 / -, ConjuredTrade 45 / -, TustUIXPBar 29 / 29, QuestSync 18 / -.
+Compiled size (Lua 5.1, KB), Forever / retail: main addon 3538 / 1099, Icons 3538 / 8360, Maps 1430 / -, CraftDemand 869 / -, BossNotes 147 / 141, Soulstone 81 / 81, ConjuredTrade 45 / -, TustUIXPBar 29 / 29, QuestSync 18 / 18.
 
 Tests: `modules_test.lua`; `.tools/tests/toc.lua` gives every TOC-reading test the main TOC plus the folders'; the runner completes a feature file loaded alone with its entry.
 
@@ -391,8 +391,8 @@ Page lifecycle:
 Section `features` (group `tools`, last before Settings, `/klh features`) lists every feature with an `intro` in its spec, one row and one action each. "Needs you" holds features that are off ("Turn on" switches a live feature on in place; one that needs a reload opens its settings) or not set up (`intro.setup()` returns a label and an optional function), then, greyed, those missing an addon. "Ready" holds the rest: `intro.open` (a section id or function), else the feature's own page, else its settings. A feature whose `spec.available()` is false is left out, e.g. Conjured Trade for classes that cannot conjure. The shared choices on General have no `intro`.
 
 - **First time**: the first bare `/klh` of an account (`global.hubIntroShown` unset) opens this page instead of the Dashboard.
-- **New**: `global.features.seen` holds the known features. A fresh install knows them all; an account from 0.8.0 knows all but Boss Notes; any feature added later is new. New ones carry "New" on the page and the rail until the page is hidden.
-- **Hints**: `intro.hint = { event, text, when }` prints one chat line, once per account (`global.features.hinted`), when the event fires (`PLAYER_ENTERING_WORLD`, `TRADE_SHOW`, `MAIL_SHOW`), `when()` passes and the feature still sits under "Needs you". At most one line per event.
+- **New**: `global.features.seen` holds the known features. A fresh install knows them all; an account from 0.8.0 knows all but Boss Notes and, on retail, Soulstone Reminder, RestedXP Quest Sync and Layer Change Prompt; any feature added later is new. New ones carry "New" on the page and the rail until the page is hidden.
+- **Hints**: `intro.hint = { event, text, when }` prints one chat line, once per account (`global.features.hinted`), when the event fires (`PLAYER_ENTERING_WORLD`, `TRADE_SHOW`, `MAIL_SHOW`), `when()` passes and the feature still sits under "Needs you". A feature found ready at login or after a hint event gets none later. At most one line per event.
 
 Tests: `features_page_test.lua` on `features_page_fixture.lua`, guards in `features_page_guards.lua`, `hub_entry_test.lua` (first open).
 

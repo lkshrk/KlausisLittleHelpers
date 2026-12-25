@@ -10,7 +10,7 @@ ok(ns.ShouldEnable({ key = "R", alwaysOn = true }, { isForever = false, isLoaded
 ok(not ns.ShouldEnable({ key = "F", alwaysOn = true }, { isForever = false, isLoaded = isLoaded }), "forever-only off on retail")
 ok(ns.ShouldEnable({ key = "B", alwaysOn = true }, { isForever = false, isLoaded = isLoaded }), "all runs on retail")
 ok(not ns.ShouldEnable({ key = "Unlisted", alwaysOn = true }, { isForever = true, isLoaded = isLoaded }), "unlisted runs nowhere")
-eq(ns.FEATURE_CLIENTS.TustUIXPBar, "all"); eq(ns.FEATURE_CLIENTS.QuestieRXPSync, "forever")
+eq(ns.FEATURE_CLIENTS.TustUIXPBar, "all"); eq(ns.FEATURE_CLIENTS.QuestieRXPSync, "all")
 eq(ns.FEATURE_CLIENTS.TurnInRoute, "forever"); eq(ns.FEATURE_CLIENTS.WritCratePlanner, "forever")
 ok(ns.ShouldEnable({ key = "B", requires = { "Questie" }, alwaysOn = true }, { isForever = true, isLoaded = isLoaded }), "met")
 ok(not ns.ShouldEnable({ key = "B" }, { isForever = true, isLoaded = isLoaded, enabled = false }), "switchable off")

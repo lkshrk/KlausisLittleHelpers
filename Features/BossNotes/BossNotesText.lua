@@ -17,16 +17,22 @@ end
 
 --- look: { marker(i), spell(id), item(id), group(n), member(name), stranger(name) }, each returning display text; member returns nil for a stranger.
 function T.Render(note, look)
-    local text = note:gsub("(%w?)@([^%s@{}|,.;:!?()/'\"]+)", function(before, word)
-        if before ~= "" then return nil end
+    local function Known(word)
         local group = Group(word)
         if group then return look.group(group) end
-        local shown = look.member(word)
+        return look.member(word)
+    end
+    local text = note:gsub("(%w?)@([^%s@{}|,.;:!?()/\"<>+&=*%[%]]+)", function(before, word)
+        if before ~= "" or word:sub(1, 1) == "'" then return nil end
+        local shown = Known(word)
         if shown then return shown end
-        local first, rest = word:match("^([^%-]+)(%-.*)$")
-        shown = first and (Group(first) and look.group(Group(first)) or look.member(first))
-        if shown then return shown .. rest end
-        return look.stranger(word)
+        local name, tail = word:match("^([^']+)(.*)$")
+        shown = Known(name)
+        if shown then return shown .. tail end
+        local first, rest = name:match("^([^%-]+)(%-.*)$")
+        shown = first and Known(first)
+        if shown then return shown .. rest .. tail end
+        return look.stranger(name) .. tail
     end)
     return (text:gsub("{([^{}\n]+)}", function(token)
         token = token:lower()

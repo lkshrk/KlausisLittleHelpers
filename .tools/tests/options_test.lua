@@ -107,6 +107,7 @@ local coreSettings = ns.GetSettings
 ns.GetSettings = function(key) if key == "Guidance" then return { provider = "auto" } end return coreSettings(key) end
 valid(t, "t"); valid(t2, "t2"); valid(t5, "t5")
 
+ns.IS_FOREVER = true
 local specs = {}
 local stub = setmetatable({
     RegisterFeature = function(spec) specs[#specs + 1] = spec end,
@@ -453,7 +454,7 @@ for _, forever in ipairs({ true, false }) do
         eq(table.concat(lines, "|"), "Uses TomTom, ShortestPathForever, EllesmereUIQoL if installed.|Uses Auctionator, TradeSkillMaster if installed.", "General's blocks carry their merged grey line")
     else
         eq(Headers("general"), "Minimap Button")
-        eq(Headers("qol"), "Icon Search,TustUI Enhanced XP Bar")
+        eq(Headers("qol"), "Soulstone Reminder,Layer Change Prompt,Icon Search,TustUI Enhanced XP Bar,RestedXP Quest Sync")
     end
 end
 ns.GetSettings = sharedSettings

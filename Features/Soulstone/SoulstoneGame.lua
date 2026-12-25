@@ -1,7 +1,7 @@
 local _, ns = ...
 
 -- IDs from wago.tools Forever 1.60.1.71037 (SpellName, ItemSparse, ItemXItemEffect, ItemEffect: 1800000 ms category cooldown).
-local BUFF_IDS = { 20707, 20762, 20763, 20764, 20765 }
+local BUFF_IDS = ns.IS_FOREVER and { 20707, 20762, 20763, 20764, 20765 } or { 20707 }
 local ITEM_IDS = { 5232, 16892, 16893, 16895, 16896 }
 local GCD = 1.5
 
@@ -97,6 +97,11 @@ local function HasStone(unit, tracker)
     return false
 end
 
+local function AurasHidden()
+    local hidden = _G.C_Secrets and _G.C_Secrets.ShouldSpellAuraBeSecret
+    return hidden ~= nil and hidden(BUFF_IDS[1]) == true
+end
+
 local function StoneKey(unit, tracker)
     local stone, source = HasStone(unit, tracker)
     if not stone then return false, nil end
@@ -147,17 +152,17 @@ local function Snapshot(tracker, seen, allowed)
         local name = guid and FullName(unit)
         local class = name and _G.UnitClass and Plain(select(2, _G.UnitClass(unit)), "string")
         if class then
-            local role = _G.UnitGroupRolesAssigned and _G.UnitGroupRolesAssigned(unit)
+            local role = _G.UnitGroupRolesAssigned and Plain(_G.UnitGroupRolesAssigned(unit), "string")
             local key, source = StoneKey(unit, tracker)
             local stone = key ~= false
             seen[unit] = key
             local member = {
-                guid = guid, name = name, class = class, isHealer = role == "HEALER", role = Plain(role, "string"), hasStone = stone,
+                guid = guid, name = name, class = class, isHealer = role == "HEALER", role = role, hasStone = stone,
                 level = _G.UnitLevel and Plain(_G.UnitLevel(unit), "number"),
                 connected = _G.UnitIsConnected and Plain(_G.UnitIsConnected(unit), "boolean"),
                 visible = _G.UnitIsVisible and Plain(_G.UnitIsVisible(unit), "boolean"),
             }
-            if guid == playerGUID and class == "WARLOCK" then member.ownReady = OwnStoneReady() end
+            if ns.IS_FOREVER and guid == playerGUID and class == "WARLOCK" then member.ownReady = OwnStoneReady() end
             if source then
                 member.stoneBy = type(key) == "string" and key or nil
                 member.stoneByName = member.stoneBy and FullName(source)
@@ -168,7 +173,7 @@ local function Snapshot(tracker, seen, allowed)
         end
     end
     return {
-        instance = InstanceType(), allowed = allowed, inCombat = InCombat(),
+        instance = InstanceType(), allowed = allowed, inCombat = InCombat(), aurasHidden = AurasHidden(),
         now = Now(), player = playerGUID, members = members, tracker = tracker,
     }
 end
