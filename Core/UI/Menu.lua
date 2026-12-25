@@ -137,10 +137,8 @@ local function OpenFallbackMenu(owner, items, exactWidth)
         fallbackMenu:EnableMouseWheel(true)
         fallbackMenu:Hide()
         fallbackMenu:SetClampedToScreen(true)
-        local bg = UI.Palette.bg
-        UI.Solid(fallbackMenu, "BACKGROUND", bg[1], bg[2], bg[3], 1):SetAllPoints()
+        UI.Fill(fallbackMenu, "BACKGROUND", "bg"):SetAllPoints()
         fallbackMenu.border = UI.Border(fallbackMenu, 1, 1, 1, 0.25)
-        if UI.SkinPanel then UI.SkinPanel(fallbackMenu) end
         fallbackMenu.buttons = {}
         fallbackMenu.measure = UI.Style.Text(fallbackMenu, "body")
         fallbackMenu.measure:Hide()
@@ -175,8 +173,7 @@ local function OpenFallbackMenu(owner, items, exactWidth)
             local size = UI.Textures.DrawSize("checkmark", 12)
             button.check:SetSize(size, size)
             button.check:Hide()
-            local line = UI.Palette.line
-            button.rule = UI.Solid(button, "ARTWORK", line[1], line[2], line[3], line[4] or 1)
+            button.rule = UI.Fill(button, "ARTWORK", "line")
             button.rule:SetHeight(1)
             button.rule:SetPoint("LEFT", button, "LEFT", MENU_TEXT_PAD, 0)
             button.rule:SetPoint("RIGHT", button, "RIGHT", -MENU_TEXT_PAD, 0)

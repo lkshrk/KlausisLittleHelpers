@@ -8,10 +8,8 @@ function UI.TextArea(parent, width, height, opts)
     opts = opts or {}
     local host = CreateFrame("Button", nil, parent)
     host:SetSize(width, height)
-    local fill = UI.PanelFill(host, "BACKGROUND", UI.Palette.bg)
-    fill:SetAllPoints(host)
-    UI.SkinReplaces(host, fill, UI.Border(host, unpack(UI.Palette.line)))
-    UI.SkinEditBox(host)
+    UI.Fill(host, "BACKGROUND", "bg"):SetAllPoints(host)
+    UI.Edge(host, "edge")
 
     local area = UI.ScrollArea(host)
     area:SetPoint("TOPLEFT", host, "TOPLEFT", PAD, -PAD)

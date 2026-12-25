@@ -52,7 +52,7 @@ local function Create(parent, width, height, handlers)
     local S, Lay = UI.Style, UI.Layout
     local p = CreateFrame("Frame", nil, parent)
     p:SetSize(width, height)
-    p.fill = UI.PanelFill(p, "BACKGROUND", UI.Palette.raise, UI.TILE_ALPHA)
+    p.fill = UI.Fill(p, "BACKGROUND", "raise", UI.TILE_ALPHA)
     p.fill:SetAllPoints(p)
     p.title = S.Text(p, "body", "gold")
     p.title:SetPoint("TOPLEFT", p, "TOPLEFT", Lay.LABEL_X, -6)

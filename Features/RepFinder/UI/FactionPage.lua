@@ -24,22 +24,9 @@ local function Bar(page, col)
     bar:SetAllPoints()
     bar:SetMinMaxValues(0, 1)
     page.bar, page.barHolder = bar, holder
-    bar:SetStatusBarTexture(T.Asset("renownBarFill") or T.Asset("barFlat"))
+    bar:SetStatusBarTexture((T.Asset("barFlat")))
     page.barBg = bar:CreateTexture(nil, "BACKGROUND")
     page.barBg:SetAllPoints()
-    page.barTrack = not T.Apply(page.barBg, "renownBarBg")
-    page.barFrame = bar:CreateTexture(nil, "OVERLAY")
-    page.barFrame:SetAllPoints()
-    page.barFrame:SetShown(T.Apply(page.barFrame, "renownBarFrame"))
-    bar.OnSkinned = function()
-        page.barTrack = true
-        page.barFrame:Hide()
-    end
-    UI.SkinBarFill(bar, true)
-    UI.OnLooksChanged(function()
-        local c = page.barColor
-        if c then bar:SetStatusBarColor(c[1], c[2], c[3], 1) end
-    end)
 end
 
 local function StandColumn(page, head)
@@ -108,10 +95,7 @@ local function Header(page, handlers)
     R.UI.FavouriteStar(page, head, handlers)
     page.star:SetPoint("LEFT", page.name, "RIGHT", Lay.ROW_GAP, 0)
     UI.OnLooksChanged(function()
-        if page.fm then
-            FitName(page)
-            R.UI.SetFavouriteStar(page, page.starred)
-        end
+        if page.fm then FitName(page) end
     end)
     page.name:SetWordWrap(false)
     page.factionNameHit = CreateFrame("Frame", nil, head)
@@ -161,9 +145,8 @@ local function UpdateHeader(page, fm)
     page.standingCount:SetText(UI.FormatNumber(st.cur or 0) .. " / " .. UI.FormatNumber(st.max or 0))
     page.standingCount:SetShown(not st.capped and not fm.currency)
     page.bar:SetValue(frac)
-    page.barColor = { r, g, b }
     page.bar:SetStatusBarColor(r, g, b, 1)
-    if page.barTrack then page.barBg:SetColorTexture(r, g, b, UI.TRACK_ALPHA) end
+    page.barBg:SetColorTexture(r, g, b, UI.TRACK_ALPHA)
     local text = NextText(fm)
     page.nextTip = text
     page.nextText:SetText(text or "")

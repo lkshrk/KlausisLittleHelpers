@@ -50,8 +50,7 @@ function UI.ProgressBar(parent, opts)
     bar.barWidth, bar.height = opts.width or 0, opts.height or DEFAULT_HEIGHT
     bar.color, bar.frac = opts.color, 0
     bar:SetSize(bar.barWidth, bar.height)
-    local t = opts.track or UI.Palette.line
-    bar.track = UI.Solid(bar, "BACKGROUND", t[1], t[2], t[3], t[4])
+    bar.track = UI.Fill(bar, "BACKGROUND", "line")
     bar.track:SetAllPoints()
     bar.fill = UI.Solid(bar, "ARTWORK", 1, 1, 1, 1)
     bar.fill:SetPoint("TOPLEFT", bar, "TOPLEFT", 0, 0)

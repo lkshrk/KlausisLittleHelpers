@@ -12,7 +12,7 @@ for name, obj in pairs(objects) do
     _G[name] = obj
 end
 local function Load()
-    addon("Core/UI.lua"); addon("Core/Skin.lua")
+    addon("Core/UI.lua"); addon("Core/Theme.lua")
     for _, f in ipairs({ "Palette", "Textures", "Style" }) do addon("Core/UI/" .. f .. ".lua") end
 end
 local function font(fs) return { fs:GetFont() } end
@@ -65,7 +65,7 @@ near(sized.textColor[1], 0.9, "keeping its colour")
 eq(font(pathOnly)[2], 20, "a string without a font object keeps its own size")
 
 local late = UI.Style.Text(UIParent, "body", "gold")
-eq(font(late)[1], fontPath, "a string made while skinned takes EUI's font at once")
+eq(font(late)[1], fontPath, "a string made while themed takes EUI's font at once")
 eq(font(late)[2], 12)
 local r, g = UI.Style.Color("gold")
 near(late.textColor[1], r, "keeping its role colour"); near(late.textColor[2], g)

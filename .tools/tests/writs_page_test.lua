@@ -31,7 +31,7 @@ do
     eq(page.controls:GetWidth(), 800 - 2 * L.PAD)
     eq(page.rule:GetHeight(), 1, "a 1 px rule under the controls")
     local r = Point(page.rule, "TOPLEFT")
-    eq(r[2], page.controls); eq(r[3], "BOTTOMLEFT"); eq(r[5], -L.ROW_GAP)
+    eq(r[2], page.controls); eq(r[3], "BOTTOMLEFT"); eq(r[5], -L.GROUP_GAP)
     local left = Point(page.left, "BOTTOMLEFT")
     eq(left[2], page); eq(left[4], L.PAD, "the left column at x 14"); eq(left[5], L.BOTTOM)
     eq(page.left:GetWidth(), 378)

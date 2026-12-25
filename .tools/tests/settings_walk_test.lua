@@ -103,9 +103,9 @@ local function Open(p)
     p.widget.button.scripts.OnClick(p.widget.button)
 end
 
-local function Walk(skinned)
-    local run = skinned and "skinned" or "plain"
-    local fx = Build({ skinned = skinned })
+local function Walk(themed)
+    local run = themed and "themed" or "plain"
+    local fx = Build({ themed = themed })
     local good, problem = pcall(function()
         local Win, ns = fx.Win, fx.ns
         eq(Win.contentWidth, 598, run .. ": the real hub page gives 598 px of content")
@@ -293,7 +293,6 @@ local function Walk(skinned)
         end
         Seed(fx, "hover", drop, function(p)
             local button = p.widget.button
-            if skinned then return Greedy(button, p.widget.row.wash) end
             return Highlight(button)
         end)
         Seed(fx, "hover", slider, function(p) return Highlight(p.widget.valueText) end)
@@ -336,12 +335,6 @@ local function Walk(skinned)
             end)
             return function() for _, o in ipairs(hidden) do o:Show() end end
         end)
-        if skinned then
-            Seed(fx, "arrow", drop, function(p)
-                p.widget.arrow:Show()
-                return function() p.widget.arrow:Hide() end
-            end)
-        end
         local function Cut(p, label)
             local text = label.text
             label.text = LONG

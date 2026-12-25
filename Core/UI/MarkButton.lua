@@ -26,10 +26,7 @@ function UI.MarkButton(parent, opts)
         b.pin:SetPoint("LEFT", b, "LEFT", (width - group) / 2, 0)
     end
 
-    local face = Style.ButtonFace(b, function()
-        UI.Textures.ApplyOrDot(b.pin, "mapPin", ICON)
-        Centre()
-    end)
+    local face = Style.ButtonFace(b)
     b.pin = face:CreateTexture(nil, "OVERLAY")
     UI.Textures.ApplyOrDot(b.pin, "mapPin", ICON)
     b.count = Style.Text(face, "small")

@@ -3,7 +3,7 @@ return function(c)
 local Walk, Report, IdleDisabled, BOOK_LISTS = c.Walk, c.Report, c.IdleDisabled, c.lists
 local BuildBooks = setfenv(assert(loadfile(".tools/tests/books_window_fixture.lua")), getfenv(1))()
 local BOOK_RUNS = { { name = "books, all atlases", atlases = "all" }, { name = "books, no atlases", atlases = "none" },
-    { name = "books, skinned", atlases = "none", skinned = true }, { name = "books without TomTom", atlases = "all", tomtom = false },
+    { name = "books, themed", atlases = "none", themed = true }, { name = "books without TomTom", atlases = "all", tomtom = false },
     { name = "books without the planner", atlases = "all", planner = false } }
 for _, run in ipairs(BOOK_RUNS) do
     local fx = BuildBooks(run)

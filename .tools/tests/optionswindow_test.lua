@@ -138,7 +138,7 @@ local ran, err = pcall(function()
     _G.EllesmereUI = { RegisterSkin = function(_, callback) registerSkin = callback end }
     addon("Core/Core.lua")
     addon("Core/UI.lua")
-    addon("Core/Skin.lua")
+    addon("Core/Theme.lua")
     addon("Core/UI/Palette.lua")
     addon("Core/UI/Style.lua")
     addon("Core/UI/Menu.lua")
@@ -248,7 +248,7 @@ local ran, err = pcall(function()
     local skinPanel = { 0.2, 0.3, 0.4, 0.9 }
     registerSkin({ GetAccentColor = function() return skinAccent[1], skinAccent[2], skinAccent[3] end,
         GetPanelColor = function() return skinPanel[1], skinPanel[2], skinPanel[3], skinPanel[4] end,
-        Shell = NOOP, OnLooksChanged = function(fn) looksChanged[#looksChanged + 1] = fn end })
+        OnLooksChanged = function(fn) looksChanged[#looksChanged + 1] = fn end })
     for i, value in ipairs({ 0.3, 0.4, 0.5 }) do
         eq(Entry("Window B").bar.color[i], value, "late skin repaints tab accent")
     end

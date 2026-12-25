@@ -2,13 +2,13 @@
 
 ## Overview
 
-`Core/UI.lua` is the helper table `ns.UI`, built on Blizzard APIs only. The shared components in `Core/UI/` (one file each, all on `ns.UI`) and the optional EllesmereUI skin in `Core/Skin.lua` build on it.
+`Core/UI.lua` is the helper table `ns.UI`, built on Blizzard APIs only. The shared components in `Core/UI/` (one file each, all on `ns.UI`) and the theme in `Core/Theme.lua` build on it.
 
 The Quest Route window (`Features/TurnInRoute/RouteWindow.lua`, see [Route Planner](Route%20Planner.md)), the hub window `KLHHubWindow`, which holds the Rep Finder page (see [Core](<Core.md>) and [Rep Finder](<Rep Finder.md>)), and, as its Books and Writs pages, Library Books and the Writ & Crate Planner (see [Library Books](<Library Books.md>) and [Writ & Crate Planner](<Writ and Crate Planner.md>)) are built on `UI.Window` and the components below. A component starts in a feature's `UI/` folder and moves to `Core/UI/` when a second feature needs it. Windows and features use these components and the menus in `Core/UI/Menu.lua`, never EllesmereUI's directly.
 
 ## Responsibilities
 
-- A single accent colour and a fixed type scale (`UI.Accent()`, `UI.Style` text roles, `UI.Font`); with EllesmereUI loaded, `Core/Skin.lua` swaps in EUI's accent, font and panel colour and skins windows, buttons, edit boxes, panels, tabs, close buttons, checkboxes and dropdowns with EUI's matching skins.
+- A single accent colour and a fixed type scale (`UI.Accent()`, `UI.Style` text roles, `UI.Font`); with EllesmereUI loaded, `Core/Theme.lua` swaps in EUI's accent, font and background colour; the shapes stay KLH's own.
 - Shared alpha constants, so every hover, rule, idle icon and disabled control looks the same across windows.
 - Flat texture and border helpers (`UI.Solid`, `UI.Border`).
 - Plain-text and line-list tooltips, a dropdown menu, and a context menu with a fallback for clients without `MenuUtil`. `UI.CloseMenus`, `UI.IsMenuOpen` and `UI.OnMenuClosed` manage menu state. A dropdown toggles closed when its owner is clicked again and displays at most 20 rows at once.
@@ -38,9 +38,9 @@ classDiagram
 ## Key Files
 
 - **`Core/UI.lua`**: `ns.UI`.
-- **`Core/Skin.lua`**: the optional EllesmereUI skin (see below).
+- **`Core/Theme.lua`**: the theme, KLH's own colours or EllesmereUI's (see below).
 - **`Core/UI/*.lua`**: the shared components (see below), in TOC order: `Palette`, `Textures`, `Style`, `SearchBox`, `Menu`, `IconButton`, `ScrollArea`, `ScrollBar`, `TextArea`, `ScrollList`, `ProgressBar`, `ZoneHeader`, `HideToggle`, `FilterButton`, `EmptyState`, `MarkButton`, `Section`, `RequirementLine`, `Grid`, `TitleBand`, `ColumnHeader`, `Panel`, `TwoLineRow`, `TableRow`, `FactLine`, `Confirm`, `CopyText`, `Window`, `WatcherParts`, `Watcher`.
-- **`.tools/tests/ui_test.lua`**: tests `UI.Defer`, `UI.Accent` and `UI.SetArrowTexture`.
+- **`.tools/tests/ui_test.lua`**: tests `UI.Defer` and `UI.Accent`.
 
 ## Public Interface
 
@@ -54,14 +54,13 @@ classDiagram
 | `UI.FormatNumber(n)` | Alias of `ns.Numbers.Format` (`Core/Numbers.lua`): rounds to the nearest integer and groups thousands with the client's `LARGE_NUMBER_SEPERATOR` ("27,726" in English, "27.726" in German; a comma offline). Every user-facing count that can reach 1,000 goes through it; ids users copy stay plain digits. Guard: `numbers_scan_test.lua`. |
 | `UI.FormatDecimal(n, places)` | Alias of `ns.Numbers.Decimal`: grouped like `FormatNumber`, with the client's `DECIMAL_SEPERATOR` (percentages, rates, "12.5g"). Coordinates and values typed back into an edit box keep a dot. |
 | `UI.FormatMoney(copper)` | Rounds copper; displays gold and rounded silver from 1g, silver and copper below, or copper alone. |
-| `UI.Accent()` | Returns `0.05, 0.82, 0.62`, or EUI's accent while skinned. |
-| `UI.RuleColor()`, `UI.CheckColor()` | Colour of every rule and check: the accent (rules at `UI.RULE_ALPHA`) while skinned, else the palette line or white. |
+| `UI.Accent()` | Returns `0.05, 0.82, 0.62`, or EUI's accent with EUI. |
+| `UI.RuleColor()`, `UI.CheckColor()` | Colour of every rule and check: the accent (rules at `UI.RULE_ALPHA`) with EUI, else the palette line or white. |
 | `UI.HexCode(r, g, b)` | Six hex digits for colour codes. |
 | `UI.TextWidth(fs)`, `UI.IsCut(fs, width)` | Unbounded text width, and whether a font string's text is wider than `width` (default its shown width; 0 or less counts as never cut). |
 | `UI.HoverWash(frame, opts)` | The one hover wash: a white full-frame BLEND texture at `UI.HOVER_ALPHA` on the HIGHLIGHT layer, or with `manual = true` a hidden BACKGROUND one its owner shows, for rows whose child controls keep the hover or that also show a selection. Every hoverable row, header, menu row, requirement line, reward row and item entry uses it, at the frame's full height. |
-| `UI.SetArrowTexture(tex)` | Dropdown arrow: a skinned atlas, two dropdown atlases, then a file. |
 | `UI.FontObject(size)` | The Blizzard font object for a size on the type scale: 10 `GameFontHighlightSmall`, 12 `GameFontHighlight`, 16 `GameFontNormalLarge`, 20 `GameFontNormalHuge`. Any other size errors. |
-| `UI.Font(parent, size, r, g, b, a)` | Creates an OVERLAY font string with that size's font object and colour, re-fonted by EUI while skinned. Kept for the older windows; new code uses `UI.Style.Text`. |
+| `UI.Font(parent, size, r, g, b, a)` | Creates an OVERLAY font string with that size's font object and colour, in EUI's font with EUI. Kept for the older windows; new code uses `UI.Style.Text`. |
 | `UI.Solid(parent, layer, r, g, b, a)` | A colour texture. |
 | `UI.Border(frame, r, g, b, a)` | Four 1 px edge textures. Returns an object with `SetColor`. |
 | `UI.ShowTooltip(owner, text, anchor?)` / `UI.HideTooltip()` | `GameTooltip` with wrapped text, anchored at `anchor` (default `ANCHOR_RIGHT`). |
@@ -84,18 +83,18 @@ classDiagram
 ## Dependencies
 
 - Internal: `ns.GetSettings` from `Core/Core.lua`.
-- External: WoW frame API, `GameTooltip`, `MenuUtil` (optional), `InCombatLockdown`, `IsControlKeyDown`, EllesmereUI's `RegisterSkin` (optional, `Core/Skin.lua` only).
+- External: WoW frame API, `GameTooltip`, `MenuUtil` (optional), `InCombatLockdown`, `IsControlKeyDown`, EllesmereUI's `RegisterSkin` (optional, `Core/Theme.lua` only).
 
 ## Testing
 
-`ui_test.lua` stubs `InCombatLockdown`, `geterrorhandler` and `CreateFrame`, then checks that `UI.Defer` runs at once out of combat, queues in combat, keeps only the latest function per key, and runs on regen; it also checks `UI.Accent` and the `UI.SetArrowTexture` fallbacks.
+`ui_test.lua` stubs `InCombatLockdown`, `geterrorhandler` and `CreateFrame`, then checks that `UI.Defer` runs at once out of combat, queues in combat, keeps only the latest function per key, and runs on regen; it also checks `UI.Accent`.
 
-The components are built on stub frames from `.tools/tests/frames.lua` (`frames_test.lua` tests the stubs): `uibutton_test`, `uifont_test`, `uilooks_test`, `uiscroll_test`, `uisection_test`, `uiskin_test`, `uistyle_test`, `uisurfaces_test`, `uitabs_test`, `uiwindow_test`, `palette_test` and `textures_test`. The design guards (`typescale_test`, `ui_button_contract_test`, `repfinder_literals_test` and the hub window walks) are described in [Tooling and Tests](<Tooling and Tests.md>). The stubs do not prove what the game draws.
+The components are built on stub frames from `.tools/tests/frames.lua` (`frames_test.lua` tests the stubs): `uibutton_test`, `uifont_test`, `uilooks_test`, `uiscroll_test`, `uisection_test`, `theme_test`, `uistyle_test`, `uisurfaces_test`, `uiflatbutton_test`, `uiwindow_test`, `palette_test` and `textures_test`. The design guards (`typescale_test`, `ui_button_contract_test`, `repfinder_literals_test` and the hub window walks) are described in [Tooling and Tests](<Tooling and Tests.md>). The stubs do not prove what the game draws.
 
 Test fixtures for windows:
 
 - `.tools/tests/frames.lua` builds the stub frames.
-- `.tools/tests/repfinder_window_fixture.lua` builds the hub window with the Reputation page on `.tools/tests/hub_fixture.lua`. `Build({ atlases = "all", skinned = true })` returns `win` (the page), `hub` (`KLHHubWindow`), `fm`, `rec`, `R`, `ns`, `env`, `errors`, `ClearErrors()` and `Done()`, which asserts no error reached the error handler. Load it with `setfenv(loadfile(...), getfenv(1))()`.
+- `.tools/tests/repfinder_window_fixture.lua` builds the hub window with the Reputation page on `.tools/tests/hub_fixture.lua`. `Build({ atlases = "all", themed = true })` returns `win` (the page), `hub` (`KLHHubWindow`), `fm`, `rec`, `R`, `ns`, `env`, `errors`, `ClearErrors()` and `Done()`, which asserts no error reached the error handler. Load it with `setfenv(loadfile(...), getfenv(1))()`.
 - `.tools/tests/repfinder_walk.lua` names frames by their field (`Label`), classifies rows and controls (`Kind`) and builds allowlists that fail when an entry goes unused (`Allow`).
 
 ## Potential Improvements
@@ -104,9 +103,9 @@ Test fixtures for windows:
 
 ## Settings widgets
 
-`Core/Widgets.lua` and the files in `Core/Widgets/` expose `ns.Widgets`, the settings controls used by the options window: `Header`, `Paragraph`, `Checkbox`, `Dropdown`, `Slider`, `Action` and `Input`. They are built from the shared parts, so the settings look like the other pages: text through the `UI.Style` roles, the dropdown is a field on the shared surface, buttons are 22 px stretch buttons, rules use `UI.PaintRule`, and inputs, value boxes, the dropdown face and the checkbox box share one surface (`W.Kit.Surface`: the raise colour at `UI.TILE_ALPHA` with a 1 px edge in `UI.RuleColor()`, replaced by EUI's edit box border while skinned). A disabled control, and every control of a feature whose "Enabled" checkbox is off, is drawn at `UI.DISABLED_ALPHA`. The kit provides in-place refresh and confirmation handling (`UI.Confirm`) without an external GUI library.
+`Core/Widgets.lua` and the files in `Core/Widgets/` expose `ns.Widgets`, the settings controls used by the options window: `Header`, `Paragraph`, `Checkbox`, `Dropdown`, `Slider`, `Action` and `Input`. They are built from the shared parts, so the settings look like the other pages: text through the `UI.Style` roles, the dropdown is a field on the shared surface, buttons are 22 px stretch buttons, rules use `UI.PaintRule`, and inputs, value boxes, the dropdown face and the checkbox box share one surface (`W.Kit.Surface`: the raise colour at `UI.TILE_ALPHA` with a 1 px edge in the `edge` shade). A disabled control, and every control of a feature whose "Enabled" checkbox is off, is drawn at `UI.DISABLED_ALPHA`. The kit provides in-place refresh and confirmation handling (`UI.Confirm`) without an external GUI library.
 
-Button labels: `UI.Style.Button` gives every KLH button its own font objects (`KLHButtonFont`, `KLHButtonDisabledFont`, copies of `GameFontHighlight` and `GameFontDisable` passed through `UI.SkinFont`), so labels are white and take EUI's font while skinned. EUI's button skin leaves the label font alone, and a font set on the label's font string is lost on the next button state change, which is why the font objects are ours.
+Button labels: `UI.Style.Button` gives every KLH button its own font objects (`KLHButtonFont`, `KLHButtonDisabledFont`, copies of `GameFontHighlight` and `GameFontDisable` passed through `UI.ThemeFont`), so labels are white and take EUI's font. A font set on the label's font string is lost on the next button state change, which is why the font objects are ours.
 
 ## Alpha constants
 
@@ -115,7 +114,7 @@ Button labels: `UI.Style.Button` gives every KLH button its own font objects (`K
 | Constant | Value | Use |
 |---|---|---|
 | `UI.HOVER_ALPHA` | 0.06 | The white hover wash of rows, headers and menu rows (`UI.HoverWash`). |
-| `UI.RULE_ALPHA` | 0.5 | The accent strength of rules and dividers while skinned. |
+| `UI.RULE_ALPHA` | 0.5 | The accent strength of rules and dividers with EUI. |
 | `UI.IDLE_ALPHA` | 0.6 | Idle icons and dimmed content. |
 | `UI.DISABLED_ALPHA` | 0.35 | Disabled controls and the desaturated empty-state icon. |
 | `UI.TILE_ALPHA` | 0.6 | The raise-colour fill of flat tiles (detail page, item entries, faction rows). |
@@ -129,21 +128,21 @@ Button labels: `UI.Style.Button` gives every KLH button its own font objects (`K
 
 | File | Provides |
 |---|---|
-| `Palette.lua` | `UI.Palette` (`bg`, `panel`, `raise`, `line`, `lineSoft`, `text`, `text2`, `text3`, `good`, `red`, `warn` #ff8700 (the orange tooltip line colour), `gold`, `repeatable`) and `UI.Hex("#rrggbb")`. |
+| `Palette.lua` | `UI.Palette` (`bg`, `panel`, `raise`, `line`, `lineSoft`, `edge` (the 1 px border of buttons and fields), `text`, `text2`, `text3`, `good`, `red`, `warn` #ff8700 (the orange tooltip line colour), `gold`, `repeatable`) and `UI.Hex("#rrggbb")`. |
 | `Textures.lua` | `UI.Textures`: one named table of every texture (`NAMES`); no feature hard-codes a texture path or file id. See [Textures](#textures) below. |
 | `Style.lua` | `UI.Style`: the only place fonts are set. See [Text style](#text-style) below. |
-| `Menu.lua` | `UI.DropdownMenu(anchor, items)`, `UI.ContextMenu(owner, items)`, `UI.CloseMenus`, `UI.IsMenuOpen`, `UI.OnMenuClosed`. A dropdown toggles closed for the same owner, shows at most 20 rows at once and is as wide as its owner or, when wider is needed, as its widest label plus right text or check (`ui_menu_width_test.lua`). An entry is `{ text, right?, isActive?, checked?, disabled?, onClick }` or `{ divider = true }`. `disabled` draws the text and `right` at `UI.DISABLED_ALPHA`, takes no mouse, ignores a click and leaves the menu open (the `MenuUtil` path calls `SetEnabled(false)`). `isActive` is a radio choice: accent text and the same check, unless the entry has `right` text; it closes the menu. `checked` (true or false) is a check entry that shows the `checkmark` texture in `UI.CheckColor()` (accent-tinted while skinned), toggles in place after its `onClick` and keeps the menu open; this flips the caller's item table, so build the items anew on each open. A divider is a 1 px rule in `UI.RuleColor()` (the accent at `UI.RULE_ALPHA` while skinned, else the palette line), not clickable. The fallback menu sits on `FULLSCREEN_DIALOG` and hides on a mouse down outside it or on Escape. |
-| `IconButton.lua` | `UI.IconButton(parent, opts)`: an icon-only control (`icon`, `size`, `iconSize`, `skin`, `idleColor`, `idleAlpha`, `tooltip` as a string, a lines table, or a function returning either, `dot` for the plain dot fallback when the icon has no art, as the detail map pin uses) that idles at `UI.IDLE_ALPHA` and lights on hover; `SetIcon`, `SetActive`, `SetPressed`, `SetIconSize`, `SetColor`, `SetIdle(color, alpha)` (the idle tint and alpha, as the Crafting Refresh icon's warn state) and `SetIconFile(file)` (a cropped icon file or file id instead of a `UI.Textures` name, as the Crafting rows' teaching item). `UI.SettingsButton(parent, size, onClick)` is the shared gear. See [Icon states](#icon-states). |
+| `Menu.lua` | `UI.DropdownMenu(anchor, items)`, `UI.ContextMenu(owner, items)`, `UI.CloseMenus`, `UI.IsMenuOpen`, `UI.OnMenuClosed`. A dropdown toggles closed for the same owner, shows at most 20 rows at once and is as wide as its owner or, when wider is needed, as its widest label plus right text or check (`ui_menu_width_test.lua`). An entry is `{ text, right?, isActive?, checked?, disabled?, onClick }` or `{ divider = true }`. `disabled` draws the text and `right` at `UI.DISABLED_ALPHA`, takes no mouse, ignores a click and leaves the menu open (the `MenuUtil` path calls `SetEnabled(false)`). `isActive` is a radio choice: accent text and the same check, unless the entry has `right` text; it closes the menu. `checked` (true or false) is a check entry that shows the `checkmark` texture in `UI.CheckColor()` (accent-tinted with EUI), toggles in place after its `onClick` and keeps the menu open; this flips the caller's item table, so build the items anew on each open. A divider is a 1 px rule in `UI.RuleColor()` (the accent at `UI.RULE_ALPHA` with EUI, else the palette line), not clickable. The fallback menu sits on `FULLSCREEN_DIALOG` and hides on a mouse down outside it or on Escape. |
+| `IconButton.lua` | `UI.IconButton(parent, opts)`: an icon-only control (`icon`, `size`, `iconSize`, `idleColor`, `idleAlpha`, `tooltip` as a string, a lines table, or a function returning either, `dot` for the plain dot fallback when the icon has no art, as the detail map pin uses) that idles at `UI.IDLE_ALPHA` and lights on hover; `SetIcon`, `SetActive`, `SetPressed`, `SetIconSize`, `SetColor`, `SetIdle(color, alpha)` (the idle tint and alpha, as the Crafting Refresh icon's warn state) and `SetIconFile(file)` (a cropped icon file or file id instead of a `UI.Textures` name, as the Crafting rows' teaching item). `UI.SettingsButton(parent, size, onClick)` is the shared gear. See [Icon states](#icon-states). |
 | `ScrollArea.lua` | `UI.ScrollArea(parent, opts)`: a scroll frame with a content child, mouse wheel steps and pooled children (`Acquire`, `ReleaseAll`, `SetContentHeight`, `SetScroll`, `ScrollToTop`). `area.thumb` is a 4 px texture; `area.track` is a mouse-enabled Frame as wide as the gutter, shown only with the thumb. A left press on the thumb drags it: scroll = start offset + cursor travel / (height - thumb height) x range, from `GetCursorPosition` over the track's effective scale, on the track's `OnUpdate` until `OnMouseUp`, `OnHide` or content that fits. A press above or below the thumb scrolls one view. `opts.onWheel` also runs after such a scroll. Test: `uiscroll_test.lua`. |
-| `TextArea.lua` | `UI.TextArea(parent, width, height, { onChange, maxLetters, placeholder, foot })`: a multi-line text box (role `body`, no auto focus, 4000 letters by default) in a `UI.ScrollArea`, on its own dark fill and border, inset 8 px; with EllesmereUI its edit box skin replaces both, whose border matches the buttons. `foot` keeps that many px at the bottom free for the caller's controls. `placeholder` is grey text (`host.hint`) shown while the box is empty. `host:SetText` starts at the top and never calls `onChange`, which fires only for the user's edits; `host:GetText`, `host:Insert(text)` (at the cursor, focuses the box and calls `onChange`), `host:InsertWord(text)` (the same with a space on each side that lacks one), `host:SetRowWidth` (the `panel:Stack` width protocol), `host.box`, `host.area`. The view follows the cursor line, a click focuses the box, Escape and hiding clear the focus. Test: `ui_textarea_test.lua`. |
+| `TextArea.lua` | `UI.TextArea(parent, width, height, { onChange, maxLetters, placeholder, foot })`: a multi-line text box (role `body`, no auto focus, 4000 letters by default) in a `UI.ScrollArea`, on its own dark fill and border, inset 8 px. `foot` keeps that many px at the bottom free for the caller's controls. `placeholder` is grey text (`host.hint`) shown while the box is empty. `host:SetText` starts at the top and never calls `onChange`, which fires only for the user's edits; `host:GetText`, `host:Insert(text)` (at the cursor, focuses the box and calls `onChange`), `host:InsertWord(text)` (the same with a space on each side that lacks one), `host:SetRowWidth` (the `panel:Stack` width protocol), `host.box`, `host.area`. The view follows the cursor line, a click focuses the box, Escape and hiding clear the focus. Test: `ui_textarea_test.lua`. |
 | `ScrollBar.lua` | `UI.ScrollBar(owner, box) -> bar`: the thin KLH scroll bar for a `WowScrollBoxList` (`UI.ScrollBar.WIDTH` 8 px, on the owner's right edge, a 4 px track at `UI.TRACK_ALPHA` and a thumb of at least 20 px). It listens to the box's own `OnScroll`, `OnLayout`, `OnSizeChanged` and `OnAllowScrollChanged` callbacks (ScrollUtil's binder needs a Blizzard ScrollBar mixin); `bar:Update()` redraws it after a new data provider. A press above or below the thumb pages one view, a press on it drags, the wheel goes to the box; hidden while everything fits. Used by `ns.IconGrid` and `UI.ScrollList`. Tests: `icon_grid_test.lua`, `ui_scrolllist_test.lua`. |
 | `ScrollList.lua` | `UI.ScrollList(parent, width, height, { kinds = { [kind] = { frameType, extent, setup(frame), init(frame, data) } } }) -> list`: a virtual list on a `WowScrollBoxList` with a linear view; only the rows in view have frames. Each item is a table with `kind`; `setup` runs once per new frame of that kind, `init` on every assignment of an item. The box pools plain host frames, each carrying a child built for one kind; a released host hands its child to that kind's spares (hidden, item dropped). `list:SetItems(items, { keep = true })` keeps the pixel scroll offset like the real box (clamped to the new end, the top when the new list fits), without `keep` it starts at the top; `SetItems` errors on an unknown kind before the box sees the list; `Count()`, `ForEachFrame(fn(frame, data))` (visible rows only), `ContentWidth()` (the rows' width: the list less `UI.ScrollBar.WIDTH`), `SetRowWidth(w)` (the list's own width), `SetListHeight(h)` (list and box height, then the bar), `Refill(items)` (same count and the same kind at every index: copies each new item's fields into the stored item, safe when items move between slots, re-inits only the frames in view and keeps the frames and offset; false and nothing changed otherwise); `list.box`, `list.bar`. Test: `ui_scrolllist_test.lua` (stub linear view in `frames.lua`). |
 | `ProgressBar.lua` | `UI.ProgressBar(parent, opts)`: a bar with a track (`SetValue`, `SetColor`, `SetBarWidth`). `bar:SetTicks(fractions)` draws 1 px, bar-high marks in `UI.Palette.text2` at alpha 1 (the line colour is the track's own, so it would vanish on the unfilled part) at x = floor(f * width), capped at width - 1; values outside 0..1 and non-numbers are skipped, nil or `{}` hides all, and `SetBarWidth` re-places them. A bar never given ticks owns none. |
 | `Section.lua` | `UI.Section(parent, opts)`: a titled block with a text or a body frame (`SetContentWidth`, `SetTitle`, `SetText`, `Body`, `Layout`); `opts.textMaxWidth` caps its text. |
-| `ZoneHeader.lua` | `UI.ZoneHeader(parent, onToggle)`: the 26 px collapsible group header (`Set(key, text, count, collapsed)`, `SetStatus(name)`, `SetLocked(on)`). Blizzard look with the `options_listexpand` 3-slice, else a flat header with a rule. The Rep Finder's zone and kind groups and the Library Books continents use it. |
+| `ZoneHeader.lua` | `UI.ZoneHeader(parent, onToggle)`: the 26 px collapsible group header (`Set(key, text, count, collapsed)`, `SetStatus(name)`, `SetLocked(on)`). A flat header with a 1 px rule, the same with and without EUI. The Rep Finder's zone and kind groups and the Library Books continents use it. |
 | `HideToggle.lua` | `UI.HideToggle(parent, { title, shownText, hiddenText, onToggle })`: a 22 px stretch button with an eye icon (open while shown, crossed out while hidden); `SetState(on)`. Used by the Rep Finder (Hide completed) and Library Books (Hide handed in). |
 | `EmptyState.lua` | `UI.EmptyState(parent, width)`: a centred icon at 48, desaturated at `UI.DISABLED_ALPHA`, with a gold heading as wide as `width` (default 360; a panel passes its body width) and an optional grey body `text` under it (`e.detail`, made on first use, at most 420 wide, wrapping); `Set({ icon, heading, text })`, `Fit(width)` (the panel calls it on resize). The caller anchors and shows it. |
-| `SearchBox.lua` | `UI.SearchBox(parent, width, height, placeholder)`: a raw host button holding a `SearchBoxTemplate` edit box (`host.box`, inset 6/2/1) with its magnifier, clear button and placeholder, both at `body`. A click on the host focuses the box and hovering the box lights the host. With EllesmereUI the host takes the button skin and the template caps hide. Used by the Rep Finder (Search factions), Icon Search (Search icons) and the Crafting page (Search recipes); callers hook the box, never replace its scripts. `UI.SEARCH_DELAY` (0.15 s) is the wait after the last keystroke that Icon Search and the Crafting page share. |
+| `SearchBox.lua` | `UI.SearchBox(parent, width, height, placeholder)`: a raw host button holding a `SearchBoxTemplate` edit box (`host.box`, inset 6/2/1) with its magnifier, clear button and placeholder, both at `body`. A click on the host focuses the box and hovering the box lights the host. The template caps hide. Used by the Rep Finder (Search factions), Icon Search (Search icons) and the Crafting page (Search recipes); callers hook the box, never replace its scripts. `UI.SEARCH_DELAY` (0.15 s) is the wait after the last keystroke that Icon Search and the Crafting page share. |
 | `Grid.lua` | `UI.Grid`, pure numbers (`ui_grid_test.lua`): the Board's 12 columns of 57 px with 8 px gutters from `PAD`, 6 tracks of 62 px with 8 px gaps from `TOP` 48, plus `BAND_TOP` 8, `BAND_H` 32 and `INSET` 6. `X(c)`, `Width(span)`, `Y(r)`, `Height(n)` and `Rect(c, span, r, n)` give the pixels (the last column ends at x 786, the last track at y 460). `Place(frame, page, c, span, r, n)` asserts a whole slot inside the grid, anchors `TOPLEFT`, sizes the frame and stamps `frame.gridSlot = { c, span, r, n }`, which the grid guard reads. |
 | `TitleBand.lua` | `UI.TitleBand(page)`: the 32 px band at the top of a Board page. See [Title band](#title-band) below. |
 | `Panel.lua` | `UI.Panel(page, opts)`: the fixed Board panel, and `Core/UI/ColumnHeader.lua`, its sortable column heads. See [Panel](#panel) below. |
@@ -154,7 +153,7 @@ Button labels: `UI.Style.Button` gives every KLH button its own font objects (`K
 | `MarkButton.lua` | `UI.MarkButton(parent, { state, onClick, width? })`: the mark-all stretch button, 52 px unless `width` matches it to its neighbours (map pin and target count). `state()` returns `active, tooltipLine, count`; `Refresh()` repaints. Its tooltip is the gold "Mark all on the map" and the grey count or reason. |
 | `RequirementLine.lua` | `UI.RequirementLine(parent, opts)`: one requirement (`Set`, `SetLineWidth`, `SetEndRoom`). A met line shows the done check and an unmet one the `lockQuest` lock with red text, each centred in its icon-size square, the text at icon size plus the gap. `opts.icon` names a `UI.Textures` entry drawn at the icon size through `ApplyOrDot` instead of the check or lock, with the text always white; the Library Books hint lines use it for their map pin. A routable line (mouse enabled) shows the `UI.HOVER_ALPHA` wash on hover and keeps its white or red text. |
 | `Watcher.lua`, `WatcherParts.lua` | `UI.Watcher`, the one movable text watcher shared by the Farm Tracker and the Rep Tracker as modes, and `UI.WatcherParts`, its pieces. See [Watcher](#watcher) below. |
-| `Window.lua` | `UI.Window(opts)`: a movable window (`name`, `title`, `width`, `height`, `titleHeight` default 40, `settingsKey` for the saved position, `defaultPoint` for its initial position, `onSettings` for a Settings gear left of the close button, `closeTooltip` describing its close action, `alpha` for a see-through window: its own fill (`f.fill`) at that alpha instead of EUI's opaque window skin, `keyboard = false` to skip Escape handling, `onEscape`, `onShow`, `onHide`). A named window with keyboard handling is in `UISpecialFrames` only while in combat (`PLAYER_REGEN_DISABLED` to `PLAYER_REGEN_ENABLED`, and from creation when built in combat), so the game's own Escape closes the whole window there (the hub too, instead of `onEscape` stepping back a page), and its `OnKeyDown` does nothing; out of combat Escape stays the window's own. Strata `MEDIUM` with `SetToplevel`, so the world map (HIGH) stays above it. `RestorePosition`, `Toggle`, `SetTitle`. |
+| `Window.lua` | `UI.Window(opts)`: a movable window (`name`, `title`, `width`, `height`, `titleHeight` default 40, `settingsKey` for the saved position, `defaultPoint` for its initial position, `onSettings` for a Settings gear left of the close button, `closeTooltip` describing its close action, `alpha` for a see-through window: its own fill (`f.fill`) at that alpha, `keyboard = false` to skip Escape handling, `onEscape`, `onShow`, `onHide`). A named window with keyboard handling is in `UISpecialFrames` only while in combat (`PLAYER_REGEN_DISABLED` to `PLAYER_REGEN_ENABLED`, and from creation when built in combat), so the game's own Escape closes the whole window there (the hub too, instead of `onEscape` stepping back a page), and its `OnKeyDown` does nothing; out of combat Escape stays the window's own. Strata `MEDIUM` with `SetToplevel`, so the world map (HIGH) stays above it. `RestorePosition`, `Toggle`, `SetTitle`. |
 
 `UI.Style.SEP` is the middle dot separator (`" \194\183 "`) for sub-lines such as "Zone . hint".
 
@@ -164,34 +163,17 @@ Tooltip shapes follow one rule across the UI:
 - Data on hover shows a gold subject title, white data lines and grey secondary lines: at least one white line after the title, and grey lines only as secondary lines (rows, loss icons, the chain rep box titled by the chain).
 - A plain `UI.ShowTooltip` is only for cut text shown in full or a single state word.
 
-## EllesmereUI skin (`Core/Skin.lua`)
+## Theme (`Core/Theme.lua`)
 
-When EllesmereUI is loaded and has `RegisterSkin`, `Core/Skin.lua` registers "KlausisLittleHelpers" with EUI's public skinning API (`EllesmereUI.RegisterSkin`). Frames skinned before EUI calls back are queued and skinned then. Without EUI every function here does nothing, and `Core/Skin.lua` is, with `Features/TustUIXPBar/TustUIXPBar.lua`, the only file allowed to name EllesmereUI (`standalone_test.lua`).
+KLH draws every part itself, in one look. With EllesmereUI (EUI) loaded, `Core/Theme.lua` registers "KlausisLittleHelpers" with EUI's public skinning API (`EllesmereUI.RegisterSkin`) and takes four things from the object EUI hands over at login: `GetAccentColor`, `GetPanelColor`, `GetFont` and the `OnLooksChanged` notice. It never calls EUI's painting functions, so an EUI update cannot change a KLH control. Without EUI, or with EUI's switch for KLH off, EUI never calls back and KLH's own colours and the game's font stay. The files allowed to name EllesmereUI are listed in `standalone_test.lua`.
 
-- `UI.Accent` follows EUI's accent while skinned. `UI.Skinned` tells whether the skin is registered.
-- `UI.SkinMedia(rel)` returns EUI's media path while skinned.
-- `UI.SkinFont(fs)` gives a font string EUI's UI font at its own size and flags. `UI.Style.Text`, `UI.Style.SetText` and `UI.Font` call it; strings made before the skin registers are re-fonted then. EUI resolves its font once per session.
-- The frame skins apply EUI's matching skin in `pcall`:
+- `UI.Accent` is EUI's accent once EUI answered. `UI.Themed()` tells whether it did.
+- The background shades of `UI.Palette` (`bg`, `panel`, `raise`, `lineSoft`, `line`, `edge`) become EUI's panel colour lifted toward white by `LIFT` (EUI's API gives its fixed dark panel colour, not the backdrop colour picked for its Modern look; a light colour would leave the edges invisible); without a colour from EUI they go back to KLH's own. The tables are changed in place.
+- `UI.Fill(parent, layer, shade, alpha)` is a fill in a shade by name, `UI.Edge(frame, shade)` a 1 px border in one. Both repaint on looks changes, so use them for every background part instead of `UI.Solid` with palette numbers; an unknown shade errors. `fill:SetFillAlpha(alpha)` changes the opacity.
+- `UI.ThemeFont(fs)` gives a font string EUI's UI font at its own size and flags. `UI.Style.Text`, `UI.Style.SetText` and `UI.Font` call it; strings made before EUI answers are re-fonted then. EUI resolves its font once per session.
+- `UI.OnLooksChanged(target)` registers a function, or a table whose `OnLooksChanged` method runs, each kept once. It runs when EUI answers and on every EUI looks change, so accent-coloured parts register once at creation and repaint there. Tables are held weakly.
 
-  | Function | EUI skin |
-  |---|---|
-  | `UI.SkinWindow` | `S.Shell` |
-  | `UI.SkinButton` | `S.Button` |
-  | `UI.SkinEditBox` | `S.EditBox` |
-  | `UI.SkinPanel(frame, opts)` | `S.Panel` |
-  | `UI.SkinInset` | `S.Inset` |
-  | `UI.SkinPageButton(button, "<" or ">")` | `S.PageButton` |
-  | `UI.SkinBarFill(statusBar, flat)` | `S.ApplyBarFill`; `flat` = EUI's flat or chosen fill texture instead of the bar's own art |
-  | `UI.SkinCloseButton` | `S.CloseButton` |
-  | `UI.SkinCheckbox`, `UI.SkinDropdown` | EUI's checkbox and dropdown skins |
-
-  A frame's `OnSkinned` method runs after its skin, so it can hide its Blizzard art.
-- `UI.SkinTab(button)` skins a button as an EUI tab instead of a button (`UI.Style.Button` with `tab = true`; no window passes `tab` today). It hides the button's own label at alpha 0 and drops its highlight lock, and falls back to the button skin when `S.Tab` is missing or errors. `UI.SetTabSelected(button, on)` (called by `SetPressed`) shows the selection through `S.SetTabSelection`, else EUI's `isSelected` flag. `UI.IsSkinnedTab(button)` tells whether a button is one.
-- `UI.SkinReplaces(frame, ...)` names a frame's own fill and border, which hide once an EUI skin that borders that frame (Shell, Panel, Button, EditBox, Dropdown) applies. Each call adds to the frame's list, and parts named after that skin applied hide at once. `UI.IsSkinBordered(frame)` tells whether they did, so a part shown on hover stays hidden.
-- `UI.PanelColor()` is EUI's panel colour while skinned, else the palette `panel`. `UI.PanelFill(parent, layer, fallback, alpha)` is a fill in it that repaints on looks changes: the `fallback` colour without EUI; `alpha`, when set, is kept in both looks, for see-through overlays.
-- `UI.OnLooksChanged(target)` registers a function, or a table whose `OnLooksChanged` method runs, each kept once. It runs when the skin registers and on every EUI looks change, so accent-coloured elements register once at creation and repaint there.
-
-With EUI loaded, controls are skinned and content stays flat (no bordered panels).
+Test: `theme_test.lua` (own colours, EUI's colours early and late, a looks change, and that no EUI painting function runs).
 
 ### Confirmation dialogs
 
@@ -227,7 +209,7 @@ Test: `ui_confirm_test.lua`.
 - `DifficultyColor`, `QualityColor`.
 - `ButtonFace(button, repaint)` makes a child frame over a button for its icons, kept as `button.faceFrame`, so EUI restrips keep them; `Button:SetActive` dims it, and it registers `repaint` for looks changes.
 - `ROLES` is public for the tests.
-- `Button` makes template buttons (`tab = true` for an EUI tab). Labels use KLH's own font objects `KLHButtonFont` and `KLHButtonDisabledFont` (see Settings widgets above); the Blizzard objects stand in when `CreateFont` is missing.
+- `Button` makes template buttons. Labels use KLH's own font objects `KLHButtonFont` and `KLHButtonDisabledFont` (see Settings widgets above); the Blizzard objects stand in when `CreateFont` is missing.
 - `UI.Style.SEP` is the shared middle dot separator.
 - `UI.Font(parent, size, ...)` is kept for the other windows and takes only 10, 12, 16 or 20; any other size errors.
 
@@ -241,46 +223,54 @@ Test: `ui_confirm_test.lua`.
 
 ## Textures
 
-`UI.Textures` (`Core/UI/Textures.lua`) is one named table of every texture (`NAMES`). An entry may give an EUI media path, a Blizzard atlas with its native size (`atlasNative` or `atlasDims`), a file fallback with its tint, rotation or desaturation, and a glyph centre. An atlas is never drawn above its native size, and keeps its own texture coordinates.
+`UI.Textures` (`Core/UI/Textures.lua`) is one named table of every texture (`NAMES`). An entry may give one of our own `Media/` files, a Blizzard atlas with its native size (`atlasNative` or `atlasDims`), a file fallback with its tint or desaturation, and a glyph centre. An atlas is never drawn above its native size, and keeps its own texture coordinates.
 
 ### Functions
 
 | Function | Behavior |
 |---|---|
-| `Apply(tex, name)` | EUI media while skinned, else the Blizzard atlas when the client has it, else the file. Returns false when none applies, so the caller draws a plain fallback. An entry's `fileTint` colours its file fallback (reset when the texture takes another name). |
+| `Apply(tex, name)` | The Blizzard atlas when the client has it, else the file. Returns false when none applies, so the caller draws a plain fallback. An entry's `fileTint` colours its file fallback (reset when the texture takes another name). |
 | `ApplyOrDot(texture, name, size)` | Applies a name at `DrawDims`, or draws the plain white `UI.Textures.DOT` (6 px) square and returns false. The one dot fallback of the mark control, the eye toggle and the quest state icons of rows and the detail page. |
-| `Dot(texture)` | Draws that dot, clearing any tint, rotation and desaturation. `UI.IconButton` with `dot = true` uses it when its icon has no art. |
+| `Dot(texture)` | Draws that dot, clearing any tint and desaturation. `UI.IconButton` with `dot = true` uses it when its icon has no art. |
 | `ApplyDone(texture, size)` | Draws the window's one done check: `stepCheck`, else `stepDone` at its native 9x11, else `met`. Returns width, height and the name used. |
 | `DrawSize(name, size)` | The draw size, capped to an entry's `atlasNative`. |
 | `DrawDims(name, size)` | Width and height: for an entry with `atlasDims` (a non-square atlas) capped at its native height, else `DrawSize` squared. |
-| `Resolve(name, plain)` | The resolved art; `plain` skips the EUI media. A file entry also carries `pushed` and `disabled`. |
+| `Resolve(name)` | The resolved art. |
 | `Asset(name)` | The resolved atlas or file and whether it is an atlas (for status bars and plain `SetTexture`; wrap it in parentheses where only the first value may pass). |
 | `AtlasInfo(name)` | The atlas info when the client has it. |
 | `CropIcon`, `GlyphOffset` | Icon cropping, and the offset that centres a glyph. |
 
-Entry fields for the file fallback only: `fileDesaturate`, `fileRotation`. `atlasGlyph` (`{ x, y }`, the glyph centre as a fraction of the texture) is passed by `Resolve` as `glyph`, like a file entry's `glyph`, for `GlyphOffset`; `repLoss` = `{ 0.5, 0.43 }`, estimated from screenshots.
+Entry fields for the file fallback only: `fileDesaturate`, `fileTint`. `atlasGlyph` (`{ x, y }`, the glyph centre as a fraction of the texture) is passed by `Resolve` as `glyph`, like a file entry's `glyph`, for `GlyphOffset`; `repLoss` = `{ 0.5, 0.43 }`, estimated from screenshots.
 
 ### Named textures
 
 - `questRepeatableNow` is the game's `repeatableavailablequesticon` (native 24), else the available "!" desaturated and tinted `UI.Palette.repeatable`. Blue "!" = a repeatable to pick up; blue "?" (`questRepeatable`) = a repeatable ready to turn in.
-- `barFlat` (the plain bar), `buttonHighlight`, `renownRadialFill`, `moneyGold`, `moneySilver`, `moneyCopper`.
-- `pagePrev` and `pageNext`: EUI's `icons\eui-arrow-left` and `-right` for the skinned arrow, else the spellbook files with `pushed` and `disabled`.
+- `barFlat` (a white pixel, the flat bar), `renownRadialFill`, `moneyGold`, `moneySilver`, `moneyCopper`.
+- Controls with our own icon: `close`, `info`, `gear`, `mapPin`, `star`, `starEmpty`, `completedShown` (open eye), `completedHidden` (crossed-out eye), and the arrows `foldClosed`, `foldOpen`, `dropdownArrow`, `sortAsc`, `sortDesc`, `pagePrev`, `pageNext`.
 - `itemUnknown` (file id 134400), `hubFishing` (136245, `Trade_Fishing`) and `hubFarming` (136248, `Trade_Mining`); both hub icons cropped, ids checked against the community listfile.
-- Our own `Media/` files, no atlas or EUI media, 32x32 checked by `textures_test.lua`: `hubRoute`, `hubReputation`, `hubTracking`, `hubWrits`, `hubCrafting`, `add`, `refresh`, `skip`, `reset`, `toggleOn`, `toggleOff`, `noteWindow`, `player` and `raidGroup`. The Writs page's price check chevrons `writCheap`, `writHigh` and `writDontBuy` are our own PNGs too, tinted in code.
+- Our own `Media/` files, no atlas, 32x32 checked by `textures_test.lua`: `hubRoute`, `hubReputation`, `hubTracking`, `hubWrits`, `hubCrafting`, `add`, `refresh`, `skip`, `reset`, `toggleOn`, `toggleOff`, `noteWindow`, `player` and `raidGroup`. The Writs page's price check chevrons `writCheap`, `writHigh` and `writDontBuy` are our own PNGs too, tinted in code.
 - `loreBook`: `Campaign-QuestLog-LoreBook`, `atlasDims = { 36, 31 }` from wago.tools UiTextureAtlasMember for the wowf build, else the cropped `INV_Misc_Book_09` icon file (the book rows and the Library Books empty state). `hubBooks` is the same table.
 - `dungeon` and `raid`, the route instance icons, fall back to `Interface\LFGFrame\LFGIcon-Dungeon` and `-Raid` (the Quest Route banner and entrance rows).
-- `sortAsc` and `sortDesc`: EUI's up and down arrows, else the rotated chat arrow file.
-- The Journeys renown ring, divider and bar, the favourite star pair (EUI `icons\eui-star-filled` and `icons\eui-star` while skinned), the upcoming clock, the overview status icons (`lockQuest` native 18, `stepCheck` native 19), and the quest log lock, step check and expand header atlases are named with their native sizes in mind and never drawn larger.
+- The Journeys renown ring, the upcoming clock, the overview status icons (`lockQuest` native 18, `stepCheck` native 19), and the quest log lock and step check atlases are named with their native sizes in mind and never drawn larger.
 
 ### Scan
 
-No feature hard-codes a texture path or file id. `textures_test.lua` scans every TOC-listed `Features/RepFinder` file outside its `Data/`, every `Core/UI` file but `Textures.lua`, and `Core/UI.lua` for `Interface\` or `Interface/` in any case, any `Set...Atlas("` literal, `SkinMedia(`, six-digit file ids and `GetAtlasInfo`. `UI.SetArrowTexture`'s two lines are allowlisted, since its chain of a skinned atlas, two dropdown atlases and a file has no single Textures name.
+No feature hard-codes a texture path or file id. `textures_test.lua` scans every TOC-listed `Features/RepFinder` file outside its `Data/`, every `Core/UI` file but `Textures.lua`, and `Core/UI.lua` for `Interface\` or `Interface/` in any case, any `Set...Atlas("` literal, six-digit file ids and `GetAtlasInfo`.
+
+## Look without EllesmereUI
+
+KLH has one flat design; only the colours and the font follow EllesmereUI (see Theme). No part draws Blizzard's frame art.
+
+- `UI.FlatButton(button)` (`Core/UI/Style.lua`) hides the template art and draws the `Palette.raise` fill, a 1 px `Palette.edge` border (`button.flatBorder`) and the hover wash; `UI.Style.Button`, the page arrows `UI.SearchBox` and the planner's amount box use it. The Crafting search hides the border, since it sits in the table's header row.
+- A pressed button is filled with the accent in both looks (`button.pressedFill`).
+- Input fields and buttons have a 1 px border in the `edge` shade (`UI.Edge`).
+- Blizzard's art stays for quest marks, locks, item and money icons and the checkmark. The game's font stays too.
 
 ## Media
 
 `Media/` holds our own PNG icons, 32x32, rendered from their SVG sources in `scripts/media/<name>.svg` with `rsvg-convert -w 32 -h 32`. No texture points into another addon's folder (`textures_test.lua`).
 
-- White, tinted in code: the price check chevrons (`writCheap`, `writHigh`, `writDontBuy`); the watcher's `stop.png` (an X: stopping a watcher session also closes the watcher), `pause.png`, `play.png` and `switch.png` (drawn at 10 px); `stop-square.png` (`stopSquare`, the stop tool of the Route page's Stops panel); the hub and panel icons `hub-route.png` (dots on a path), `hub-reputation.png` (shield with a star), `hub-tracking.png` (a stopwatch), `hub-writs.png` (envelope), `hub-crafting.png` (anvil), `add.png`, `refresh.png`, `skip.png` (`>|`), `reset.png`, `toggle-on.png` and `toggle-off.png` (the pill switch).
+- White, tinted in code: the price check chevrons (`writCheap`, `writHigh`, `writDontBuy`); the watcher's `stop.png` (an X: stopping a watcher session also closes the watcher), `pause.png`, `play.png` and `switch.png` (drawn at 10 px); `stop-square.png` (`stopSquare`, the stop tool of the Route page's Stops panel); the hub and panel icons `hub-route.png` (dots on a path), `hub-reputation.png` (shield with a star), `hub-tracking.png` (a stopwatch), `hub-writs.png` (envelope), `hub-crafting.png` (anvil), `add.png`, `refresh.png`, `skip.png` (`>|`), `reset.png`, `toggle-on.png` and `toggle-off.png` (the pill switch); the control icons `close.png`, `info.png`, `gear.png`, `map-pin.png`, `eye.png`, `eye-off.png`, `star.png` and `star-empty.png`.
 - In their natural colours: the chain, and `quest-item.png`, a leather pouch with a gold "!" for item-start quests.
 
 ## Title band
@@ -305,7 +295,7 @@ Test: `ui_titleband_test.lua`.
 
 | Part | What it is |
 |---|---|
-| `panel.fill` | `UI.PanelFill` in `UI.Palette.raise` at `UI.TILE_ALPHA`. |
+| `panel.fill` | `UI.Fill` in the `raise` shade at `UI.TILE_ALPHA`. |
 | `panel.header` | 26 px (`HEADER_H`), full width. |
 | `panel.title` | `body` gold at `LABEL_X`, capped so the count, note and tools keep their room. |
 | `panel.titleHit` | Anchored `LEFT` on the title, as wide as the title plus `COUNT_GAP` and the count and `NOTE_GAP` and the note when shown, `HEADER_H` high. A `hover` flag and its own `OnHide`. A plain tooltip of whichever of the title (cut), the count (`panel.countCut`) and the note (cut, or hidden for lack of room) is cut, joined by newlines; the setters re-tip it while hovered. |

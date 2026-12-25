@@ -31,7 +31,7 @@ local S = K.Samples
 local before, after = {}, {}
 
 function before.reputation() S.Character() LoadQuests() end
-before.faction, before.route, before.books = before.reputation, before.reputation, S.Character
+before.faction, before.rewards, before.route, before.books = before.reputation, before.reputation, before.reputation, S.Character
 function before.crafting() S.Character() S.Recipes() end
 function before.icons() S.Character() S.Icons() end
 before.features = S.Character
@@ -97,16 +97,32 @@ function after.helpers()
     watcher:SetPoint("CENTER", KLHHubWindow, "CENTER", 80, -75)
 end
 
+local function FactionPage(frame)
+    if rawget(frame, "rewardsButton") then return frame end
+    for _, child in ipairs({ frame:GetChildren() }) do
+        local page = FactionPage(child)
+        if page then return page end
+    end
+end
+
+function after.rewards()
+    after.faction()
+    local page = FactionPage(KLHHubWindow)
+    K.Later(function() page.questsButton:Click() end)
+    page.rewardsButton:Click()
+    K.Pump(5)
+end
+
 local windows = { ["bossnotes-window"] = "KLHBossNotesWindow", writs = "KLHWritCratePlannerWindow" }
 
 K.SCENES = {
-    "features", "route", "reputation", "faction", "books", "crafting", "helpers", "writs", "icons", "bossnotes", "bossnotes-window",
+    "features", "route", "reputation", "faction", "books", "crafting", "helpers", "writs", "icons", "bossnotes", "bossnotes-window", "rewards",
 }
 
 --- Opens one page with its sample content; returns the window that shows it.
 function K.Prepare(page)
     if before[page] then before[page]() end
-    if page ~= "writs" then K.Open(page == "faction" and "reputation" or page) end
+    if page ~= "writs" then K.Open((page == "faction" or page == "rewards") and "reputation" or page) end
     if after[page] then after[page]() end
     K.Pump(1)
     return _G[windows[page] or "KLHHubWindow"]
@@ -123,6 +139,7 @@ function K.Scene(page)
     shown:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 0, 0)
     K.Pump(0.5)
     K.Alone(shown)
+    K.Pump(0.2)
     for _, name in ipairs(K.Foreign(shown)) do io.write("KLHFOREIGN " .. name .. "\n") end
     io.write(("KLHSIZE %d %d\n"):format(math.ceil(shown:GetWidth() * SCALE), math.ceil(shown:GetHeight() * SCALE)))
 end

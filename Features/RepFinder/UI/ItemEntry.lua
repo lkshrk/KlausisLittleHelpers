@@ -38,12 +38,7 @@ local function Build(entry)
     local S = R.UI.Style
     entry.nameFrame = CreateFrame("Frame", nil, entry)
     entry.nameFrame:SetSize(NAME_FRAME_W, HEIGHT)
-    entry.nameFrame.art = entry.nameFrame:CreateTexture(nil, "BACKGROUND")
-    entry.nameFrame.art:SetSize(128, 64)
-    entry.nameFrame.art:SetPoint("LEFT", entry.nameFrame, "LEFT", 0, 0)
-    entry.nameFrame.hasArt = UI.Textures.Apply(entry.nameFrame.art, "itemNameFrame")
-    local P = UI.Palette
-    entry.nameFrame.fill = UI.PanelFill(entry.nameFrame, "BACKGROUND", { P.raise[1], P.raise[2], P.raise[3], UI.TILE_ALPHA })
+    entry.nameFrame.fill = UI.Fill(entry.nameFrame, "BACKGROUND", "raise", UI.TILE_ALPHA)
     entry.nameFrame.fill:SetAllPoints()
 
     entry.slot = CreateFrame("Frame", nil, entry)
@@ -56,11 +51,9 @@ local function Build(entry)
     entry.icon = entry.slot:CreateTexture(nil, "ARTWORK")
     entry.icon:SetAllPoints()
     UI.Textures.CropIcon(entry.icon)
-    entry.quality = entry.slot:CreateTexture(nil, "OVERLAY")
-    entry.quality:SetAllPoints()
-    entry.quality:Hide()
-    entry.euiOuter = BorderFrame(entry.slot, 0, 0, 0, 0)
-    entry.euiInner = BorderFrame(entry.slot, 1, 1, 1, 1)
+    entry.outline = BorderFrame(entry.slot, 0, 0, 0, 0)
+    entry.outline:Show()
+    entry.qualityLine = BorderFrame(entry.slot, 1, 1, 1, 1)
 
     entry.label = S.Text(entry.nameFrame, "body")
     entry.label:SetSize(NAME_W, NAME_H)
@@ -72,22 +65,11 @@ local function Build(entry)
     entry.count:SetPoint("BOTTOMRIGHT", entry.slot, "BOTTOMRIGHT", COUNT_X, COUNT_Y)
 end
 
-local function PaintNameFrame(entry)
-    local frame, skinned = entry.nameFrame, UI.Skinned()
-    frame.fill:SetShown(skinned)
-    frame.art:SetShown(frame.hasArt and not skinned)
-end
-
 local function Paint(entry)
-    local color, quality = entry.color, entry.qualityID
-    local bordered = color ~= nil and quality >= 1
-    local skinned = UI.Skinned()
-    entry.euiOuter:SetShown(skinned)
-    entry.euiInner:SetShown(skinned and bordered)
-    if bordered then entry.euiInner.border:SetColor(color.r, color.g, color.b, 1) end
-    local blizzard = bordered and not skinned and UI.Textures.Apply(entry.quality, "itemQuality")
-    if blizzard then entry.quality:SetVertexColor(color.r, color.g, color.b, 1) end
-    entry.quality:SetShown(blizzard and true or false)
+    local color = entry.color
+    local bordered = color ~= nil and entry.qualityID >= 1
+    entry.qualityLine:SetShown(bordered)
+    if bordered then entry.qualityLine.border:SetColor(color.r, color.g, color.b, 1) end
 end
 
 function R.UI.ItemEntry(parent)
@@ -129,13 +111,6 @@ function R.UI.ItemEntry(parent)
         self.count:SetTextColor(S.Color(short and "red" or "white"))
         return name .. " " .. plain
     end
-
-    function entry:OnLooksChanged()
-        PaintNameFrame(self)
-        if self.itemID then Paint(self) end
-    end
-    entry:OnLooksChanged()
-    UI.OnLooksChanged(entry)
 
     entry:HookScript("OnHide", function(self)
         if GameTooltip:IsOwned(self) then UI.HideTooltip() end

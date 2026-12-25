@@ -12,8 +12,6 @@ local function Lists(W)
     return {
         controls = W.Allow(HUB.Join(HUB.controls, {
             { "textArea", "the note's text box: a click beside the text focuses it" } })),
-        highlights = W.Allow({}),
-        alphas = W.Allow({ { "skinned:panelColour", "EUI's panel colour carries its own alpha (the facade's 0.9): title bar" } }),
         blanks = W.Allow({}),
         meaning = W.Allow({}),
     }
@@ -31,7 +29,7 @@ function G.Design(ctx)
     ok(Found():find("textArea at", 1, true), "seeded: a text box that does not fill its panel is flagged: " .. Found())
     text:SetHeight(h)
     fx.Done()
-    for _, run in ipairs({ { name = "all atlases", atlases = "all" }, { name = "no atlases", atlases = "none" }, { name = "skinned", skinned = true } }) do
+    for _, run in ipairs({ { name = "all atlases", atlases = "all" }, { name = "no atlases", atlases = "none" }, { name = "themed", themed = true } }) do
         local f = Build(run)
         for _, state in ipairs(STATES) do
             f.SetState(state)
@@ -41,7 +39,7 @@ function G.Design(ctx)
         end
         f.Done()
     end
-    for _, key in ipairs({ "controls", "highlights", "alphas", "blanks", "meaning" }) do
+    for _, key in ipairs({ "controls", "blanks", "meaning" }) do
         Report(lists[key].Unused(), "stale Boss Notes " .. key .. " allowlist entries")
     end
 end
@@ -50,7 +48,7 @@ function G.Tooltips(ctx)
     local W, Hover = ctx.W, ctx.Hover
     local plain = W.Allow(HUB.Join(HUB.plain, { { "summaryHit", "cut band text, shown in full" } }))
     local item, titleOnly = W.Allow({}), W.Allow({})
-    for _, run in ipairs({ { name = "plain" }, { name = "skinned", skinned = true } }) do
+    for _, run in ipairs({ { name = "plain" }, { name = "themed", themed = true } }) do
         local fx = Build(run)
         local UI = fx.ns.UI
         for _, state in ipairs(STATES) do
@@ -110,7 +108,7 @@ function G.Layout(ctx)
     local seed = Build({})
     Seeds(seed, ctx)
     seed.Done()
-    for _, run in ipairs({ { name = "plain" }, { name = "skinned", skinned = true } }) do
+    for _, run in ipairs({ { name = "plain" }, { name = "themed", themed = true } }) do
         local fx = Build(run)
         for _, state in ipairs(STATES) do
             fx.SetState(state)

@@ -13,10 +13,10 @@ local function Has(lines, text)
     return false
 end
 
-local function Each(atlases, skinned)
-    local fx = Build({ atlases = atlases, skinned = skinned })
+local function Each(atlases, themed)
+    local fx = Build({ atlases = atlases, themed = themed })
     local win, env, UI = fx.win, fx.env, fx.ns.UI
-    local tag = " (" .. atlases .. (skinned and ", skinned" or "") .. ")"
+    local tag = " (" .. atlases .. (themed and ", themed" or "") .. ")"
     eq(win:GetName(), nil, "the page is unnamed")
     eq(win.width, 800); eq(win.height, 470)
     eq(win:GetParent(), fx.hub.pageHost)

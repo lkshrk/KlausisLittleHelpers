@@ -1,7 +1,7 @@
 local TT = dofile(".tools/tests/tomtom_stub.lua")
 local F = assert(loadfile(".tools/tests/frames.lua"))()
 local env = F.Install()
-addon("Core/UI.lua"); addon("Core/Skin.lua")
+addon("Core/UI.lua"); addon("Core/Theme.lua")
 for _, f in ipairs({ "Palette", "Textures", "Style", "ZoneHeader", "HideToggle", "EmptyState", "MarkButton", "IconButton", "ScrollArea", "Section", "RequirementLine" }) do addon("Core/UI/" .. f .. ".lua") end
 addon("Core/Reputation.lua"); addon("Features/RepFinder/Logic/Standing.lua"); addon("Features/RepFinder/Logic/Grouping.lua"); addon("Features/RepFinder/State.lua")
 addon("Core/Waypoints.lua"); addon("Core/Guidance/TomTom.lua"); addon("Core/Guidance/Game.lua"); addon("Features/RepFinder/Map.lua"); addon("Features/RepFinder/Vendors.lua"); addon("Features/RepFinder/RewardItems.lua"); addon("Features/RepFinder/MapMarks.lua"); setfenv(assert(loadfile(".tools/tests/repfinder_givers_load.lua")), getfenv(1))()
@@ -117,8 +117,8 @@ env.Fire(page.home, "OnClick"); ok(h.onHome)
 env.Fire(page.markAll, "OnClick"); eq(h.onMarkAll[1], fm)
 page.list:SetContentHeight(2000); page.list:SetScroll(200); page:Update(fm, view); eq(page.list:GetScroll(), 200, "refresh keeps the scroll")
 
-eq(page.prev.width, 22); eq(page.next.height, 22, "page arrows as high as the buttons"); eq(page.prev.normalTexture, "Interface\\Buttons\\UI-SpellbookIcon-PrevPage-Up")
-eq(page.next.normalTexture, "Interface\\Buttons\\UI-SpellbookIcon-NextPage-Up")
+eq(page.prev.width, 22); eq(page.next.height, 22, "page arrows as high as the buttons"); eq(page.prev.arrow.file, "Interface\\AddOns\\KlausisLittleHelpers\\Media\\step-prev.png")
+eq(page.next.arrow.file, "Interface\\AddOns\\KlausisLittleHelpers\\Media\\step-next.png"); ok(page.next.themeEdge, "in the flat button frame")
 eq(Tip(page.prev), "Previous faction", "a gold verb title; the target name comes from stepName"); eq(h.stepName[1], -1)
 eq(Tip(page.next), "Next faction"); eq(h.stepName[1], 1)
 eq(page.home.text, "Factions", "mixed case, not FACTIONS"); eq(page.home.width, 86); eq(page.home.height, 22)
@@ -139,7 +139,7 @@ eq(page.standing.text, "Neutral"); near(page.standing.textColor[1], 0.9, "standi
 eq(page.standingCount.text, "1,969 / 3,000")
 eq(page.bar.kind, "StatusBar"); eq(page.barHolder.width, 335); eq(page.barHolder.height, 18, "native bar size")
 near(page.bar.value, 1969 / 3000, "bar value"); near(page.bar.barColor[1], 0.9, "bar in the standing colour")
-eq(page.bar.barTexture, "Interface\\TargetingFrame\\UI-StatusBar", "a plain bar texture without the Journeys atlas")
+eq(page.bar.barTexture, "Interface\\Buttons\\WHITE8X8", "a flat bar"); eq(page.barBg.colorTexture[4], ns.UI.TRACK_ALPHA, "on the shared track")
 eq(page.barBg.shown, true); near(page.barBg.colorTexture[1], 0.9, "the track in the standing colour"); eq(page.barBg.colorTexture[4], 0.25, "a faint track")
 eq(anchor(page.divider, "LEFT")[4], 14); eq(anchor(page.divider, "RIGHT")[4], -14); eq(anchor(page.divider, "LEFT")[5], -110, "centred in its 16 px slot")
 
@@ -151,15 +151,15 @@ local ci = anchor(page.countIcon, "TOPLEFT"); eq(ci[2], page.left); eq(ci[4], 10
 local cc = anchor(page.count, "LEFT"); eq(cc[2], page.countIcon); eq(cc[3], "RIGHT"); eq(cc[4], 3)
 env.Fire(page.countHit, "OnEnter"); eq(env.tooltip.text, "23 of 37 quests completed"); env.Fire(page.countHit, "OnLeave")
 eq(page.markAll.text, "", "no label, an icon and a count"); eq(page.markAll.width, 52); eq(page.markAll.height, 22); eq(anchor(page.markAll, "TOPRIGHT")[2], page.left)
-eq(page.markAll.pin.width, 6, "a plain dot without the pin art"); local mp = anchor(page.markAll.pin, "LEFT"); eq(mp[2], page.markAll); local probe = UIParent:CreateFontString(nil, "OVERLAY"); probe:SetText("00"); local SLOT = ns.UI.TextWidth(probe)
-eq(mp[4], (52 - (6 + 3 + SLOT)) / 2, "pin and a two-digit count slot centred together")
+eq(page.markAll.pin.width, 14); eq(page.markAll.pin.file, "Interface\\AddOns\\KlausisLittleHelpers\\Media\\map-pin.png"); local mp = anchor(page.markAll.pin, "LEFT"); eq(mp[2], page.markAll); local probe = UIParent:CreateFontString(nil, "OVERLAY"); probe:SetText("00"); local SLOT = ns.UI.TextWidth(probe)
+eq(mp[4], (52 - (14 + 3 + SLOT)) / 2, "pin and a two-digit count slot centred together")
 eq(page.markAll.count.width, nil, "the count keeps its own width, so no digit is cut"); eq(page.markAll.count.justifyH, "LEFT")
 eq(page.markAll.measure.shown, false, "the slot is measured on a hidden string"); eq(page.markAll.measure.text, "00")
 local slot = { page.markAll.pin.points[1][4] }
 eq(page.markAll.count.text, "2"); eq(page.markAll.count.shown, true); eq(page.markAll.count.font[2], 10); eq(page.markAll.count.textColor[1], 1)
 local mc = anchor(page.markAll.count, "LEFT"); eq(mc[2], page.markAll.pin); eq(mc[4], 3)
 ok(not page.markAll.pressed)
-ok(page.markAll.pin:GetParent() ~= page.markAll, "the pin lives on a child frame so EUI restrips keep it")
+ok(page.markAll.pin:GetParent() ~= page.markAll, "the pin lives on a child frame above the button's own art")
 ok(page.markAll.count:GetParent() ~= page.markAll, "and the count too")
 eq(page.markAll.pin.alpha, 1); eq(page.markAll.count.alpha, 1, "an active control is bright")
 local realTargets = R.MarkTargets
@@ -386,22 +386,11 @@ Widths(330); Widths(430)
 Widths(330, 50); page.list:SetScroll(120); Widths(430, 50); eq(page.list:GetScroll(), 120, "a resize keeps the scroll")
 view.expanded[101] = nil
 
-env.atlases["ui-journeys-renown-progressbar-fill"] = {}; env.atlases["ui-journeys-renown-progressbar-bg"] = {}
-env.atlases["ui-journeys-renown-progressbar-frame"] = {}; env.atlases["ui-journeys-renown-divider"] = {}
-local art = R.UI.FactionPage(UIParent, {})
-eq(art.bar.barTexture, "ui-journeys-renown-progressbar-fill", "the Journeys bar fill")
-eq(art.barBg.atlas, "ui-journeys-renown-progressbar-bg"); eq(art.barFrame.atlas, "ui-journeys-renown-progressbar-frame")
-eq(art.barFrame.shown, true); eq(art.divider.atlas, "ui-journeys-renown-divider"); eq(art.divider.height, 16)
-art:Update(fm, view); eq(art.barBg.atlas, "ui-journeys-renown-progressbar-bg", "the Journeys track is kept"); eq(art.barBg.colorTexture, nil)
-
 local writ = { faction = { id = 2586, name = "Azeroth Commerce Authority", home = "Redridge Mountains", icon = "Interface\\Icons\\INV_Crate_01", noQuests = true,
     note = "Reputation comes from Craftsman's Writs and Waylaid Crates." },
     standing = { label = "Neutral", reaction = 4, cur = 0, max = 3000 }, recs = {}, total = 0, done = 0, available = 0,
     groups = { zones = {}, repeatable = {}, later = {} } }
-env.atlases["Waypoint-MapPin-Untracked"] = {}
 local writPage = R.UI.FactionPage(UIParent, setmetatable({}, { __index = function() return function() end end }))
-eq(writPage.markAll.pin.atlas, "Waypoint-MapPin-Untracked"); eq(writPage.markAll.pin.width, 14, "the pin at 14, under its native 30")
-env.atlases["Waypoint-MapPin-Untracked"] = nil
 writPage:Update(writ, { selected = {}, expanded = {} })
 eq(writPage.nextText.text, writ.faction.note, "the writ faction page shows its note")
 eq(#writPage.order, 0, "no rows"); eq(writPage.emptyState.heading.text, "No reputation quests in WoW Forever.")
@@ -410,33 +399,14 @@ eq(writPage.emptyState.heading.text, "No reputation quests in WoW Forever.", "no
 writ.questsUnavailable = nil
 eq(writPage.markAll:IsEnabled(), false, "no marking on an empty list")
 
-local register
-_G.EllesmereUI = { RegisterSkin = function(_, fn) register = fn end }
-addon("Core/Skin.lua")
-local early = R.UI.FactionPage(UIParent, {}); early:Update(fm, view)
 local sk = R.UI.FactionPage(UIParent, {})
-local calls, fireLooks = {}, nil
-register({ OnLooksChanged = function(fn) fireLooks = fn end, PageButton = function(f, dir) calls[f] = dir end, ApplyBarFill = function(f, flat) calls.fill = f; calls.flat = flat; f:SetStatusBarTexture("eui-fill"); f:SetStatusBarColor(0.5, 0.5, 0.5) end,
-    Button = function(f) calls[f] = true end, Panel = function(f) calls.panels = (calls.panels or 0) + 1; calls[f] = "panel" end, Inset = function() end,
-    Tab = function(f) calls.tabs = (calls.tabs or 0) + 1 end })
-eq(calls[sk.barHolder], nil, "no panel border around the standing bar")
-eq(calls.tabs, nil, "no EUI tab skin in the nav row"); eq(calls[sk.questsButton], true, "Quests is a skinned button"); eq(calls[sk.rewardsButton], true)
-eq(calls[sk.prev], true, "prev takes the same button skin as Factions"); eq(calls[sk.next], true, "next takes the same button skin")
-eq(calls[sk.home], true, "Factions takes the skin")
-eq(sk.prev.arrow and sk.prev.arrow.file, "Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-arrow-left.png", "prev shows the EUI arrow")
-eq(sk.next.arrow and sk.next.arrow.file, "Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-arrow-right.png", "next shows the EUI arrow")
-ok(sk.prev.arrow:GetParent() ~= sk.prev, "the arrow lives on a child frame so EUI restrips keep it")
+eq(sk.prev.arrow.file, "Interface\\AddOns\\KlausisLittleHelpers\\Media\\step-prev.png", "prev shows our arrow")
+eq(sk.next.arrow.file, "Interface\\AddOns\\KlausisLittleHelpers\\Media\\step-next.png", "next shows our arrow")
 sk.prev:Disable(); eq(sk.prev.arrow.alpha, 0.35, "a disabled arrow dims"); sk.prev:Enable(); eq(sk.prev.arrow.alpha, 1, "an enabled arrow is bright")
-eq(calls.fill, sk.bar, "the bar takes EUI's fill"); eq(sk.barBg.shown, true, "EUI keeps a track"); eq(sk.barFrame.shown, false)
-near(early.bar.barColor[1], 0.9, "a page drawn before EUI keeps the standing colour on its fill")
-sk:Update(fm, view); near(sk.bar.barColor[1], 0.9, "the skinned fill in the standing colour, like the track and crest")
-sk.bar:SetStatusBarColor(0.5, 0.5, 0.5); fireLooks(); near(sk.bar.barColor[1], 0.9, "a looks change repaints it")
-eq(sk.bar.barTexture, "eui-fill", "the bar keeps the fill texture EUI set")
-eq(calls.flat, true, "the standing bar asks EUI for its flat fill")
+sk:Update(fm, view); near(sk.bar.barColor[1], 0.9, "the fill in the standing colour, like the track and crest")
 local zero = setmetatable({ standing = { label = "Neutral", reaction = 4, cur = 0, max = 3000 } }, { __index = fm })
 sk:Update(zero, view); near(sk.bar.value, 0); eq(sk.barBg.shown, true, "an empty bar still shows its track")
-near(sk.barBg.colorTexture[1], 0.9, "the EUI track in the standing colour"); eq(sk.barBg.colorTexture[4], 0.25)
-_G.EllesmereUI = nil
+near(sk.barBg.colorTexture[1], 0.9, "the track in the standing colour"); eq(sk.barBg.colorTexture[4], 0.25)
 
 do
     local sel = { selected = { [576] = 101 }, expanded = {} }

@@ -4,7 +4,7 @@ local RAW_BUTTONS = {
     ["Core/Widgets/Checkbox.lua"] = { 1, "the checkbox hit area over its whole cell" },
     ["Core/Widgets.lua"] = { 1, "K.DropdownFace: the dropdown field face over the surface (settings dropdowns, list mode picker)" },
     ["Core/OptionsSidebar.lua"] = { 1, "settings category rows" },
-    ["Features/RepFinder/UI/Style.lua"] = { 1, "page arrows, skinned as buttons" },
+    ["Features/RepFinder/UI/Style.lua"] = { 1, "page arrows, themed as buttons" },
     ["Features/RepFinder/UI/QuestRow.lua"] = { 3, "quest rows, rep hover box, loss icon hover" },
     ["Features/RepFinder/UI/StepRow.lua"] = { 1, "chain step rows" },
     ["Features/RepFinder/UI/FactionRow.lua"] = { 1, "overview faction row" },
@@ -15,7 +15,7 @@ local RAW_BUTTONS = {
     ["Features/TurnInRoute/RouteStopRow.lua"] = { 1, "route stop rows" },
     ["Core/Hub/Rail.lua"] = { 2, "rail lines (section and running) and the +N more slot" },
     ["Features/WritCrate/UI/OptionRow.lua"] = { 1, "plan option rows" },
-    ["Features/WritCrate/UI/Controls.lua"] = { 3, "target host skinned as a button, standing arrow inside it, the standing line click area" },
+    ["Features/WritCrate/UI/Controls.lua"] = { 3, "target host drawn as a button, standing arrow inside it, the standing line click area" },
 }
 local TEMPLATED_RAW = { ["Core/Options.lua"] = true }
 local SECURE = 'CreateFrame%("Button",[^\n]-"SecureActionButtonTemplate"%)'
@@ -23,7 +23,6 @@ local SECURE = 'CreateFrame%("Button",[^\n]-"SecureActionButtonTemplate"%)'
 local function Unsecured(text)
     return (text:gsub(SECURE, ""))
 end
-local SKIN_API = "Core/Skin.lua"
 
 local function Sources()
     local out = {}
@@ -65,7 +64,6 @@ for _, path in ipairs(Sources()) do
             seen[path] = true
             eq(raw, allowed and allowed[1] or 0, path .. ": raw buttons must use UI.Style.Button or be listed with a reason")
         end
-        ok(path == SKIN_API or not text:find("SkinPageButton", 1, true), path .. ": buttons share the Button skin, not EUI's page button")
         if not TEMPLATED_RAW[path] then
             ok(not text:find('CreateFrame%("Button",[^\n]*Button[%w]*Template"'), path .. ": templated buttons go through UI.Style.Button")
         end
@@ -123,7 +121,6 @@ local function Contract(text)
         local template, height = Field(opts, "template", locals), Field(opts, "height", locals)
         if template ~= STRETCH then bad[#bad + 1] = "template " .. tostring(template) end
         if height ~= nil and height ~= 22 then bad[#bad + 1] = "height " .. tostring(height) end
-        if opts:find("tab%s*=%s*true") then bad[#bad + 1] = "tab = true" end
     end
     for call in text:gmatch("UI%.IconButton(%b())") do
         local opts = Args(call)[2] or ""
@@ -139,12 +136,11 @@ local seed = table.concat(Contract(table.concat({
     'local ok = S.Button(p, { text = "a", template = "UIMenuButtonStretchTemplate" })',
     'local b1 = S.Button(p, { text = "b", template = "UIPanelButtonTemplate" })',
     'local b2 = R.UI.Style.Button(p, { text = "c", height = TALL, template = "UIMenuButtonStretchTemplate" })',
-    'local b3 = S.Button(p, { text = "d", tab = true, template = "UIMenuButtonStretchTemplate" })',
     'local i1 = UI.IconButton(p, { icon = "gear", size = 24 })',
     'local i2 = UI.IconButton(p, { icon = "gear", size = 16, iconSize = 18 })',
 }, "\n")), "; ")
-eq(seed, "template UIPanelButtonTemplate; height 24; tab = true; icon button size 24; icon size 18",
-    "seeded: a panel template, a tall button, a tab, an odd icon button size and an oversized icon are flagged")
+eq(seed, "template UIPanelButtonTemplate; height 24; icon button size 24; icon size 18",
+    "seeded: a panel template, a tall button, an odd icon button size and an oversized icon are flagged")
 
 local function InContractScope(path)
     return path:find("^Features/RepFinder/") or path:find("^Features/Books/") or path:find("^Features/WritCrate/UI/%a+%.lua$") or path:find("^Features/CraftDemand/UI/%a+%.lua$") or path:find("^Core/Hub/") or path == "Features/TurnInRoute/RoutePage.lua" or path == "Features/TurnInRoute/RouteStopRow.lua" or path == "Features/TurnInRoute/RouteSourcesPanel.lua" or path == "Features/TurnInRoute/RouteStopItems.lua" or path == "Features/TurnInRoute/RouteCurrentStop.lua" or path == "Features/TurnInRoute/RouteStopColumns.lua" or path == "Features/TurnInRoute/RouteStart.lua" or path == "Features/TurnInRoute/RouteStopsPanel.lua" or path == "Core/UI/HideToggle.lua" or path == "Core/UI/MarkButton.lua" or path == "Core/Widgets.lua" or path:find("^Core/Widgets/[^/]+%.lua$") or path == "Core/OptionsWindow.lua" or path == "Core/OptionsSidebar.lua"

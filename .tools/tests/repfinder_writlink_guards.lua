@@ -1,7 +1,7 @@
 -- Runs in the calling test's environment (setfenv): ok, eq and CreateFrame are that file's.
 local STRETCH = "UIMenuButtonStretchTemplate"
 local STATES = { "camp", "notrack" }
-local RUNS = { { name = "all atlases", atlases = "all" }, { name = "skinned", skinned = true } }
+local RUNS = { { name = "all atlases", atlases = "all" }, { name = "themed", themed = true } }
 
 local function Each(fn)
     for _, state in ipairs(STATES) do

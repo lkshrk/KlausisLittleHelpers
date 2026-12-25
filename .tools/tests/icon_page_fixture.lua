@@ -18,8 +18,6 @@ local function Facade(accent)
         GetAccentColor = function() return accent[1], accent[2], accent[3] end,
         GetPanelColor = function() return 0.1, 0.11, 0.12, 0.9 end,
         OnLooksChanged = Noop,
-        Shell = Noop, Button = Noop, EditBox = Noop, Panel = Noop, Inset = Noop, PageButton = Noop, CloseButton = Noop,
-        ApplyBarFill = Noop,
     }
 end
 
@@ -76,8 +74,8 @@ return function(opts)
     end
     ns = { Data = {} }
     local register
-    if opts.skinned then SetG("EllesmereUI", { RegisterSkin = function(_, fn) register = fn end }) end
-    addon("Core/UI.lua"); addon("Core/Skin.lua")
+    if opts.themed then SetG("EllesmereUI", { RegisterSkin = function(_, fn) register = fn end }) end
+    addon("Core/UI.lua"); addon("Core/Theme.lua")
     for _, f in ipairs(CORE) do addon("Core/UI/" .. f .. ".lua") end
     addon("Core/Widgets.lua")
     local settings, charData = {}, opts.charData or {}
@@ -107,7 +105,7 @@ return function(opts)
             if spec.atlas then env.atlases[spec.atlas] = { file = "atlasfile", leftTexCoord = 0, rightTexCoord = 1, topTexCoord = 0, bottomTexCoord = 1 } end
         end
     end
-    if opts.skinned then register(Facade({ 0.2, 0.4, 0.8 })) end
+    if opts.themed then register(Facade({ 0.2, 0.4, 0.8 })) end
     if opts.probe ~= false then hubFx.Probe() end
     local Pack = setfenv(assert(loadfile(".tools/tests/icon_pack.lua")), getfenv(1))()
     local names = { [136225] = "spell nature heal", [135812] = "spell fire fireball", [132090] = "inv sword 04", [134414] = "inv misc rune 01" }
@@ -124,7 +122,7 @@ return function(opts)
     addon("Data/Icons/IconSearchLower.lua")
     for _, name in ipairs(FILES) do addon("Features/IconSearch/" .. name .. ".lua") end
     ns.RegisterFeature = realRegister
-    fx.ns, fx.spec, fx.hubFx, fx.skinned, fx.IP = ns, spec, hubFx, opts.skinned == true, ns.IconPage
+    fx.ns, fx.spec, fx.hubFx, fx.themed, fx.IP = ns, spec, hubFx, opts.themed == true, ns.IconPage
     local section = spec.hub.section
     local build = section.build
     section.build = function(...)

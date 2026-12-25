@@ -146,7 +146,6 @@ local function AlphaProblems(root, name, UI, W, out)
         return false
     end
     local function One(o, where)
-        if o.skin then return end
         if o.alpha ~= nil and not OnScale(o.alpha) then out[#out + 1] = "alpha-frame: " .. where .. " " .. o.alpha end
         local c = o.colorTexture
         if c and not OnScale(c[4]) then out[#out + 1] = "alpha-colour: " .. where .. " " .. tostring(c[4]) end

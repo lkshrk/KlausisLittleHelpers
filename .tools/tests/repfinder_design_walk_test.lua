@@ -1,7 +1,7 @@
 local Build = setfenv(assert(loadfile(".tools/tests/repfinder_window_fixture.lua")), getfenv(1))()
 local W = assert(loadfile(".tools/tests/repfinder_walk.lua"))()
 local STRETCH = "UIMenuButtonStretchTemplate"
-local RUNS = { { name = "all atlases", atlases = "all" }, { name = "no atlases" }, { name = "skinned", skinned = true } }
+local RUNS = { { name = "all atlases", atlases = "all" }, { name = "no atlases" }, { name = "themed", themed = true } }
 
 local function Report(list, what)
     ok(#list == 0, what .. ": " .. table.concat(list, "; "))
@@ -74,9 +74,7 @@ local function Controls(root, allow, L)
     return bad
 end
 
-local HIGHLIGHTS = W.Allow({ { "pageArrow", "Blizzard's buttonHighlight ADD art on the page arrows" } })
-
-local function Washes(root, allow, UI, selectedAlpha, fire)
+local function Washes(root, UI, selectedAlpha, fire)
     local bad = {}
     W.Each(root, function(o, path)
         if o.kind == "Texture" and o.layer == "HIGHLIGHT" and o.colorTexture then
@@ -85,9 +83,7 @@ local function Washes(root, allow, UI, selectedAlpha, fire)
             if not FullFrame(o) then bad[#bad + 1] = path .. " wash inset" end
         end
         if (o.kind == "Button" or o.kind == "Frame") and o.highlightTexture then
-            local label = W.Label(o)
-            local arrow = (label == "prev" or label == "next") and W.Label(o.parent) == "nav"
-            if not (arrow and allow.Match("pageArrow")) then bad[#bad + 1] = path .. " highlight texture" end
+            bad[#bad + 1] = path .. " highlight texture"
         end
         local wash = (o.kind == "Button" or o.kind == "Frame") and (o.hl or o.wash)
         if wash and wash.kind == "Texture" and o.scripts.OnEnter and not o.inert and W.Visible(o, root) then
@@ -104,11 +100,7 @@ local function Washes(root, allow, UI, selectedAlpha, fire)
     return bad
 end
 
-local ALPHA_ALLOW = W.Allow({
-    { "skinned:panelColour", "EUI's panel colour carries its own alpha (the facade's 0.9)" },
-})
-
-local function Alphas(root, allow, UI, runName)
+local function Alphas(root, UI)
     local scale = { 0, 1, UI.HOVER_ALPHA, UI.RULE_ALPHA, UI.IDLE_ALPHA, UI.DISABLED_ALPHA, UI.TILE_ALPHA, UI.SELECTED_ALPHA, UI.TRACK_ALPHA }
     local function OnScale(a)
         for _, v in ipairs(scale) do if W.Near(a, v) then return true end end
@@ -118,11 +110,7 @@ local function Alphas(root, allow, UI, runName)
     W.Each(root, function(o, path)
         if o.alpha ~= nil and not OnScale(o.alpha) then bad[#bad + 1] = path .. " alpha " .. o.alpha end
         local c = o.colorTexture
-        if c and not OnScale(c[4]) then
-            if not (runName == "skinned" and W.Near(c[4], 0.9) and allow.Match("skinned:panelColour")) then
-                bad[#bad + 1] = path .. " colour alpha " .. tostring(c[4])
-            end
-        end
+        if c and not OnScale(c[4]) then bad[#bad + 1] = path .. " colour alpha " .. tostring(c[4]) end
     end)
     return bad
 end
@@ -238,17 +226,17 @@ local function IdleDisabled(root, UI)
     return bad, seen
 end
 
-local RF_LISTS = { controls = CONTROLS, highlights = HIGHLIGHTS, alphas = ALPHA_ALLOW, blanks = BLANK_ALLOW, meaning = MEANING }
+local RF_LISTS = { controls = CONTROLS, blanks = BLANK_ALLOW, meaning = MEANING }
 local BOOK_LISTS = assert(loadfile(".tools/tests/design_walk_lists.lua"))()(W)
 
 local function Walk(fx, lists, run, what, L, Check)
     local UI, T = fx.ns.UI, fx.ns.UI.Textures
     local root = fx.hub or fx.win
     Check(Controls(root, lists.controls, L), what .. "controls off the 22 px stretch, icon or listed sizes")
-    Check(Washes(root, lists.highlights, UI, UI.SELECTED_ALPHA, fx.env.Fire), what .. "hover washes")
-    Check(Alphas(root, lists.alphas, UI, run.skinned and "skinned" or run.name), what .. "alphas off the scale")
+    Check(Washes(root, UI, UI.SELECTED_ALPHA, fx.env.Fire), what .. "hover washes")
+    Check(Alphas(root, UI), what .. "alphas off the scale")
     if run.atlases == "all" then Check(NativeCaps(root, T), what .. "atlases above native") end
-    if (not run.atlases or run.atlases == "none") and not run.skinned then Check(Blanks(root, lists.blanks, T), what .. "blank or stale textures") end
+    if (not run.atlases or run.atlases == "none") and not run.themed then Check(Blanks(root, lists.blanks, T), what .. "blank or stale textures") end
     Check(Meanings(root, lists.meaning, T), what .. "done or lock art used for another meaning")
 end
 
@@ -274,16 +262,16 @@ for _, run in ipairs(RUNS) do
         local aseed = CreateFrame("Frame", nil, UIParent)
         aseed:CreateTexture():SetAlpha(0.4)
         aseed:CreateTexture():SetColorTexture(0, 0, 0, 0.3)
-        found = table.concat(Alphas(aseed, W.Allow({}), UI, "seed"), "; ")
+        found = table.concat(Alphas(aseed, UI), "; ")
         ok(found:find("alpha 0.4", 1, true), "seeded: an off-scale alpha is flagged: " .. found)
         ok(found:find("colour alpha 0.3", 1, true), "seeded: an off-scale fill alpha is flagged")
 
         local iseed = CreateFrame("Frame", nil, UIParent)
         local big = iseed:CreateTexture(); T.Apply(big, "lockQuest"); big:SetSize(30, 30)
-        local wide = iseed:CreateTexture(); T.Apply(wide, "completedHidden"); wide:SetSize(40, 30)
+        local wide = iseed:CreateTexture(); T.Apply(wide, "loreBook"); wide:SetSize(40, 30)
         found = table.concat(NativeCaps(iseed, T), "; ")
         ok(found:find("lockQuest 30x30 over native 18", 1, true), "seeded: an icon drawn above native is flagged: " .. found)
-        ok(found:find("completedHidden 40x30 over 36x30", 1, true), "seeded: a wide atlas above its dims is flagged")
+        ok(found:find("loreBook 40x30 over 36x31", 1, true), "seeded: a wide atlas above its dims is flagged")
 
         local bseed = CreateFrame("Frame", nil, UIParent)
         bseed:CreateTexture()
@@ -291,14 +279,15 @@ for _, run in ipairs(RUNS) do
         found = table.concat(Blanks(bseed, W.Allow({}), T), "; ")
         ok(found:find("blank", 1, true), "seeded: a texture with no art is flagged: " .. found)
         ok(found:find("questAvailable shows stale art", 1, true), "seeded: a texture keeping the previous art is flagged")
-        local starAtlas = fx.env.atlases["auctionhouse-icon-favorite"]
-        fx.env.atlases["auctionhouse-icon-favorite"] = nil
+        local gone = T.NAMES.upcoming.atlas
+        local goneAtlas = fx.env.atlases[gone]
+        fx.env.atlases[gone] = nil
         local useq = CreateFrame("Frame", nil, UIParent)
-        local unresolved = useq:CreateTexture(); T.Apply(unresolved, "lockQuest"); unresolved.iconName = "star"
-        T.Apply(unresolved, "star")
+        local unresolved = useq:CreateTexture(); T.Apply(unresolved, "lockQuest"); unresolved.iconName = "upcoming"
+        T.Apply(unresolved, "upcoming")
         found = table.concat(Blanks(useq, W.Allow({}), T), "; ")
-        ok(found:find("star unresolved, shows stale art", 1, true), "seeded: a name that does not resolve and keeps the old art is flagged: " .. found)
-        fx.env.atlases["auctionhouse-icon-favorite"] = starAtlas
+        ok(found:find("upcoming unresolved, shows stale art", 1, true), "seeded: a name that does not resolve and keeps the old art is flagged: " .. found)
+        fx.env.atlases[gone] = goneAtlas
 
         local mseed = CreateFrame("Frame", nil, UIParent)
         local eye = mseed:CreateTexture(); T.Apply(eye, "met")
@@ -328,7 +317,7 @@ for _, run in ipairs(RUNS) do
 
     local function Check(list, what) Report(list, run.name .. ": " .. what) end
     Walk(fx, RF_LISTS, run, "", L, Check)
-    if not run.atlases and not run.skinned then
+    if not run.atlases and not run.themed then
         local hide
         W.Each(fx.win, function(o) if W.Label(o) == "hide" and o.icon then hide = o end end)
         ok(hide, "the walk finds the Hide completed toggle")
@@ -359,8 +348,6 @@ setfenv(assert(loadfile(".tools/tests/hub_pages_guards.lua")), getfenv(1))().Des
 setfenv(assert(loadfile(".tools/tests/layout_parts_guards.lua")), getfenv(1))().Design({ W = W, Walk = Walk, Report = Report, Controls = Controls })
 
 Report(CONTROLS.Unused(), "stale control allowlist entries")
-Report(HIGHLIGHTS.Unused(), "stale highlight allowlist entries")
-Report(ALPHA_ALLOW.Unused(), "stale alpha allowlist entries")
 Report(BLANK_ALLOW.Unused(), "stale blank-texture allowlist entries")
 Report(MEANING.Unused(), "stale icon meaning allowlist entries")
 for _, list in pairs(BOOK_LISTS) do Report(list.Unused(), "stale book window allowlist entries") end

@@ -19,7 +19,9 @@ function UI.SearchBox(parent, width, height, placeholder)
     host:SetScript("OnClick", function() box:SetFocus() end)
     box:HookScript("OnEnter", function() host:LockHighlight() end)
     box:HookScript("OnLeave", function() host:UnlockHighlight() end)
-    if box.Left then UI.SkinReplaces(host, box.Left, box.Middle, box.Right) end
-    UI.SkinButton(host)
+    for _, part in ipairs({ "Left", "Middle", "Right" }) do
+        if box[part] then box[part]:Hide() end
+    end
+    UI.FlatButton(host)
     return host
 end

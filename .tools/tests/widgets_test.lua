@@ -132,11 +132,11 @@ local ran, err = pcall(function()
         popups[#popups + 1] = { which = which, text = text, data = data }
     end
 
-    local registerSkin
-    _G.EllesmereUI = { RegisterSkin = function(_, callback) registerSkin = callback end }
+    local registerTheme
+    _G.EllesmereUI = { RegisterSkin = function(_, callback) registerTheme = callback end }
     addon("Core/Core.lua")
     addon("Core/UI.lua")
-    addon("Core/Skin.lua")
+    addon("Core/Theme.lua")
     addon("Core/UI/Palette.lua")
     addon("Core/UI/Style.lua")
     addon("Core/UI/Menu.lua")
@@ -156,47 +156,40 @@ local ran, err = pcall(function()
     end
     local input = W.Input(Obj("Frame"), { get = function() return "text" end })
     local slider = W.Slider(Obj("Frame"), { get = function() return 5 end, range = {} })
-    checkCaret(input, "input before skin registration")
-    checkCaret(slider, "slider before skin registration")
+    checkCaret(input, "input before the theme")
+    checkCaret(slider, "slider before the theme")
     local checkbox = W.Checkbox(Obj("Frame"), { get = function() return true end })
     local disabledCheckbox = W.Checkbox(Obj("Frame"), { get = function() return true end })
     local disabledSlider = W.Slider(Obj("Frame"), { get = function() return 5 end, range = {} })
     disabledCheckbox:SetEnabled(false)
     disabledSlider:SetEnabled(false)
-    local skinned = {}
     local header = W.Header(Obj("Frame"), { label = "Section" })
-    local skinAccent, looksChanged = { 0.3, 0.4, 0.5 }, {}
-    registerSkin({ GetAccentColor = function() return skinAccent[1], skinAccent[2], skinAccent[3] end,
-        OnLooksChanged = function(fn) looksChanged[#looksChanged + 1] = fn end, EditBox = function(frame)
-        skinned[#skinned + 1] = frame
-        for _, region in ipairs({ frame:GetRegions() }) do region:SetAlpha(0) end
-    end })
+    local accent, looksChanged = { 0.3, 0.4, 0.5 }, {}
+    registerTheme({ GetAccentColor = function() return accent[1], accent[2], accent[3] end,
+        OnLooksChanged = function(fn) looksChanged[#looksChanged + 1] = fn end })
     local DIM = ns.UI.DISABLED_ALPHA
     for i, value in ipairs({ 0.3, 0.4, 0.5 }) do
-        eq(checkbox.check.color[i], value, "late skin tints the check with the accent")
-        eq(slider.thumb.color[i], value, "late skin repaints slider accent")
+        eq(checkbox.check.color[i], value, "a late theme tints the check with the accent")
+        eq(slider.thumb.color[i], value, "a late theme repaints slider accent")
         eq(slider.fill.color[i], value, "and its filled part")
         eq(disabledSlider.thumb.color[i], value, "a disabled slider keeps the accent under its dimmed alpha")
     end
     eq(slider.track.color[4], ns.UI.TRACK_ALPHA, "the track is the accent at the track alpha"); eq(slider.fill.color[4], 1)
     eq(disabledCheckbox.frame.alpha, DIM, "a disabled checkbox dims as a whole"); eq(disabledSlider.row.face.alpha, DIM, "a disabled slider dims its face")
     eq(checkbox.frame.alpha, 1)
-    skinAccent = { 0.7, 0.6, 0.2 }
+    accent = { 0.7, 0.6, 0.2 }
     for _, fn in ipairs(looksChanged) do fn() end
     for i, value in ipairs({ 0.7, 0.6, 0.2 }) do
         eq(checkbox.check.color[i], value, "a looks change repaints the check")
         eq(slider.thumb.color[i], value, "a looks change repaints slider accent")
     end
     eq(header.label.color[1], 1); eq(header.label.color[2], 0.82, "a header is gold, not the accent")
-    eq(skinned[1], input.editBox, "late skin receives input")
-    eq(skinned[2], slider.editBox, "late skin receives slider input")
-    checkCaret(input, "input after late skin registration")
-    checkCaret(slider, "slider after late skin registration")
+    checkCaret(input, "input after a late theme")
+    checkCaret(slider, "slider after a late theme")
     local ready = W.Input(Obj("Frame"), { get = function() return "" end })
-    eq(skinned[#skinned], ready.editBox, "ready skin receives input")
-    checkCaret(ready, "input with skin ready")
+    checkCaret(ready, "input with the theme ready")
     _G.EllesmereUI = nil
-    addon("Core/Skin.lua")
+    addon("Core/Theme.lua")
     checkCaret(W.Input(Obj("Frame"), { get = function() return "" end }), "input without EUI")
     checkCaret(W.Slider(Obj("Frame"), { range = {} }), "slider without EUI")
 

@@ -5,13 +5,10 @@ local FEATURE = { "Data/Currencies", "Logic/Standing", "Logic/Grouping", "Curren
     "UI/DetailBody", "UI/DetailMapButton", "UI/DetailPage", "UI/VendorLine", "UI/RewardsPage", "UI/FactionPage", "UI/Page" }
 
 local function Facade(accent, looks)
-    local function Noop() end
     return {
         GetAccentColor = function() return accent[1], accent[2], accent[3] end,
         GetPanelColor = function() return 0.1, 0.11, 0.12, 0.9 end,
         OnLooksChanged = function(fn) looks[#looks + 1] = fn end,
-        Shell = Noop, Button = Noop, EditBox = Noop, Panel = Noop, Inset = Noop, PageButton = Noop, CloseButton = Noop,
-        ApplyBarFill = Noop,
     }
 end
 
@@ -59,8 +56,8 @@ return function(opts)
     end
     ns = { Data = {} }
     local register
-    if opts.skinned then SetG("EllesmereUI", { RegisterSkin = function(_, fn) register = fn end }) end
-    addon("Core/Reputation.lua"); addon("Core/UI.lua"); addon("Core/Skin.lua")
+    if opts.themed then SetG("EllesmereUI", { RegisterSkin = function(_, fn) register = fn end }) end
+    addon("Core/Reputation.lua"); addon("Core/UI.lua"); addon("Core/Theme.lua")
     for _, f in ipairs(CORE) do addon("Core/UI/" .. f .. ".lua") end
     addon("Core/Waypoints.lua"); addon("Core/Guidance/TomTom.lua"); addon("Core/QuestItemCounts.lua")
     local settings, charData = {}, {}
@@ -110,7 +107,7 @@ return function(opts)
         end
     end
     local looks = {}
-    if opts.skinned then register(Facade({ 0.2, 0.4, 0.8 }, looks)) end
+    if opts.themed then register(Facade({ 0.2, 0.4, 0.8 }, looks)) end
 
     local R = ns.RepFinder
     SetG("TomTom", TT({ AddWaypoint = function() end }))
@@ -173,7 +170,7 @@ return function(opts)
     win.page.detail:Update(a, fm, { selected = { [576] = 100 } })
     for _, fn in ipairs(looks) do fn() end
 
-    local fixture = { hubFx = hubFx, errors = errors, win = win, hub = hubFx.Frame(), model = model, fm = fm, rec = a, R = R, tracker = tracker, planner = planner, env = env, ns = ns, skinned = opts.skinned == true,
+    local fixture = { hubFx = hubFx, errors = errors, win = win, hub = hubFx.Frame(), model = model, fm = fm, rec = a, R = R, tracker = tracker, planner = planner, env = env, ns = ns, themed = opts.themed == true,
         currency = real, currencyInfo = currencyInfo }
     function fixture.ClearErrors()
         for i = #errors, 1, -1 do errors[i] = nil end

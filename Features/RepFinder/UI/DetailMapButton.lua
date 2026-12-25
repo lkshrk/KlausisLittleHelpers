@@ -23,7 +23,6 @@ function R.UI.DetailMapButton(page, handlers)
             local rec = page.rec
             if R.CanShowOnMap(rec) and handlers.onMap then handlers.onMap(rec) end
         end })
-    UI.OnLooksChanged(function() b:SetIcon("mapPin") end)
     b:HookScript("OnEnter", function(self)
         UI.ShowLinesTooltip(self, TipLines(page.rec))
     end)

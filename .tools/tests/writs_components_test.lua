@@ -1,6 +1,6 @@
 local F = assert(loadfile(".tools/tests/frames.lua"))()
 local env = F.Install()
-addon("Core/UI.lua"); addon("Core/Skin.lua")
+addon("Core/UI.lua"); addon("Core/Theme.lua")
 for _, f in ipairs({ "Palette", "Textures", "Style", "IconButton", "Menu", "ScrollArea" }) do addon("Core/UI/" .. f .. ".lua") end
 addon("Features/WritCrate/WritCrateHistory.lua")
 for _, f in ipairs({ "Layout", "OptionRow", "LineRow", "Controls", "PlanPane" }) do addon("Features/WritCrate/UI/" .. f .. ".lua") end

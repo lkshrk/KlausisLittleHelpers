@@ -11,7 +11,7 @@ setmetatable(S, { __index = function(_, k) return ns.UI.Style and ns.UI.Style[k]
 
 R.UI.Layout = {
     WIDTH = 800, NAV_TOP = 8, NAV_GAP = 4, NAV_SIZE = 22, HOME_WIDTH = 86, VIEW_WIDTH = 88, BAR_WIDTH = 180,
-    HEAD_TOP = 38, HEAD_HEIGHT = 64, DIVIDER_X = 33, DIVIDER_Y = 102, DIVIDER_W = 733, DIVIDER_H = 16, CONTENT_TOP = 122,
+    HEAD_TOP = 38, HEAD_HEIGHT = 64, DIVIDER_Y = 102, DIVIDER_H = 16, CONTENT_TOP = 122,
     TILE_PAD = 14, HEAD_GAP = 16, SECTION_GAP = 14, COLUMN_GAP = 16,
 }
 for k, v in pairs(UI.Layout) do R.UI.Layout[k] = v end
@@ -71,28 +71,18 @@ function S.PageButton(parent, delta, opts)
     local b = CreateFrame("Button", nil, parent)
     b:SetSize(PAGE_SIZE, PAGE_SIZE)
     local name = PAGE[delta]
-    local art = UI.Textures.Resolve(name, true)
-    b:SetNormalTexture(art.file)
-    b:SetPushedTexture(art.pushed)
-    b:SetDisabledTexture(art.disabled)
-    b:SetHighlightTexture(UI.Textures.Asset("buttonHighlight"), "ADD")
     b:SetMotionScriptsWhileDisabled(true)
     S.ButtonHooks(b, opts)
-    function b:OnSkinned()
-        if self.arrow then return end
-        local holder = CreateFrame("Frame", nil, self)
-        holder:SetAllPoints(self)
-        local arrow = holder:CreateTexture(nil, "OVERLAY")
-        arrow:SetSize(14, 14)
-        arrow:SetPoint("CENTER")
-        UI.Textures.Apply(arrow, name)
-        self.arrow = arrow
-        local function Reflect() arrow:SetAlpha(self:IsEnabled() and 1 or UI.DISABLED_ALPHA) end
-        self:HookScript("OnEnable", Reflect)
-        self:HookScript("OnDisable", Reflect)
-        Reflect()
-    end
-    UI.SkinButton(b)
+    UI.FlatButton(b)
+    local arrow = S.ButtonFace(b):CreateTexture(nil, "OVERLAY")
+    arrow:SetSize(14, 14)
+    arrow:SetPoint("CENTER")
+    UI.Textures.Apply(arrow, name)
+    b.arrow = arrow
+    local function Reflect() arrow:SetAlpha(b:IsEnabled() and 1 or UI.DISABLED_ALPHA) end
+    b:HookScript("OnEnable", Reflect)
+    b:HookScript("OnDisable", Reflect)
+    Reflect()
     return b
 end
 
@@ -102,11 +92,6 @@ local function PaintDivider(d)
     local Lay = R.UI.Layout
     local y = -(Lay.DIVIDER_Y + Lay.DIVIDER_H / 2)
     d:ClearAllPoints()
-    if not UI.Skinned() and UI.Textures.Apply(d, "renownDivider") then
-        d:SetSize(Lay.DIVIDER_W, Lay.DIVIDER_H)
-        d:SetPoint("LEFT", d.owner, "TOPLEFT", Lay.DIVIDER_X, y)
-        return
-    end
     S.PaintRule(d)
     d:SetHeight(1)
     d:SetPoint("LEFT", d.owner, "TOPLEFT", Lay.PAD, y)
@@ -122,8 +107,7 @@ function S.Divider(parent)
     return d
 end
 
-local STAR, STAR_H, PLAIN_STAR = 16, 14, 8
-local WHITE = { 1, 1, 1 }
+local STAR = 16
 
 function R.UI.FavouriteStar(row, parent, handlers)
     row.star = UI.IconButton(parent, {
@@ -136,25 +120,13 @@ function R.UI.FavouriteStar(row, parent, handlers)
             if row.fm and handlers.onStar then handlers.onStar(row.fm.faction.id) end
         end,
     })
-    local plain = CreateFrame("Frame", nil, row.star)
-    plain:SetSize(PLAIN_STAR, PLAIN_STAR)
-    plain:SetPoint("CENTER", row.star, "CENTER", 0, 0)
-    local r, g, b = R.UI.Style.Color("gold")
-    plain.fill = UI.Solid(plain, "ARTWORK", r, g, b, 1)
-    plain.fill:SetAllPoints()
-    plain.edge = UI.Border(plain, r, g, b, 1)
-    plain:Hide()
-    row.plainStar = plain
 end
 
 function R.UI.SetFavouriteStar(row, starred)
     row.starred = starred and true or false
-    local star, skinned = row.star, UI.Skinned()
-    star.idleColor = skinned and row.starred and { R.UI.Style.Color("gold") } or nil
-    star.color = skinned and { R.UI.Style.Color("gold") } or WHITE
+    local star = row.star
+    star.idleColor = row.starred and { R.UI.Style.Color("gold") } or nil
+    star.color = { R.UI.Style.Color("gold") }
     star.idleAlpha = row.starred and 1 or UI.IDLE_ALPHA
     star:SetIcon(row.starred and "star" or "starEmpty")
-    if star.iconName and not skinned then star.icon:SetSize(STAR, STAR_H) end
-    row.plainStar:SetShown(star.iconName == nil)
-    row.plainStar.fill:SetShown(row.starred)
 end

@@ -19,15 +19,13 @@ local function Lists(W)
         controls = W.Allow(HUB.Join(HUB.controls, { { "tableRow", "Recipe table row, one 26 px line" }, { "zoneHeader", "Recipe section header" },
             { "columnHeader", "Sortable column head, as high as the panel header" },
             { "clearButton", "SearchBoxTemplate's own clear button, in the Recipe column's search box" } })),
-        highlights = W.Allow({}),
-        alphas = W.Allow({ { "skinned:panelColour", "EUI's panel colour carries its own alpha (the facade's 0.9): title bar" } }),
         blanks = W.Allow({ { "SearchBoxTemplate", "the search box template draws its own Left/Middle/Right and magnifier art" } }),
         meaning = W.Allow({ { "done:tableRow.doneIcon", "the recipe is learned" } }),
     }
 end
 
 local function Run(run, state)
-    return Build({ atlases = run.atlases, skinned = run.skinned, realWidths = run.realWidths, state = state })
+    return Build({ atlases = run.atlases, themed = run.themed, realWidths = run.realWidths, state = state })
 end
 
 function G.Design(ctx)
@@ -41,7 +39,7 @@ function G.Design(ctx)
     ok(found:find("tableRow at " .. row:GetWidth() .. "x30", 1, true), "seeded: a 30 px recipe row is flagged: " .. found)
     row:SetHeight(26)
     fx.Done()
-    for _, run in ipairs({ { name = "all atlases", atlases = "all" }, { name = "no atlases", atlases = "none" }, { name = "skinned", skinned = true } }) do
+    for _, run in ipairs({ { name = "all atlases", atlases = "all" }, { name = "no atlases", atlases = "none" }, { name = "themed", themed = true } }) do
         local f = Run(run, "typical")
         for _, state in ipairs(STATES) do
             f.SetState(state)
@@ -53,7 +51,7 @@ function G.Design(ctx)
         end
         f.Done()
     end
-    for _, key in ipairs({ "controls", "highlights", "alphas", "blanks", "meaning" }) do
+    for _, key in ipairs({ "controls", "blanks", "meaning" }) do
         Report(lists[key].Unused(), "stale Crafting " .. key .. " allowlist entries")
     end
 end
@@ -81,7 +79,7 @@ function G.Tooltips(ctx)
         { "iconButton", "a row's Learned slot holds the item that teaches the recipe: the item's own tooltip, with its sources and the Ctrl+click hint as added lines; a plain click does nothing, only a Ctrl+click marks a source on the map" },
     })
     local titleOnly = W.Allow({})
-    for _, run in ipairs({ { name = "plain" }, { name = "skinned", skinned = true } }) do
+    for _, run in ipairs({ { name = "plain" }, { name = "themed", themed = true } }) do
         local fx = Run(run, "typical")
         local UI = fx.ns.UI
         for _, state in ipairs(STATES) do
@@ -327,8 +325,8 @@ function G.Layout(ctx)
     local W = ctx.W
     local rhythm = W.Allow({})
     local cutAllow = W.Allow({ { "detail", "the empty state's explanation wraps onto whole lines under its heading" } })
-    local runs = { { name = "plain" }, { name = "skinned", skinned = true }, { name = "real widths", realWidths = true },
-        { name = "skinned real widths", skinned = true, realWidths = true } }
+    local runs = { { name = "plain" }, { name = "themed", themed = true }, { name = "real widths", realWidths = true },
+        { name = "themed real widths", themed = true, realWidths = true } }
     local seed = Run({ realWidths = true }, "typical")
     LayoutSeeds(seed, ctx)
     seed.Done()

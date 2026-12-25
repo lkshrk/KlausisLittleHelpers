@@ -73,9 +73,5 @@ function W.Dropdown(parent, opts)
         if #items > 0 or UI.IsMenuOpen(self) then UI.DropdownMenu(self, items) end
     end)
     K.RowHover(row, face)
-    face:HookScript("OnEnter", function()
-        if UI.IsSkinBordered(face) then row.wash:Hide() end
-    end)
-    UI.OnLooksChanged(w)
     return K.Finish(w)
 end

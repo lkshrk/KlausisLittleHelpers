@@ -1,6 +1,6 @@
 local F = assert(loadfile(".tools/tests/frames.lua"))()
 local env = F.Install()
-addon("Core/Reputation.lua"); addon("Core/UI.lua"); addon("Core/Skin.lua")
+addon("Core/Reputation.lua"); addon("Core/UI.lua"); addon("Core/Theme.lua")
 for _, f in ipairs({ "Palette", "Textures", "Style", "EmptyState" }) do addon("Core/UI/" .. f .. ".lua") end
 local function anchor(frame, point)
     for _, pt in ipairs(frame.points) do

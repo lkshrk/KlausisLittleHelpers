@@ -1,6 +1,6 @@
 local F = assert(loadfile(".tools/tests/frames.lua"))()
 local env = F.Install()
-addon("Core/Reputation.lua"); addon("Core/UI.lua"); addon("Core/Skin.lua")
+addon("Core/Reputation.lua"); addon("Core/UI.lua"); addon("Core/Theme.lua")
 for _, f in ipairs({ "Palette", "Textures", "Style", "HideToggle" }) do addon("Core/UI/" .. f .. ".lua") end
 
 local calls = {}
@@ -15,20 +15,14 @@ end
 local t = Make()
 eq(t.pressed, nil, "the icon carries the state: never pressed")
 eq(t.icon.shown, true); eq(t.template, "UIMenuButtonStretchTemplate", "a button like its neighbours")
-ok(t.icon:GetParent() ~= t, "the icon lives on a child frame so EUI restrips keep it")
+ok(t.icon:GetParent() ~= t, "the icon lives on a child frame above the button's own art")
 eq(t.icon.atlas, nil, "never the done check, which means completed elsewhere")
-eq(t.icon.colorTexture ~= nil, true, "a plain dot without either eye"); eq(t.icon.width, 6); eq(t.icon.height, 6)
+eq(t.icon.file, "Interface\\AddOns\\KlausisLittleHelpers\\Media\\eye.png", "an open eye while completed show"); eq(t.icon.width, 14); eq(t.icon.height, 14)
 eq(t.icon.alpha, ns.UI.IDLE_ALPHA, "idle while completed factions show")
-t:SetState(true); eq(t.icon.colorTexture ~= nil, true); eq(t.icon.alpha, 1, "full while they hide")
-env.atlases["socialqueuing-icon-eye"] = {}; env.atlases["transmog-icon-hidden"] = {}
+t:SetState(true); eq(t.icon.file, "Interface\\AddOns\\KlausisLittleHelpers\\Media\\eye-off.png", "a crossed-out eye while completed hide"); eq(t.icon.alpha, 1, "full while they hide")
 t:SetState(false)
-eq(t.icon.atlas, "socialqueuing-icon-eye", "an open eye while completed show")
-local ew, eh = ns.UI.Textures.DrawDims("completedShown", 14)
-eq(t.icon.width, ew); eq(t.icon.height, eh); eq(eh, 14); eq(ew, 13, "the eye keeps its 24x25 aspect")
 eq(t.icon.alpha, ns.UI.IDLE_ALPHA, "idle alpha while completed show"); eq(t.pressed, nil)
 t:SetState(true)
-eq(t.icon.atlas, "transmog-icon-hidden", "a crossed-out eye while completed hide")
-eq(t.icon.width, 17); eq(t.icon.height, 14, "the hidden icon keeps its 36x30 aspect")
 eq(t.pressed, nil, "not pressed while on"); eq(t.icon.alpha, 1, "full alpha on")
 env.Fire(t, "OnLeave")
 eq(t.icon.alpha, 1, "stays full after hover")

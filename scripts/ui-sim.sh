@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Usage: scripts/ui-sim.sh setup|test [forever|retail|all]
 #        scripts/ui-sim.sh shots [forever|retail|all] [--eui] [--addons] [page ...]
-#        scripts/ui-sim.sh store [forever] [--save | --addons] [page ...]
+#        scripts/ui-sim.sh store [forever] [--save | --plain | --addons] [page ...]
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -31,13 +31,14 @@ while [[ "${1:-}" == --* ]]; do
     case "$1" in
         --eui) others+=('Ellesmere*' 'Tust_EUI*'); look+="-eui" ;;
         --addons) others+=(Questie QuestieDB TomTom Auctionator TradeSkillMaster); look+="-addons" ;;
+        --plain) [[ "$command" == store ]] || usage; look+="-plain" ;;
         --save) [[ "$command" == store ]] || usage; save=yes ;;
         *) usage ;;
     esac
     shift
 done
-[[ -z "$save" || "$look" != *-addons* ]] || { echo "--save draws the sample data: leave out --addons" >&2; exit 1; }
-if [[ "$command" == store && "$look" != *-eui* ]]; then others+=('Ellesmere*' 'Tust_EUI*'); look+="-eui"; fi
+[[ -z "$save" || "$look" != *-@(addons|plain)* ]] || { echo "--save draws the sample data with EllesmereUI: leave out --addons and --plain" >&2; exit 1; }
+if [[ "$command" == store && "$look" != *-@(eui|plain)* ]]; then others+=('Ellesmere*' 'Tust_EUI*'); look+="-eui"; fi
 
 asset() { [[ "$1" == forever ]] && echo "wow-ui-sim-v$VERSION-forever-linux-x86_64" || echo "wow-ui-sim-v$VERSION-linux-x86_64"; }
 checksum() {
@@ -239,7 +240,7 @@ case "$command" in
         [[ "${#clients[@]} ${clients[0]}" != "1 retail" ]] || { echo "store pictures are drawn on Forever only" >&2; exit 1; }
         ready "$client" || { echo "run scripts/ui-sim.sh setup $client first" >&2; exit 1; }
         stage "$client"
-        [[ -d "$STAGE/_${client}_/Interface/AddOns/EllesmereUI" ]] || { echo "store pictures show the EllesmereUI look: install EllesmereUI in $WOW_DIR" >&2; exit 1; }
+        [[ "$look" == *-plain* || -d "$STAGE/_${client}_/Interface/AddOns/EllesmereUI" ]] || { echo "store pictures show the EllesmereUI look: install EllesmereUI in $WOW_DIR" >&2; exit 1; }
         [[ "$look" == *-addons* ]] || cp -R .tools/ui-sim/addons/. "$STAGE/_${client}_/Interface/AddOns/"
         pages=("$@")
         scenes=(features route reputation faction books crafting helpers writs icons bossnotes bossnotes-window)

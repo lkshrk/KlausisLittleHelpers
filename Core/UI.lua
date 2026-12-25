@@ -22,11 +22,11 @@ function UI.Accent()
 end
 
 function UI.OnLooksChanged() end
-function UI.SkinFont() end
-function UI.Skinned() return false end
+function UI.ThemeFont() end
+function UI.Themed() return false end
 
 function UI.RuleColor()
-    if UI.Skinned() then
+    if UI.Themed() then
         local r, g, b = UI.Accent()
         return r, g, b, UI.RULE_ALPHA
     end
@@ -39,7 +39,7 @@ function UI.PaintRule(tex)
 end
 
 function UI.CheckColor()
-    if UI.Skinned() then return UI.Accent() end
+    if UI.Themed() then return UI.Accent() end
     return 1, 1, 1
 end
 
@@ -80,28 +80,6 @@ function UI.ClientFontPath()
     return FALLBACK_FONT
 end
 
-local ARROW_ATLASES = { "common-dropdown-a-button", "common-dropdown-classic-a-buttonDown" }
-local EUI_ARROW = "Azerite-PointingArrow"
-local ARROW_FILE = "Interface\\ChatFrame\\UI-ChatIcon-ScrollDown-Up"
-
-function UI.SetArrowTexture(tex)
-    local atlasInfo = _G.C_Texture and _G.C_Texture.GetAtlasInfo
-    if atlasInfo and tex.SetAtlas then
-        if UI.Skinned and UI.Skinned() and atlasInfo(EUI_ARROW) then
-            tex:SetAtlas(EUI_ARROW)
-            return EUI_ARROW
-        end
-        for _, name in ipairs(ARROW_ATLASES) do
-            if atlasInfo(name) then
-                tex:SetAtlas(name)
-                return name
-            end
-        end
-    end
-    tex:SetTexture(ARROW_FILE)
-    return ARROW_FILE
-end
-
 local FONT_OBJECTS = { [10] = "GameFontHighlightSmall", [12] = "GameFontHighlight", [16] = "GameFontNormalLarge", [20] = "GameFontNormalHuge" }
 
 local function ScaleSize(size)
@@ -130,7 +108,7 @@ function UI.Font(parent, size, r, g, b, a)
     local obj = UI.FontObject(size)
     if obj then fs:SetFontObject(obj) else fs:SetFont(UI.FontPath(), size, "") end
     fs:SetTextColor(r or 1, g or 1, b or 1, a or 1)
-    UI.SkinFont(fs)
+    UI.ThemeFont(fs)
     return fs
 end
 

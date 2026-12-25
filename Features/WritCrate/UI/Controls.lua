@@ -11,13 +11,10 @@ local function Tip(title, detail)
 end
 
 local function BuildTarget(c, handlers)
-    local S, P = UI.Style, UI.Palette
+    local S = UI.Style
     local host = CreateFrame("Button", nil, c)
     host:SetHeight(BUTTON_H)
-    local fill = UI.PanelFill(host, "BACKGROUND", P.raise)
-    fill:SetAllPoints(host)
-    local border = UI.Border(host, P.line[1], P.line[2], P.line[3], 1)
-    UI.SkinReplaces(host, fill, border)
+    UI.FlatButton(host)
 
     local box = CreateFrame("EditBox", nil, host)
     box:SetPoint("TOPLEFT", host, "TOPLEFT", TEXT_INSET, -1)
@@ -46,7 +43,6 @@ local function BuildTarget(c, handlers)
         UI.HideTooltip()
     end)
     host:SetScript("OnClick", function() box:SetFocus() end)
-    UI.SkinButton(host)
 
     local arrow = CreateFrame("Button", nil, host)
     arrow:SetSize(BUTTON_H, BUTTON_H)
@@ -56,8 +52,7 @@ local function BuildTarget(c, handlers)
     arrow.tex:SetSize(UI.Layout.STATUS_ICON, UI.Layout.STATUS_ICON)
     arrow.tex:SetPoint("CENTER")
     arrow.tex:SetAlpha(UI.IDLE_ALPHA)
-    UI.SetArrowTexture(arrow.tex)
-    UI.OnLooksChanged(function() UI.SetArrowTexture(arrow.tex) end)
+    UI.Textures.ApplyOrDot(arrow.tex, "dropdownArrow", UI.Layout.STATUS_ICON)
     arrow:SetScript("OnClick", function() UI.DropdownMenu(host, handlers.standingItems()) end)
     arrow:SetScript("OnEnter", function(self)
         self.tex:SetAlpha(1)

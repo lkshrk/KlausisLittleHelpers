@@ -132,8 +132,6 @@ local function ResetIcon(icon, size)
     icon:SetVertexColor(1, 1, 1)
     icon.klhTinted = nil
     icon:SetDesaturated(false)
-    icon:SetRotation(0)
-    icon.klhRotated = nil
     icon:SetTexCoord(0, 1, 0, 1)
     icon:SetSize(size, size)
 end

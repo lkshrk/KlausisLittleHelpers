@@ -1,6 +1,6 @@
 local F = assert(loadfile(".tools/tests/frames.lua"))()
 local env = F.Install()
-addon("Core/Reputation.lua"); addon("Core/UI.lua"); addon("Core/Skin.lua")
+addon("Core/Reputation.lua"); addon("Core/UI.lua"); addon("Core/Theme.lua")
 for _, f in ipairs({ "Palette", "Textures", "Style", "IconButton" }) do addon("Core/UI/" .. f .. ".lua") end
 addon("Features/RepFinder/State.lua"); addon("Core/Waypoints.lua"); addon("Core/Guidance/TomTom.lua"); addon("Features/RepFinder/Map.lua")
 for _, f in ipairs({ "Style", "QuestRow", "StepRow" }) do addon("Features/RepFinder/UI/" .. f .. ".lua") end
@@ -110,16 +110,9 @@ env.Fire(row.chainButton, "OnEnter"); eq(env.tooltip.lines[1].left, "The Dragonm
 view.expanded[1] = nil; view.selected[576] = 9; row:Update(open, fm, view); eq(row.chainButton.icon.alpha, 0.6)
 env.Fire(row, "OnEnter"); eq(row.chainButton.icon.alpha, 1, "row hover brightens the icon"); eq(row.chainButton.icon.desaturated, true, "and stays grey")
 env.Fire(row, "OnLeave"); eq(row.chainButton.icon.alpha, 0.6)
-local skinMedia = ns.UI.SkinMedia
-ns.UI.SkinMedia = function(rel) return "EUI\\" .. rel end
-row:Update(open, fm, view); eq(row.chainButton.icon.file, CHAIN, "our own chain while skinned too")
-eq(row.chainButton.icon.alpha, 0.6); eq(row.chainButton.icon.desaturated, true); eq(row.chainButton.icon.vertexColor[1], 1, "idle untinted")
 view.expanded[1] = true; row:Update(open, fm, view)
-eq(row.chainButton.icon.alpha, 1); eq(row.chainButton.icon.desaturated, false); eq(row.chainButton.icon.vertexColor[1], 1, "expanded in full colour, never tinted")
 row.chainButton.mouseOver = true; env.Fire(row.chainButton, "OnEnter"); eq(row.chainButton.icon.vertexColor[3], ACC[3], "hover tints an expanded chain too")
 row.chainButton.mouseOver = false; env.Fire(row.chainButton, "OnLeave"); eq(row.chainButton.icon.vertexColor[1], 1)
-eq(row.chainButton.icon.width, 16)
-ns.UI.SkinMedia = skinMedia
 view.expanded[1] = nil
 
 row:Update(plain, fm, view)
@@ -288,8 +281,8 @@ eq(ns.RepFinder.UI.RepText(0), "+0"); eq(ns.RepFinder.UI.RepText(1150), "+1,150"
 
 local register
 _G.EllesmereUI = { RegisterSkin = function(_, fn) register = fn end }
-addon("Core/Skin.lua")
-register({ Button = function() end, Panel = function() end, GetAccentColor = function() return 0.2, 0.4, 0.8 end })
+addon("Core/Theme.lua")
+register({ GetAccentColor = function() return 0.2, 0.4, 0.8 end })
 local qrow = ns.RepFinder.UI.QuestRow(UIParent, {})
 qrow:Update({ id = 1, name = "Q", rep = 10, canStart = true, giver = {}, chain = {} }, { faction = { id = 1 } }, {})
 env.Fire(qrow, "OnEnter")

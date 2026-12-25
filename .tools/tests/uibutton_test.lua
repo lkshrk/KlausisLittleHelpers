@@ -1,6 +1,6 @@
 local F = assert(loadfile(".tools/tests/frames.lua"))()
 local env = F.Install()
-addon("Core/UI.lua"); addon("Core/Skin.lua")
+addon("Core/UI.lua"); addon("Core/Theme.lua")
 for _, f in ipairs({ "Palette", "Textures", "Style", "IconButton" }) do addon("Core/UI/" .. f .. ".lua") end
 local UI = ns.UI
 local function near(a, b, msg) ok(math.abs(a - b) < 1e-6, msg) end
@@ -30,15 +30,13 @@ do
     eq(select(4, plain.icon:GetPoint(1)), 0, "icons without a measured glyph stay centred"); eq(plain.icon.width, 14, "no native size, drawn at the slot")
 end
 i:SetIcon("gear"); i:SetActive(false)
-eq(i.icon.file, "Interface\\WorldMap\\GEAR_64GREY"); eq(i.icon.alpha, 0.35); eq(i.ring.desaturated, true); eq(ns.UI.IDLE_ALPHA, 0.6); eq(ns.UI.DISABLED_ALPHA, 0.35)
+eq(i.icon.file, "Interface\\AddOns\\KlausisLittleHelpers\\Media\\gear.png"); eq(i.icon.alpha, 0.35); eq(i.ring.desaturated, true); eq(ns.UI.IDLE_ALPHA, 0.6); eq(ns.UI.DISABLED_ALPHA, 0.35)
 ok(UI.IconButton(UIParent), "nil opts icon button")
-local dotted = UI.IconButton(UIParent, { icon = "mapPin", dot = true, size = 20 })
+local dotted = UI.IconButton(UIParent, { icon = "upcoming", dot = true, size = 20 })
 eq(dotted.iconName, nil); eq(dotted.icon.colorTexture[1], 1, "dot = true: a plain dot without the art"); eq(dotted.icon.width, UI.Textures.DOT); ok(dotted.icon.shown ~= false)
-local blank = UI.IconButton(UIParent, { icon = "mapPin", size = 20 })
+local blank = UI.IconButton(UIParent, { icon = "upcoming", size = 20 })
 eq(blank.icon.shown, false, "without dot the icon hides")
-env.atlases["Waypoint-MapPin-Untracked"] = {}
-dotted:SetIcon("mapPin"); eq(dotted.icon.atlas, "Waypoint-MapPin-Untracked"); eq(dotted.icon.width, 14, "the art replaces the dot")
-env.atlases["Waypoint-MapPin-Untracked"] = nil
+dotted:SetIcon("mapPin"); eq(dotted.icon.file, "Interface\\AddOns\\KlausisLittleHelpers\\Media\\map-pin.png"); eq(dotted.icon.width, 14, "the art replaces the dot")
 local taps, tipOn = 0, "tip"
 local ib = UI.IconButton(UIParent, { icon = "gear", tooltip = function() return tipOn end, color = { 0.2, 0.4, 0.6 }, onClick = function() taps = taps + 1 end })
 env.Fire(ib, "OnClick"); eq(taps, 1)

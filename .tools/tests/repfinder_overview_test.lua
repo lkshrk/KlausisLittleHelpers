@@ -1,6 +1,6 @@
 local F = assert(loadfile(".tools/tests/frames.lua"))()
 local env = F.Install()
-addon("Core/UI.lua"); addon("Core/Skin.lua")
+addon("Core/UI.lua"); addon("Core/Theme.lua")
 for _, f in ipairs({ "Palette", "Textures", "Style", "FilterButton", "SearchBox", "ZoneHeader", "HideToggle", "EmptyState", "MarkButton", "Menu", "IconButton", "ScrollArea" }) do addon("Core/UI/" .. f .. ".lua") end
 addon("Core/Reputation.lua"); addon("Features/RepFinder/Logic/Standing.lua"); addon("Features/RepFinder/Logic/Grouping.lua"); addon("Features/RepFinder/State.lua")
 for _, f in ipairs({ "Style", "TopFrame", "FactionRow", "SearchBox", "FilterButton", "Overview", "QuestRow", "StepRow" }) do
@@ -174,33 +174,24 @@ local any = false
 for _, r in ipairs({ recycled, trow }) do if r.shown then any = true end end
 eq(any, false, "no rows with a notice")
 
-for _, a in ipairs({ "options_listexpand_left", "_options_listexpand_middle", "options_listexpand_right", "options_listexpand_right_expanded" }) do
-    env.atlases[a] = {}
-end
 local plainDivider = ns.RepFinder.UI.Style.Divider(UIParent)
 local pl = ns.UI.Palette.line
-eq(plainDivider.height, 1, "without the ornament a 1 px rule"); near(plainDivider.colorTexture[1], pl[1], "in the palette line like every rule")
+eq(plainDivider.height, 1, "a 1 px rule"); near(plainDivider.colorTexture[1], pl[1], "in the palette line like every rule")
 near(plainDivider.colorTexture[4], 1, "at full alpha")
-env.atlases["ui-journeys-renown-divider"] = {}
 local journal = ns.RepFinder.UI.Overview(UIParent, {})
-eq(journal.divider.atlas, "ui-journeys-renown-divider", "the Blizzard look keeps the ornament")
-eq(journal.divider.height, ns.RepFinder.UI.Layout.DIVIDER_H, "in its divider slot"); eq(journal.divider.width, ns.RepFinder.UI.Layout.DIVIDER_W, "the ornament keeps its 733")
-eq(Anchor(journal.divider, "LEFT")[4], ns.RepFinder.UI.Layout.DIVIDER_X, "centred at its own x"); eq(Anchor(journal.divider, "RIGHT"), nil)
 journal:Update(model, {}, { favourites = {}, filter = "all", collapsed = {}, search = "ar" })
-eq(journal.headers[1].blizzard, true); eq(journal.headers[1].right.atlas, "options_listexpand_left", "no expand arrow while searching")
-eq(journal.shelfHeader.blizzard, true); eq(journal.shelfHeader.right.atlas, "options_listexpand_left", "the shelf uses the locked band")
+eq(journal.headers[1].fold.shown, false, "no fold arrow while searching"); eq(journal.shelfHeader.fold.shown, false, "nor on the shelf")
 journal:Update(model, {}, { favourites = {}, filter = "all", collapsed = {} })
-eq(journal.headers[1].right.atlas, "options_listexpand_right_expanded", "the arrow returns after the search")
+eq(journal.headers[1].fold.shown, true, "the arrow returns after the search")
 
 local register
 _G.EllesmereUI = { RegisterSkin = function(_, fn) register = fn end }
-addon("Core/Skin.lua")
+addon("Core/Theme.lua")
 local earlyView = ns.RepFinder.UI.Overview(UIParent, {})
-eq(earlyView.divider.atlas, "ui-journeys-renown-divider")
-register({ Panel = function() end, EditBox = function() end, Button = function() end, ApplyBarFill = function() end,
+register({
     GetAccentColor = function() return 0.2, 0.4, 0.8 end, GetPanelColor = function() return 0.1, 0.11, 0.12, 0.9 end })
 local d = earlyView.divider
-eq(d.height, 1, "the ornament goes flat once EUI registers"); eq(d.atlas, nil); eq(Anchor(d, "RIGHT")[4], -ns.RepFinder.UI.Layout.PAD, "spanning the content edges")
+eq(d.height, 1); eq(Anchor(d, "RIGHT")[4], -ns.RepFinder.UI.Layout.PAD, "spanning the content edges")
 near(d.colorTexture[3], 0.8, "in the accent"); near(d.colorTexture[4], ns.UI.RULE_ALPHA, "as strong as the header rules")
 local lateDivider = ns.RepFinder.UI.Style.Divider(UIParent)
 eq(lateDivider.height, 1, "a divider made in EUI is flat"); near(lateDivider.colorTexture[1], 0.2)

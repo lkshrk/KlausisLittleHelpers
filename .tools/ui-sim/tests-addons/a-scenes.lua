@@ -11,6 +11,7 @@ local SHOWS = {
     writs = { "Friendly 2,700 / 6,000", "Cheapest", "Craftsman's Writ" },
     icons = { "Icon Search", " icons" },
     bossnotes = { "Boss Notes" },
+    rewards = { "Vendors", "Meilosh", "Catalog may be incomplete" },
     ["bossnotes-window"] = { "Tanks: turn him to the wall" },
 }
 

@@ -62,7 +62,7 @@ eq(lines[2].title:GetWidth(), 149 - 32 - L.LABEL_X - UI.TextWidth(lines[2].count
 eq(lines[1].title:GetWidth(), 149 - 32 - 10, "a title without a count takes the room up to the edge")
 
 eq(lines[1].icon.file, ns.UI.Textures.Resolve("hubFeatures").file); eq(lines[1].icon.width, 16); eq(lines[1].icon:IsShown(), true)
-eq(lines[1].icon.iconName, "hubFeatures")
+eq(lines[1].icon.atlas or lines[1].icon.file, (UI.Textures.Asset("hubFeatures")))
 local ip = lines[1].icon.points[1]; eq(ip[1], "CENTER"); eq(ip[3], "LEFT"); eq(ip[4], 18); eq(ip[5], 0)
 eq(lines[3].icon:IsShown(), false, "no icon name, no icon"); eq((At(lines[3].title)), 32, "the title keeps x 32")
 eq(lines[2].bar:IsShown(), true); eq(lines[2].bar:GetWidth(), 2)
@@ -176,33 +176,27 @@ do
     eq(books.title:GetWidth(), 149 - 32 - L.LABEL_X, "no count, full title")
 end
 
--- looks change repaints the art
+-- a looks change repaints the rule and the accent parts
 do
-    local T = UI.Textures
-    local apply, skinned = T.Apply, false
-    T.Apply = function(tex, name)
-        local ok = apply(tex, name)
-        if skinned and ok then tex.file = "skin:" .. name end
-        return ok
+    local paintRule, accent, rules = UI.PaintRule, UI.Accent, 0
+    UI.PaintRule = function(...) rules = rules + 1; return paintRule(...) end
+    UI.Accent = function() return 0.1, 0.2, 0.3 end
+    rail:Update(sections, "today", {}, {})
+    local function Accented()
+        for _, line in ipairs(Shown(rail.lines)) do
+            for _, value in pairs(line) do
+                local c = type(value) == "table" and (rawget(value, "colorTexture") or rawget(value, "vertexColor"))
+                if c and c[1] == 0.7 and c[2] == 0.8 and c[3] == 0.9 then return true end
+            end
+        end
+        return false
     end
-    rail:Update(sections, "today", { books = { text = "40/40", style = "done" } }, {})
-    local sl = Shown(rail.lines)
-    ok(not tostring(sl[1].icon.file):find("skin:", 1, true))
-    skinned = true
+    eq(Accented(), false)
+    UI.Accent = function() return 0.7, 0.8, 0.9 end
+    rules = 0
     for _, fn in ipairs(looks) do fn() end
-    eq(sl[1].icon.file, "skin:hubFeatures", "the section icon follows a looks change")
-    ok(tostring(sl[3].doneIcon.file):find("skin:", 1, true), "so does the done check")
-    ok(sl[3].doneIcon.height <= 12)
-    eq(sl[3].count:IsShown(), false)
-    skinned = false
-    rail:Update(sections, "today", {}, { { text = "Run", icon = "hubFeatures" }, { text = "File", iconFile = 134400 } })
-    local rl = Shown(rail.runLines)
-    ok(not tostring(rl[1].icon.file):find("skin:", 1, true))
-    skinned = true
-    for _, fn in ipairs(looks) do fn() end
-    eq(rl[1].icon.file, "skin:hubFeatures", "a running entry's icon follows a looks change")
-    eq(rl[2].icon.file, 134400, "a file icon is left alone")
-    T.Apply = apply
+    ok(rules > 0, "the rule repaints"); ok(Accented(), "the selected line takes the new accent")
+    UI.PaintRule, UI.Accent = paintRule, accent
 end
 
 -- a hovered section line whose title is cut keeps its tooltip across updates

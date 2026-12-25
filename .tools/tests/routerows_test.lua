@@ -13,7 +13,7 @@ eq(RR.Count(1), "1 stop left"); eq(RR.Count(5), "5 stops left")
 eq(RR.ZoneInline(150, 74), true); eq(RR.ZoneInline(150, 75), false)
 eq(RR.BlockHeight(2, false, 1, 0), 4 + 36 + 18 + 14 + 4)
 eq(RR.BlockHeight(0, true, 2, 28), 4 + 18 + 14 + 28 + 2 + 28 + 4)
-eq(select(1, RR.WindowHeight(100, 1000)), 165); eq(select(2, RR.WindowHeight(100, 1000)), false)
+eq(select(1, RR.WindowHeight(100, 1000)), 172); eq(select(2, RR.WindowHeight(100, 1000)), false)
 local h, s = RR.WindowHeight(900, 1000); eq(h, 600); eq(s, true)
 eq(RR.ScrollTo(300, 380, 0, 200), 180); eq(RR.ScrollTo(20, 60, 100, 200), 20); eq(RR.ScrollTo(50, 90, 0, 200), 0)
 

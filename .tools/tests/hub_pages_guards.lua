@@ -3,14 +3,12 @@ local HUB = assert(loadfile(".tools/tests/hub_walk_lists.lua"))()
 local Build = setfenv(assert(loadfile(".tools/tests/hub_pages_fixture.lua")), getfenv(1))()
 
 local RUNS = { { name = "helpers, all atlases", atlases = "all" }, { name = "helpers, no atlases", atlases = "none" },
-    { name = "helpers, skinned", skinned = true } }
+    { name = "helpers, themed", themed = true } }
 local G = { RUNS = RUNS }
 
 function G.Lists(W, own)
     return {
         controls = W.Allow(HUB.Join(HUB.controls, own)),
-        highlights = W.Allow({}),
-        alphas = W.Allow({ { "skinned:panelColour", "EUI's panel colour carries its own alpha (the facade's 0.9): title bar" } }),
         blanks = W.Allow({}),
         meaning = W.Allow({}),
     }
@@ -96,13 +94,13 @@ local function DesignHelpers(ctx)
         end
         WalkShown(fx, run, "", Check)
         fx.Done()
-        local empty = Build({ atlases = run.atlases, skinned = run.skinned, empty = true, probe = false })
+        local empty = Build({ atlases = run.atlases, themed = run.themed, empty = true, probe = false })
         empty.OpenHelpers()
         ok(empty.helpers.empty:IsShown(), name .. ": the empty state shows")
         WalkShown(empty, run, "empty: ", Check)
         empty.Done()
     end
-    for _, key in ipairs({ "controls", "highlights", "alphas", "blanks", "meaning" }) do
+    for _, key in ipairs({ "controls", "blanks", "meaning" }) do
         Report(lists[key].Unused(), "stale Helpers " .. key .. " allowlist entries")
     end
 end
@@ -128,7 +126,7 @@ function G.Tooltips(ctx)
     local plain = W.Allow(HUB.plain)
     local item, titleOnly = W.Allow({}), W.Allow({})
     for _, page in ipairs({ "helpers" }) do
-        for _, run in ipairs({ { name = "plain" }, { name = "skinned", skinned = true } }) do
+        for _, run in ipairs({ { name = "plain" }, { name = "themed", themed = true } }) do
             local fx = Build(run)
             if page == "helpers" then fx.OpenHelpers() end
             local UI = fx.ns.UI

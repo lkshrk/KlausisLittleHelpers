@@ -11,6 +11,7 @@ _G.CreateFrame = function()
 end
 addon("Core/UI.lua")
 addon("Core/UI/Palette.lua")
+addon("Core/Theme.lua")
 addon("Core/UI/Textures.lua")
 addon("Core/UI/Style.lua")
 addon("Core/UI/Menu.lua")
@@ -39,25 +40,6 @@ eq(ns.UI.HOVER_ALPHA, 0.06, "one hover wash for rows, headers and menus")
 eq(ns.UI.TILE_ALPHA, 0.6, "one tile fill alpha"); eq(ns.UI.TRACK_ALPHA, 0.25, "one bar track alpha")
 eq(ns.UI.SELECTED_ALPHA, 0.15, "one selection wash alpha")
 for k, v in pairs(saved) do _G[k] = v end
-
-do
-    local savedTexture = rawget(_G, "C_Texture")
-    local function Tex()
-        local t = {}
-        t.SetAtlas = function(self, name) self.atlas = name end
-        t.SetTexture = function(self, file) self.file = file end
-        return t
-    end
-    _G.C_Texture = { GetAtlasInfo = function(name) return name == "common-dropdown-classic-a-buttonDown" and {} or nil end }
-    local t = Tex()
-    eq(ns.UI.SetArrowTexture(t), "common-dropdown-classic-a-buttonDown", "first atlas the client has")
-    eq(t.atlas, "common-dropdown-classic-a-buttonDown")
-    _G.C_Texture = { GetAtlasInfo = function() return nil end }
-    t = Tex()
-    eq(ns.UI.SetArrowTexture(t), "Interface\\ChatFrame\\UI-ChatIcon-ScrollDown-Up", "file fallback without the atlases")
-    eq(t.atlas, nil); ok(t.file ~= nil)
-    _G.C_Texture = savedTexture
-end
 
 do
     local savedTip = rawget(_G, "GameTooltip")

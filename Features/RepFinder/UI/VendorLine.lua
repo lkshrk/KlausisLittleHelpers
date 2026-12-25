@@ -29,7 +29,6 @@ function R.UI.VendorLine(parent)
             if line.vendor and R.CanShowVendorOnMap(line.vendor) then R.ShowVendorOnMap(line.vendor) end
         end })
     line.pin:SetPoint("LEFT", line.text, "RIGHT", R.UI.Layout.ROW_GAP, 0)
-    UI.OnLooksChanged(function() line.pin:SetIcon("mapPin") end)
     function line:Set(vendor, width)
         self.vendor = vendor
         self:SetWidth(width)

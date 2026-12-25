@@ -8,13 +8,13 @@ function RW.Create(opts)
     local w = { frame = frame, blocks = {} }
     local banner = CreateFrame('Frame', nil, frame.body); w.banner = banner
     banner:SetHeight(24); banner:SetPoint('TOPLEFT', frame.body, 'TOPLEFT', 8, -4); banner:SetPoint('TOPRIGHT', frame.body, 'TOPRIGHT', -8, -4)
-    UI.Solid(banner, 'BACKGROUND', unpack(UI.Palette.bg)):SetAllPoints(); UI.Border(banner, unpack(UI.Palette.line)); UI.SkinPanel(banner, { inset = true })
+    UI.Fill(banner, 'BACKGROUND', 'bg'):SetAllPoints(); UI.Edge(banner, 'line')
     banner.icon = banner:CreateTexture(nil, 'ARTWORK'); banner.icon:SetSize(16, 16); banner.icon:SetPoint('TOPLEFT', banner, 'TOPLEFT', 6, -3); UI.Textures.Apply(banner.icon, 'dungeon')
     banner.text = UI.Style.Text(banner, 'small', 'gold'); banner.text:SetPoint('LEFT', banner, 'LEFT', 28, 0); banner.text:SetWordWrap(false)
     local scroll = UI.ScrollArea(frame.body, { step = 40 }); w.scroll = scroll
     scroll:SetPoint('TOPLEFT', frame.body, 'TOPLEFT', 0, -4); scroll:SetPoint('TOPRIGHT', frame.body, 'TOPRIGHT', 0, -4)
-    local footer = CreateFrame('Frame', nil, frame.body); footer:SetHeight(31); footer:SetPoint('BOTTOMLEFT', frame.body, 'BOTTOMLEFT'); footer:SetPoint('BOTTOMRIGHT', frame.body, 'BOTTOMRIGHT')
-    local rule = UI.Solid(footer, 'BORDER', unpack(UI.Palette.lineSoft)); rule:SetHeight(1); rule:SetPoint('TOPLEFT', footer, 'TOPLEFT', 8, 0); rule:SetPoint('TOPRIGHT', footer, 'TOPRIGHT', -8, 0)
+    local footer = CreateFrame('Frame', nil, frame.body); footer:SetHeight(RR.FOOTER_H); footer:SetPoint('BOTTOMLEFT', frame.body, 'BOTTOMLEFT'); footer:SetPoint('BOTTOMRIGHT', frame.body, 'BOTTOMRIGHT')
+    local rule = UI.Fill(footer, 'BORDER', 'lineSoft'); rule:SetHeight(1); rule:SetPoint('TOPLEFT', footer, 'TOPLEFT', 8, 0); rule:SetPoint('TOPRIGHT', footer, 'TOPRIGHT', -8, 0)
     w.count = UI.Style.Text(footer, 'small', 'grey'); w.count:SetPoint('LEFT', footer, 'LEFT', 8, 0)
     w.stop = UI.Style.Button(footer, { text = 'Stop', width = 56, height = 22, onClick = opts.onStop, tooltip = function() return w.stopTip and RR.ActionTip('Stop the route', w.stopTip) end })
     w.stop:SetPoint('RIGHT', footer, 'RIGHT', -8, 0)
@@ -58,7 +58,7 @@ function RW.Create(opts)
         end
         local content = y + (view.banner and 28 or 0)
         local height = RR.WindowHeight(content, UIParent:GetHeight()); frame:SetHeight(height)
-        local viewHeight = math.max(0, height - 26 - inset - 4 - 31)
+        local viewHeight = math.max(0, height - 26 - inset - 4 - RR.FOOTER_H)
         scroll:SetHeight(viewHeight); scroll:SetWidth(270); scroll:SetContentHeight(y)
         if currentTop then scroll:SetScroll(RR.ScrollTo(currentTop, currentBottom, scroll:GetScroll(), viewHeight))
         elseif view.state ~= 'active' then scroll:SetScroll(0) end

@@ -16,8 +16,6 @@ local function Lists(W)
             { "routeStopRow", "Stops panel row, 36 px" },
             { "twoLineRow", "Add panel row, 26 px" },
         })),
-        highlights = W.Allow({}),
-        alphas = W.Allow({ { "skinned:panelColour", "EUI's panel colour carries its own alpha (the facade's 0.9): title bar" } }),
         blanks = W.Allow({}),
         meaning = W.Allow({
             { "done:routeStopRow.doneIcon", "a done leg's number slot on the Stops panel" },
@@ -27,7 +25,7 @@ local function Lists(W)
 end
 
 local function Run(run, state, extra)
-    local opts = { atlases = run.atlases, skinned = run.skinned, realWidths = run.realWidths, state = state }
+    local opts = { atlases = run.atlases, themed = run.themed, realWidths = run.realWidths, state = state }
     for k, v in pairs(extra or {}) do opts[k] = v end
     return Build(opts)
 end
@@ -48,7 +46,7 @@ function G.Design(ctx)
     ok(found:find("twoLineRow at " .. add:GetWidth() .. "x30", 1, true), "seeded: a 30 px Add row is flagged: " .. found)
     add:SetHeight(L.HEADER_H)
     fx.Done()
-    for _, run in ipairs({ { name = "all atlases", atlases = "all" }, { name = "no atlases", atlases = "none" }, { name = "skinned", skinned = true } }) do
+    for _, run in ipairs({ { name = "all atlases", atlases = "all" }, { name = "no atlases", atlases = "none" }, { name = "themed", themed = true } }) do
         local f = Run(run, "typical")
         for _, state in ipairs(STATES) do
             f.SetState(state)
@@ -60,7 +58,7 @@ function G.Design(ctx)
         end
         f.Done()
     end
-    for _, key in ipairs({ "controls", "highlights", "alphas", "blanks", "meaning" }) do
+    for _, key in ipairs({ "controls", "blanks", "meaning" }) do
         Report(lists[key].Unused(), "stale Route " .. key .. " allowlist entries")
     end
 end
@@ -87,7 +85,7 @@ function G.Tooltips(ctx)
     }))
     local item = W.Allow({ { "lines[]", "an item line of the Next stop card shows the game's tooltip of its item" } })
     local titleOnly = W.Allow({})
-    for _, run in ipairs({ { name = "plain" }, { name = "skinned", skinned = true } }) do
+    for _, run in ipairs({ { name = "plain" }, { name = "themed", themed = true } }) do
         local fx = Run(run, "typical")
         local UI = fx.ns.UI
         for _, state in ipairs(STATES) do
@@ -264,8 +262,8 @@ function G.Layout(ctx)
     local rhythm = W.Allow({})
     local blankAllow = W.Allow(BLANK_EXEMPT)
     local cutAllow = W.Allow({ { "note", "the Start head's third line wraps inside its column; past four lines its tooltip gives it in full" } })
-    local runs = { { name = "plain" }, { name = "skinned", skinned = true }, { name = "real widths", realWidths = true },
-        { name = "skinned real widths", skinned = true, realWidths = true } }
+    local runs = { { name = "plain" }, { name = "themed", themed = true }, { name = "real widths", realWidths = true },
+        { name = "themed real widths", themed = true, realWidths = true } }
     local seed = Run({ realWidths = true }, "typical")
     LayoutSeeds(seed, ctx, W.Allow({}))
     seed.Done()

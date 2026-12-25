@@ -12,12 +12,11 @@ function G.Design(ctx)
     local W = ctx.W
     local lists = {
         controls = W.Allow(HUB.Join(HUB.controls, { { "twoLineRow", "Features rows, 36 px" } })),
-        highlights = W.Allow({}), blanks = W.Allow({}), meaning = W.Allow({}),
-        alphas = W.Allow({ { "skinned:panelColour", "EUI's panel colour carries its own alpha (the facade's 0.9): title bar" } }),
+        blanks = W.Allow({}), meaning = W.Allow({}),
     }
-    for _, run in ipairs({ { name = "all", atlases = "all" }, { name = "none", atlases = "none" }, { name = "skinned", skinned = true } }) do
+    for _, run in ipairs({ { name = "all", atlases = "all" }, { name = "none", atlases = "none" }, { name = "themed", themed = true } }) do
         for i, state in ipairs(STATES) do
-            local fx = Build({ atlases = run.atlases, skinned = run.skinned, state = state, isNew = "Boss" })
+            local fx = Build({ atlases = run.atlases, themed = run.themed, state = state, isNew = "Boss" })
             local L = fx.ns.UI.Layout
             local row = fx.page.byName.ready.rows[1]
             if run.name == "all" and i == 1 then
@@ -50,9 +49,9 @@ end
 
 function G.Layout(ctx)
     local W = ctx.W
-    for _, run in ipairs({ { name = "plain" }, { name = "skinned", skinned = true }, { name = "real widths", realWidths = true } }) do
+    for _, run in ipairs({ { name = "plain" }, { name = "themed", themed = true }, { name = "real widths", realWidths = true } }) do
         for i, state in ipairs(STATES) do
-            local fx = Build({ skinned = run.skinned, realWidths = run.realWidths, state = state, isNew = "Boss" })
+            local fx = Build({ themed = run.themed, realWidths = run.realWidths, state = state, isNew = "Boss" })
             local UI, page = fx.ns.UI, fx.page
             local what = "features, " .. run.name .. ", " .. state
             local function Judge() return table.concat(GRID.Judge("features", page, UI, nil, W.Allow({})), "; ") end

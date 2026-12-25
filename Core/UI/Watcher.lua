@@ -125,22 +125,20 @@ local function Build()
     f:SetMovable(true)
     P.Setup(f, { start = DragStart, stop = DragStop })
     P.Draggable(f)
-    local palette = UI.Palette
-    local line, soft = palette.line, palette.lineSoft
-    f.fill = UI.PanelFill(f, "BACKGROUND", palette.bg, UI.WATCHER_ALPHA)
+    f.fill = UI.Fill(f, "BACKGROUND", "bg", UI.WATCHER_ALPHA)
     f.fill:SetAllPoints()
-    UI.Border(f, line[1], line[2], line[3], UI.EDGE_ALPHA)
-    local strip = UI.PanelFill(f, "BACKGROUND", palette.panel, UI.WATCHER_ALPHA)
+    UI.Edge(f, "line", UI.EDGE_ALPHA)
+    local strip = UI.Fill(f, "BACKGROUND", "panel", UI.WATCHER_ALPHA)
     strip:SetPoint("TOPLEFT", f, "TOPLEFT", 1, -1)
     strip:SetPoint("TOPRIGHT", f, "TOPRIGHT", -1, -1)
     strip:SetHeight(PAD + LINE_HEIGHT - 1)
-    local titleLine = UI.Solid(f, "BORDER", soft[1], soft[2], soft[3], UI.EDGE_ALPHA)
+    local titleLine = UI.Fill(f, "BORDER", "lineSoft", UI.EDGE_ALPHA)
     titleLine:SetPoint("TOPLEFT", f, "TOPLEFT", 1, -(PAD + LINE_HEIGHT))
     titleLine:SetPoint("TOPRIGHT", f, "TOPRIGHT", -1, -(PAD + LINE_HEIGHT))
     titleLine:SetHeight(1)
 
     f.header = UI.Style.Text(f, "body")
-    local text2 = palette.text2
+    local text2 = UI.Palette.text2
     f.header:SetTextColor(text2[1], text2[2], text2[3])
     f.header:SetPoint("LEFT", strip, "LEFT", PAD - 1, 0)
 
@@ -166,7 +164,7 @@ local function Build()
     f.switch:SetPoint("RIGHT", f.pause, "LEFT", -BUTTON_GAP, 0)
     f.switch:Hide()
 
-    f.divider = UI.Solid(f, "ARTWORK", soft[1], soft[2], soft[3], UI.EDGE_ALPHA)
+    f.divider = UI.Fill(f, "ARTWORK", "lineSoft", UI.EDGE_ALPHA)
     f.divider:SetHeight(1)
     f.divider:Hide()
     f.measure = UI.Style.Text(f, "body")

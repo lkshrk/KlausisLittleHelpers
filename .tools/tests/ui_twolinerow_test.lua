@@ -1,6 +1,6 @@
 local F = assert(loadfile(".tools/tests/frames.lua"))()
 local env = F.Install()
-addon("Core/UI.lua"); addon("Core/Skin.lua")
+addon("Core/UI.lua"); addon("Core/Theme.lua")
 for _, f in ipairs({ "Palette", "Textures", "Style", "Grid", "IconButton", "ProgressBar", "TwoLineRow" }) do addon("Core/UI/" .. f .. ".lua") end
 local UI = ns.UI
 
@@ -310,9 +310,9 @@ do
     ok(vc == nil or (vc[1] == 1 and vc[2] == 1 and vc[3] == 1), "a pooled row drops the old tint")
     r:Set({ icon = "writHigh", iconColor = { 0.2, 0.3, 0.4 }, title = "Rgb" })
     vc = r.icon.vertexColor; eq(vc[1], 0.2); eq(vc[3], 0.4)
-    r.icon:SetDesaturated(true); r.icon:SetRotation(1); r.icon:SetTexCoord(0.1, 0.2, 0.3, 0.4); r.icon:SetSize(3, 3)
+    r.icon:SetDesaturated(true); r.icon:SetTexCoord(0.1, 0.2, 0.3, 0.4); r.icon:SetSize(3, 3)
     r:Set({ icon = "add", title = "Reset" })
-    eq(r.icon.desaturated, false, "desaturation resets"); ok(r.icon.rotation == nil or r.icon.rotation == 0, "rotation resets")
+    eq(r.icon.desaturated, false, "desaturation resets")
     eq(r.icon:GetWidth(), UI.Textures.DrawDims("add", 16))
     local tc = r.icon.texCoord
     ok(tc == nil or (tc[1] == 0 and tc[2] == 1 and tc[3] == 0 and tc[4] == 1), "tex coords reset")

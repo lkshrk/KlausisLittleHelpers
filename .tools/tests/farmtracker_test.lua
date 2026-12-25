@@ -92,7 +92,7 @@ _G.YOU_LOOT_MONEY, _G.LOOT_MONEY_SPLIT = "You loot %s", "Your share of the loot 
 _G.YOU_LOOT_MONEY_GUILD = "You loot %s (%s deposited to guild bank)"
 _G.LOOT_MONEY_SPLIT_GUILD = "Your share of the loot is %s. (%s deposited to guild bank)"
 _G.LOOT_MONEY = "%s loots %s."
-local solids, panelFills, washes, tip = {}, {}, {}, nil
+local panelFills, washes, tip = {}, {}, nil
 local colours = { gold = { 1, 0.82, 0 }, white = { 1, 1, 1 }, green = { 0.1, 1, 0.1 }, grey = { 0.5, 0.5, 0.5 } }
 
 local good, problem = pcall(function()
@@ -124,16 +124,16 @@ local good, problem = pcall(function()
         Solid = function(parent, layer, r, g, b, a)
             local t = parent:CreateTexture()
             t.parent, t.layer, t.rgba = parent, layer, { r, g, b, a }
-            solids[#solids + 1] = t
             return t
         end,
-        PanelFill = function(parent, layer, fallback, alpha)
+        Fill = function(parent, layer, shade, alpha)
             local t = parent:CreateTexture()
-            t.parent, t.layer, t.fallback, t.fillAlpha = parent, layer, fallback, alpha
+            t.parent, t.layer, t.shade, t.fillAlpha = parent, layer, shade, alpha
             panelFills[#panelFills + 1] = t
             return t
         end,
         Border = function() end,
+        Edge = function() end,
         FormatMoney = function(c) return tostring(c) .. "c" end,
         ShowTooltip = function() end,
         HideTooltip = function() end,
@@ -185,7 +185,7 @@ local good, problem = pcall(function()
         return table.concat(out, " / ")
     end
     local function divider()
-        for _, t in ipairs(solids) do if t.layer == "ARTWORK" and t.height == 1 then return t end end
+        for _, t in ipairs(panelFills) do if t.layer == "ARTWORK" and t.height == 1 then return t end end
     end
     local FT = ns.FarmTracker
     eq(FT.Current(), nil, "no session at login")
@@ -207,10 +207,10 @@ local good, problem = pcall(function()
     ok(watcher and watcher.shown, "watcher shown on start")
     eq(watcher.width, 280, "compact watcher uses 280 minimum width")
     local back, title = panelFills[1], panelFills[2]
-    eq(back and back.parent, watcher, "watcher background is a panel fill")
-    for i = 1, 3 do eq(back.fallback[i], ns.UI.Palette.bg[i], "without EUI the watcher keeps the shared background color") end
-    eq(back.fillAlpha, 0.7, "and stays translucent, with EUI too")
-    for i = 1, 3 do eq(title.fallback[i], ns.UI.Palette.panel[i], "without EUI the title strip keeps the palette panel") end
+    eq(back and back.parent, watcher, "watcher background is a themed fill")
+    eq(back.shade, "bg", "in the shared background shade")
+    eq(back.fillAlpha, 0.7, "and stays translucent")
+    eq(title.shade, "panel", "the title strip is one shade lighter")
     eq(title.fillAlpha, 0.7, "the title strip stacks over the background at its own alpha")
     eq(watcher.texts[1].role, "body", "watcher heading uses window typography")
     eq(watcher.texts[1].rgb[1], ns.UI.Palette.text2[1], "watcher heading uses window text color")
@@ -283,8 +283,7 @@ local good, problem = pcall(function()
             "summary value clears label")
     end
     ok(divider() and divider().shown, "divider shown above item rows")
-    eq(divider().rgba[1], ns.UI.Palette.lineSoft[1]); eq(divider().rgba[2], ns.UI.Palette.lineSoft[2])
-    eq(divider().rgba[3], ns.UI.Palette.lineSoft[3])
+    eq(divider().shade, "lineSoft")
     eq(rowText("Oily Blackmouth"), "|cffffffffOily Blackmouth|r(2 : 66.7%, 2 : 66.7%)")
     eq(rowText("Raw Longjaw Mud Snapper"), "|cffffffffRaw Longjaw Mud Snapper|r(1 : 33.3%, 1 : 33.3%)")
     local rowsByY, nameRight = {}, 0

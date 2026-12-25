@@ -84,12 +84,12 @@ function UI.FilterButton(parent, opts)
     local label = b:GetFontString()
     if label then
         label:SetWordWrap(false)
-        UI.SkinFont(label)
+        UI.ThemeFont(label)
     end
     b.measure = UI.Style.Text(b, "body")
     b.measure:Hide()
     if opts.arrow then
-        b.arrow = UI.Style.ButtonFace(b, function() Fit(b) end):CreateTexture(nil, "OVERLAY")
+        b.arrow = UI.Style.ButtonFace(b):CreateTexture(nil, "OVERLAY")
         b.arrow:SetPoint("RIGHT", b, "RIGHT", -PAD / 2, 0)
     end
     b:HookScript("OnEnter", function(self)
@@ -118,6 +118,6 @@ function UI.FilterButton(parent, opts)
         Fit(self)
     end
 
-    if not opts.arrow then UI.OnLooksChanged(function() if b.filterKey then Fit(b) end end) end
+    UI.OnLooksChanged(function() if b.filterKey then Fit(b) end end)
     return b
 end

@@ -1,6 +1,6 @@
 local F = assert(loadfile(".tools/tests/frames.lua"))()
 local env = F.Install()
-addon("Core/Reputation.lua"); addon("Core/UI.lua"); addon("Core/Skin.lua")
+addon("Core/Reputation.lua"); addon("Core/UI.lua"); addon("Core/Theme.lua")
 for _, f in ipairs({ "Palette", "Textures", "Style", "IconButton", "ScrollArea", "Section", "RequirementLine" }) do addon("Core/UI/" .. f .. ".lua") end
 addon("Features/RepFinder/Givers.lua"); addon("Core/Waypoints.lua"); addon("Core/Guidance/TomTom.lua"); addon("Core/Guidance/Game.lua"); addon("Features/RepFinder/Map.lua")
 for _, f in ipairs({ "Style", "QuestRow", "ItemEntry", "DetailBody", "DetailMapButton", "DetailPage" }) do addon("Features/RepFinder/UI/" .. f .. ".lua") end
@@ -139,7 +139,7 @@ eq(page.footer, nil, "no footer"); eq(page.routeButton, nil); eq(page.chainToggl
 local mb = page.mapButton
 eq(mb.parent, page, "the map pin sits in the header, outside the scrolling body"); eq(mb.width, 20); eq(mb.height, 20)
 eq(mb.template, nil, "an icon button, not the Show on Map text button"); eq(mb.text, nil)
-eq(env.atlases["Waypoint-MapPin-Untracked"], nil); eq(mb.dot, true); eq(mb.icon.colorTexture[1], 1, "the pin without art is the shared dot"); eq(mb.icon.width, ns.UI.Textures.DOT)
+eq(mb.icon.file, "Interface\\AddOns\\KlausisLittleHelpers\\Media\\map-pin.png", "our own pin"); eq(mb.icon.width, 14)
 local mp = anchor(mb, "LEFT"); eq(mp[2], page.title); eq(mp[3], "RIGHT"); eq(mp[4], 6, "the pin follows the quest name")
 eq(anchor(mb, "TOPRIGHT"), nil, "not in the corner")
 local rp2 = anchor(page.rep, "RIGHT"); eq(rp2[2], page); eq(rp2[3], "TOPRIGHT"); eq(rp2[4], -14); eq(rp2[5], -19, "the rep at the right edge, on the title line")
@@ -149,8 +149,7 @@ page:Update({ id = 7, name = string.rep("Long ", 40), rep = 500, requirements = 
     losses = { { id = 92, name = "Magram Clan Centaur", amount = 100 } } }, fm, view)
 eq(page.title.width, 440 - 28 - 20 - 8 - 20 - 6 - 20 - 18, "and leaves room for the loss icon")
 page:SetWidth(0); page:Update(rec, fm, view)
-eq(mb.icon.atlas, nil); eq(mb.iconName, nil, "no pin texture on a client without the atlas")
-eq(mb.icon.shown, true, "a plain fallback dot instead"); eq(mb.icon.colorTexture ~= nil, true)
+eq(mb.iconName, "mapPin"); eq(mb.icon.shown, true, "the pin stays on a reused page")
 eq(anchor(page.scroll, "TOPLEFT")[5], -62, "the body starts under the rule"); eq(anchor(page.scroll, "BOTTOMRIGHT")[5], 10, "and runs to the inset's bottom")
 eq(anchor(page.scroll, "TOPLEFT")[4], 14); eq(anchor(page.scroll, "BOTTOMRIGHT")[4], -6)
 eq(mb:IsEnabled(), true); eq(mb.icon.alpha, ns.UI.IDLE_ALPHA, "idle-dimmed")
@@ -406,22 +405,12 @@ eq(StateWords(With({ id = 406, startItem = { id = 7, name = "Totem" }, awaitsIte
 eq(StateWords(With({ id = 407, startItem = { id = 7, name = "Totem" }, canStart = false })), "Not available yet", "another unmet requirement: the lock wins")
 ns.UI.ShowLinesTooltip = showLines
 
-env.atlases["Waypoint-MapPin-Untracked"] = {}
-local pinned = ns.RepFinder.UI.DetailPage(UIParent, {})
-eq(pinned.mapButton.icon.atlas, "Waypoint-MapPin-Untracked", "the map pin atlas"); eq(pinned.mapButton.icon.width, 14, "drawn under its native 30 px")
-env.atlases["Waypoint-MapPin-Untracked"] = nil
-
 local register
 _G.EllesmereUI = { RegisterSkin = function(_, fn) register = fn end }
-addon("Core/Skin.lua")
+addon("Core/Theme.lua")
 local inset = ns.RepFinder.UI.DetailPage(UIParent, {})
-local calls = {}
-register({ Inset = function(f) calls.inset = f end, Panel = function(f, o) calls[f] = o or true end, Button = function() end,
-    GetAccentColor = function() return 0.2, 0.4, 0.8 end })
+register({ GetAccentColor = function() return 0.2, 0.4, 0.8 end })
 for _, refresh in ipairs(looks) do refresh() end
-eq(mb.iconName, "mapPin", "late skin registration replaces the fallback dot")
-eq(mb.icon.width, 14, "late skin restores the pin size")
-eq(calls.inset, nil, "no inset for EUI to strip"); eq(calls[inset], nil, "and no EUI panel border: content is flat")
 eq(inset.rule.colorTexture[3], 0.8, "the rule in the accent, like the header rules"); eq(inset.rule.colorTexture[4], ns.UI.RULE_ALPHA)
 ns.UI.OnLooksChanged = onLooks
 _G.EllesmereUI = nil

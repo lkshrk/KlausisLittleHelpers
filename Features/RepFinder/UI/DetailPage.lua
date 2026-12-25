@@ -171,10 +171,9 @@ end
 
 function R.UI.DetailPage(parent, handlers)
     handlers = handlers or {}
-    local P = UI.Palette
     local page = CreateFrame("Frame", nil, parent)
     page.reqLines, page.items, page.sections, page.repLines = {}, {}, {}, {}
-    page.bg = UI.PanelFill(page, "BACKGROUND", { P.raise[1], P.raise[2], P.raise[3], UI.TILE_ALPHA })
+    page.bg = UI.Fill(page, "BACKGROUND", "raise", UI.TILE_ALPHA)
     page.bg:SetAllPoints()
     Header(page, handlers)
     page.scroll = UI.ScrollArea(page)

@@ -1,6 +1,6 @@
 local F = assert(loadfile(".tools/tests/frames.lua"))()
 F.Install()
-addon("Core/UI.lua"); addon("Core/Skin.lua")
+addon("Core/UI.lua"); addon("Core/Theme.lua")
 for _, f in ipairs({ "Palette", "Textures", "Style", "Menu", "ScrollBar" }) do addon("Core/UI/" .. f .. ".lua") end
 local Pack = setfenv(assert(loadfile(".tools/tests/icon_pack.lua")), getfenv(1))()
 ns.IconPacked = { names = Pack({ [136225] = "spell_nature_heal", [132090] = "inv_sword_04" }), ids = Pack({ [132090] = "53,96;2|232455" }) }

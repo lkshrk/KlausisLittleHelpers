@@ -78,7 +78,7 @@ local function SetFont(fs, spec, color)
     fs:SetTextColor(S.Color(color))
     WatchAccent(fs, color)
     fs:SetJustifyH("LEFT")
-    if spec.client then fs:SetFont(UI.ClientFontPath(), spec[3], "") else UI.SkinFont(fs) end
+    if spec.client then fs:SetFont(UI.ClientFontPath(), spec[3], "") else UI.ThemeFont(fs) end
     return fs
 end
 
@@ -124,16 +124,14 @@ function S.ButtonHooks(b, opts)
     end)
 end
 
--- Icons sit on a child frame so EUI's button restrips leave them alone.
-function S.ButtonFace(button, repaint)
+function S.ButtonFace(button)
     local face = CreateFrame("Frame", nil, button)
     face:SetAllPoints(button)
     button.faceFrame = face
-    if repaint then UI.OnLooksChanged(repaint) end
     return face
 end
 
--- A font string's own font is lost on every button state change; an owned font object keeps EUI's font.
+-- A font string's own font is lost on every button state change; an owned font object keeps the theme's font.
 local function ButtonFont(name, source)
     local base, make = _G[source], _G.CreateFont
     if type(base) ~= "table" or type(make) ~= "function" then return base end
@@ -141,9 +139,36 @@ local function ButtonFont(name, source)
     if type(font) ~= "table" then
         font = make(name)
         font:CopyFontObject(base)
-        UI.SkinFont(font)
+        UI.ThemeFont(font)
     end
     return font
+end
+
+--- KLH's own flat look over a button's Blizzard art.
+function UI.FlatButton(button)
+    for _, region in ipairs({ button:GetRegions() }) do
+        if region:GetObjectType() == "Texture" then region:SetAlpha(0) end
+    end
+    UI.Fill(button, "BACKGROUND", "raise"):SetAllPoints(button)
+    UI.Edge(button, "edge")
+    UI.HoverWash(button)
+end
+
+-- ADD keeps the white label under this fill readable.
+local function PaintPressed(b)
+    local on = b.pressed or false
+    local fill = rawget(b, "pressedFill")
+    if on and not fill then
+        fill = CreateFrame("Frame", nil, b):CreateTexture(nil, "OVERLAY")
+        fill:SetBlendMode("ADD")
+        b.pressedFill = fill
+    end
+    if not fill then return end
+    fill:SetPoint("TOPLEFT", b, "TOPLEFT", 1, -1)
+    fill:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -1, 1)
+    local r, g, b2 = UI.Accent()
+    fill:SetShown(on)
+    fill:SetColorTexture(r, g, b2, UI.SELECTED_ALPHA)
 end
 
 function S.Button(parent, opts)
@@ -159,9 +184,9 @@ function S.Button(parent, opts)
     b:SetMotionScriptsWhileDisabled(true)
     S.ButtonHooks(b, opts)
     function b:SetPressed(on)
+        if self.pressed == nil then UI.OnLooksChanged(function() PaintPressed(b) end) end
         self.pressed = on and true or false
-        UI.SetTabSelected(self, on)
-        if UI.IsSkinnedTab(self) then return end
+        PaintPressed(self)
         if on then self:LockHighlight() else self:UnlockHighlight() end
     end
     function b:SetActive(on)
@@ -169,7 +194,7 @@ function S.Button(parent, opts)
         local face = rawget(self, "faceFrame")
         if face then face:SetAlpha(on and 1 or UI.DISABLED_ALPHA) end
     end
-    if opts.tab then UI.SkinTab(b) else UI.SkinButton(b) end
+    UI.FlatButton(b)
     return b
 end
 

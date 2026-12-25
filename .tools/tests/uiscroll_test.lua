@@ -1,6 +1,6 @@
 local F = assert(loadfile(".tools/tests/frames.lua"))()
 local env = F.Install()
-addon("Core/UI.lua"); addon("Core/Skin.lua"); addon("Core/UI/Palette.lua"); addon("Core/UI/ScrollArea.lua")
+addon("Core/UI.lua"); addon("Core/Theme.lua"); addon("Core/UI/Palette.lua"); addon("Core/UI/ScrollArea.lua")
 local s = ns.UI.ScrollArea(UIParent, { step = 40 })
 s:SetSize(300, 200)
 local made = 0

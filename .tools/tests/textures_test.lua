@@ -1,12 +1,10 @@
 local F = assert(loadfile(".tools/tests/frames.lua"))()
 local env = F.Install()
-addon("Core/UI.lua"); addon("Core/Skin.lua"); addon("Core/UI/Palette.lua"); addon("Core/UI/Textures.lua")
+addon("Core/UI.lua"); addon("Core/Theme.lua"); addon("Core/UI/Palette.lua"); addon("Core/UI/Textures.lua")
 local T, UI = ns.UI.Textures, ns.UI
 local r, g, b = UI.Hex("#ff2020"); eq(r, 1); ok(math.abs(g - 0.125) < 0.01); ok(math.abs(b - 0.125) < 0.01)
 eq(UI.Hex("ff2020"), nil, "needs the hash"); eq(UI.Hex(nil), nil)
-eq(UI.SkinMedia("marker"), nil, "no skin, no EUI media")
-eq(T.Resolve("info").file, "Interface\\FriendsFrame\\InformationIcon", "unskinned uses Blizzard")
-eq(T.Resolve("gear").file, "Interface\\WorldMap\\GEAR_64GREY", "missing atlas falls back to the file")
+local OWN = "Interface\\AddOns\\KlausisLittleHelpers\\Media\\"
 eq(T.Resolve("repLoss").file, "Interface\\DialogFrame\\UI-Dialog-Icon-AlertNew", "the loss icon falls back to the alert file")
 local gx, gy = T.GlyphOffset("repLoss", 14); eq(gx, 0); eq(gy, 0, "no glyph offset for the alert file")
 env.atlases["transmog-icon-warning-small"] = {}; eq(T.Resolve("repLoss").atlas, "transmog-icon-warning-small")
@@ -15,44 +13,39 @@ gx, gy = T.GlyphOffset("repLoss", 14); eq(gx, 0); ok(math.abs(gy + 0.98) < 1e-6,
 env.atlases["transmog-icon-warning-small"] = nil
 local CHAIN = "Interface\\AddOns\\KlausisLittleHelpers\\Media\\chain.png"
 eq(T.Resolve("chain").file, CHAIN); eq(T.Resolve("chainOpen").file, CHAIN); eq(T.Resolve("chain").atlas, nil)
-eq(T.Resolve("dropdownArrow").file, "Interface\\ChatFrame\\ChatFrameExpandArrow", "the dropdown arrow resolves unskinned")
-eq(T.Resolve("dropdownArrow").rotation, T.NAMES.foldOpen.fileRotation, "turned down like the open fold")
-eq(T.NAMES.dropdownArrow.native, 16, "ChatFrameExpandArrow is a 16 x 16 file on both clients")
 for key, entry in pairs(T.NAMES) do
-    for _, field in ipairs({ "file", "pushed", "disabled" }) do
-        local file = entry[field]
-        if type(file) == "string" and file:find("^Interface\\AddOns\\") then
-            ok(file:find("%.png$") or file:find("%.tga$") or file:find("%.blp$"), key .. ": addon media needs its extension")
-            local own = file:match("^Interface\\AddOns\\KlausisLittleHelpers\\(.+)$")
-            if own then ok(io.open((own:gsub("\\", "/")), "rb"), key .. ": " .. own .. " exists") end
-            ok(own, key .. "." .. field .. ": addon media is our own, never another addon's file")
-        end
+    local file = entry.file
+    if type(file) == "string" and file:find("^Interface\\AddOns\\") then
+        ok(file:find("%.png$") or file:find("%.tga$") or file:find("%.blp$"), key .. ": addon media needs its extension")
+        local own = file:match("^Interface\\AddOns\\KlausisLittleHelpers\\(.+)$")
+        if own then ok(io.open((own:gsub("\\", "/")), "rb"), key .. ": " .. own .. " exists") end
+        ok(own, key .. ": addon media is our own, never another addon's file")
     end
 end
 
-local ICONS = { hubBooks = "hub-books", hubSettings = "hub-settings", hubActions = "hub-actions", hubFeatures = "hub-features", hubRoute = "hub-route", hubCrafting = "hub-crafting", hubReputation = "hub-reputation", hubTracking = "hub-tracking", hubWrits = "hub-writs",
+local ICONS = { hubBooks = "hub-books", hubSettings = "hub-settings", hubFeatures = "hub-features", hubRoute = "hub-route", hubCrafting = "hub-crafting", hubReputation = "hub-reputation", hubTracking = "hub-tracking", hubWrits = "hub-writs",
     add = "add", refresh = "refresh", skip = "skip", reset = "reset", toggleOn = "toggle-on", toggleOff = "toggle-off", stopSquare = "stop-square",
     noteWindow = "note-window", player = "player", raidGroup = "raid-group" }
-for name, file in pairs(ICONS) do
+local CONTROLS = { close = "close", info = "info", gear = "gear", mapPin = "map-pin", completedShown = "eye", completedHidden = "eye-off", star = "star", starEmpty = "star-empty",
+    foldClosed = "step-next", foldOpen = "chevron-down", dropdownArrow = "chevron-down", sortAsc = "chevron-up", sortDesc = "chevron-down", pagePrev = "step-prev", pageNext = "step-next" }
+local function Drawn(name, file)
     eq(T.Resolve(name).file, "Interface\\AddOns\\KlausisLittleHelpers\\Media\\" .. file .. ".png", name .. " is our media")
-    eq(T.NAMES[name].atlas, nil, name .. " has no atlas"); eq(T.NAMES[name].eui, nil, name .. " has no EUI media")
+    eq(T.NAMES[name].atlas, nil, name .. " has no atlas")
     local f = assert(io.open("Media/" .. file .. ".png", "rb"), name .. ": file exists")
     local head = f:read(24); f:close()
     local function u32(i) local a, b2, c, d = head:byte(i, i + 3); return ((a * 256 + b2) * 256 + c) * 256 + d end
     eq(head:sub(2, 4), "PNG", name .. " has the PNG signature")
     eq(u32(17), 32, name .. " is 32 px wide"); eq(u32(21), 32, name .. " is 32 px high")
 end
+for name, file in pairs(ICONS) do Drawn(name, file) end
+for name, file in pairs(CONTROLS) do Drawn(name, file) end
 ok(T.NAMES.hubBooks ~= T.NAMES.loreBook, "navigation uses monochrome book art")
 local STRETCH_ART = {
-    zoneLeft = "options_listexpand 3-slice", zoneMiddle = "options_listexpand 3-slice", zoneRight = "options_listexpand 3-slice",
-    zoneRightOpen = "options_listexpand 3-slice", renownDivider = "Journeys divider, stretched", renownBarFill = "Journeys bar, stretched",
-    renownBarBg = "Journeys bar, stretched", renownBarFrame = "Journeys bar, stretched", renownRing = "Journeys crest ring, sized with the crest",
-    renownRadialFill = "Journeys swipe fill", circleMask = "an icon mask", itemQuality = "item border sized to its icon",
+    renownRing = "Journeys crest ring, sized with the crest",
+    renownRadialFill = "Journeys swipe fill", circleMask = "an icon mask",
 }
 local PLAIN_FALLBACK = {
-    close = "EUI only: Blizzard's close template otherwise", mapPin = "plain dot (ApplyOrDot, IconButton dot)",
-    completedShown = "plain dot (ApplyOrDot)", completedHidden = "plain dot (ApplyOrDot)",
-    star = "gold square", starEmpty = "gold square", upcoming = "gold square", stepTodo = "grey dot",
+    upcoming = "gold square", stepTodo = "grey dot",
     stepCheck = "ApplyDone falls back to stepDone, then met", stepDone = "ApplyDone falls back to met",
     flightmaster = "the route row hides its icon", flightmasterferry = "the route row hides its icon",
 }
@@ -79,48 +72,27 @@ eq(seeded, "bare has no fallback; big has no fallback; big has no native size; s
     "seeded: a missing native size, a missing fallback and stale allowlist entries are flagged")
 local registry = Registry(T.NAMES, STRETCH_ART, PLAIN_FALLBACK)
 ok(#registry == 0, "every atlas declares its native size and every file-less icon a named fallback: " .. table.concat(registry, "; "))
-eq(T.Resolve("mapPin"), nil, "no pin without the atlas or EUI")
 eq(T.Resolve("dungeon").file, "Interface\\LFGFrame\\LFGIcon-Dungeon"); eq(T.Resolve("raid").file, "Interface\\LFGFrame\\LFGIcon-Raid", "route instance icons fall back to the LFG icons")
-env.atlases["Waypoint-MapPin-Untracked"] = {}
-eq(T.Resolve("mapPin").atlas, "Waypoint-MapPin-Untracked"); eq(T.NAMES.mapPin.atlasNative, 30)
-eq(T.DrawSize("mapPin", 40), 30, "the pin is never drawn above its native 30 px"); eq(T.DrawSize("mapPin", 14), 14)
-UI.SkinMedia = function(rel) return "EUIROOT\\" .. rel end
-eq(T.Resolve("mapPin").file, "EUIROOT\\icons\\coordinates.png", "EUI's pin while skinned")
-UI.SkinMedia = function() return nil end
-env.atlases["Waypoint-MapPin-Untracked"] = nil
 eq(T.DrawSize("chain", 16), 16); eq(T.DrawSize("chain", 30), 30, "no native cap on our own file")
-UI.SkinMedia = function(rel) return "EUIROOT\\" .. rel end
-eq(T.Resolve("chain").file, CHAIN, "our own chain while skinned too"); eq(T.Resolve("chainOpen").file, CHAIN)
-eq(T.NAMES.chain.eui, nil); eq(T.NAMES.chainOpen.eui, nil); eq(T.NAMES.chain.atlas, nil); eq(T.NAMES.chainOpen.atlas, nil)
-UI.SkinMedia = function() return nil end
-env.atlases["GM-icon-settings"] = {}
-eq(T.Resolve("gear").atlas, "GM-icon-settings"); eq(T.Resolve("gear").file, nil)
+eq(T.NAMES.chain.atlas, nil); eq(T.NAMES.chainOpen.atlas, nil)
 eq(T.Resolve("questAvailable").desaturate, false)
-eq(T.Resolve("close"), nil, "close has no Blizzard texture"); eq(T.Resolve("nope"), nil)
+eq(T.Resolve("nope"), nil)
 for name, spec in pairs(T.NAMES) do
-    ok(spec.eui == nil or not spec.eui:find("%.png$"), name .. " eui entry is extensionless; Resolve adds .png")
-    ok(name == "close" or spec.file or spec.atlas, name .. " has a Blizzard fallback")
+    ok(spec.file or spec.atlas, name .. " has art")
 end
 for _, name in ipairs({ "flightmaster", "flightmasterferry" }) do
     eq(T.Resolve(name), nil, name .. " has no fallback when its atlas is unavailable")
     env.atlases[name] = {}; eq(T.Resolve(name).atlas, name)
 end
-UI.SkinMedia = function(rel) return "EUIROOT\\" .. rel end
-eq(T.Resolve("info").file, "EUIROOT\\icons\\eui-info.png", "skinned uses the EUI media file")
-eq(T.Resolve("star").file, "EUIROOT\\icons\\eui-star-filled.png", "EUI's filled star while skinned")
-eq(T.Resolve("starEmpty").file, "EUIROOT\\icons\\eui-star.png", "EUI's outline star while skinned")
-eq(T.Resolve("dropdownArrow").file, "EUIROOT\\icons\\eui-arrow-down3.png", "EUI's down arrow while skinned")
-eq(T.Resolve("questAvailable").file, "Interface\\GossipFrame\\AvailableQuestIcon", "no EUI entry keeps Blizzard")
+eq(T.Resolve("questAvailable").file, "Interface\\GossipFrame\\AvailableQuestIcon", "quest marks stay the game's")
 local tex = CreateFrame("Frame"):CreateTexture()
-eq(T.Apply(tex, "info"), true); eq(tex.file, "EUIROOT\\icons\\eui-info.png"); eq(tex.desaturated, false)
-eq(T.Apply(tex, "nope"), false); eq(tex.file, "EUIROOT\\icons\\eui-info.png", "unknown name leaves the texture")
-UI.SkinMedia = function() return nil end
-eq(T.Apply(tex, "gear"), true); eq(tex.atlas, "GM-icon-settings", "Apply takes the atlas path"); eq(tex.file, nil); eq(tex.desaturated, false)
-for _, n in ipairs({ "renownRing", "renownDivider", "renownBarFill", "renownBarBg", "renownBarFrame",
-    "checkmark", "stepDone", "lockQuest", "zoneLeft", "zoneMiddle", "zoneRight", "zoneRightOpen", "circleMask", "star", "starEmpty", "upcoming" }) do
+eq(T.Apply(tex, "info"), true); eq(tex.file, OWN .. "info.png")
+eq(T.Apply(tex, "nope"), false); eq(tex.file, OWN .. "info.png", "unknown name leaves the texture")
+eq(T.Apply(tex, "gear"), true); eq(tex.file, OWN .. "gear.png", "our own cogwheel"); eq(tex.desaturated, false)
+for _, n in ipairs({ "renownRing", "checkmark", "stepDone", "lockQuest", "circleMask", "upcoming" }) do
     ok(T.NAMES[n] and T.NAMES[n].atlas, n .. " names a Blizzard atlas")
 end
-eq(T.Apply(tex, "star"), false, "a missing atlas without a file reports failure")
+eq(T.Apply(tex, "upcoming"), false, "a missing atlas without a file reports failure")
 eq(T.NAMES.checkmark.atlasNative, 30); eq(T.Resolve("checkmark").file, "Interface\\RaidFrame\\ReadyCheck-Ready", "the checkmark falls back to the ready check")
 eq(T.Resolve("questInProgress").file, "Interface\\GossipFrame\\ActiveQuestIcon", "in progress falls back to a grey ?")
 eq(T.Resolve("questInProgress").desaturate, true); eq(T.Resolve("questActive").desaturate, false, "the turn-in ? stays gold")
@@ -145,20 +117,18 @@ eq(plainTex.vertexColor[2], 0, "a caller's own colour is kept")
 eq(T.NAMES.lockQuest.atlasNative, 18); eq(T.NAMES.stepCheck.atlasNative, 19); eq(T.NAMES.upcoming.atlasNative, 22)
 env.atlases["questlog-questtypeicon-lock"] = {}; eq(T.DrawSize("lockQuest", 30), 18, "the lock never above its native 18")
 env.atlases["questlog-questtypeicon-lock"] = nil; eq(T.Resolve("lockQuest").file, "Interface\\LFGFrame\\UI-LFG-ICON-LOCK")
-env.atlases["auctionhouse-icon-favorite"] = {}
-eq(T.Apply(tex, "star"), true); eq(tex.atlas, "auctionhouse-icon-favorite")
+env.atlases["questlog-questtypeicon-lock"] = {}
+eq(T.Apply(tex, "lockQuest"), true); eq(tex.atlas, "questlog-questtypeicon-lock", "Apply takes the atlas path"); eq(tex.file, nil)
 eq(T.Resolve("renownRing"), nil, "atlases resolve only when the client has them")
 T.Apply(tex, "ring"); ok(tex.texCoord[1] > 0, "a cropped name crops")
 T.Apply(tex, "info"); local c = tex.texCoord; eq(c[1], 0, "an uncropped file resets the crop"); eq(c[2], 1); eq(c[3], 0); eq(c[4], 1)
-tex.texCoord = nil; T.Apply(tex, "gear"); eq(tex.texCoord, nil, "an atlas keeps its own coordinates")
+tex.texCoord = nil; T.Apply(tex, "lockQuest"); eq(tex.texCoord, nil, "an atlas keeps its own coordinates")
+env.atlases["questlog-questtypeicon-lock"] = nil
 eq(T.Apply(tex, "chain"), true, "a file entry applies"); eq(tex.file, CHAIN); eq(tex.atlas, nil)
-local asset, isAtlas = T.Asset("barFlat"); eq(asset, "Interface\\TargetingFrame\\UI-StatusBar", "the plain bar file"); eq(isAtlas, false)
+local asset, isAtlas = T.Asset("barFlat"); eq(asset, "Interface\\Buttons\\WHITE8X8", "the flat bar file"); eq(isAtlas, false)
 eq(T.Asset("itemUnknown"), 134400, "the question-mark item icon")
 eq(T.Asset("hubFishing"), 136245, "the Fishing trade icon"); eq(T.Asset("hubFarming"), 136248, "the Mining trade icon")
 for _, unit in ipairs({ "Gold", "Silver", "Copper" }) do eq(T.Asset("money" .. unit), "Interface\\MoneyFrame\\UI-" .. unit .. "Icon") end
-eq(T.NAMES.pagePrev.file, "Interface\\Buttons\\UI-SpellbookIcon-PrevPage-Up"); eq(T.NAMES.pagePrev.pushed, "Interface\\Buttons\\UI-SpellbookIcon-PrevPage-Down")
-eq(T.NAMES.pageNext.disabled, "Interface\\Buttons\\UI-SpellbookIcon-NextPage-Disabled"); eq(T.NAMES.pagePrev.eui, "icons\\eui-arrow-left"); eq(T.NAMES.pageNext.eui, "icons\\eui-arrow-right")
-eq(T.Resolve("pagePrev").pushed, T.NAMES.pagePrev.pushed, "the button states come through Resolve"); eq(T.Resolve("pagePrev").disabled, T.NAMES.pagePrev.disabled); eq(T.Asset("buttonHighlight"), "Interface\\Buttons\\UI-Common-MouseHilight")
 eq(T.Asset("renownRadialFill"), nil, "an atlas the client lacks has no asset"); eq(T.AtlasInfo("renownRadialFill"), nil)
 env.atlases["ui-journeys-renown-radial-fill"] = { file = 99 }
 asset, isAtlas = T.Asset("renownRadialFill"); eq(asset, "ui-journeys-renown-radial-fill"); eq(isAtlas, true); eq(T.AtlasInfo("renownRadialFill").file, 99)
@@ -168,16 +138,15 @@ local function Hits(src)
     local hits, low = {}, src:lower()
     if low:find("interface[\\/]") then hits[#hits + 1] = "path" end
     if src:find('Set%a*Atlas%("') then hits[#hits + 1] = "atlas" end
-    if src:find("SkinMedia%(") then hits[#hits + 1] = "media" end
     if ("\n" .. src):find("[^%w#%.]%d%d%d%d%d%d") then hits[#hits + 1] = "fileid" end
     return table.concat(hits, ",")
 end
 eq(Hits('t:SetTexture("Interface\\Icons\\X")'), "path"); eq(Hits('t:SetTexture("interface/icons/x")'), "path", "any case, either slash")
 eq(Hits('t:SetAtlas("foo")'), "atlas"); eq(Hits('b:SetNormalAtlas("foo")'), "atlas", "any Set...Atlas call"); eq(Hits('b:SetHighlightAtlas("foo")'), "atlas")
-eq(Hits('t:SetAtlas(name)'), "", "an atlas from a variable is fine"); eq(Hits('UI.SkinMedia("icons\\x")'), "media"); eq(Hits("t:SetTexture(134400)"), "fileid")
+eq(Hits('t:SetAtlas(name)'), "", "an atlas from a variable is fine"); eq(Hits("t:SetTexture(134400)"), "fileid")
 eq(Hits('local c = UI.Hex("#687282"); local x = 0.1234567'), "", "hex colours and decimals are no file ids")
 local function InScope(path)
-    local rep = (path:find("^Features/RepFinder/") or path:find("^Features/Books/") or path:find("^Features/WritCrate/UI/%a+%.lua$") or path:find("^Features/CraftDemand/UI/%a+%.lua$") or path == "Features/TurnInRoute/RoutePage.lua" or path == "Features/TurnInRoute/RouteStopRow.lua" or path == "Features/TurnInRoute/RouteSourcesPanel.lua" or path == "Features/TurnInRoute/RouteStopItems.lua" or path == "Features/TurnInRoute/RouteCurrentStop.lua" or path == "Features/TurnInRoute/RouteStopColumns.lua" or path == "Features/TurnInRoute/RouteStart.lua" or path == "Features/TurnInRoute/RouteStopsPanel.lua") and not path:find("^Features/[^/]+/Data/")
+    local rep = (path:find("^Features/RepFinder/") or path:find("^Features/Books/") or path:find("^Features/WritCrate/UI/%a+%.lua$") or path:find("^Features/CraftDemand/UI/%a+%.lua$") or path == "Features/TurnInRoute/RoutePage.lua" or path == "Features/TurnInRoute/RouteStopRow.lua" or path == "Features/TurnInRoute/RouteSourcesPanel.lua" or path == "Features/TurnInRoute/RouteStopItems.lua" or path == "Features/TurnInRoute/RouteCurrentStop.lua" or path == "Features/TurnInRoute/RouteStopColumns.lua" or path == "Features/TurnInRoute/RouteStart.lua" or path == "Features/TurnInRoute/RouteStopsPanel.lua" or path == "Features/TurnInRoute/RouteLeg.lua" or path == "Features/TurnInRoute/RouteWindow.lua") and not path:find("^Features/[^/]+/Data/")
     local core = (path:find("^Core/Hub/") or path:find("^Core/UI/[^/]+%.lua$") and path ~= "Core/UI/Textures.lua") or path == "Core/UI.lua"
     return rep or core
 end
@@ -194,47 +163,27 @@ local bookFiles = 0
 for _, p in ipairs(files) do if p:find("^Features/Books/") then bookFiles = bookFiles + 1 end end
 local routeFiles = 0
 for _, p in ipairs(files) do if p:find("^Features/TurnInRoute/") then routeFiles = routeFiles + 1 end end
-eq(routeFiles, 8, "the scan covers the Route page, its row, the Add panel and the Next stop panel")
+eq(routeFiles, 10, "the scan covers the Route page and the Quest Route strip")
 local hubFiles = {}
 for _, p in ipairs(files) do if p:find("^Core/Hub/") then hubFiles[#hubFiles + 1] = p end end
 eq(table.concat(hubFiles, ","), "Core/Hub/Contract.lua,Core/Hub/Hub.lua,Core/Hub/Rail.lua,Core/Hub/Window.lua,Core/Hub/Settings.lua,Core/Hub/Helpers.lua,Core/Hub/Features.lua,Core/Hub/FeatureHints.lua", "the scan covers the hub files")
 eq(bookFiles, 7, "the scan covers the book feature outside its Data folder")
--- UI.SetArrowTexture's chain (skinned atlas, two dropdown atlases, then a file) has no single Textures name.
-local ALLOW = { ["Core/UI.lua"] = { 'local ARROW_FILE = "Interface\\\\ChatFrame\\\\UI-ChatIcon-ScrollDown-Up"',
-    "local atlasInfo = _G.C_Texture and _G.C_Texture.GetAtlasInfo" } }
-local function Allowed(path, src)
-    for _, line in ipairs(ALLOW[path] or {}) do
-        local i, j = src:find(line, 1, true)
-        ok(i ~= nil, path .. ": the allowlisted line still exists")
-        if i then src = src:sub(1, i - 1) .. src:sub(j + 1) end
-    end
-    return src
-end
 local core = false
 for _, p in ipairs(files) do core = core or p == "Core/UI.lua" end
 ok(core, "Core/UI.lua is scanned")
-eq(Hits(assert(io.open("Core/UI.lua")):read("*a")), "path", "without the allowlist Core/UI.lua would fire")
 for _, path in ipairs(files) do
-    local src = Allowed(path, assert(io.open(path)):read("*a"))
+    local src = assert(io.open(path)):read("*a")
     eq(Hits(src), "", path .. " names textures only through UI.Textures")
     ok(not src:find("GetAtlasInfo", 1, true), path .. " reads atlases through UI.Textures")
 end
 eq(T.DOT, 6, "one plain dot size for icons without art")
 local dotted = UIParent:CreateTexture(nil, "ARTWORK")
-eq(T.ApplyOrDot(dotted, "mapPin", 14), false, "no pin art in this client"); eq(dotted.width, T.DOT); eq(dotted.height, T.DOT)
+eq(T.ApplyOrDot(dotted, "upcoming", 14), false, "no such art in this client"); eq(dotted.width, T.DOT); eq(dotted.height, T.DOT)
 eq(dotted.colorTexture[1], 1); eq(dotted.colorTexture[4], 1, "a plain white dot")
-env.atlases["Waypoint-MapPin-Untracked"] = {}
-eq(T.ApplyOrDot(dotted, "mapPin", 14), true); eq(dotted.atlas, "Waypoint-MapPin-Untracked"); eq(dotted.width, 14); eq(dotted.height, 14)
-env.atlases["Waypoint-MapPin-Untracked"] = nil
-T.Apply(dotted, "questRepeatableNow"); T.Apply(dotted, "foldOpen")
-ok(dotted.klhTinted ~= nil or dotted.klhRotated ~= nil, "seeded: a tinted or rotated file fallback")
+eq(T.ApplyOrDot(dotted, "mapPin", 14), true); eq(dotted.file, OWN .. "map-pin.png"); eq(dotted.width, 14); eq(dotted.height, 14)
 T.Apply(dotted, "questRepeatableNow"); eq(dotted.klhTinted, true, "seeded tint")
 dotted:SetDesaturated(true)
-eq(T.ApplyOrDot(dotted, "mapPin", 14), false)
+eq(T.ApplyOrDot(dotted, "upcoming", 14), false)
 eq(dotted.vertexColor[1], 1); eq(dotted.vertexColor[2], 1, "the dot drops an earlier tint"); eq(dotted.vertexColor[3], 1); eq(dotted.desaturated, false, "and desaturation")
-T.Apply(dotted, "foldOpen"); ok(dotted.rotation ~= 0, "seeded rotation")
-T.ApplyOrDot(dotted, "mapPin", 14); eq(dotted.rotation, 0, "and rotation")
 env.Restore()
-eq(T.NAMES.completedShown.atlasDims[1], 24); eq(T.NAMES.completedShown.atlasDims[2], 25, "the eye at its atlas size")
-eq(T.NAMES.completedHidden.atlasDims[1], 36); eq(T.NAMES.completedHidden.atlasDims[2], 30, "the crossed-out eye at its atlas size")
 eq(T.NAMES.loreBook.atlasDims[1], 36); eq(T.NAMES.loreBook.atlasDims[2], 31, "the lore book at its atlas size")

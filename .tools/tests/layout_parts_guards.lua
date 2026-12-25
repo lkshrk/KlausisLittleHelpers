@@ -2,7 +2,7 @@
 local HUB = assert(loadfile(".tools/tests/hub_walk_lists.lua"))()
 local Build = setfenv(assert(loadfile(".tools/tests/layout_fixture.lua")), getfenv(1))()
 
-local RUNS = { { name = "all atlases", atlases = "all" }, { name = "no atlases" }, { name = "skinned", skinned = true } }
+local RUNS = { { name = "all atlases", atlases = "all" }, { name = "no atlases" }, { name = "themed", themed = true } }
 local STATES = { "typical", "sparse", "full", "variant" }
 local G = { RUNS = RUNS, STATES = STATES }
 
@@ -30,8 +30,6 @@ local OWN_PLAIN = {
 function G.Lists(W)
     return {
         controls = W.Allow(Join(Pick(HUB.controls, { ["lines[]"] = true, railRunning = true, railMore = true, settings = true, close = true }), OWN_CONTROLS)),
-        highlights = W.Allow({}),
-        alphas = W.Allow({ { "skinned:panelColour", "EUI's panel colour carries its own alpha (the facade's 0.9): title bar" } }),
         blanks = W.Allow({}),
         meaning = W.Allow({ { "done:twoLineRow.icon", "a row whose state is met: Nothing ready, a met plan step" } }),
     }
@@ -108,7 +106,7 @@ function G.Design(ctx)
         end
         fx.Done()
     end
-    for _, key in ipairs({ "controls", "highlights", "alphas", "blanks", "meaning" }) do
+    for _, key in ipairs({ "controls", "blanks", "meaning" }) do
         Report(lists[key].Unused(), "stale board " .. key .. " allowlist entries")
     end
 end
@@ -177,7 +175,7 @@ function G.Tooltips(ctx)
     local plain = W.Allow(Join(Pick(HUB.plain, { ["lines[]"] = true, settings = true }), OWN_PLAIN))
     local item, titleOnly = W.Allow({}), W.Allow({})
     local first = true
-    for _, run in ipairs({ { name = "plain" }, { name = "skinned", skinned = true } }) do
+    for _, run in ipairs({ { name = "plain" }, { name = "themed", themed = true } }) do
         local fx = Build(run)
         local UI, fire = fx.ns.UI, fx.env.Fire
         if first then
@@ -263,8 +261,8 @@ end
 
 function G.Layout(ctx)
     local L
-    for _, run in ipairs({ { name = "plain" }, { name = "skinned", skinned = true }, { name = "real widths", realWidths = true },
-        { name = "skinned real widths", skinned = true, realWidths = true } }) do
+    for _, run in ipairs({ { name = "plain" }, { name = "themed", themed = true }, { name = "real widths", realWidths = true },
+        { name = "themed real widths", themed = true, realWidths = true } }) do
         local fx = Build(run)
         local UI = fx.ns.UI
         L = UI.Layout

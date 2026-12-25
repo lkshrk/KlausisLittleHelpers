@@ -13,6 +13,7 @@ end
 
 function Head.Create(parent, onChange)
     local host = UI.SearchBox(parent, Head.WIDTH, Head.HEIGHT, "Search recipes")
+    host.themeEdge:Hide()
     local box = host.box
     box:SetMaxLetters(Head.MAX_LETTERS)
     local wanted

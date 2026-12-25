@@ -1,6 +1,6 @@
 local F = assert(loadfile(".tools/tests/frames.lua"))()
 local env = F.Install()
-addon("Core/UI.lua"); addon("Core/Skin.lua")
+addon("Core/UI.lua"); addon("Core/Theme.lua")
 for _, f in ipairs({ "Palette", "Textures", "Style", "IconButton", "Window" }) do addon("Core/UI/" .. f .. ".lua") end
 local UI, P = ns.UI, ns.UI.Palette
 local function near(a, b, msg) ok(math.abs(a - b) < 1e-6, (msg or "near") .. ": " .. tostring(a) .. " ~= " .. tostring(b)) end
@@ -18,7 +18,7 @@ local scaled = ns.UI.Window({ scale = 0.8, width = 1000, height = 700 })
 eq(scaled:GetScale(), 0.8, "scale applies to the whole window"); eq(scaled.width, 1000); eq(scaled.height, 700)
 eq(w.points[1][1], "CENTER", "malformed saved point centres the window")
 ok(w.body ~= nil and w.title.text == "Rep Finder")
-eq(w.close.template, "UIPanelCloseButtonNoScripts", "unskinned close is Blizzard's")
+eq(w.close.icon.file, "Interface\\AddOns\\KlausisLittleHelpers\\Media\\close.png", "our own close icon")
 eq(w.strata, "MEDIUM", "below the world map (HIGH)"); eq(w.toplevel, true); eq(w.movable, true); eq(w.clamped, true); eq(_G.KLHDemoWindow, w)
 eq(w.titleBar.height, 40); eq(w.titleBar.parent, w); eq(w.body.parent, w)
 eq(select(2, w.title:GetFont()), 12, "body title"); near(w.title.textColor[1], P.text2[1], "title colour")
@@ -130,18 +130,17 @@ env.combat = false; env.FireEvent("PLAYER_REGEN_ENABLED")
 eq(quiet.keyboard, nil, "quiet window avoids keyboard calls after regeneration")
 quiet:Hide(); eq(quiet.keyboard, nil, "quiet window remains keyboard-free after regeneration")
 eq(keyboardCalls, 0, "quiet window never registers events or changes keyboard input")
-UI.SkinMedia = function(rel) return "Skin\\" .. rel end
-local sk = UI.Window({ name = "KLHSkinnedWindow", title = "x", width = 300, height = 200 })
+local sk = UI.Window({ name = "KLHPlainWindow", title = "x", width = 300, height = 200 })
 eq(sk.width, 300); eq(sk.height, 200)
-eq(sk.close.template, nil); eq(sk.close.icon.file, "Skin\\icons\\eui-close.png", "skinned close is an IconButton")
+eq(sk.close.template, nil); eq(sk.close.icon.file, "Interface\\AddOns\\KlausisLittleHelpers\\Media\\close.png", "close is an IconButton with our icon")
 local skTip = UI.Window({ closeTooltip = "Hide the window. The route keeps going." })
 _G.GameTooltip:Hide()
 env.tooltip.text = "stale"
 env.Fire(skTip.close, "OnEnter")
-eq(env.tooltip.shown, true, "skinned close shows tooltip")
-eq(env.tooltip.owner, skTip.close, "tooltip belongs to the skinned close")
-eq(env.tooltip.text, "Hide the window. The route keeps going.", "skinned close supplies tooltip text")
-env.Fire(skTip.close, "OnLeave"); eq(env.tooltip.shown, false, "skinned close hides tooltip")
+eq(env.tooltip.shown, true, "close shows tooltip")
+eq(env.tooltip.owner, skTip.close, "tooltip belongs to the close button")
+eq(env.tooltip.text, "Hide the window. The route keeps going.", "close supplies tooltip text")
+env.Fire(skTip.close, "OnLeave"); eq(env.tooltip.shown, false, "close hides tooltip")
 sk:Show(); eq(sk.shown, true); env.Fire(sk, "OnKeyDown", "ESCAPE"); eq(sk.shown, false, "no onEscape hides")
 sk:Show(); sk:Hide(); eq(sk.shown, false, "no onHide is fine")
 ok(sk.points[1][1] == "CENTER", "no settings key centres")
@@ -153,17 +152,12 @@ local opened = 0
 local geared = UI.Window({ title = "g", onSettings = function() opened = opened + 1 end })
 local gear = geared.settings
 ok(gear ~= nil, "onSettings adds a gear"); eq(gear.parent, geared.titleBar)
-eq(gear.icon.file, "Skin\\icons\\cogs.png", "skinned gear is EUI's cogs")
+eq(gear.icon.file, "Interface\\AddOns\\KlausisLittleHelpers\\Media\\gear.png", "our own gear")
 eq(gear.width, geared.close.width, "gear as large as the close button")
 local gp = gear.points[1]
 eq(gp[1], "RIGHT"); eq(gp[2], geared.close); eq(gp[3], "LEFT", "gear sits left of the close button")
 env.Fire(gear, "OnEnter"); ok(env.tooltip.shown ~= false, "the gear has a tooltip"); env.Fire(gear, "OnLeave"); eq(env.tooltip.shown, false)
 env.Fire(gear, "OnClick"); eq(opened, 1, "gear click calls onSettings")
-UI.SkinMedia = nil
-env.atlases["GM-icon-settings"] = { width = 16, height = 16 }
-eq(UI.Window({ onSettings = function() end }).settings.icon.atlas, "GM-icon-settings", "unskinned gear uses Blizzard's settings atlas")
-env.atlases["GM-icon-settings"] = nil
-eq(UI.Window({ onSettings = function() end }).settings.icon.file, "Interface\\WorldMap\\GEAR_64GREY", "gear falls back to the world map gear")
 local slim = UI.Window({ title = "s", titleHeight = 26, onSettings = function() end })
 eq(slim.titleBar.height, 26, "a window can ask for a slim title bar"); eq(slim.titleBar:GetHeight(), 26)
 ok(slim.close.width <= 26 and slim.settings.width <= 26, "the title buttons fit a slim bar")

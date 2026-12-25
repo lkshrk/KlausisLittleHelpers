@@ -2,7 +2,7 @@ local _, ns = ...
 local UI = ns.UI
 local R = ns.RepFinder
 local ROW_HEIGHT, ICON_SIZE = 38, 30
-local TEXT_GAP, EDGE, NOTICE_ROOM, FALLBACK_WIDTH = 8, 4, 36, 740
+local TEXT_GAP, EDGE, NOTICE_ROOM, FALLBACK_WIDTH = 8, 4, 22, 740
 local SOURCE_WIDTH, PLAIN_WIDTH, LINK_HEIGHT, DONE_GAP = 190, 120, 18, 3
 local CostText
 local BASE_HINT = "Base price from the game data; your reputation discount may lower it."
@@ -233,8 +233,7 @@ function R.UI.RewardsPage(parent, handlers)
     page.area = UI.ScrollArea(page)
     page.area:SetAllPoints()
     page.notice = R.UI.Style.Text(page.area.content, "small", "grey")
-    page.notice:SetPoint("TOPLEFT", page.area.content, "TOPLEFT", 0, 0)
-    page.notice:SetPoint("RIGHT", page.area.content, "RIGHT", -TEXT_GAP, 0)
+    page.notice:SetPoint("TOPLEFT", page.area.content, "TOPLEFT", R.UI.Layout.LABEL_X, 0)
     page.empty = UI.EmptyState(page)
     page.empty:SetPoint("CENTER", page, "CENTER", 0, 0)
     page.closed = {}
@@ -258,6 +257,7 @@ function R.UI.RewardsPage(parent, handlers)
         local Lay = R.UI.Layout
         local y, width = NOTICE_ROOM, self.area:ContentWidth()
         if width <= 0 then width = FALLBACK_WIDTH end
+        self.notice:SetWidth(width - 2 * Lay.LABEL_X)
         local function Header()
             return self.area:Acquire("header", function(p)
                 return UI.ZoneHeader(p, function(key, closed)

@@ -15,8 +15,6 @@ local function Facade(accent)
         GetAccentColor = function() return accent[1], accent[2], accent[3] end,
         GetPanelColor = function() return 0.1, 0.11, 0.12, 0.9 end,
         OnLooksChanged = Noop,
-        Shell = Noop, Button = Noop, EditBox = Noop, Panel = Noop, Inset = Noop, PageButton = Noop, CloseButton = Noop,
-        ApplyBarFill = Noop,
     }
 end
 
@@ -31,9 +29,9 @@ return function(opts)
     end
     ns = { Data = {} }
     local register
-    if opts.skinned then SetG("EllesmereUI", { RegisterSkin = function(_, fn) register = fn end }) end
+    if opts.themed then SetG("EllesmereUI", { RegisterSkin = function(_, fn) register = fn end }) end
     addon("Core/Core.lua")
-    addon("Core/UI.lua"); addon("Core/Skin.lua")
+    addon("Core/UI.lua"); addon("Core/Theme.lua")
     for _, f in ipairs(CORE) do addon("Core/UI/" .. f .. ".lua") end
 
     local db, settings, errors, printed = { global = {}, char = opts.char or {} }, {}, {}, {}
@@ -59,7 +57,7 @@ return function(opts)
             if spec.atlas then env.atlases[spec.atlas] = { file = "atlasfile", leftTexCoord = 0, rightTexCoord = 1, topTexCoord = 0, bottomTexCoord = 1 } end
         end
     end
-    if opts.skinned then register(Facade({ 0.2, 0.4, 0.8 })) end
+    if opts.themed then register(Facade({ 0.2, 0.4, 0.8 })) end
     if opts.probe ~= false then hubFx.Probe() end
 
     local spec
@@ -67,7 +65,7 @@ return function(opts)
     if not opts.retail then addon("Features/BossNotes/Data/Bosses.lua") end
     for _, name in ipairs(FILES) do addon("Features/BossNotes/" .. name .. ".lua") end
     local BN = ns.BossNotes
-    local fx = { env = env, errors = errors, printed = printed, db = db, ns = ns, BN = BN, spec = spec, hubFx = hubFx, skinned = opts.skinned == true }
+    local fx = { env = env, errors = errors, printed = printed, db = db, ns = ns, BN = BN, spec = spec, hubFx = hubFx, themed = opts.themed == true }
     local section = spec.hub.section
     local build = section.build
     section.build = function(...)

@@ -1,6 +1,6 @@
 local F = assert(loadfile(".tools/tests/frames.lua"))()
 local env = F.Install()
-addon("Core/UI.lua"); addon("Core/Skin.lua"); addon("Core/Reputation.lua")
+addon("Core/UI.lua"); addon("Core/Theme.lua"); addon("Core/Reputation.lua")
 for _, f in ipairs({ "Palette", "Textures", "Style", "ProgressBar", "WatcherParts", "Watcher" }) do addon("Core/UI/" .. f .. ".lua") end
 local UI = ns.UI
 local settings = {}
@@ -122,15 +122,15 @@ probe:SetProjected(30); ok(not probe.projected:IsShown(), "a value at the fill h
 probe:SetProjected(10); ok(not probe.projected:IsShown(), "a value below the fill hides it")
 probe:SetProjected(500); eq(probe.projected.width, 140, "the projected fill stops at the bar's end")
 probe:SetColor(0.9, 0.1, 0.1); eq(probe.projected.colorTexture[1], 0.9, "the projected fill follows the bar colour")
-local looksTargets, register = {}, UI.OnLooksChanged
-UI.OnLooksChanged = function(t) looksTargets[#looksTargets + 1] = t end
+local register, registered = UI.OnLooksChanged, {}
+UI.OnLooksChanged = function(t) registered[t] = true end
 local accentBar = UI.ProgressBar(UIParent, { width = 100 })
 UI.OnLooksChanged = register
-eq(looksTargets[1], accentBar, "the bar registers for looks changes")
+ok(registered[accentBar], "the bar registers for looks changes")
 accentBar:SetValue(10, 100); accentBar:SetProjected(40)
 local accent = UI.Accent
 UI.Accent = function() return 0.3, 0.7, 0.5 end
-looksTargets[1]:OnLooksChanged()
+accentBar:OnLooksChanged()
 UI.Accent = accent
 eq(accentBar.projected.colorTexture[1], 0.3, "a looks change repaints the projected fill")
 eq(accentBar.projected.colorTexture[2], 0.7); eq(accentBar.projected.colorTexture[4], UI.IDLE_ALPHA)

@@ -5,13 +5,10 @@ local PAGE = { "AHHost", "AHButton", "Layout", "OptionRow", "LineRow", "Controls
 local NOW = 1900000000
 
 local function Facade(accent, looks)
-    local function Noop() end
     return {
         GetAccentColor = function() return accent[1], accent[2], accent[3] end,
         GetPanelColor = function() return 0.1, 0.11, 0.12, 0.9 end,
         OnLooksChanged = function(fn) looks[#looks + 1] = fn end,
-        Shell = Noop, Button = Noop, EditBox = Noop, Panel = Noop, Inset = Noop, PageButton = Noop, CloseButton = Noop,
-        ApplyBarFill = Noop,
     }
 end
 
@@ -27,8 +24,8 @@ return function(opts)
     end
     ns = { Data = {} }
     local register
-    if opts.skinned then SetG("EllesmereUI", { RegisterSkin = function(_, fn) register = fn end }) end
-    addon("Core/Plain.lua"); addon("Core/Reputation.lua"); addon("Core/UI.lua"); addon("Core/Skin.lua")
+    if opts.themed then SetG("EllesmereUI", { RegisterSkin = function(_, fn) register = fn end }) end
+    addon("Core/Plain.lua"); addon("Core/Reputation.lua"); addon("Core/UI.lua"); addon("Core/Theme.lua")
     for _, f in ipairs(CORE) do addon("Core/UI/" .. f .. ".lua") end
     local settings = { countBank = false, useFavorForReceipts = false, liveMinQty = 1, priceMethod = "typical", historyDays = 14,
         minDays = 5, halfLife = 4, cheapBelow = 15, highAbove = 15, dontBuyAbove = 50, marketShare = 25 }
@@ -46,7 +43,7 @@ return function(opts)
         end
     end
     local looks = {}
-    if opts.skinned then register(Facade({ 0.2, 0.4, 0.8 }, looks)) end
+    if opts.themed then register(Facade({ 0.2, 0.4, 0.8 }, looks)) end
     if opts.probe ~= false then hubfx.Probe() end
 
     SetG("time", function(t) if t then return os.time(t) end return NOW end)
@@ -125,7 +122,7 @@ return function(opts)
     end
     P.depth.queue = queue
 
-    local fx = { ns = ns, env = env, errors = errors, hubfx = hubfx, skinned = opts.skinned == true, P = P, queue = queue, settings = settings,
+    local fx = { ns = ns, env = env, errors = errors, hubfx = hubfx, themed = opts.themed == true, P = P, queue = queue, settings = settings,
         charData = charData, printed = printed }
     if opts.feature then
         fx.spec = spec

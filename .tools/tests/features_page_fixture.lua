@@ -10,7 +10,7 @@ return function(opts)
     opts = opts or {}
     local fx = { acts = {}, printed = {}, instance = "none" }
     local Window = setfenv(assert(loadfile(".tools/tests/repfinder_window_fixture.lua")), getfenv(1))()
-    local wfx = Window({ atlases = opts.atlases, skinned = opts.skinned, realWidths = opts.realWidths })
+    local wfx = Window({ atlases = opts.atlases, themed = opts.themed, realWidths = opts.realWidths })
     local env = wfx.env
     if not ns.UI.IsMenuOpen then addon("Core/UI/Menu.lua") end
     fx.db = { global = { hubIntroShown = opts.existing }, char = {}, profile = { features = {} } }

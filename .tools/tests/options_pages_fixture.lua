@@ -2,35 +2,11 @@ local NAMES = { "C_AddOns", "InCombatLockdown", "geterrorhandler", "Settings", "
     "UnitRace", "UnitFactionGroup", "GetCurrentRegion", "GetLocale", "FONT_COLOR_CODE_CLOSE", "NORMAL_FONT_COLOR_CODE",
     "RED_FONT_COLOR_CODE", "HIGHLIGHT_FONT_COLOR_CODE", "LibStub", "KLH_Store_Pages", "EllesmereUI" }
 
--- Mirrors WSkin.Dropdown in EllesmereUIBlizzardSkin/Core/EUI_BlizzardSkin_WindowEngine.lua; skin parts carry .skin.
-local function Dropdown(dd)
-    for _, r in ipairs({ dd:GetRegions() }) do
-        if r:GetObjectType() == "Texture" then r:SetAlpha(0) end
-    end
-    local function Solid(layer, a)
-        local t = dd:CreateTexture(nil, layer)
-        t:SetColorTexture(1, 1, 1, a)
-        t:SetAllPoints(dd)
-        t.skin = true
-        return t
-    end
-    Solid("BACKGROUND", 0.97)
-    Solid("HIGHLIGHT", 0.05)
-    local arrow = dd:CreateTexture(nil, "OVERLAY")
-    arrow:SetAtlas("Azerite-PointingArrow")
-    arrow:SetSize(14, 10)
-    arrow:SetPoint("RIGHT", dd, "RIGHT", -6, 0)
-    arrow.skin = true
-end
-
 local function Facade(looks)
-    local function Noop() end
     return {
         GetAccentColor = function() return 0.2, 0.4, 0.8 end,
         GetPanelColor = function() return 0.1, 0.11, 0.12, 0.9 end,
         OnLooksChanged = function(fn) looks[#looks + 1] = fn end,
-        Shell = Noop, Button = Noop, EditBox = Noop, Panel = Noop, Inset = Noop, PageButton = Noop, CloseButton = Noop,
-        ApplyBarFill = Noop, Dropdown = Dropdown, Checkbox = Noop,
     }
 end
 
@@ -65,7 +41,7 @@ return function(opts)
         _G.RED_FONT_COLOR_CODE, _G.HIGHLIGHT_FONT_COLOR_CODE = "|cffff2020", "|cffffffff"
         _G.LibStub = nil
         local register
-        _G.EllesmereUI = opts.skinned and { RegisterSkin = function(_, fn) register = fn end } or nil
+        _G.EllesmereUI = opts.themed and { RegisterSkin = function(_, fn) register = fn end } or nil
         for _, p in ipairs({ "Libs/LibStub/LibStub.lua", "Libs/CallbackHandler-1.0/CallbackHandler-1.0.lua",
             "Libs/AceDB-3.0/AceDB-3.0.lua", "Libs/AceDBOptions-3.0/AceDBOptions-3.0.lua" }) do
             assert(loadfile(p))("KlausisLittleHelpers", {})
@@ -74,9 +50,9 @@ return function(opts)
         local profiles = _G.LibStub("AceDBOptions-3.0"):GetOptionsTable(db)
         fx.db = db
 
-        addon("Core/Core.lua"); addon("Core/UI.lua"); addon("Core/Skin.lua")
+        addon("Core/Core.lua"); addon("Core/UI.lua"); addon("Core/UI/Palette.lua"); addon("Core/Theme.lua")
         if register then register(Facade({})) end
-        for _, f in ipairs({ "Palette", "Textures", "Style", "IconButton", "Menu", "ScrollArea", "Confirm" }) do
+        for _, f in ipairs({ "Textures", "Style", "IconButton", "Menu", "ScrollArea", "Confirm" }) do
             addon("Core/UI/" .. f .. ".lua")
         end
         for _, f in ipairs({ "Widgets", "Widgets/Checkbox", "Widgets/Dropdown", "Widgets/Slider", "Widgets/Action", "Widgets/Input", "Widgets/List" }) do

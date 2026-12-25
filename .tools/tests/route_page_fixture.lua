@@ -3,13 +3,10 @@ local CORE = { "Palette", "Textures", "Style", "IconButton", "ScrollArea", "Zone
 local STATES = assert(loadfile(".tools/tests/route_board_states.lua"))()
 
 local function Facade(accent, looks)
-    local function Noop() end
     return {
         GetAccentColor = function() return accent[1], accent[2], accent[3] end,
         GetPanelColor = function() return 0.1, 0.11, 0.12, 0.9 end,
         OnLooksChanged = function(fn) looks[#looks + 1] = fn end,
-        Shell = Noop, Button = Noop, EditBox = Noop, Panel = Noop, Inset = Noop, PageButton = Noop, CloseButton = Noop,
-        ApplyBarFill = Noop,
     }
 end
 
@@ -46,8 +43,8 @@ return function(opts)
     end
     ns = { Data = {} }
     local register
-    if opts.skinned then SetG("EllesmereUI", { RegisterSkin = function(_, fn) register = fn end }) end
-    addon("Core/UI.lua"); addon("Core/Skin.lua")
+    if opts.themed then SetG("EllesmereUI", { RegisterSkin = function(_, fn) register = fn end }) end
+    addon("Core/UI.lua"); addon("Core/Theme.lua")
     for _, f in ipairs(CORE) do addon("Core/UI/" .. f .. ".lua") end
     addon("Core/Reputation.lua"); addon("Features/RepFinder/UI/Style.lua"); addon("Features/RepFinder/UI/ItemEntry.lua")
     local settings, charData = {}, {}
@@ -69,7 +66,7 @@ return function(opts)
         end
     end
     local looks = {}
-    if opts.skinned then register(Facade({ 0.2, 0.4, 0.8 }, looks)) end
+    if opts.themed then register(Facade({ 0.2, 0.4, 0.8 }, looks)) end
     if opts.probe ~= false then hubFx.Probe() end
 
     local rp
@@ -166,7 +163,7 @@ return function(opts)
         ns.Waypoints = { Provider = function() return place.provider end }
     end
 
-    local fx = { ns = ns, env = env, errors = errors, hubFx = hubFx, skinned = opts.skinned == true, counts = counts, calls = calls, legs = legs, rp = rp, popups = popups,
+    local fx = { ns = ns, env = env, errors = errors, hubFx = hubFx, themed = opts.themed == true, counts = counts, calls = calls, legs = legs, rp = rp, popups = popups,
         place = place, items = items, objectives = objectives, routed = ns.CharData("repTracker").routed }
     local build = ns.RoutePage.HubSection.build
     ns.RoutePage.HubSection.build = function(...)

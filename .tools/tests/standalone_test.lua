@@ -1,4 +1,4 @@
-local SKIP = { ["Features/TustUIXPBar/TustUIXPBar.lua"] = true, ["Core/Skin.lua"] = true,
+local SKIP = { ["Features/TustUIXPBar/TustUIXPBar.lua"] = true, ["Core/Theme.lua"] = true,
     ["Features/Modules.lua"] = true }
 local EXCEPTIONS = {
     ["Core/Guidance/EllesmereUI.lua"] = "names EllesmereUI addon folders for C_AddOns.IsAddOnLoaded only; reads no EUI global",

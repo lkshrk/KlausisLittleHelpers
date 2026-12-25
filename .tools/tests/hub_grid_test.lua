@@ -309,13 +309,13 @@ do
 end
 
 local RUNS = {
-    { atlases = "all" }, { atlases = "none" }, { atlases = "all", skinned = true },
-    { atlases = "all", realWidths = true }, { atlases = "none", skinned = true, realWidths = true },
+    { atlases = "all" }, { atlases = "none" }, { atlases = "all", themed = true },
+    { atlases = "all", realWidths = true }, { atlases = "none", themed = true, realWidths = true },
 }
 for _, run in ipairs(RUNS) do
     for _, state in ipairs({ "typical", "sparse", "full", "variant" }) do
-        local fx = Build({ atlases = run.atlases, skinned = run.skinned, state = state, realWidths = run.realWidths })
-        local label = (run.atlases .. (run.skinned and " skinned " or " ") .. (run.realWidths and "real widths " or "") .. state)
+        local fx = Build({ atlases = run.atlases, themed = run.themed, state = state, realWidths = run.realWidths })
+        local label = (run.atlases .. (run.themed and " themed " or " ") .. (run.realWidths and "real widths " or "") .. state)
         local f = G.Check(fx.page, fx.ns.UI)
         eq(#f, 0, label .. ": " .. Clean(f))
         if state == "full" then

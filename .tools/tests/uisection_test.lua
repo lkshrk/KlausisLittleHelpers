@@ -1,6 +1,6 @@
 local F = assert(loadfile(".tools/tests/frames.lua"))()
 local env = F.Install()
-addon("Core/UI.lua"); addon("Core/Skin.lua")
+addon("Core/UI.lua"); addon("Core/Theme.lua")
 for _, f in ipairs({ "Palette", "Textures", "Style", "Section", "RequirementLine" }) do addon("Core/UI/" .. f .. ".lua") end
 local UI = ns.UI
 local function anchor(region, point)
@@ -21,7 +21,7 @@ local body = s:Body(); s:SetBodyHeight(60); eq(s:Layout(), 18 + 4 + 60); eq(s.te
 eq(body, s.body); eq(body.height, 60); eq(s.height, 18 + 4 + 60)
 s:SetText("short"); eq(s.text.shown, true); eq(s.body.shown, false, "SetText hides the custom body"); eq(s:Layout(), 18 + 4 + 12)
 s:SetTitle("Goal"); eq(s.title.text, "Goal")
-local n = UI.Section(UIParent, { width = 100, title = "Notes", icon = "info" }); eq(n.icon.file, "Interface\\FriendsFrame\\InformationIcon")
+local n = UI.Section(UIParent, { width = 100, title = "Notes", icon = "info" }); eq(n.icon.file, "Interface\\AddOns\\KlausisLittleHelpers\\Media\\info.png")
 eq(n.icon.width, 14); eq(n.icon.shown, true)
 local nr = anchor(n.title, "RIGHT"); ok(nr and nr[2] == n and nr[3] == "TOPRIGHT" and nr[5] == -9, "title next to an icon is bound to the section width")
 local bad = UI.Section(UIParent, { width = 100, title = "x", icon = "nope" }); eq(bad.icon.shown, false, "unknown icon hides")

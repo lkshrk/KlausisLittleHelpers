@@ -63,9 +63,8 @@ local function NewLine(block, handlers)
 end
 
 function B.UI.HintBlock(parent, handlers)
-    local P = UI.Palette
     local block = CreateFrame("Frame", nil, parent)
-    block.bg = UI.PanelFill(block, "BACKGROUND", { P.raise[1], P.raise[2], P.raise[3], UI.TILE_ALPHA })
+    block.bg = UI.Fill(block, "BACKGROUND", "raise", UI.TILE_ALPHA)
     block.bg:SetAllPoints(block)
     block.texts, block.lines = {}, {}
     block.title = UI.Style.Text(block, "body", "gold")

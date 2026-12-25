@@ -2,7 +2,7 @@
 local fx = {}
 
 local NEEDS = {
-    { "Layout", "Core/UI.lua" }, { "OnLooksChanged", "Core/UI.lua" }, { "PanelFill", "Core/Skin.lua" },
+    { "Layout", "Core/UI.lua" }, { "OnLooksChanged", "Core/UI.lua" }, { "Fill", "Core/Theme.lua" },
     { "Palette", "Core/UI/Palette.lua" }, { "Textures", "Core/UI/Textures.lua" }, { "Style", "Core/UI/Style.lua" },
     { "IconButton", "Core/UI/IconButton.lua" }, { "Window", "Core/UI/Window.lua" },
     { "ScrollArea", "Core/UI/ScrollArea.lua" }, { "ZoneHeader", "Core/UI/ZoneHeader.lua" }, { "EmptyState", "Core/UI/EmptyState.lua" },

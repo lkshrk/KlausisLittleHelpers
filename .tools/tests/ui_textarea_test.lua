@@ -1,6 +1,6 @@
 local F = assert(loadfile(".tools/tests/frames.lua"))()
 local env = F.Install()
-addon("Core/UI.lua"); addon("Core/Skin.lua"); addon("Core/UI/Palette.lua"); addon("Core/UI/Style.lua")
+addon("Core/UI.lua"); addon("Core/Theme.lua"); addon("Core/UI/Palette.lua"); addon("Core/UI/Style.lua")
 addon("Core/UI/ScrollArea.lua"); addon("Core/UI/TextArea.lua")
 
 local forced, create = 0, _G.CreateFrame

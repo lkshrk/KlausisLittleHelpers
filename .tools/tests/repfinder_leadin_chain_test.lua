@@ -9,7 +9,7 @@ local db = {
 }
 local states = { [1421] = 7, [1398] = 7, [94929] = 7 }
 local h = fx.Install(db, states, env)
-addon("Core/Reputation.lua"); addon("Core/Core.lua"); addon("Core/UI.lua"); addon("Core/Skin.lua")
+addon("Core/Reputation.lua"); addon("Core/Core.lua"); addon("Core/UI.lua"); addon("Core/Theme.lua")
 ns.IS_FOREVER = true
 for _, f in ipairs({ "Palette", "Textures", "Style", "IconButton", "ZoneHeader", "HideToggle", "EmptyState", "MarkButton", "ScrollArea", "Section", "RequirementLine" }) do addon("Core/UI/" .. f .. ".lua") end
 addon("Core/Waypoints.lua"); addon("Core/Guidance/TomTom.lua")

@@ -154,7 +154,7 @@ function B.UI.BookRow(parent, handlers)
         if self.book and self.openable then handlers.onSelect(self.book) end
     end)
     UI.OnLooksChanged(function()
-        if row.book then PaintIcon(row); row:Paint() end
+        if row.book then row:Paint() end
     end)
 
     function row:SetRowWidth(w)

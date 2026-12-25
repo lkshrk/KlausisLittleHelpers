@@ -9,9 +9,9 @@ Textures.NAMES = {
     flightmasterferry = { atlas = "flightmasterferry", atlasNative = 32 },
     dungeon = { atlas = "dungeon", atlasNative = 32, file = "Interface\\LFGFrame\\LFGIcon-Dungeon" },
     raid = { atlas = "raid", atlasNative = 32, file = "Interface\\LFGFrame\\LFGIcon-Raid" },
-    close = { eui = "icons\\eui-close" },
-    info = { eui = "icons\\eui-info", file = "Interface\\FriendsFrame\\InformationIcon" },
-    gear = { eui = "icons\\cogs", atlas = "GM-icon-settings", atlasNative = 40, file = "Interface\\WorldMap\\GEAR_64GREY" },
+    close = { file = "Interface\\AddOns\\KlausisLittleHelpers\\Media\\close.png" },
+    info = { file = "Interface\\AddOns\\KlausisLittleHelpers\\Media\\info.png" },
+    gear = { file = "Interface\\AddOns\\KlausisLittleHelpers\\Media\\gear.png" },
     questAvailable = { file = "Interface\\GossipFrame\\AvailableQuestIcon", glyph = { 8.5 / 16, 7.5 / 16 }, native = 16 },
     questActive = { file = "Interface\\GossipFrame\\ActiveQuestIcon", glyph = { 9 / 16, 8 / 16 }, native = 16 },
     questInProgress = { atlas = "SideInProgressquesticon", atlasDims = { 16, 18 }, file = "Interface\\GossipFrame\\ActiveQuestIcon",
@@ -28,24 +28,16 @@ Textures.NAMES = {
     met = { atlas = "UI-LFG-ReadyMark", atlasNative = 40, file = "Interface\\RaidFrame\\ReadyCheck-Ready" },
     ring = { file = "Interface\\Minimap\\MiniMap-TrackingBorder", coords = { 2.25 / 64, 37.25 / 64, 1.5 / 64, 36.5 / 64 } },
     renownRing = { atlas = "ui-journeys-renown-radial-bar" },
-    renownDivider = { atlas = "ui-journeys-renown-divider" },
-    renownBarFill = { atlas = "ui-journeys-renown-progressbar-fill" },
-    renownBarBg = { atlas = "ui-journeys-renown-progressbar-bg" },
-    renownBarFrame = { atlas = "ui-journeys-renown-progressbar-frame" },
     checkmark = { atlas = "checkmark-minimal", atlasNative = 30, file = "Interface\\RaidFrame\\ReadyCheck-Ready" },
     stepDone = { atlas = "achievementcompare-GreenCheckmark", atlasDims = { 9, 11 } },
     stepCheck = { atlas = "ui-questtracker-tracker-check", atlasNative = 19 },
     stepTodo = { atlas = "ui-questtracker-objective-nub", atlasNative = 19 },
     lockQuest = { atlas = "questlog-questtypeicon-lock", atlasNative = 18, file = "Interface\\LFGFrame\\UI-LFG-ICON-LOCK" },
-    foldClosed = { eui = "icons\\eui-arrow-right", file = "Interface\\ChatFrame\\ChatFrameExpandArrow" },
-    sortAsc = { eui = "icons\\eui-arrow-up3", file = "Interface\\ChatFrame\\ChatFrameExpandArrow", fileRotation = math.pi / 2 },
-    sortDesc = { eui = "icons\\eui-arrow-down3", file = "Interface\\ChatFrame\\ChatFrameExpandArrow", fileRotation = -math.pi / 2 },
-    foldOpen = { eui = "icons\\eui-arrow-down3", file = "Interface\\ChatFrame\\ChatFrameExpandArrow", fileRotation = -math.pi / 2 },
-    dropdownArrow = { eui = "icons\\eui-arrow-down3", file = "Interface\\ChatFrame\\ChatFrameExpandArrow", fileRotation = -math.pi / 2, native = 16 },
-    zoneLeft = { atlas = "options_listexpand_left" },
-    zoneMiddle = { atlas = "_options_listexpand_middle" },
-    zoneRight = { atlas = "options_listexpand_right" },
-    zoneRightOpen = { atlas = "options_listexpand_right_expanded" },
+    foldClosed = { file = "Interface\\AddOns\\KlausisLittleHelpers\\Media\\step-next.png" },
+    sortAsc = { file = "Interface\\AddOns\\KlausisLittleHelpers\\Media\\chevron-up.png" },
+    sortDesc = { file = "Interface\\AddOns\\KlausisLittleHelpers\\Media\\chevron-down.png" },
+    foldOpen = { file = "Interface\\AddOns\\KlausisLittleHelpers\\Media\\chevron-down.png" },
+    dropdownArrow = { file = "Interface\\AddOns\\KlausisLittleHelpers\\Media\\chevron-down.png" },
     chain = { file = "Interface\\AddOns\\KlausisLittleHelpers\\Media\\chain.png" },
     chainOpen = { file = "Interface\\AddOns\\KlausisLittleHelpers\\Media\\chain.png" },
     play = { file = "Interface\\AddOns\\KlausisLittleHelpers\\Media\\play.png" },
@@ -55,7 +47,6 @@ Textures.NAMES = {
     switch = { file = "Interface\\AddOns\\KlausisLittleHelpers\\Media\\switch.png" },
     hubBooks = { file = "Interface\\AddOns\\KlausisLittleHelpers\\Media\\hub-books.png" },
     hubSettings = { file = "Interface\\AddOns\\KlausisLittleHelpers\\Media\\hub-settings.png" },
-    hubActions = { file = "Interface\\AddOns\\KlausisLittleHelpers\\Media\\hub-actions.png" },
     hubRoute = { file = "Interface\\AddOns\\KlausisLittleHelpers\\Media\\hub-route.png" },
     hubReputation = { file = "Interface\\AddOns\\KlausisLittleHelpers\\Media\\hub-reputation.png" },
     hubTracking = { file = "Interface\\AddOns\\KlausisLittleHelpers\\Media\\hub-tracking.png" },
@@ -83,23 +74,18 @@ Textures.NAMES = {
     reset = { file = "Interface\\AddOns\\KlausisLittleHelpers\\Media\\reset.png" },
     toggleOn = { file = "Interface\\AddOns\\KlausisLittleHelpers\\Media\\toggle-on.png" },
     toggleOff = { file = "Interface\\AddOns\\KlausisLittleHelpers\\Media\\toggle-off.png" },
-    itemQuality = { atlas = "auctionhouse-itemicon-border-white", file = "Interface\\Common\\WhiteIconFrame" },
-    itemNameFrame = { file = "Interface\\QuestFrame\\UI-QuestItemNameFrame" },
     repLoss = { atlas = "transmog-icon-warning-small", atlasNative = 21, atlasGlyph = { 0.5, 0.43 }, file = "Interface\\DialogFrame\\UI-Dialog-Icon-AlertNew" },
-    mapPin = { eui = "icons\\coordinates", atlas = "Waypoint-MapPin-Untracked", atlasNative = 30 },
-    completedShown = { eui = "icons\\eui-visible", atlas = "socialqueuing-icon-eye", atlasDims = { 24, 25 } },
-    completedHidden = { eui = "icons\\eui-invisible", atlas = "transmog-icon-hidden", atlasDims = { 36, 30 } },
-    star = { eui = "icons\\eui-star-filled", atlas = "auctionhouse-icon-favorite", atlasNative = 40 },
-    starEmpty = { eui = "icons\\eui-star", atlas = "auctionhouse-icon-favorite-off", atlasNative = 40 },
+    mapPin = { file = "Interface\\AddOns\\KlausisLittleHelpers\\Media\\map-pin.png" },
+    completedShown = { file = "Interface\\AddOns\\KlausisLittleHelpers\\Media\\eye.png" },
+    completedHidden = { file = "Interface\\AddOns\\KlausisLittleHelpers\\Media\\eye-off.png" },
+    star = { file = "Interface\\AddOns\\KlausisLittleHelpers\\Media\\star.png" },
+    starEmpty = { file = "Interface\\AddOns\\KlausisLittleHelpers\\Media\\star-empty.png" },
     upcoming = { atlas = "worldquest-icon-clock", atlasNative = 22 },
     circleMask = { atlas = "CircleMaskScalable", file = "Interface\\CharacterFrame\\TempPortraitAlphaMask" },
     renownRadialFill = { atlas = "ui-journeys-renown-radial-fill" },
-    barFlat = { file = "Interface\\TargetingFrame\\UI-StatusBar" },
-    pagePrev = { eui = "icons\\eui-arrow-left", file = "Interface\\Buttons\\UI-SpellbookIcon-PrevPage-Up", pushed = "Interface\\Buttons\\UI-SpellbookIcon-PrevPage-Down",
-        disabled = "Interface\\Buttons\\UI-SpellbookIcon-PrevPage-Disabled" },
-    pageNext = { eui = "icons\\eui-arrow-right", file = "Interface\\Buttons\\UI-SpellbookIcon-NextPage-Up", pushed = "Interface\\Buttons\\UI-SpellbookIcon-NextPage-Down",
-        disabled = "Interface\\Buttons\\UI-SpellbookIcon-NextPage-Disabled" },
-    buttonHighlight = { file = "Interface\\Buttons\\UI-Common-MouseHilight" },
+    barFlat = { file = "Interface\\Buttons\\WHITE8X8" },
+    pagePrev = { file = "Interface\\AddOns\\KlausisLittleHelpers\\Media\\step-prev.png" },
+    pageNext = { file = "Interface\\AddOns\\KlausisLittleHelpers\\Media\\step-next.png" },
     moneyGold = { file = "Interface\\MoneyFrame\\UI-GoldIcon" },
     moneySilver = { file = "Interface\\MoneyFrame\\UI-SilverIcon" },
     moneyCopper = { file = "Interface\\MoneyFrame\\UI-CopperIcon" },
@@ -121,18 +107,16 @@ local function HasAtlas(atlas)
     return api and api.GetAtlasInfo and api.GetAtlasInfo(atlas) and true or false
 end
 
-function Textures.Resolve(name, plain)
+function Textures.Resolve(name)
     local spec = Textures.NAMES[name]
     if not spec then return nil end
     local desaturate = spec.desaturate == true
-    local media = not plain and spec.eui and UI.SkinMedia and UI.SkinMedia(spec.eui .. ".png")
-    if media then return { file = media, desaturate = desaturate } end
     if spec.atlas and HasAtlas(spec.atlas) then
         return { atlas = spec.atlas, desaturate = desaturate, native = spec.atlasNative, dims = spec.atlasDims, glyph = spec.atlasGlyph }
     end
     if spec.file then
         return { file = spec.file, desaturate = desaturate or spec.fileDesaturate == true, coords = spec.coords, glyph = spec.glyph,
-            native = spec.native, rotation = spec.fileRotation, tint = spec.fileTint, pushed = spec.pushed, disabled = spec.disabled }
+            native = spec.native, tint = spec.fileTint }
     end
     return nil
 end
@@ -172,10 +156,6 @@ function Textures.Apply(texture, name)
         texture:SetVertexColor(c[1], c[2], c[3])
         texture.klhTinted = r.tint ~= nil
     end
-    if (r.rotation or texture.klhRotated) and texture.SetRotation then
-        texture:SetRotation(r.rotation or 0)
-        texture.klhRotated = r.rotation ~= nil
-    end
     return true
 end
 
@@ -203,10 +183,6 @@ function Textures.Dot(texture)
     texture:SetVertexColor(1, 1, 1)
     texture.klhTinted = nil
     if texture.SetDesaturated then texture:SetDesaturated(false) end
-    if texture.klhRotated and texture.SetRotation then
-        texture:SetRotation(0)
-        texture.klhRotated = nil
-    end
     texture:SetSize(Textures.DOT, Textures.DOT)
 end
 

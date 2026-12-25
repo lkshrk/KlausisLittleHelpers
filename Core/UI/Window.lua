@@ -27,14 +27,7 @@ end
 
 local function BuildClose(f)
     local hide = function() f:Hide() end
-    if UI.Textures.Resolve("close") then
-        return UI.IconButton(f.titleBar, { icon = "close", size = CLOSE_SIZE, onClick = hide })
-    end
-    local b = CreateFrame("Button", nil, f.titleBar, "UIPanelCloseButtonNoScripts")
-    b:SetSize(CLOSE_SIZE, CLOSE_SIZE)
-    b:SetScript("OnClick", hide)
-    UI.SkinCloseButton(b)
-    return b
+    return UI.IconButton(f.titleBar, { icon = "close", size = CLOSE_SIZE, onClick = hide })
 end
 
 local function Special(name, on)
@@ -58,16 +51,9 @@ function UI.Window(opts)
     f:SetMovable(true)
     f:SetClampedToScreen(true)
     if opts.name and f.SetDontSavePosition then f:SetDontSavePosition(true) end
-    if opts.alpha then
-        f.fill = UI.PanelFill(f, "BACKGROUND", P.bg, opts.alpha)
-        f.fill:SetAllPoints()
-        UI.Border(f, 1, 1, 1, 0.15)
-    else
-        local backdrop = UI.Solid(f, "BACKGROUND", P.bg[1], P.bg[2], P.bg[3], 1)
-        backdrop:SetAllPoints()
-        UI.SkinReplaces(f, backdrop, UI.Border(f, 1, 1, 1, 0.15))
-        UI.SkinWindow(f)
-    end
+    f.fill = UI.Fill(f, "BACKGROUND", "bg", opts.alpha)
+    f.fill:SetAllPoints()
+    UI.Border(f, 1, 1, 1, 0.15)
 
     local titleHeight = opts.titleHeight or TITLE_HEIGHT
     f.titleBar = CreateFrame("Frame", nil, f)
@@ -77,9 +63,9 @@ function UI.Window(opts)
     f.titleBar:SetHeight(titleHeight)
     f.titleBar:EnableMouse(true)
     f.titleBar:RegisterForDrag("LeftButton")
-    local titleFill = UI.PanelFill(f.titleBar, "BACKGROUND", nil, opts.alpha)
+    local titleFill = UI.Fill(f.titleBar, "BACKGROUND", "panel", opts.alpha)
     titleFill:SetAllPoints()
-    local line = UI.Solid(f.titleBar, "BORDER", P.lineSoft[1], P.lineSoft[2], P.lineSoft[3], opts.alpha or 1)
+    local line = UI.Fill(f.titleBar, "BORDER", "lineSoft", opts.alpha)
     line:SetHeight(1)
     line:SetPoint("BOTTOMLEFT", f.titleBar, "BOTTOMLEFT", 0, 0)
     line:SetPoint("BOTTOMRIGHT", f.titleBar, "BOTTOMRIGHT", 0, 0)
@@ -115,7 +101,7 @@ function UI.Window(opts)
     function f:SetGlass(alpha)
         self.fill:SetFillAlpha(alpha)
         titleFill:SetFillAlpha(alpha)
-        line:SetColorTexture(P.lineSoft[1], P.lineSoft[2], P.lineSoft[3], alpha)
+        line:SetFillAlpha(alpha)
     end
     function f:Toggle()
         self:SetShown(not self:IsShown())

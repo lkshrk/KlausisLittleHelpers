@@ -1,11 +1,10 @@
 local Build = setfenv(assert(loadfile(".tools/tests/writs_page_fixture.lua")), getfenv(1))()
 
-for _, skinned in ipairs({ false, true }) do
-    local fx = Build({ atlases = "all", skinned = skinned })
+for _, themed in ipairs({ false, true }) do
+    local fx = Build({ atlases = "all", themed = themed })
     local c, P = fx.win.controls, fx.P
     eq(c.rep.template, "UIMenuButtonStretchTemplate", "the Rep control is a stretch button")
     eq(c.favor.template, "UIMenuButtonStretchTemplate", "so is Favor")
-    eq(fx.ns.UI.IsSkinnedTab(c.rep), false, "neither is an EUI tab")
     eq(c.rep.pressed, true, "the current mode shows pressed")
     eq(c.favor.pressed, false)
     fx.env.Fire(c.favor, "OnClick")

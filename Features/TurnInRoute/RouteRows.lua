@@ -32,8 +32,10 @@ function RR.BlockHeight(steps, zoneOwnLine, quests, hintHeight)
         + (hintHeight > 0 and 2 + hintHeight or 0) + 4
 end
 
+RR.FOOTER_H = 38
+
 function RR.WindowHeight(content, screenHeight)
-    local height, cap = 26 + 4 + content + 4 + 31, math.floor(screenHeight * 0.6)
+    local height, cap = 26 + 4 + content + 4 + RR.FOOTER_H, math.floor(screenHeight * 0.6)
     return math.min(height, cap), height > cap
 end
 

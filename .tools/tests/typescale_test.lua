@@ -1,4 +1,4 @@
-local SKIP = { ["Core/UI/Style.lua"] = true, ["Core/Skin.lua"] = true }
+local SKIP = { ["Core/UI/Style.lua"] = true, ["Core/Theme.lua"] = true }
 local ROLE_NAMES = { title = true, heading = true, body = true, small = true, count = true, plain = true }
 local COLOR_NAMES = { gold = true, white = true, grey = true, green = true, red = true, accent = true, warn = true }
 local FONT_NAME = { "^%a*Font%a*$", "^GameFont%a+$", "^QuestTitleFont$", "^NumberFont%a*$", "^SystemFont%a*$", "^Fancy%a*$", "^QuestFont%a*$" }

@@ -1,5 +1,5 @@
 local Build = setfenv(assert(loadfile(".tools/tests/hub_pages_fixture.lua")), getfenv(1))()
-for _, look in ipairs({ {}, { atlases = "all" }, { skinned = true } }) do
+for _, look in ipairs({ {}, { atlases = "all" }, { themed = true } }) do
     look.empty, look.probe = true, false
     local fx = Build(look)
     local active, toggles = false, 0

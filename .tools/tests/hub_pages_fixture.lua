@@ -2,13 +2,10 @@ local CORE = { "Palette", "Textures", "Style", "IconButton", "ScrollArea", "Prog
     "Grid", "TitleBand", "ColumnHeader", "Panel", "TwoLineRow" }
 
 local function Facade(accent, looks)
-    local function Noop() end
     return {
         GetAccentColor = function() return accent[1], accent[2], accent[3] end,
         GetPanelColor = function() return 0.1, 0.11, 0.12, 0.9 end,
         OnLooksChanged = function(fn) looks[#looks + 1] = fn end,
-        Shell = Noop, Button = Noop, EditBox = Noop, Panel = Noop, Inset = Noop, PageButton = Noop, CloseButton = Noop,
-        ApplyBarFill = Noop,
     }
 end
 
@@ -37,8 +34,8 @@ return function(opts)
     end
     ns = { Data = {} }
     local register
-    if opts.skinned then SetG("EllesmereUI", { RegisterSkin = function(_, fn) register = fn end }) end
-    addon("Core/UI.lua"); addon("Core/Skin.lua")
+    if opts.themed then SetG("EllesmereUI", { RegisterSkin = function(_, fn) register = fn end }) end
+    addon("Core/UI.lua"); addon("Core/Theme.lua")
     for _, f in ipairs(CORE) do addon("Core/UI/" .. f .. ".lua") end
     local settings, charData = {}, {}
     ns.GetSettings = function(key) settings[key] = settings[key] or {}; return settings[key] end
@@ -54,7 +51,7 @@ return function(opts)
         end
     end
     local looks = {}
-    if opts.skinned then register(Facade({ 0.2, 0.4, 0.8 }, looks)) end
+    if opts.themed then register(Facade({ 0.2, 0.4, 0.8 }, looks)) end
     if opts.probe ~= false then hubFx.Probe() end
 
     local long = string.rep("A long line of text that never fits. ", 8)
@@ -83,7 +80,7 @@ return function(opts)
     end
     hubFx.Other()
 
-    fx.ns, fx.env, fx.errors, fx.hubFx, fx.skinned = ns, env, errors, hubFx, opts.skinned == true
+    fx.ns, fx.env, fx.errors, fx.hubFx, fx.themed = ns, env, errors, hubFx, opts.themed == true
     function fx.Done()
         eq(#errors, 0, "hub_pages_fixture: errors under the hub's error handler: " .. tostring(errors[1]))
         for name, v in pairs(saved) do _G[name] = v[1] end

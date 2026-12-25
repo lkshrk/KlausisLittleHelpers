@@ -10,7 +10,7 @@ return {
     repBox = function(o) return o.height == math.ceil(o:GetParent().rep:GetStringHeight()) end,
     loss = function(o) return o.width == 14 and o.height == 14 end,
     settings = function(o) return o.width == 24 and o.height == 24 and o.points[1] ~= nil and o.points[1][1] == "RIGHT" end,
-    close = function(o) return o.template == "UIPanelCloseButtonNoScripts" or (o.SetIconSize ~= nil and o.height == 24) end,
+    close = function(o) return o.SetIconSize ~= nil and o.height == 24 end,
     ["lines[]"] = function(o, L) return o.width == 149 and o.height == L.HEADER_H end,
     railRunning = function(o) return o.width == 149 and o.height == 36 end,
     railMore = function(o, L) return o.width == 149 and o.height == L.HEADER_H end,

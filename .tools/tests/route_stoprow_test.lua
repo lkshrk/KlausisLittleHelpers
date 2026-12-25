@@ -1,6 +1,6 @@
 local F = assert(loadfile(".tools/tests/frames.lua"))()
 local env = F.Install()
-addon("Core/UI.lua"); addon("Core/Skin.lua")
+addon("Core/UI.lua"); addon("Core/Theme.lua")
 for _, f in ipairs({ "Palette", "Textures", "Style", "Grid", "IconButton" }) do addon("Core/UI/" .. f .. ".lua") end
 ns.RouteRows = { Tooltip = function() return {} end }
 addon("Features/TurnInRoute/RouteStopRow.lua")

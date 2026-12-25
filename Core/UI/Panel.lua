@@ -270,7 +270,7 @@ function UI.Panel(page, opts)
     panel.headerHeight = opts.header == false and 0 or L.HEADER_H
     Methods(panel)
 
-    panel.fill = UI.PanelFill(panel, "BACKGROUND", UI.Palette.raise, UI.TILE_ALPHA)
+    panel.fill = UI.Fill(panel, "BACKGROUND", "raise", UI.TILE_ALPHA)
     panel.fill:SetAllPoints(panel)
 
     panel.header = CreateFrame("Frame", nil, panel)

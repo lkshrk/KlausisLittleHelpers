@@ -139,7 +139,7 @@ local function Seeded(fx)
 end
 
 local seeded = false
-for _, run in ipairs({ { name = "plain" }, { name = "skinned", skinned = true } }) do
+for _, run in ipairs({ { name = "plain" }, { name = "themed", themed = true } }) do
     local fx = Build(run)
     local UI, fire = fx.ns.UI, fx.env.Fire
     if not seeded then seeded = true; Seeded(fx) end
@@ -169,7 +169,7 @@ end
 
 local BOOK_PLAIN, BOOK_ITEM, BOOK_TITLE_ONLY = W.Allow(Join({ { "titleHit", "cut panel title" } }, HUB.plain)), W.Allow({}), W.Allow({})
 local BuildBooks = setfenv(assert(loadfile(".tools/tests/books_window_fixture.lua")), getfenv(1))()
-for _, run in ipairs({ { name = "books", atlases = "all" }, { name = "books, skinned", atlases = "none", skinned = true },
+for _, run in ipairs({ { name = "books", atlases = "all" }, { name = "books, themed", atlases = "none", themed = true },
     { name = "books without the planner", atlases = "all", planner = false } }) do
     local fx = BuildBooks(run)
     local UI, fire = fx.ns.UI, fx.env.Fire

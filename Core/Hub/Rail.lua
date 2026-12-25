@@ -75,13 +75,9 @@ local function PaintEntryIcon(icon, entry)
     icon:SetVertexColor(1, 1, 1)
     icon.klhTinted = nil
     icon:SetDesaturated(false)
-    icon:SetRotation(0)
-    icon.klhRotated = nil
     icon:SetTexCoord(0, 1, 0, 1)
-    icon.iconName = nil
     if entry.icon and UI.Textures.Apply(icon, entry.icon) then
         icon:SetSize(UI.Textures.DrawDims(entry.icon, ICON_SIZE))
-        icon.iconName = entry.icon
         icon:Show()
     elseif entry.iconFile then
         icon:SetTexture(entry.iconFile)
@@ -195,10 +191,8 @@ local function SetSection(line, section, current, count)
     local room = line:GetWidth() - TITLE_X - L.LABEL_X
     if section.icon and UI.Textures.Apply(line.icon, section.icon) then
         line.icon:SetSize(UI.Textures.DrawDims(section.icon, ICON_SIZE))
-        line.icon.iconName = section.icon
         line.icon:Show()
     else
-        line.icon.iconName = nil
         line.icon:Hide()
     end
     line.doneIcon:Hide()
@@ -287,19 +281,6 @@ end
 
 local function Repaint(rail)
     UI.PaintRule(rail.rule)
-    for _, line in ipairs(rail.lines) do
-        local name = line.icon.iconName
-        if name and UI.Textures.Apply(line.icon, name) then
-            line.icon:SetSize(UI.Textures.DrawDims(name, ICON_SIZE))
-        end
-        if line.doneIcon:IsShown() then
-            local w, h = UI.Textures.ApplyDone(line.doneIcon, DONE_SIZE)
-            line.doneIcon:SetSize(w, h)
-        end
-    end
-    for _, line in ipairs(rail.runLines) do
-        if line:IsShown() and line.icon.iconName then PaintEntryIcon(line.icon, line.entry) end
-    end
     for _, pool in ipairs({ rail.lines, rail.runLines }) do
         for _, line in ipairs(pool) do Paint(line) end
     end

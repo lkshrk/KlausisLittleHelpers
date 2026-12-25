@@ -105,7 +105,7 @@ local function NewRow(page)
         page.rows[#page.rows + 1] = row
         row:SetHeight(ROW_H)
         row:EnableMouse(true)
-        UI.PanelFill(row, "BACKGROUND", UI.Palette.raise, UI.TILE_ALPHA):SetAllPoints(row)
+        UI.Fill(row, "BACKGROUND", "raise", UI.TILE_ALPHA):SetAllPoints(row)
         row.hl = UI.HoverWash(row, { manual = true })
         row.title = UI.Style.Text(row, "body")
         row.title:SetWordWrap(false)

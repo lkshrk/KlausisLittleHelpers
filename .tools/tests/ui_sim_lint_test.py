@@ -38,6 +38,7 @@ def finds(what, *rows, **more):
 good = (text("Flask of the Titans"), texture("134414"))
 assert problems(*good) == [], problems(*good)
 finds("cut-off text", text("A very long name", width=60, needs=120))
+finds("squashed text", text("A wrapped line", width=8, needs=240))
 finds("text overlap", text("One"), text("Two", x=40))
 finds("outside the window", text("Lost", x=950))
 finds("two parallel lines", texture("line", y=300, width=200, height=1), texture("line", y=305, width=200, height=1))

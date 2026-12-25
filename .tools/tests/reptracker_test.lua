@@ -80,7 +80,7 @@ FrameMethods.RegisterUnitEvent = function(self, event, unit) self.events[event] 
 local questieReady, ensureQuiet, buildCalls, emptyIndex = true, {}, 0, false
 local REPEATABLES = { [576] = { { id = 8466, rep = 50, items = { 21377 } }, { id = 8467, rep = 50, items = { 21377 } } } }
 local FILES = {
-    "Core/Core.lua", "Core/Reputation.lua", "Core/GlobalPatterns.lua", "Core/QuestItemCounts.lua", "Core/UI.lua", "Core/Skin.lua",
+    "Core/Core.lua", "Core/Reputation.lua", "Core/GlobalPatterns.lua", "Core/QuestItemCounts.lua", "Core/UI.lua", "Core/Theme.lua",
     "Core/UI/Palette.lua", "Core/UI/Textures.lua", "Core/UI/Style.lua", "Core/UI/Menu.lua", "Core/UI/ProgressBar.lua",
     "Core/UI/WatcherParts.lua", "Core/UI/Watcher.lua",
     "Features/RepFinder/Data/Factions.lua",

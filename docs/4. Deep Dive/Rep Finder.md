@@ -297,9 +297,9 @@ Mark all (`MapMarks.lua`):
 
 ### Page (`UI/`)
 
-`R.UI.CreatePage(host, width, height)` (`UI/Page.lua`) builds the Reputation page: an unnamed 800x470 frame that fills the hub's page host, in the Dungeon Journal's style (Journeys tab). It is the old window body, with `win.body = win`: no title bar, gear or position of its own; the hub window, title bar, Escape and settings gear are the hub's (see [Core](<Core.md>)), and the hub's gear opens the options. Escape closes the hub from any page, and the Factions button goes back. Hiding the page or switching to a faction page closes an open Show menu.
+`R.UI.CreatePage(host, width, height)` (`UI/Page.lua`) builds the Reputation page: an unnamed 800x470 frame that fills the hub's page host. It is the old window body, with `win.body = win`: no title bar, gear or position of its own; the hub window, title bar, Escape and settings gear are the hub's (see [Core](<Core.md>)), and the hub's gear opens the options. Escape closes the hub from any page, and the Factions button goes back. Hiding the page or switching to a faction page closes an open Show menu.
 
-With EllesmereUI (EUI) loaded the controls are skinned through `Core/Skin.lua` and content stays flat (no bordered panels); otherwise Blizzard atlases are used, each with a plain fallback when the client lacks it. Every Rep Finder control uses `UIMenuButtonStretchTemplate`. `ZoneHeader`, `HideToggle`, `EmptyState` and `MarkButton` moved to `Core/UI/` when the Library Books window needed them. The page uses the core components of `Core/UI/` (see [UI](<UI.md>)).
+With EllesmereUI (EUI) loaded its accent, background colour and font apply through `Core/Theme.lua`; content stays flat (no bordered panels); otherwise KLH draws its own flat look (see [UI](<UI.md>), Look without EllesmereUI). Every Rep Finder control uses `UIMenuButtonStretchTemplate`. `ZoneHeader`, `HideToggle`, `EmptyState` and `MarkButton` moved to `Core/UI/` when the Library Books window needed them. The page uses the core components of `Core/UI/` (see [UI](<UI.md>)).
 
 #### Style (`UI/Style.lua`)
 
@@ -320,14 +320,14 @@ With EllesmereUI (EUI) loaded the controls are skinned through `Core/Skin.lua` a
 | `STATUS_ICON` | 14 | status, loss and rep icons |
 | `SMALL_ICON` | 12 | step, requirement and outside-state icons |
 
-`R.UI.Style` (`S`): the shared text roles, `NORMAL_FONT_COLOR` and friends, `FACTION_BAR_COLORS` by reaction, `GetQuestDifficultyColor`, template buttons, page buttons, and the Journeys divider at `DIVIDER_X` (733 wide), else a flat 1 px rule from `PAD` to the right `PAD`, placed by the divider itself on every looks change. Helpers:
+`R.UI.Style` (`S`): the shared text roles, `NORMAL_FONT_COLOR` and friends, `FACTION_BAR_COLORS` by reaction, `GetQuestDifficultyColor`, template buttons, page buttons, and the divider, a flat 1 px rule from `PAD` to the right `PAD`. Helpers:
 
 - `S.NpcText(npc)` writes every NPC as "Name (Zone)" (Start, End, drop source, the map pin tooltip).
 - `S.EmptyText(groups, fm)`: "All quests completed.", "Only repeatable quests to pick up now." or "Nothing to pick up now.".
 - `R.UI.MarkDone(texture, size)` calls `UI.Textures.ApplyDone`. `R.UI.Plural` calls the core `UI.Plural(n, one, many)`. `UI.Minutes(minutes)` writes "N min" under 60, else "<h>h <mm>m", zero-padded (the Route cell adds " left", the Route running entry shows it as its value).
 - `S.SEP` falls through to `UI.Style.SEP`, the middle dot separator.
 - `S.ButtonFace` is the core `UI.Style.ButtonFace`, reached through the feature Style's fallthrough (the mark control and the Hide completed toggle). `UI.Style.Button`'s `SetActive(false)` dims that face to `UI.DISABLED_ALPHA`, so no caller dims its own icons.
-- `S.PaintRule(tex)` (= `UI.PaintRule`) paints every Rep Finder rule (divider, `ZoneHeader` rule, detail rule) with `UI.RuleColor()`: the accent at `UI.RULE_ALPHA` while skinned, else the palette line.
+- `S.PaintRule(tex)` (= `UI.PaintRule`) paints every Rep Finder rule (divider, `ZoneHeader` rule, detail rule) with `UI.RuleColor()`: the accent at `UI.RULE_ALPHA` with EUI, else the palette line.
 - `R.UI.QuestLevel`: the quest level when it is a number above 0, else the required level; rows, steps and the detail all use it.
 
 #### Shared frame (`TopFrame.lua`, `PageActions.lua`)
@@ -352,31 +352,31 @@ The list from `L.OverviewLayout`:
 
 **`FactionRow.lua`** (`R.UI.FactionRow`, the 384x26 overview row):
 
-- A flat tile (`UI.PanelFill`, never `UI.SkinPanel`, which would fade its regions), with everything but the star on `row.content`, so dimming and EUI skins never reach the star.
+- A flat tile (`UI.Fill`), with everything but the star on `row.content`, so dimming never reaches the star.
 - A 20 px masked icon (desaturated for an undiscovered faction), the gold name (176 px, the longest name in the game font), the standing name at x 210 over a 56x6 standing bar (fill and track in the standing colour, the fill repainted on EUI looks changes).
 - Then fixed status columns. `row.state` is `exalted`, `none`, `nodata`, `available`, `done`, `repeatable`, `progress` or `locked`, in that priority: something to pick up beats in progress. `repeatable` = only repeatables can be picked up now (`fm.repeatableNow`; tooltip "Only repeatable quests to pick up now.", no rep). The state draws a 14 px status icon centred at x 277 (`row.statusIcon.iconName`: `questAvailable`, `questRepeatableNow`, `questInProgress`, `lockQuest`, or the done check from `R.UI.MarkDone`), or a body grey "-" for `none`/`nodata`. The count sits at x 287 (available, repeatable or in-log quests). At right -26 sits the rep now (`fm.repNow`), or the 12 px clock marker when the upcoming text applies (nothing, repeatables included, to pick up) and quest data is available.
 - Exalted dims `row.content` to `UI.IDLE_ALPHA`.
 - Tooltip: the name, the faction `note`, the upcoming text, one line saying what the state means ("N quests to pick up now", "N quests in progress", "Not available yet: needs a higher level, more standing or an earlier quest."), and "Not met yet" for an undiscovered faction. The state line is white for a state with something to do (`available`, `progress`, `repeatable`) and grey for every other state and for "Not met yet". An `available` or `repeatable` row with quests in progress adds a "N quests in progress" line.
-- A 16 px star (`star`/`starEmpty`: EUI's star glyphs while skinned, gold when starred, else the Blizzard atlases at 16x14; never accent-tinted, hover included: while skinned the star's hover colour is gold) at `UI.IDLE_ALPHA` unless starred. It calls `onStar` and never opens the faction. Tooltip: gold "Add to favourites"/"Remove from favourites" and the faction name in grey. Without any star texture an 8 px gold square stands in, filled when starred.
+- A 16 px star (`star`/`starEmpty`; gold when starred and on hover, never the accent) at `UI.IDLE_ALPHA` unless starred. It calls `onStar` and never opens the faction. Tooltip: gold "Add to favourites"/"Remove from favourites" and the faction name in grey.
 
-**`SearchBox.lua`** (`R.UI.SearchBox`): a `Layout.BAR_WIDTH` (180) x 22 host button skinned as a button (`UI.SkinButton`, the template caps in `UI.SkinReplaces`) holding a `SearchBoxTemplate` edit box (`host.box`, inset 6/2/1) with its magnifier, clear button and the `Instructions` placeholder "Search factions", both at `body`.
+**`SearchBox.lua`** (`R.UI.SearchBox`): a `Layout.BAR_WIDTH` (180) x 22 host button (`UI.FlatButton`, the template caps hidden) holding a `SearchBoxTemplate` edit box (`host.box`, inset 6/2/1) with its magnifier, clear button and the `Instructions` placeholder "Search factions", both at `body`.
 
 - The template's scripts are hooked, never replaced: `onChange` runs on every typed change, Escape clears a non-empty box and searches again, the clear button searches again when the box had text.
 - `host:Sync(text)` follows the view's search without eating a trailing space.
-- The box locks the host's highlight on OnEnter and unlocks it on OnLeave, so EUI's button hover covers the field.
+- The box locks the host's highlight on OnEnter and unlocks it on OnLeave, so the button hover covers the field.
 
 **`FilterButton.lua`** (`R.UI.FilterButton(parent, handlers)`): a thin wrapper of the shared `UI.FilterButton` (`Core/UI/FilterButton.lua`): the "Show: <filter>" button, fixed at `Layout.BAR_WIDTH` like the search box beside it, `b:SetState(filterKey)`, and its `UI.DropdownMenu` of All, Discovered and To pick up now. Its entries come from `L.OVERVIEW_FILTERS`. It has one width, 150 to 220 px, fitting the widest "Show: <filter>" label plus padding, so it never changes with the state. That width is measured on a hidden font string `b.measure` given the label's own font (`UI.Style.MatchFont`, again on each fit and looks change), never on the shown label. The label is centre-justified and centred, truncating inside the button. Tooltip: gold "Show", the filter in grey (it names only the filter).
 
 **Hide completed** (`UI.HideToggle(parent, { title, shownText, hiddenText, onToggle })`, `Core/UI/HideToggle.lua`, shared): the Rep Finder passes "Hide completed" and its two factions lines, and `onToggle` calls `onHideFinished`.
 
 - A 22 px stretch button like the mark control, with no label. Its icon carries the state like the star and the chain icon, and it is never pressed (pressed means the current view).
-- An open eye (`completedShown`: EUI `icons\eui-visible`, else the `socialqueuing-icon-eye` atlas, 24x25) at `UI.IDLE_ALPHA` while completed factions show, and a crossed-out eye (`completedHidden`: EUI `icons\eui-invisible`, else `transmog-icon-hidden`, 36x30) at 1 while they hide, drawn through `UI.Textures.DrawDims(name, 14)` on a `UI.Style.ButtonFace` child frame. With neither (no EUI, no atlas, and the Forever client has no eye file) a plain 6 px dot at the same alphas, never the done check.
+- An open eye (`completedShown`) at `UI.IDLE_ALPHA` while completed factions show, and a crossed-out eye (`completedHidden`) at 1 while they hide, 14 px on a `UI.Style.ButtonFace` child frame. Never the done check.
 - `t:SetState(on)`, `t.on`. Tooltip: gold "Hide completed" and the grey "Exalted and completed factions are shown." or "... are hidden.". A click calls `onToggle`.
 
 #### Faction page (`FactionPage.lua`, `Crest.lua`, `EmptyState`)
 
 - The nav row: arrows, Factions, Quests and Rewards. The Quests and Rewards view buttons are stretch buttons like Factions, the current view pressed, not EUI tabs, both `Layout.VIEW_WIDTH` 88 px wide like the Plan writs button beside them, at the nav row's `NAV_TOP` like Factions and the arrows.
-- The header: the crest, name, home and the 335x18 standing bar, its fill always in the standing colour like its track and the crest (repainted on EUI looks changes, which recolour skinned fills), never a bordered panel. The faction `note` sits right under the bar (no "Next:" label), in full on hover only when cut. An announced `upcoming` text shows under the home line in small white after a 12 px `upcoming` clock (gold square fallback), in full on hover when cut.
+- The header: the crest, name, home and the 335x18 standing bar, its fill always in the standing colour like its track and the crest, never a bordered panel. The faction `note` sits right under the bar (no "Next:" label), in full on hover only when cut. An announced `upcoming` text shows under the home line in small white after a 12 px `upcoming` clock (gold square fallback), in full on hover when cut.
 - `Crest.lua`: the 60 px ring with a standing `Cooldown` swipe in the standing colour around a 40 px masked icon; no completed state.
 - A faction that lists nothing (no zones, repeatables or later quests) hides the list and the detail pane and shows `UI.EmptyState` centred in the content area (`page.emptyArea`), with no line (the header carries the upcoming text). Heading: `noQuests` first, then `questsUnavailable` (the overview row's priority): "No reputation quests in WoW Forever." for `noQuests`, else the `questsUnavailable` text, else `S.EmptyText`.
 - With only repeatable or later quests the list starts with the one-line `S.EmptyText` in small grey at x 10.
@@ -392,7 +392,7 @@ The list from `L.OverviewLayout`:
 
 **Mark control** (`UI.MarkButton(parent, { state = fn -> active, line, count; onClick })`, `Core/UI/MarkButton.lua`; `:Refresh()` repaints count and state):
 
-- A 52 px stretch button with no label: the `mapPin` at 14 (else a plain dot) and the target count in small white, centred together on a fixed two-digit slot width measured on a hidden "00" string (`b.measure`). The count keeps its own width, so three digits are never cut, and the pin never moves when the count changes. Both sit on a child frame so EUI restrips keep them, dimmed to `UI.DISABLED_ALPHA` while inactive.
+- A 52 px stretch button with no label: the `mapPin` at 14 and the target count in small white, centred together on a fixed two-digit slot width measured on a hidden "00" string (`b.measure`). The count keeps its own width, so three digits are never cut, and the pin never moves when the count changes. Both sit on a child frame so EUI restrips keep them, dimmed to `UI.DISABLED_ALPHA` while inactive.
 - Mark only: never pressed, its count always shown, and a click only marks.
 - Active while some target is not yet a waypoint. Else inactive with a reason: `Wp.ManyMarksReason()` while the resolved provider has no `marks` ("Install TomTom to mark many places.", "<provider> shows one waypoint at a time. Choose TomTom in the General settings.", "Update TomTom to 4.4.0 or newer."), "Every NPC is already marked.", "No map location known." when there are quests to pick up but no target has a map point (the count `R.MarkTargets` returns second), else "No quests to pick up now.".
 - Tooltip: gold "Mark all on the map", then in grey the count ("N NPCs to mark": targets without a waypoint, givers and drop NPCs together) or the reason. While `InCombatLockdown()` the active control adds "Runs after combat.".
@@ -411,14 +411,14 @@ The list from `L.OverviewLayout`:
 
 **`ZoneHeader`** (`UI.ZoneHeader`, `Core/UI/ZoneHeader.lua`): 26 px headers.
 
-- The `options_listexpand` 3-slice in the Blizzard look; with EUI or without the atlases a flat header, no fill or border, with a 1 px rule at the bottom (`S.PaintRule`). Repainted through `UI.OnLooksChanged`.
-- A 12 px fold arrow (`foldOpen`/`foldClosed`: EUI's down and right arrows while skinned, else the `ChatFrameExpandArrow` triangle, rotated down when open). Never +/- text, which read like the rows' n/a dash.
+- A flat header, no fill or border, with a 1 px rule at the bottom (`S.PaintRule`). Repainted through `UI.OnLooksChanged`.
+- A 12 px fold arrow (`foldOpen`/`foldClosed`). Never +/- text, which read like the rows' n/a dash.
 - `SetStatus(name)` shows a 14 px icon 6 px after the count: `done` for the done check or a texture name such as `lockQuest`; nil hides it.
 - `SetLocked` = not collapsible: no fold arrow, disabled.
 
 #### Detail (`DetailPage.lua`, `DetailBody.lua`, `DetailMapButton.lua`, `ItemEntry.lua`)
 
-**`DetailPage.lua`**: hidden while no quest is selected, so it has no empty text. One flat tile like the overview rows: a plain frame with `UI.PanelFill` in the raise colour at 0.6, no inset art and no EUI panel border.
+**`DetailPage.lua`**: hidden while no quest is selected, so it has no empty text. One flat tile like the overview rows: a plain frame with `UI.Fill` in the `raise` shade at `UI.TILE_ALPHA`, no border.
 
 - The state icon (`R.UI.QuestIcon`, at 16 before the title; hovering the title names the quest and its state in words), the title in the row's difficulty colour (`R.UI.QuestLevel`), the quest's own rep with the loss icon at the right edge (never a chain sum; the chain shows only in the list), "Level N" in white and the zone (no state words; the title tooltip adds them in grey when the title or the meta is cut). The title leaves room for the pin and the loss icon.
 - A reputation line's faction name shows in a tooltip when cut.
@@ -431,7 +431,7 @@ The list from `L.OverviewLayout`:
 - Notes adds the source line "Dropped by <NPC> (<zone>)" or "Contained in <object>", with "and N others", or "Drops in <place>" for a place source.
 - Requirement lines: a prerequisite outside the faction's quest set says its state on its "Complete <quest>" line. Its `stateText` is drawn as a 12 px (`SMALL_ICON`) state icon at the line end (`line.outsideIcon`: `questAvailable`, `questInProgress`; none for `unavailable`, whose line lock already says it), its tooltip the words; `RequirementLine:SetEndRoom` keeps the text clear of it. When it is available now and `R.CanShowPrereqOnMap` finds a map point, a click on the line marks its giver (`R.ShowPrereqOnMap`; hover: gold "Mark on the map" and the giver as "Name (Zone)" in grey).
 
-**`DetailMapButton.lua`** (`R.UI.DetailMapButton`): the map pin, a 20 px `UI.IconButton` with the `mapPin` texture (EUI's `icons\coordinates` while skinned, else the `Waypoint-MapPin-Untracked` atlas, native 30, else a plain dot) immediately after the quest title, idle-dimmed.
+**`DetailMapButton.lua`** (`R.UI.DetailMapButton`): the map pin, a 20 px `UI.IconButton` with the `mapPin` texture immediately after the quest title, idle-dimmed.
 
 - Disabled only when `R.CanShowOnMap` is false. `R.ShowOnMap` shows one point through whatever provider is chosen, as the prerequisite line does; only Mark all needs a `marks` provider, and with no provider at all nothing is marked, which the tooltip says.
 - Tooltip: gold "Mark on the map", then in grey the reason an action is unavailable, or the target as "Name (Zone)", with ", N min away" for a giver or drop NPC not in progress. "No map location known." when there is no target NPC, or it has no map the client knows and no entrance. While `InCombatLockdown()` an active pin adds the grey line "Runs after combat.", as the active mark control does.
@@ -439,7 +439,7 @@ The list from `L.OverviewLayout`:
 **`ItemEntry.lua`** (`R.UI.ItemEntry`): the 147x41 large item button with the shared hover wash.
 
 - A 39 px icon with the count of what the player has: "have/need" with a `need` field (from `QIC.Need` in `R.Record`), red while short; else "have/?" with the "?" in the grey Style colour, and the item tooltip adds the grey line "Amount shown once the quest is in your log or you talk to its quest giver.".
-- The quest frame's name frame art, or while skinned a flat `UI.PanelFill` in the raise colour, never a bordered EUI panel.
+- A flat `UI.Fill` in the `raise` shade behind the name, without a border.
 
 #### Rewards (`RewardsPage.lua`, `RewardQuest.lua`, `Vendors.lua`, `VendorLine.lua`)
 
@@ -452,7 +452,7 @@ The list from `L.OverviewLayout`:
 
 ## Dependencies
 
-- Internal: `ns.UI` and `Core/UI/` components, `ns.Waypoints`, `Core/Skin.lua`, `ns.RoutePlanner.TravelTimes` and `RP.AddSources`, `ns.QuestItemCounts`, `ns.Plain`, `ns.Reputation`, `ns.GetSettings`, `ns.CharData`, `ns.RegisterSlashCommand`, `Bindings.xml`.
+- Internal: `ns.UI` and `Core/UI/` components, `ns.Waypoints`, `Core/Theme.lua`, `ns.RoutePlanner.TravelTimes` and `RP.AddSources`, `ns.QuestItemCounts`, `ns.Plain`, `ns.Reputation`, `ns.GetSettings`, `ns.CharData`, `ns.RegisterSlashCommand`, `Bindings.xml`.
 - External: Questie (optional: `QuestieDB`, `ZoneDB`, `DistanceUtils`, `QuestieProfessions`), BtWQuests (optional, read in `pcall`, never loaded by KLH), the waypoint providers through `ns.Waypoints`, WoW quest, reputation, item, currency, map and calendar APIs.
 
 ## Testing

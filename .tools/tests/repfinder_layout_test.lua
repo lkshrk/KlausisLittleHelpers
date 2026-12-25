@@ -1,6 +1,6 @@
 local F = assert(loadfile(".tools/tests/frames.lua"))()
 local env = F.Install()
-addon("Core/UI.lua"); addon("Core/Skin.lua")
+addon("Core/UI.lua"); addon("Core/Theme.lua")
 for _, f in ipairs({ "Palette", "Textures", "Style", "FilterButton", "SearchBox", "ZoneHeader", "HideToggle", "EmptyState", "MarkButton", "IconButton", "ScrollArea", "Section", "RequirementLine" }) do addon("Core/UI/" .. f .. ".lua") end
 addon("Core/Reputation.lua"); addon("Features/RepFinder/Logic/Standing.lua"); addon("Features/RepFinder/Logic/Grouping.lua"); addon("Features/RepFinder/State.lua")
 addon("Core/Waypoints.lua"); addon("Core/Guidance/TomTom.lua"); addon("Features/RepFinder/Map.lua"); addon("Features/RepFinder/Vendors.lua"); addon("Features/RepFinder/RewardItems.lua"); addon("Features/RepFinder/MapMarks.lua"); setfenv(assert(loadfile(".tools/tests/repfinder_givers_load.lua")), getfenv(1))()
@@ -106,7 +106,6 @@ eq(anchor(overview.shelfHeader.label, "LEFT")[4], 10, "shelf label at x 10 like 
 eq(overview.shelfHeader.height, 26, "shelf header as tall as the kind headers")
 local gridX = anchor(overview.grid, "TOPLEFT")[4]
 local rowsCenter = gridX + (overview.rows[1].width * 2 + 4) / 2
-ok(math.abs(Lay.DIVIDER_X + Lay.DIVIDER_W / 2 - 400) <= 0.5, "the ornament is centred on the rows too")
 ok(math.abs(rowsCenter - 400) <= 0.5, "the rows are centred in the window")
 eq(gridX, Lay.PAD, "one content edge: the grid starts at PAD"); eq(overview.rows[1].width, 384, "two 384 px columns fill PAD..800-PAD")
 eq(anchor(overview.grid, "BOTTOMRIGHT")[4], -(Lay.PAD - overview.grid.gutter), "the content ends at 800-PAD; the scroll thumb sits in the margin")

@@ -1,6 +1,6 @@
 local F = assert(loadfile(".tools/tests/frames.lua"))()
 local env = F.Install()
-addon("Core/Reputation.lua"); addon("Core/UI.lua"); addon("Core/Skin.lua")
+addon("Core/Reputation.lua"); addon("Core/UI.lua"); addon("Core/Theme.lua")
 for _, f in ipairs({ "Palette", "Textures", "Style", "SearchBox" }) do addon("Core/UI/" .. f .. ".lua") end
 addon("Features/RepFinder/Logic/Grouping.lua"); addon("Features/RepFinder/State.lua")
 for _, f in ipairs({ "Style", "SearchBox" }) do addon("Features/RepFinder/UI/" .. f .. ".lua") end
@@ -39,16 +39,8 @@ host:Sync("Arg"); eq(box.text, "Arg", "Sync sets the text")
 box:SetText("Arg "); host:Sync("Arg"); eq(box.text, "Arg ", "Sync keeps a trailing space")
 host:Sync(nil); eq(box.text, "", "and clears")
 
-local register
-_G.EllesmereUI = { RegisterSkin = function(_, fn) register = fn end }
-addon("Core/Skin.lua")
-local skinnedBox = ns.RepFinder.UI.SearchBox(UIParent, function() end)
-local boxes, buttons = {}, {}
-register({ EditBox = function(f) boxes[f] = true end, Button = function(f) buttons[f] = true end, Panel = function() end })
-ok(buttons[skinnedBox], "EUI skins the search host as a button"); eq(boxes[skinnedBox.box], nil, "never as an edit box")
-local sb = skinnedBox.box
+local sb = ns.RepFinder.UI.SearchBox(UIParent, function() end).box
 eq(sb.Left.shown, false); eq(sb.Middle.shown, false); eq(sb.Right.shown, false, "template caps hide")
 eq(sb.searchIcon.shown, true, "the magnifier stays"); eq(sb.clearButton:GetParent(), sb)
-_G.EllesmereUI = nil
 
 env.Restore()

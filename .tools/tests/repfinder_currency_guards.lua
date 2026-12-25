@@ -1,6 +1,6 @@
 -- Runs in the calling test's environment (setfenv): ok, eq and CreateFrame are that file's.
 local RUNS = {
-    { name = "all atlases", atlases = "all" }, { name = "no atlases", atlases = "none" }, { name = "skinned", skinned = true },
+    { name = "all atlases", atlases = "all" }, { name = "no atlases", atlases = "none" }, { name = "themed", themed = true },
 }
 
 local function Each(c, fn)

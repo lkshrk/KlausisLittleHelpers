@@ -3,7 +3,7 @@ local env = F.Install()
 _G.UISpecialFrames = {}
 _G.UIParent.GetEffectiveScale = function() return 1 end
 ns.ID = "KlausisLittleHelpers"
-addon("Core/UI.lua"); addon("Core/Skin.lua")
+addon("Core/UI.lua"); addon("Core/Theme.lua")
 for _, f in ipairs({ "Palette", "Style" }) do addon("Core/UI/" .. f .. ".lua") end
 for _, f in ipairs({ "Data", "Logic", "Game", "Pick", "Button" }) do addon("Features/ConjuredTrade/ConjuredTrade" .. f .. ".lua") end
 

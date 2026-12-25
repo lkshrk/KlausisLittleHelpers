@@ -1,6 +1,6 @@
 local F = assert(loadfile(".tools/tests/frames.lua"))()
 local env = F.Install()
-addon("Core/UI.lua"); addon("Core/Skin.lua")
+addon("Core/UI.lua"); addon("Core/Theme.lua")
 for _, f in ipairs({ "Palette", "Textures", "Style", "FilterButton", "Menu" }) do addon("Core/UI/" .. f .. ".lua") end
 local UI = ns.UI
 local function Anchor(f, point) for _, pt in ipairs(f.points) do if pt[1] == point then return pt end end end
@@ -27,7 +27,7 @@ eq(width, 5 * #"Profession: Mine" + 24 + 16, "as wide as its widest choice, the 
 b:SetState("mine"); eq(b.text, "Profession: Mine"); eq(b:GetWidth(), width, "one width for every choice")
 b:SetState(165); eq(b.text, "Leatherworking", "a choice may name the whole button"); eq(b:GetWidth(), width)
 b:SetState("gone"); eq(b.filterKey, "mine", "an unknown key falls back to the first choice")
-ok(b.arrow:IsShown(), "without the atlas the arrow draws from its file")
+ok(b.arrow:IsShown(), "the arrow draws from our own file")
 local label = b:GetFontString()
 eq(Anchor(label, "CENTER")[4], -8, "the label is centred in the room left of the arrow"); ok(label.width <= width - 24 - 16)
 eq(Anchor(b.arrow, "RIGHT")[4], -12)
@@ -36,8 +36,8 @@ for _, spec in pairs(UI.Textures.NAMES) do
     if spec.atlas then env.atlases[spec.atlas] = { file = "atlasfile", leftTexCoord = 0, rightTexCoord = 1, topTexCoord = 0, bottomTexCoord = 1 } end
 end
 b:SetState("all")
-ok(b.arrow:IsShown(), "the arrow at the right"); eq(b.arrow.file or b.arrow.texture, "Interface\\ChatFrame\\ChatFrameExpandArrow"); ok(b.arrow.klhRotated, "pointing down, where the menu opens"); eq(b.arrow:GetAlpha(), UI.IDLE_ALPHA); ok(b.arrow:GetWidth() <= 12)
-ok(b.arrow:GetParent() == b.faceFrame, "on the button's face, so a restrip keeps it")
+ok(b.arrow:IsShown(), "the arrow at the right"); eq(b.arrow.file, "Interface\\AddOns\\KlausisLittleHelpers\\Media\\chevron-down.png", "pointing down, where the menu opens"); eq(b.arrow:GetAlpha(), UI.IDLE_ALPHA); ok(b.arrow:GetWidth() <= 12)
+ok(b.arrow:GetParent() == b.faceFrame, "on the button's face, above its own art")
 
 env.Fire(b, "OnClick")
 local items = menus[1].items

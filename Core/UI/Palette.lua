@@ -13,6 +13,7 @@ UI.Palette = {
     panel = { UI.Hex("#13171d") },
     raise = { UI.Hex("#181d25") },
     line = { UI.Hex("#262d38") },
+    edge = { UI.Hex("#38414f") },
     lineSoft = { UI.Hex("#1c222b") },
     text = { UI.Hex("#e7eaef") },
     text2 = { UI.Hex("#a2abb8") },

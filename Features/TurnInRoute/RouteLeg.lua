@@ -19,14 +19,18 @@ local function texture(parent, name, size, x, y)
     UI.Textures.Apply(t, name)
     return t
 end
+local function PaintFill(fill, current)
+    local r, g, b = 1, 1, 1
+    if current then r, g, b = UI.Accent() end
+    fill:SetColorTexture(r, g, b, current and UI.SELECTED_ALPHA or UI.HOVER_ALPHA)
+    fill:SetShown(current)
+end
 function RW.Leg(parent, handlers)
     local b = CreateFrame('Button', nil, parent)
     b.steps, b.quests = {}, {}
-    b.hl = b:CreateTexture(nil, 'BACKGROUND')
-    b.hl:SetTexture('Interface\\QuestFrame\\UI-QuestLogTitleHighlight')
-    b.hl:SetBlendMode('ADD'); b.hl:SetVertexColor(1, 0.82, 0, 0.8)
+    b.hl = UI.Solid(b, 'BACKGROUND', 1, 1, 1, UI.HOVER_ALPHA)
     b.hl:SetPoint('TOPLEFT', b, 'TOPLEFT', 0, -1); b.hl:SetPoint('BOTTOMRIGHT', b, 'BOTTOMRIGHT', 0, 0)
-    b.divider = UI.Solid(b, 'BORDER', unpack(UI.Palette.lineSoft))
+    b.divider = UI.Fill(b, 'BORDER', 'lineSoft')
     b.divider:SetHeight(1); b.divider:SetPoint('TOPLEFT', b, 'TOPLEFT', 8, 0); b.divider:SetPoint('TOPRIGHT', b, 'TOPRIGHT', -8, 0)
     b.stopIcon = texture(b, 'questActive', 16, 8, 0)
     b.number = font(b, 'body', 'gold')
@@ -46,14 +50,14 @@ function RW.Leg(parent, handlers)
             UI.ShowLinesTooltip(self, { { left = stop.name, gold = true }, { left = stop.zone }, { left = 'Done.', grey = true } })
             return
         end
-        if not self.current then self.hl:SetAlpha(0.4); self.hl:Show() end
+        if not self.current then self.hl:Show() end
         UI.ShowLinesTooltip(self, RR.Tooltip(self.leg, self.opts))
     end)
     b:SetScript('OnLeave', function(self) if not self.current then self.hl:Hide() end; UI.HideTooltip() end)
     function b:Update(v, width, opts)
         self.leg, self.current, self.opts, self.done = v.leg, v.current, opts or {}, v.done == true
         self:SetAlpha(self.done and UI.IDLE_ALPHA or 1)
-        self:SetWidth(width); self.hl:SetAlpha(0.8); self.hl:SetShown(v.current)
+        self:SetWidth(width); PaintFill(self.hl, v.current)
         self.divider:SetShown(not opts.first)
         local y, markY = 4, nil
         for i, step in ipairs(v.steps) do

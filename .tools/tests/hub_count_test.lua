@@ -4,7 +4,7 @@ local errors = {}
 _G.geterrorhandler = function() return function(e) errors[#errors + 1] = tostring(e) end end
 _G.UISpecialFrames = {}
 ns.LABEL = "Klausi's Little Helpers"
-addon("Core/UI.lua"); addon("Core/Skin.lua")
+addon("Core/UI.lua"); addon("Core/Theme.lua")
 for _, f in ipairs({ "Palette", "Textures", "Style", "IconButton", "ScrollArea", "ZoneHeader", "EmptyState", "Window" }) do addon("Core/UI/" .. f .. ".lua") end
 local HF = setfenv(assert(loadfile(".tools/tests/hub_fixture.lua")), getfenv(1))()
 local fx = HF.Install({ noHelpers = true })

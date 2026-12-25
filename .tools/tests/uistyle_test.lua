@@ -2,7 +2,7 @@ local F = assert(loadfile(".tools/tests/frames.lua"))()
 local env = F.Install()
 local register
 _G.EllesmereUI = { RegisterSkin = function(_, callback) register = callback end }
-addon("Core/Reputation.lua"); addon("Core/UI.lua"); addon("Core/Skin.lua")
+addon("Core/Reputation.lua"); addon("Core/UI.lua"); addon("Core/Theme.lua")
 for _, f in ipairs({ "Palette", "Textures", "Style" }) do addon("Core/UI/" .. f .. ".lua") end
 addon("Features/RepFinder/UI/Style.lua")
 local S = ns.UI.Style
@@ -55,13 +55,13 @@ end
 do
     local swapped, saved, locale = {}, _G.STANDARD_TEXT_FONT, _G.GetLocale
     _G.STANDARD_TEXT_FONT = "Fonts\\Swapped.ttf"
-    local skinFont = ns.UI.SkinFont
-    ns.UI.SkinFont = function(fs) swapped[fs] = true end
+    local skinFont = ns.UI.ThemeFont
+    ns.UI.ThemeFont = function(fs) swapped[fs] = true end
     local plain = S.Text(UIParent, "plain")
-    eq(plain.font[1], "Fonts\\FRIZQT__.TTF", "plain keeps the game's font when an addon replaces it"); eq(plain.font[2], 12); eq(swapped[plain], nil, "and is not skinned")
+    eq(plain.font[1], "Fonts\\FRIZQT__.TTF", "plain keeps the game's font when an addon replaces it"); eq(plain.font[2], 12); eq(swapped[plain], nil, "and is not themed")
     _G.GetLocale = function() return "ruRU" end
     eq(S.Text(UIParent, "plain").font[1], "Fonts\\Swapped.ttf", "another script takes the client's choice")
-    ns.UI.SkinFont, _G.STANDARD_TEXT_FONT, _G.GetLocale = skinFont, saved, locale
+    ns.UI.ThemeFont, _G.STANDARD_TEXT_FONT, _G.GetLocale = skinFont, saved, locale
 end
 local title = S.Text(UIParent, "title")
 eq(title.layer, "OVERLAY"); eq(title.justifyH, "LEFT")

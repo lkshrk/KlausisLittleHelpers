@@ -32,8 +32,8 @@ Core\Reputation.lua
 Core\GlobalPatterns.lua
 Core\QuestItemCounts.lua [AllowLoadGameType camelot]
 Core\UI.lua
-Core\Skin.lua
 Core\UI\Palette.lua
+Core\Theme.lua
 Core\UI\Textures.lua
 Core\UI\Style.lua
 Core\UI\SearchBox.lua

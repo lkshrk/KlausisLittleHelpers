@@ -106,7 +106,6 @@ local function Bar(row, content)
     row.barBg = bar:CreateTexture(nil, "BACKGROUND")
     row.barBg:SetAllPoints()
     row.bar = bar
-    UI.SkinBarFill(bar, true)
 end
 
 local function Texts(row, content)
@@ -191,10 +190,9 @@ R.UI.FACTION_ROW_H = HEIGHT
 
 function R.UI.FactionRow(parent, handlers)
     handlers = handlers or {}
-    local P = UI.Palette
     local row = CreateFrame("Button", nil, parent)
     row:SetSize(WIDTH, HEIGHT)
-    row.bg = UI.PanelFill(row, "BACKGROUND", { P.raise[1], P.raise[2], P.raise[3], UI.TILE_ALPHA })
+    row.bg = UI.Fill(row, "BACKGROUND", "raise", UI.TILE_ALPHA)
     row.bg:SetAllPoints()
     UI.HoverWash(row)
     local content = CreateFrame("Frame", nil, row)
@@ -224,7 +222,6 @@ function R.UI.FactionRow(parent, handlers)
             self.standing:SetTextColor(r, g, b, 1)
         end
         self.bar:SetValue(st.capped and 1 or ((st.max or 0) > 0 and (st.cur or 0) / st.max or 0))
-        self.barColor = { r, g, b }
         self.bar:SetStatusBarColor(r, g, b, 1)
         self.barBg:SetColorTexture(r, g, b, UI.TRACK_ALPHA)
         self.state = State(fm)
@@ -242,13 +239,6 @@ function R.UI.FactionRow(parent, handlers)
         self.name:SetWidth(NAME_W - self.shift)
         PlaceColumns(self)
     end
-
-    function row:OnLooksChanged()
-        if self.fm then R.UI.SetFavouriteStar(self, self.starred) end
-        local c = self.barColor
-        if c then self.bar:SetStatusBarColor(c[1], c[2], c[3], 1) end
-    end
-    UI.OnLooksChanged(row)
 
     row:SetScript("OnEnter", function(self)
         self.hover = true

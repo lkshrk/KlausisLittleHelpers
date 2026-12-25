@@ -4,13 +4,10 @@ local CORE = { "Palette", "Textures", "Style", "IconButton", "ScrollArea", "Menu
 local FEATURE = { "Data/Books", "Logic", "Route", "UI/Header", "UI/BookRow", "UI/HintBlock", "UI/Page", "Books" }
 
 local function Facade(accent, looks)
-    local function Noop() end
     return {
         GetAccentColor = function() return accent[1], accent[2], accent[3] end,
         GetPanelColor = function() return 0.1, 0.11, 0.12, 0.9 end,
         OnLooksChanged = function(fn) looks[#looks + 1] = fn end,
-        Shell = Noop, Button = Noop, EditBox = Noop, Panel = Noop, Inset = Noop, PageButton = Noop, CloseButton = Noop,
-        ApplyBarFill = Noop,
     }
 end
 
@@ -27,7 +24,7 @@ return function(opts)
     end
     ns = { Data = {} }
     local register
-    if opts.skinned then SetG("EllesmereUI", { RegisterSkin = function(_, fn) register = fn end }) end
+    if opts.themed then SetG("EllesmereUI", { RegisterSkin = function(_, fn) register = fn end }) end
 
     local game = { completed = {}, inLog = {}, complete = {}, counts = {}, names = {}, unknownMaps = {}, level = 60,
         mapID = not opts.noContinent and (opts.mapID or 1413) or nil, inInstance = opts.inInstance == true }
@@ -61,7 +58,7 @@ return function(opts)
         SetG("TomTom", nil)
     end
 
-    addon("Core/UI.lua"); addon("Core/Skin.lua")
+    addon("Core/UI.lua"); addon("Core/Theme.lua")
     for _, f in ipairs(CORE) do addon("Core/UI/" .. f .. ".lua") end
     addon("Core/Waypoints.lua"); addon("Core/Guidance/TomTom.lua"); addon("Core/Guidance/Game.lua")
     if opts.atlases == "all" then
@@ -91,7 +88,7 @@ return function(opts)
     end }
     for _, f in ipairs(FEATURE) do addon("Features/Books/" .. f .. ".lua") end
     local looks = {}
-    if opts.skinned then register(Facade({ 0.2, 0.4, 0.8 }, looks)) end
+    if opts.themed then register(Facade({ 0.2, 0.4, 0.8 }, looks)) end
 
     local B = ns.Books
     B.Plan = function(scope) route.planned[#route.planned + 1] = scope end
@@ -117,7 +114,7 @@ return function(opts)
     local win = B.window
 
     local fixture = { errors = errors, win = win, hub = hubfx.Frame(), hubfx = hubfx, B = B, ns = ns, env = env, game = game, tomtom = tomtom, route = route, shows = shows, adds = adds,
-        settings = settings, printed = printed, charData = charData, skinned = opts.skinned == true }
+        settings = settings, printed = printed, charData = charData, themed = opts.themed == true }
     function fixture.Refresh()
         local fresh = { UI = ns.UI }
         addonInto("Core/Waypoints.lua", fresh)

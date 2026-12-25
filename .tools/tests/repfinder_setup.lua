@@ -34,7 +34,7 @@ return function()
     _G.UISpecialFrames = {}
     _G.hooksecurefunc = function() end
 
-    addon("Core/Reputation.lua"); addon("Core/Core.lua"); addon("Core/UI.lua"); addon("Core/Skin.lua")
+    addon("Core/Reputation.lua"); addon("Core/Core.lua"); addon("Core/UI.lua"); addon("Core/Theme.lua")
     ns.IS_FOREVER = true
     for _, f in ipairs({ "Palette", "Textures", "Style", "FilterButton", "SearchBox", "Menu", "IconButton", "ScrollArea", "ProgressBar", "ZoneHeader", "HideToggle", "EmptyState", "MarkButton",
         "Section", "RequirementLine", "Window" }) do

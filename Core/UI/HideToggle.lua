@@ -10,7 +10,7 @@ function UI.HideToggle(parent, opts)
                 { left = self.on and opts.hiddenText or opts.shownText, grey = true } }
         end,
         onClick = function() opts.onToggle() end })
-    local face = UI.Style.ButtonFace(b, function() b:Paint() end)
+    local face = UI.Style.ButtonFace(b)
     b.icon = face:CreateTexture(nil, "OVERLAY")
     b.icon:SetPoint("CENTER", b, "CENTER", 0, 0)
 

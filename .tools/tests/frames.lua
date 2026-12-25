@@ -179,7 +179,6 @@ function Texture:SetColorTexture(r, g, b, a) self.colorTexture, self.file, self.
 function Texture:SetTexCoord(...) self.texCoord = { ... } end
 function Texture:SetBlendMode(mode) self.blendMode = mode end
 function Texture:SetRotation(rad) self.rotation = rad end
-function Texture:SetHorizTile(on) self.horizTile = on and true or false end
 function Texture:AddMaskTexture(mask) self.masks = self.masks or {}; self.masks[#self.masks + 1] = mask end
 
 local FontString = Inherit(Region)
@@ -300,8 +299,6 @@ function Button:SetDisabledFontObject(obj) self.disabledFontObject = obj end
 function Button:LockHighlight() self.highlightLocked = true end
 function Button:UnlockHighlight() self.highlightLocked = false end
 function Button:SetNormalTexture(file) self.normalTexture = file end
-function Button:SetPushedTexture(file) self.pushedTexture = file end
-function Button:SetDisabledTexture(file) self.disabledTexture = file end
 function Button:SetHighlightTexture(file, mode) self.highlightTexture, self.highlightMode = file, mode end
 function Button:Click(button)
     if not self.enabled then return end

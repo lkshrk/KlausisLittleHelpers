@@ -38,6 +38,9 @@ def text_box(cells, box):
     return left + offset, bottom + (height - tall) / 2, shown, tall
 
 
+SQUASHED = 24
+
+
 def text_problems(texts, frames):
     placed = []
     for cells, box in texts:
@@ -46,6 +49,8 @@ def text_problems(texts, frames):
         needs = number(cells[12]) or number(cells[11])
         if SHORTENED not in cells[10] and box[2] > 0 and needs > box[2] + 1 and number(cells[13]) <= number(cells[14]) * 1.6:
             yield f"cut-off text: {cells[10][:50]!r} needs {needs:.0f}, has {box[2]:.0f}"
+        if 0 < box[2] < SQUASHED and needs > box[2] * 2:
+            yield f"squashed text: {cells[10][:50]!r} needs {needs:.0f}, has {box[2]:.0f}"
         x, y, w, h = text_box(cells, box)
         if visible((x, y, w, h), frames.get(int(cells[2]))):
             placed.append((cells, *shown((x, y, w, h), frames.get(int(cells[2])))))

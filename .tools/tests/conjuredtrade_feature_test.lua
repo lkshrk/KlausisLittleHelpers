@@ -18,7 +18,7 @@ ns.NotifyOptionsChanged = function() notified = notified + 1 end
 local function Amounts(water, food) fakeDB.profile.features.ConjuredTrade = { water = water, food = food } end
 local function Stored() local s = fakeDB.profile.features.ConjuredTrade; return rawget(s, "water"), rawget(s, "food") end
 
-addon("Core/UI.lua"); addon("Core/Skin.lua")
+addon("Core/UI.lua"); addon("Core/Theme.lua")
 for _, f in ipairs({ "Palette", "Style" }) do addon("Core/UI/" .. f .. ".lua") end
 for _, f in ipairs({ "Data", "Logic", "Game", "Pick", "Trade", "Button", "" }) do
     addon("Features/ConjuredTrade/ConjuredTrade" .. f .. ".lua")

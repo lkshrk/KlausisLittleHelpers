@@ -22,7 +22,7 @@ local function Literal(arg)
     return arg and arg:match("^%-?%d*%.?%d+$") and tonumber(arg) or nil
 end
 
-local COLOUR_CALLS = { { "SetColorTexture", 4 }, { "SetVertexColor", 4 }, { "SetStatusBarColor", 4 }, { "SetColor", 4 }, { "UI%.Solid", 6 }, { "UI%.Border", 5 }, { "UI%.PanelFill", 4 } }
+local COLOUR_CALLS = { { "UI%.Fill", 4 }, { "SetColorTexture", 4 }, { "SetVertexColor", 4 }, { "SetStatusBarColor", 4 }, { "SetColor", 4 }, { "UI%.Solid", 6 }, { "UI%.Border", 5 } }
 
 local function Scan(text)
     local found = {}
@@ -35,13 +35,6 @@ local function Scan(text)
         for call in text:gmatch(spec[1] .. "(%b())") do
             local a = Literal(Args(call)[spec[2]])
             if a and a ~= 0 and a ~= 1 then Flag(spec[1]:gsub("%%", "") .. " alpha " .. a) end
-        end
-    end
-    for call in text:gmatch("UI%.PanelFill(%b())") do
-        local fallback = Args(call)[3] or ""
-        if fallback:find("^{") then
-            local a = Literal(Args("(" .. fallback:sub(2, -2) .. ")")[4])
-            if a and a ~= 0 and a ~= 1 then Flag("UI.PanelFill fallback alpha " .. a) end
         end
     end
     for names, values in ("\n" .. text):gmatch("\n%s*local ([%w_, ]+) = ([^\n]+)") do
@@ -59,17 +52,17 @@ end
 
 local ALLOW = W.Allow({
     { "Core/UI/Window.lua: UI.Border alpha 0.15", "the shared window's faint frame border" },
-    { "Core/UI/Menu.lua: UI.Border alpha 0.25", "the unskinned menu's fallback border" },
+    { "Core/UI/Menu.lua: UI.Border alpha 0.25", "the fallback menu's border" },
 })
 
 local seeded = table.concat(Scan(table.concat({
     "t:SetAlpha(0.4)", "t:SetAlpha(1)", "t:SetAlpha(UI.IDLE_ALPHA)",
     "t:SetColorTexture(1, 1, 1, 0.12)", "t:SetColorTexture(1, 1, 1, UI.HOVER_ALPHA)",
     "local FILL_ALPHA = 0.6", "local GAP, SEL_WASH = 4, 0.15", "local X_ALPHA = UI.TILE_ALPHA",
-    "UI.PanelFill(f, \"BACKGROUND\", { 0.1, 0.1, 0.1, 0.8 })", "UI.PanelFill(f, \"BACKGROUND\", P.raise, 0.5)",
-    "UI.PanelFill(f, \"BACKGROUND\", P.raise, UI.TILE_ALPHA)", "fs:SetTextColor(1, 0.82, 0)", "fs:SetTextColor(S.Color(\"gold\"))", "local inset = ICON_INSET * 0.08",
+    "UI.Fill(f, \"BACKGROUND\", \"raise\", 0.5)",
+    "UI.Fill(f, \"BACKGROUND\", \"raise\", UI.TILE_ALPHA)", "fs:SetTextColor(1, 0.82, 0)", "fs:SetTextColor(S.Color(\"gold\"))", "local inset = ICON_INSET * 0.08",
 }, "\n")), "; ")
-eq(seeded, "SetAlpha 0.4; SetColorTexture alpha 0.12; UI.PanelFill alpha 0.5; UI.PanelFill fallback alpha 0.8; local FILL_ALPHA = 0.6; local SEL_WASH = 0.15; SetTextColor 1",
+eq(seeded, "SetAlpha 0.4; UI.Fill alpha 0.5; SetColorTexture alpha 0.12; local FILL_ALPHA = 0.6; local SEL_WASH = 0.15; SetTextColor 1",
     "seeded: literal alphas, alpha and wash constants and literal text colours are flagged; named values and arithmetic pass")
 
 local function WritPage(line)

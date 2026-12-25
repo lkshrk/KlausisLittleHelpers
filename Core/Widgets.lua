@@ -260,12 +260,8 @@ function K.Finish(widget)
 end
 
 function K.Surface(frame)
-    local fill = UI.PanelFill(frame, "BACKGROUND", UI.Palette.raise, UI.TILE_ALPHA)
-    fill:SetAllPoints()
-    local edge = UI.Border(frame, UI.RuleColor())
-    frame.surfaceEdge = { OnLooksChanged = function() edge:SetColor(UI.RuleColor()) end }
-    UI.OnLooksChanged(frame.surfaceEdge)
-    UI.SkinReplaces(frame, fill, edge)
+    UI.Fill(frame, "BACKGROUND", "raise", UI.TILE_ALPHA):SetAllPoints()
+    UI.Edge(frame, "edge")
 end
 
 function K.DropdownFace(parent, width)
@@ -280,12 +276,9 @@ function K.DropdownFace(parent, width)
     text:SetPoint("LEFT", face, "LEFT", inset, 0)
     text:SetWordWrap(false)
     face.room = width - inset - arrowSize - inset - inset
-    UI.SkinReplaces(face, arrow)
-    UI.SkinDropdown(face)
     face.text, face.arrow = text, arrow
-    function face:PaintArrow()
-        local own = not UI.IsSkinBordered(self)
-        arrow:SetShown(UI.Textures.ApplyOrDot(arrow, "dropdownArrow", arrowSize) and own)
+    function face.PaintArrow()
+        arrow:SetShown(UI.Textures.ApplyOrDot(arrow, "dropdownArrow", arrowSize))
         arrow:SetAlpha(UI.IDLE_ALPHA)
     end
     face:SetScript("OnEnter", function(self) if self:IsEnabled() then arrow:SetAlpha(1) end end)
@@ -300,7 +293,6 @@ function K.EditBox(parent)
     UI.Style.SetText(box, "body")
     box:SetTextInsets(6, 6, 0, 0)
     K.Surface(box)
-    UI.SkinEditBox(box)
     return box
 end
 

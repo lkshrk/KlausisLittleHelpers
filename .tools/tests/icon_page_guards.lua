@@ -13,15 +13,13 @@ local function Lists(W)
     return {
         controls = W.Allow(HUB.Join(HUB.controls, { { "iconCell", "a 36 px icon cell of the icon grid" },
             { "clearButton", "SearchBoxTemplate's own clear button, in the band's search box" } })),
-        highlights = W.Allow({}),
-        alphas = W.Allow({ { "skinned:panelColour", "EUI's panel colour carries its own alpha (the facade's 0.9): title bar" } }),
         blanks = W.Allow({ { "SearchBoxTemplate", "the search box template draws its own Left/Middle/Right and magnifier art" } }),
         meaning = W.Allow({}),
     }
 end
 
 local function Run(run, state)
-    return Build({ atlases = run.atlases, skinned = run.skinned, state = state })
+    return Build({ atlases = run.atlases, themed = run.themed, state = state })
 end
 
 function G.Design(ctx)
@@ -34,7 +32,7 @@ function G.Design(ctx)
     ok(found:find("iconCell at 30x30", 1, true), "seeded: a 30 px icon cell is flagged: " .. found)
     cell:SetSize(36, 36)
     fx.Done()
-    for _, run in ipairs({ { name = "all atlases", atlases = "all" }, { name = "no atlases", atlases = "none" }, { name = "skinned", skinned = true } }) do
+    for _, run in ipairs({ { name = "all atlases", atlases = "all" }, { name = "no atlases", atlases = "none" }, { name = "themed", themed = true } }) do
         local f = Run(run, "typical")
         for _, state in ipairs(STATES) do
             f.SetState(state)
@@ -46,7 +44,7 @@ function G.Design(ctx)
         end
         f.Done()
     end
-    for _, key in ipairs({ "controls", "highlights", "alphas", "blanks", "meaning" }) do
+    for _, key in ipairs({ "controls", "blanks", "meaning" }) do
         Report(lists[key].Unused(), "stale Icons " .. key .. " allowlist entries")
     end
 end
@@ -67,7 +65,7 @@ function G.Tooltips(ctx)
     local W, Hover = ctx.W, ctx.Hover
     local plain = W.Allow(HUB.Join(HUB.plain, { { "summaryHit", "cut band text, shown in full" } }))
     local item, titleOnly = W.Allow({}), W.Allow({})
-    for _, run in ipairs({ { name = "plain" }, { name = "skinned", skinned = true } }) do
+    for _, run in ipairs({ { name = "plain" }, { name = "themed", themed = true } }) do
         local fx = Run(run, "typical")
         local UI = fx.ns.UI
         for _, state in ipairs(STATES) do
@@ -141,7 +139,7 @@ function G.Layout(ctx)
     local seed = Run({}, "typical")
     Seeds(seed, ctx)
     seed.Done()
-    for _, run in ipairs({ { name = "plain" }, { name = "skinned", skinned = true } }) do
+    for _, run in ipairs({ { name = "plain" }, { name = "themed", themed = true } }) do
         local fx = Run(run, "typical")
         for _, state in ipairs(STATES) do
             fx.SetState(state)

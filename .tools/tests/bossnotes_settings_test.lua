@@ -18,7 +18,7 @@ addonNS.GetDB = function() return db end
 addonNS.GetSettings = function(key) settings[key] = settings[key] or {}; return settings[key] end
 addonNS.Print = function(msg) printed[#printed + 1] = msg end
 addonNS.RegisterFeature = function(s) spec = s end
-for _, file in ipairs({ "UI", "Skin", "UI/Palette", "UI/Textures", "UI/Style", "UI/IconButton", "UI/Window", "UI/ScrollArea" }) do
+for _, file in ipairs({ "UI", "Theme", "UI/Palette", "UI/Textures", "UI/Style", "UI/IconButton", "UI/Window", "UI/ScrollArea" }) do
     addonInto("Core/" .. file .. ".lua", addonNS)
 end
 for _, file in ipairs({ "Data/Bosses", "BossNotesLogic", "BossNotesState", "BossNotesSettings", "BossNotesRaids", "BossNotesRaid", "BossNotesPreview", "BossNotesText", "BossNotesRefs", "UI/NoteWindow", "BossNotes" }) do

@@ -2,7 +2,7 @@
 
 ## Overview
 
-`Features/TustUIXPBar/TustUIXPBar.lua` (feature key `TustUIXPBar`, title "TustUI Enhanced XP Bar") adds two things to the text on TustUI's Enhanced XP Bar: the XP gained this session behind the session time, and an all-time XP/hour rate with its time to level. It loads on both retail and Forever, and is the only feature that uses EllesmereUI helpers (`Core/Skin.lua` uses only EUI's public skinning API). It requires both `Tust_EUI` and `EllesmereUI` and is `alwaysOn`.
+`Features/TustUIXPBar/TustUIXPBar.lua` (feature key `TustUIXPBar`, title "TustUI Enhanced XP Bar") adds two things to the text on TustUI's Enhanced XP Bar: the XP gained this session behind the session time, and an all-time XP/hour rate with its time to level. It loads on both retail and Forever, and is the only feature that uses EllesmereUI helpers (`Core/Theme.lua` reads only EUI's colours and font through its public skinning API). It requires both `Tust_EUI` and `EllesmereUI` and is `alwaysOn`.
 
 The file starts with `if EUI_CLIENT_BLOCKED then return end` and reads `local EUI = EllesmereUI`. `.luacheckrc` declares those two globals for this file only, and `standalone_test.lua` skips this file when it checks that other files do not use EllesmereUI.
 
@@ -33,7 +33,7 @@ graph TB
 
 - **`Features/TustUIXPBar/TustUIXPBar.lua`**: the feature.
 - **`.luacheckrc`**: file-specific read globals `EllesmereUI`, `EUI_CLIENT_BLOCKED`.
-- **`.tools/tests/standalone_test.lua`**: asserts the other Core, Data and Features files are free of EllesmereUI references, and skips this one and `Core/Skin.lua`.
+- **`.tools/tests/standalone_test.lua`**: asserts the other Core, Data and Features files are free of EllesmereUI references, and skips this one and `Core/Theme.lua`.
 - **`.tools/tests/xpbar_test.lua`**: behavior test with stubbed TustUI and EllesmereUI.
 
 ## Public Interface

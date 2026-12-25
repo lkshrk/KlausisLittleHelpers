@@ -2,7 +2,7 @@
 local HUB = assert(loadfile(".tools/tests/hub_walk_lists.lua"))()
 local Build = setfenv(assert(loadfile(".tools/tests/writs_page_fixture.lua")), getfenv(1))()
 
-local RUNS = { { name = "all atlases", atlases = "all" }, { name = "no atlases", atlases = "none" }, { name = "skinned", skinned = true } }
+local RUNS = { { name = "all atlases", atlases = "all" }, { name = "no atlases", atlases = "none" }, { name = "themed", themed = true } }
 local G = {}
 
 local function Lists(W)
@@ -10,12 +10,10 @@ local function Lists(W)
         controls = W.Allow(HUB.Join({ { "close", "sidecar close button" }, { "settings", "title-bar settings gear" } }, {
             { "optionRow", "plan option row, Layout.HEADER_H" },
             { "zoneHeader", "plan group header, Layout.HEADER_H" },
-            { "targetHost", "the amount field's 22 px raw host (a skinned button holding a plain edit box)" },
+            { "targetHost", "the amount field's 22 px raw host (a themed button holding a plain edit box)" },
             { "standingArrow", "the standing dropdown arrow inside the amount field" },
             { "statusHit", "the standing line's click area: a raw button over the status text" },
         })),
-        highlights = W.Allow({}),
-        alphas = W.Allow({ { "skinned:panelColour", "EUI's panel colour carries its own alpha (the facade's 0.9): title bar and the amount field" } }),
         blanks = W.Allow({}),
         meaning = W.Allow({}),
     }
@@ -40,7 +38,7 @@ function G.Design(ctx)
     local W, Walk, Report, L = ctx.W, ctx.Walk, ctx.Report, ns.UI.Layout
     local lists = Lists(W)
     for _, run in ipairs(RUNS) do
-        local fx = Build({ atlases = run.atlases, skinned = run.skinned, reputation = true })
+        local fx = Build({ atlases = run.atlases, themed = run.themed, reputation = true })
         local function Check(list, what) Report(list, "writs page, " .. run.name .. ": " .. what) end
         if run == RUNS[1] then
             local seed = CreateFrame("Frame", nil, UIParent)
@@ -56,19 +54,19 @@ function G.Design(ctx)
             Walk(fx, lists, run, state[1], L, Check)
         end
         fx.Done()
-        local quests = Build({ atlases = run.atlases, skinned = run.skinned, reputation = true, quests = true })
+        local quests = Build({ atlases = run.atlases, themed = run.themed, reputation = true, quests = true })
         quests.Search("8000")
         quests.Complete()
         quests.Pick(1)
         ok(#quests.win.side.area.pools.quest.all >= 3, run.name .. ": the camp quests show as rows in the plan pane")
         Walk(quests, lists, run, "camp quests: ", L, Check)
         quests.Done()
-        local none = Build({ atlases = run.atlases, skinned = run.skinned, usable = false })
+        local none = Build({ atlases = run.atlases, themed = run.themed, usable = false })
         ok(none.win.empty:IsShown(), run.name .. ": the empty state shows")
         Walk(none, lists, run, "no API: ", L, Check)
         none.Done()
     end
-    for _, key in ipairs({ "controls", "highlights", "alphas", "blanks", "meaning" }) do
+    for _, key in ipairs({ "controls", "blanks", "meaning" }) do
         Report(lists[key].Unused(), "stale Writs page " .. key .. " allowlist entries")
     end
 end
@@ -79,8 +77,8 @@ function G.Tooltips(ctx)
         { "statusHit", "overflow: a cut standing line shown in full" },
     }))
     local item, titleOnly = W.Allow({ { "lineRow", "the game's item tooltip for a writ, crate or receipt line, with its note added, and the game's quest tooltip for a camp quest line" } }), W.Allow({})
-    for _, run in ipairs({ { name = "plain" }, { name = "skinned", skinned = true } }) do
-        local fx = Build({ skinned = run.skinned })
+    for _, run in ipairs({ { name = "plain" }, { name = "themed", themed = true } }) do
+        local fx = Build({ themed = run.themed })
         local UI = fx.ns.UI
         if run.name == "plain" then
             local seed = CreateFrame("Frame", nil, UIParent)
@@ -112,14 +110,14 @@ function G.Tooltips(ctx)
         fx.P.OnAHClosed()
         Pass("offline", 12)
         fx.Done()
-        local quests = Build({ skinned = run.skinned, quests = true })
+        local quests = Build({ themed = run.themed, quests = true })
         quests.Search("8000")
         quests.Complete()
         quests.Pick(1)
         local questBad, questSeen = Hover(quests.hub, quests.env.Fire, quests.ns.UI, plain, item, titleOnly)
         ok(questSeen >= 15 and #questBad == 0, "writs page, " .. run.name .. ": camp quest tooltip shapes (" .. questSeen .. "): " .. table.concat(questBad, "; "))
         quests.Done()
-        local none = Build({ skinned = run.skinned, usable = false })
+        local none = Build({ themed = run.themed, usable = false })
         local bad = Hover(none.hub, none.env.Fire, none.ns.UI, plain, item, titleOnly)
         ok(#bad == 0, "writs page, " .. run.name .. ": no API tooltip shapes: " .. table.concat(bad, "; "))
         none.Done()
@@ -155,7 +153,7 @@ local function Problems(page, L, Rhythm)
     At(page.controls, "TOPLEFT", page, "TOPLEFT", L.PAD, -L.PAD, "controls off PAD")
     if page.controls:GetWidth() ~= 800 - 2 * L.PAD then bad[#bad + 1] = "controls width " .. tostring(page.controls:GetWidth()) end
     if page.rule:GetHeight() ~= 1 then bad[#bad + 1] = "rule not 1 px" end
-    At(page.rule, "TOPLEFT", page.controls, "BOTTOMLEFT", 0, -L.ROW_GAP, "rule under the controls")
+    At(page.rule, "TOPLEFT", page.controls, "BOTTOMLEFT", 0, -L.GROUP_GAP, "rule under the controls")
     At(page.left, "TOPLEFT", page.rule, "BOTTOMLEFT", 0, -L.ROW_GAP, "left top")
     At(page.left, "BOTTOMLEFT", page, "BOTTOMLEFT", L.PAD, L.BOTTOM, "left bottom")
     if page.left:GetWidth() ~= WL.COLUMN_W then bad[#bad + 1] = "left width " .. tostring(page.left:GetWidth()) end

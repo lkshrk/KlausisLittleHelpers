@@ -87,12 +87,11 @@ _G.hooksecurefunc = function(obj, key, fn)
     local old = obj[key]
     obj[key] = function(...) old(...); fn(...) end
 end
-local box, host, skinned, replaced
+local box, host, flat
 local function noop() end
 ns.UI = {
-    SkinButton = function(f) skinned = f end,
-    SkinReplaces = function(f, ...) eq(f, host); replaced = { ... } end,
-    SkinFont = noop,
+    ThemeFont = noop,
+    FlatButton = function(f) flat = f end,
     Style = { SetText = noop },
     Textures = { Asset = function() return 134400 end },
 }
@@ -103,7 +102,7 @@ _G.CreateFrame = function(kind)
         return host
     end
     local scripts = {}
-    box = { Left = {}, Middle = {}, Right = {}, SetSize = noop, SetPoint = noop, SetAutoFocus = noop, ClearFocus = noop,
+    box = { Left = { Hide = noop }, Middle = { Hide = noop }, Right = { Hide = noop }, SetSize = noop, SetPoint = noop, SetAutoFocus = noop, ClearFocus = noop,
         SetShown = noop, Show = noop, Hide = noop, HookScript = function(_, k, fn) scripts[k] = fn end,
         GetText = function(self) return self.text end,
         SetText = function(self, text) self.text = text; scripts.OnTextChanged() end,
@@ -120,9 +119,7 @@ local frame = { BorderBox = { IconTypeDropdown = { GetHeight = function() return
 _G.C_Timer = { After = function(_, fn) fn() end }
 spec.enable()
 mixin.OnShow(frame)
-eq(skinned, host)
-eq(#replaced, 3)
-eq(replaced[1], box.Left)
+eq(flat, host, "the search box sits in the flat button frame")
 box:SetText("ambush")
 eq(provider:GetNumIcons(), 2)
 eq(provider:GetIconByIndex(1), icons[1])

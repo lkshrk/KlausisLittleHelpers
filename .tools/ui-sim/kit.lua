@@ -214,12 +214,19 @@ function K.Foreign(own)
     return found
 end
 
+local SHARED_SETTINGS = { general = true, qol = true, tracking = true, profiles = true, about = true }
+
 function K.Open(page)
     K.WaitForQuestie()
     local settings = page:match("^settings%-(.+)$")
     if page:find("^bossnotes") or settings == "bossnotes" then K.EnableBossNotes(true) end
     if settings then
-        KLH.OpenOptions(settings == "bossnotes" and KLH.OptionsPageId("BossNotes") or settings)
+        local id = SHARED_SETTINGS[settings] and settings
+        for key in pairs(KLH.features) do
+            if key:lower() == settings then id = KLH.OptionsPageId(key) end
+        end
+        K.True(id, "no settings page named " .. settings)
+        KLH.OpenOptions(id)
     else
         KLH.Hub.Open((page:gsub("%-window$", "")))
     end

@@ -35,7 +35,7 @@ KLH runs on its own and does more with these:
 - **BtWQuests**: quest chain names
 - **RestedXP** and **TustUI**: needed for the two features named after them
 
-With EllesmereUI, KLH's windows take on its look.
+With EllesmereUI, KLH's windows take its accent colour, background and font.
 
 <!-- curseforge:skip -->
 ## Documentation
