@@ -2,13 +2,11 @@
 
 ## Features
 
-- Opening or refreshing the Reputation page and planning a route no longer freeze the game: the work is spread over frames and waits while you are in combat.
-- After a /reload or login the Reputation page has its quests at once: the quest list is kept between sessions until the game, Questie, QuestieDB or KLH changes.
-- Opening a faction loads its reward items in the background, so the Rewards view shows names and icons right away.
-- The Crafting page scrolls smoothly through every recipe, since it draws only the rows you see.
-- Large numbers are grouped with your game client's thousands separator.
-- Crafting leaves out recipes whose item binds on pickup, prices materials TradeSkillMaster has not seen with your default material cost, and leaves a bound material without a price out of the cost ("Not counted" in the tooltip).
-- The new Icon Search page in the KLH window browses every icon, filters spell or item icons, and opens a copy box for an icon's ID, file name or spell and item IDs on click.
-- Hovering an icon in the game's icon picker shows its name, icon ID and the spell and item IDs that use it.
-- New Mail Keep keeps mail from listed senders, or whose subject contains listed text or is exactly a listed subject, out of Open All Mail and TradeSkillMaster's bulk opening. Manage the lists on the Mail settings page or with /klh mailkeep.
-- New Conjured Trade (Forever): one key binding, "Trade Conjured Items", for warlocks and mages. Each press does the next step: conjure, open a trade with your mouseover or target (or click a player), put the healthstone or the water and food in, accept. Mages set how many stacks of water and food go into one trade on the QoL settings page.
+- EllesmereUI's own icon picker now has the same icon search and hover tooltips as the game's. Type a name, a look such as "green potion", or an icon ID.
+- New Boss Notes: write a note per raid boss, and in a raid a small window shows the one for the next boss. It is off until you turn it on under Boss Notes in the settings; /klh notes opens the page.
+- Boss notes can show raid markers, abilities, items, players in their class colour and raid groups, with your own name and group in green. The window can be moved, resized and previewed outside a raid.
+- The new Features page lists everything KLH can do, with one click to turn a feature on, set it up or open it. New features are marked, and some you have not set up yet are mentioned in chat once, when they would help.
+- KLH uses less memory: features that are off, made for another class or missing their addon are no longer loaded, and the icon and map data load on first use.
+- Soulstone Reminder, Layer Change Prompt and RestedXP Quest Sync now also run on retail. In a retail raid the Soulstone Reminder shows when no healer has a soulstone.
+- The Dashboard is gone: /klh opens the page you used last, and Features comes first in the sidebar.
+- A cogwheel next to the X opens the settings of the page you are on. Rep Tracker and Farm Tracker now share one Tracking settings page.

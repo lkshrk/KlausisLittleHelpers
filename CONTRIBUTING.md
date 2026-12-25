@@ -23,13 +23,15 @@ Pre-commit checks staged files (gitleaks, luac, luacheck, tests, TOC, shellcheck
 ```sh
 scripts/check.sh   # luac, TOC coverage, tests, luacheck, ASCII check
 scripts/test.sh    # only the tests in .tools/tests (Lua, then Python)
+scripts/ui-sim.sh setup   # once: download the simulated client (about 320 MB)
+scripts/ui-sim.sh test    # page, raid, group and click tests in it, both clients
 ```
 
 Settings options must be listed in the coverage inventory in `.tools/tests/options_test.lua`. Add feature-specific tests for changed values, effects and profile changes or resets; name the relevant tests and disclose any remaining gaps in the inventory. CI checks that the referenced test files exist, not that they cover the stated behavior or profile changes. The shared structural checks do not prove behavior, and must not call destructive actions.
 
 The Rep Finder window and the shared UI also have design guard tests (layout constants, alphas, tooltip shapes, textures, buttons, type scale); see [Tooling and Tests](<docs/4. Deep Dive/Tooling and Tests.md>).
 
-Run `scripts/check.sh` before committing. CI runs it too, plus shellcheck, actionlint and gitleaks.
+Run `scripts/check.sh` before committing. CI runs it too, plus shellcheck, actionlint, gitleaks and the simulated client tests.
 
 ## Try it in game
 
