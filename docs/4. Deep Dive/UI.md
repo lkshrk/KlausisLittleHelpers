@@ -299,7 +299,7 @@ Test: `ui_titleband_test.lua`.
 
 ## Panel
 
-`UI.Panel(page, opts) -> panel` (`Core/UI/Panel.lua`) is the fixed Board panel. `opts = { slot = { c, span, r, n }, title, count?, note?, footer = bool?, scroll = bool? }`; it is placed with `Grid.Place`, which stamps `gridSlot`.
+`UI.Panel(page, opts) -> panel` (`Core/UI/Panel.lua`) is the fixed Board panel. `opts = { slot = { c, span, r, n }, title, count?, note?, header = false?, footer = bool?, scroll = bool? }`; `header = false` leaves out the header strip and its rule, so the body starts at the top (Icon Search, whose title band says it all); it is placed with `Grid.Place`, which stamps `gridSlot`.
 
 ### Parts
 
@@ -329,7 +329,7 @@ Both rules repaint through `UI.OnLooksChanged`, and `panel:OnLooksChanged()` re-
 - `SetFooter(text, colorName)`: default grey; asserts on a panel built without a footer.
 - `Body()`: `area.content` or `body`.
 - `BodyWidth()`: with scroll, width - `INSET` - gutter 8; else width - 2 x `INSET` (a 6-column scrolling panel's body is 368 px, a plain one 370). Page code reads `BodyWidth()`, never literals.
-- `BodyHeight()`: height - 26, and - 26 more with a footer.
+- `BodyHeight()`: height - 26 (nothing with `header = false`), and - 26 more with a footer.
 - `SetEmpty({ icon?, heading })`: shows the empty state and hides `panel.body`; nil reverses it.
 
 ### `Stack(frames, opts) -> height`

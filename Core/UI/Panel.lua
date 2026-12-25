@@ -194,7 +194,7 @@ local function Methods(panel)
     end
 
     function panel:BodyHeight()
-        return self:GetHeight() - UI.Layout.HEADER_H - (self.footer and UI.Layout.HEADER_H or 0)
+        return self:GetHeight() - self.headerHeight - (self.footer and UI.Layout.HEADER_H or 0)
     end
 
     function panel:Stack(frames, opts)
@@ -267,6 +267,7 @@ function UI.Panel(page, opts)
     G.Place(panel, page, slot[1], slot[2], slot[3], slot[4])
     local w = panel:GetWidth()
     panel.tools, panel.rows, panel.columnLabels, panel.columnSpecs, panel.columnFrames = {}, {}, {}, {}, {}
+    panel.headerHeight = opts.header == false and 0 or L.HEADER_H
     Methods(panel)
 
     panel.fill = UI.PanelFill(panel, "BACKGROUND", UI.Palette.raise, UI.TILE_ALPHA)
@@ -290,6 +291,8 @@ function UI.Panel(page, opts)
     panel.rule:SetHeight(1)
     panel.rule:SetPoint("TOPLEFT", panel, "TOPLEFT", 0, -(L.HEADER_H - 1))
     panel.rule:SetPoint("TOPRIGHT", panel, "TOPRIGHT", 0, -(L.HEADER_H - 1))
+    panel.header:SetShown(opts.header ~= false)
+    panel.rule:SetShown(opts.header ~= false)
 
     if opts.footer then
         panel.footer = CreateFrame("Frame", nil, panel)
@@ -306,7 +309,7 @@ function UI.Panel(page, opts)
     end
 
     panel.body = CreateFrame("Frame", nil, panel)
-    panel.body:SetPoint("TOPLEFT", panel, "TOPLEFT", 0, -L.HEADER_H)
+    panel.body:SetPoint("TOPLEFT", panel, "TOPLEFT", 0, -panel.headerHeight)
     panel.body:SetSize(w, panel:BodyHeight())
     if opts.scroll then
         panel.area = UI.ScrollArea(panel.body)

@@ -102,7 +102,7 @@ local function New(parent, width, height, onCopy)
     grid.onCopy = onCopy or function() end
     local box = CreateFrame("Frame", nil, grid, "WowScrollBoxList")
     grid.box = box
-    local view = _G.CreateScrollBoxListGridView(1, 0, 0, 0, 0, GAP, GAP)
+    local view = _G.CreateScrollBoxListGridView(1, UI.Layout.GROUP_GAP, UI.Layout.GROUP_GAP, 0, 0, GAP, GAP)
     view:SetElementInitializer("Button", function(cell, icon) Init(grid, cell, icon) end)
     view:SetElementSize(CELL, CELL)
     grid.view = view

@@ -44,6 +44,8 @@ local function PanelProblems(panel, ctx, L, UI, allow)
             slot = slot + 1
         end
     end
+    local headed = panel.header:IsShown() and true or false
+    Want(panel.rule:IsShown() and true or false, headed, "header rule shown")
     Want(panel.header:GetHeight(), L.HEADER_H, "header height")
     local tp = Point(panel.title, "LEFT")
     Want(tp and tp[4], L.LABEL_X, "title x")
@@ -51,7 +53,7 @@ local function PanelProblems(panel, ctx, L, UI, allow)
     Want(rp and rp[5], -(L.HEADER_H - 1), "header rule y")
     Want(panel.rule:GetHeight(), 1, "header rule height")
     local bp = Point(panel.body, "TOPLEFT")
-    Want(bp and bp[5], -L.HEADER_H, "body top")
+    Want(bp and bp[5], headed and -L.HEADER_H or 0, "body top")
     if panel.area then
         local ap = Point(panel.area, "TOPLEFT")
         Want(ap and ap[4], UI.Grid.INSET, "scroll area x")

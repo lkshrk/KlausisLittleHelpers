@@ -153,7 +153,7 @@ local function Build(host, width, height)
         owner.search:SetWidth(f:GetWidth())
         band:Layout()
     end)
-    local panel = UI.Panel(owner, { slot = { 0, UI.Grid.COLS, 0, UI.Grid.TRACKS }, footer = true })
+    local panel = UI.Panel(owner, { slot = { 0, UI.Grid.COLS, 0, UI.Grid.TRACKS }, header = false, footer = true })
     panel.gridName = "icons"
     owner.panel, owner.panels = panel, { panel }
     local box = owner.search.box
