@@ -11,7 +11,7 @@ for id, amount in pairs({ [274379] = 100000, [274025] = 250000 }) do
 end
 for id = 275586, 275597 do
     local cost = prices[609] and prices[609][id]
-    ok(cost and #cost == 1 and cost[1].kind == "money" and cost[1].amount == 75000 and cost[1].base == true, "client base price " .. id)
+    ok(cost and #cost == 1 and cost[1].kind == "money" and cost[1].amount == 75000 and cost[1].base == nil, "ForeverDB vendor price " .. id)
 end
 ok(prices[609][275580][1].base == nil, "an observed price is not a base price")
 local signet = prices[2819] and prices[2819][275968]

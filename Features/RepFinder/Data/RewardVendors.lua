@@ -56,6 +56,7 @@ ns.Data.RepRewardVendors = {
         { npc = 265577, name = "Zippie Fizzbolt" },
     },
     [609] = {
+        { npc = 15293, name = "Aendel Windspear" },
         { npc = 15176, name = "Vargus" },
         { npc = 15179, name = "Mishta" },
         { npc = 15419, name = "Kania" },

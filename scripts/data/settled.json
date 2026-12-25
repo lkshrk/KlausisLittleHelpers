@@ -9,6 +9,12 @@
   ],
   "handin": [
     {
+      "id": 6846,
+      "verdict": "no count: nothing to farm or no source gives one, learned from the dialog",
+      "source": "docs/rep-tracker-turnins.md#Left without counts in v1",
+      "date": "2026-12-26"
+    },
+    {
       "id": 6861,
       "verdict": "no count: Questie Forever blacklists the quest",
       "source": "docs/rep-tracker-turnins.md#Left without counts in v1",
@@ -27,6 +33,24 @@
       "date": "2026-12-21"
     },
     {
+      "id": 7361,
+      "verdict": "no count: nothing to farm or no source gives one, learned from the dialog",
+      "source": "docs/rep-tracker-turnins.md#Left without counts in v1",
+      "date": "2026-12-26"
+    },
+    {
+      "id": 7362,
+      "verdict": "no count: nothing to farm or no source gives one, learned from the dialog",
+      "source": "docs/rep-tracker-turnins.md#Left without counts in v1",
+      "date": "2026-12-26"
+    },
+    {
+      "id": 7363,
+      "verdict": "no count: nothing to farm or no source gives one, learned from the dialog",
+      "source": "docs/rep-tracker-turnins.md#Left without counts in v1",
+      "date": "2026-12-26"
+    },
+    {
       "id": 7364,
       "verdict": "no count: Questie Forever blacklists the quest",
       "source": "docs/rep-tracker-turnins.md#Left without counts in v1",
@@ -39,6 +63,48 @@
       "date": "2026-12-21"
     },
     {
+      "id": 7366,
+      "verdict": "no count: nothing to farm or no source gives one, learned from the dialog",
+      "source": "docs/rep-tracker-turnins.md#Left without counts in v1",
+      "date": "2026-12-26"
+    },
+    {
+      "id": 7381,
+      "verdict": "no count: nothing to farm or no source gives one, learned from the dialog",
+      "source": "docs/rep-tracker-turnins.md#Left without counts in v1",
+      "date": "2026-12-26"
+    },
+    {
+      "id": 7382,
+      "verdict": "no count: nothing to farm or no source gives one, learned from the dialog",
+      "source": "docs/rep-tracker-turnins.md#Left without counts in v1",
+      "date": "2026-12-26"
+    },
+    {
+      "id": 7421,
+      "verdict": "no count: Questie Forever hides the quest",
+      "source": "docs/rep-tracker-turnins.md#Left without counts in v1",
+      "date": "2026-12-26"
+    },
+    {
+      "id": 7422,
+      "verdict": "no count: Questie Forever hides the quest",
+      "source": "docs/rep-tracker-turnins.md#Left without counts in v1",
+      "date": "2026-12-26"
+    },
+    {
+      "id": 7423,
+      "verdict": "no count: Questie Forever hides the quest",
+      "source": "docs/rep-tracker-turnins.md#Left without counts in v1",
+      "date": "2026-12-26"
+    },
+    {
+      "id": 7424,
+      "verdict": "no count: nothing to farm or no source gives one, learned from the dialog",
+      "source": "docs/rep-tracker-turnins.md#Left without counts in v1",
+      "date": "2026-12-26"
+    },
+    {
       "id": 7425,
       "verdict": "no count: Questie Forever blacklists the quest",
       "source": "docs/rep-tracker-turnins.md#Left without counts in v1",
@@ -49,6 +115,12 @@
       "verdict": "no count: Questie Forever blacklists the quest",
       "source": "docs/rep-tracker-turnins.md#Left without counts in v1",
       "date": "2026-12-21"
+    },
+    {
+      "id": 7427,
+      "verdict": "no count: Questie Forever hides the quest",
+      "source": "docs/rep-tracker-turnins.md#Left without counts in v1",
+      "date": "2026-12-26"
     },
     {
       "id": 7428,
@@ -103,6 +175,24 @@
       "verdict": "no count: Questie Forever blacklists the quest",
       "source": "docs/rep-tracker-turnins.md#Left without counts in v1",
       "date": "2026-12-21"
+    },
+    {
+      "id": 7886,
+      "verdict": "no count: Questie Forever hides the quest",
+      "source": "docs/rep-tracker-turnins.md#Left without counts in v1",
+      "date": "2026-12-26"
+    },
+    {
+      "id": 7887,
+      "verdict": "no count: Questie Forever hides the quest",
+      "source": "docs/rep-tracker-turnins.md#Left without counts in v1",
+      "date": "2026-12-26"
+    },
+    {
+      "id": 7888,
+      "verdict": "no count: Questie Forever hides the quest",
+      "source": "docs/rep-tracker-turnins.md#Left without counts in v1",
+      "date": "2026-12-26"
     },
     {
       "id": 7921,
@@ -237,6 +327,204 @@
       "date": "2026-12-21"
     },
     {
+      "id": 8302,
+      "verdict": "no count: Questie Forever hides the quest",
+      "source": "docs/rep-tracker-turnins.md#Left without counts in v1",
+      "date": "2026-12-26"
+    },
+    {
+      "id": 8496,
+      "verdict": "no count: skipped by RepTurnInSkip and hidden by Questie Forever",
+      "source": "docs/rep-tracker-turnins.md#Skipped: Cenarion Circle Silithus field quests",
+      "date": "2026-12-26"
+    },
+    {
+      "id": 8497,
+      "verdict": "no count: skipped by RepTurnInSkip and hidden by Questie Forever",
+      "source": "docs/rep-tracker-turnins.md#Skipped: Cenarion Circle Silithus field quests",
+      "date": "2026-12-26"
+    },
+    {
+      "id": 8498,
+      "verdict": "no count: skipped by RepTurnInSkip and hidden by Questie Forever",
+      "source": "docs/rep-tracker-turnins.md#Skipped: Cenarion Circle Silithus field quests",
+      "date": "2026-12-26"
+    },
+    {
+      "id": 8507,
+      "verdict": "no count: skipped by RepTurnInSkip and hidden by Questie Forever",
+      "source": "docs/rep-tracker-turnins.md#Skipped: Cenarion Circle Silithus field quests",
+      "date": "2026-12-26"
+    },
+    {
+      "id": 8534,
+      "verdict": "no count: skipped by RepTurnInSkip and hidden by Questie Forever",
+      "source": "docs/rep-tracker-turnins.md#Skipped: Cenarion Circle Silithus field quests",
+      "date": "2026-12-26"
+    },
+    {
+      "id": 8540,
+      "verdict": "no count: skipped by RepTurnInSkip and hidden by Questie Forever",
+      "source": "docs/rep-tracker-turnins.md#Skipped: Cenarion Circle Silithus field quests",
+      "date": "2026-12-26"
+    },
+    {
+      "id": 8541,
+      "verdict": "no count: skipped by RepTurnInSkip and hidden by Questie Forever",
+      "source": "docs/rep-tracker-turnins.md#Skipped: Cenarion Circle Silithus field quests",
+      "date": "2026-12-26"
+    },
+    {
+      "id": 8548,
+      "verdict": "no count: skipped by RepTurnInSkip and hidden by Questie Forever",
+      "source": "docs/rep-tracker-turnins.md#Skipped: Cenarion Circle Silithus field quests",
+      "date": "2026-12-26"
+    },
+    {
+      "id": 8572,
+      "verdict": "no count: skipped by RepTurnInSkip and hidden by Questie Forever",
+      "source": "docs/rep-tracker-turnins.md#Skipped: Cenarion Circle Silithus field quests",
+      "date": "2026-12-26"
+    },
+    {
+      "id": 8573,
+      "verdict": "no count: skipped by RepTurnInSkip and hidden by Questie Forever",
+      "source": "docs/rep-tracker-turnins.md#Skipped: Cenarion Circle Silithus field quests",
+      "date": "2026-12-26"
+    },
+    {
+      "id": 8574,
+      "verdict": "no count: skipped by RepTurnInSkip and hidden by Questie Forever",
+      "source": "docs/rep-tracker-turnins.md#Skipped: Cenarion Circle Silithus field quests",
+      "date": "2026-12-26"
+    },
+    {
+      "id": 8731,
+      "verdict": "no count: Questie Forever hides the quest",
+      "source": "docs/rep-tracker-turnins.md#Left without counts in v1",
+      "date": "2026-12-26"
+    },
+    {
+      "id": 8738,
+      "verdict": "no count: Questie Forever hides the quest",
+      "source": "docs/rep-tracker-turnins.md#Left without counts in v1",
+      "date": "2026-12-26"
+    },
+    {
+      "id": 8739,
+      "verdict": "no count: Questie Forever hides the quest",
+      "source": "docs/rep-tracker-turnins.md#Left without counts in v1",
+      "date": "2026-12-26"
+    },
+    {
+      "id": 8778,
+      "verdict": "no count: skipped by RepTurnInSkip and hidden by Questie Forever",
+      "source": "docs/rep-tracker-turnins.md#Skipped: Cenarion Circle Silithus field quests",
+      "date": "2026-12-26"
+    },
+    {
+      "id": 8779,
+      "verdict": "no count: skipped by RepTurnInSkip and hidden by Questie Forever",
+      "source": "docs/rep-tracker-turnins.md#Skipped: Cenarion Circle Silithus field quests",
+      "date": "2026-12-26"
+    },
+    {
+      "id": 8780,
+      "verdict": "no count: skipped by RepTurnInSkip and hidden by Questie Forever",
+      "source": "docs/rep-tracker-turnins.md#Skipped: Cenarion Circle Silithus field quests",
+      "date": "2026-12-26"
+    },
+    {
+      "id": 8781,
+      "verdict": "no count: skipped by RepTurnInSkip and hidden by Questie Forever",
+      "source": "docs/rep-tracker-turnins.md#Skipped: Cenarion Circle Silithus field quests",
+      "date": "2026-12-26"
+    },
+    {
+      "id": 8782,
+      "verdict": "no count: skipped by RepTurnInSkip and hidden by Questie Forever",
+      "source": "docs/rep-tracker-turnins.md#Skipped: Cenarion Circle Silithus field quests",
+      "date": "2026-12-26"
+    },
+    {
+      "id": 8783,
+      "verdict": "no count: skipped by RepTurnInSkip and hidden by Questie Forever",
+      "source": "docs/rep-tracker-turnins.md#Skipped: Cenarion Circle Silithus field quests",
+      "date": "2026-12-26"
+    },
+    {
+      "id": 8785,
+      "verdict": "no count: skipped by RepTurnInSkip and hidden by Questie Forever",
+      "source": "docs/rep-tracker-turnins.md#Skipped: Cenarion Circle Silithus field quests",
+      "date": "2026-12-26"
+    },
+    {
+      "id": 8786,
+      "verdict": "no count: skipped by RepTurnInSkip and hidden by Questie Forever",
+      "source": "docs/rep-tracker-turnins.md#Skipped: Cenarion Circle Silithus field quests",
+      "date": "2026-12-26"
+    },
+    {
+      "id": 8787,
+      "verdict": "no count: skipped by RepTurnInSkip and hidden by Questie Forever",
+      "source": "docs/rep-tracker-turnins.md#Skipped: Cenarion Circle Silithus field quests",
+      "date": "2026-12-26"
+    },
+    {
+      "id": 8804,
+      "verdict": "no count: skipped by RepTurnInSkip and hidden by Questie Forever",
+      "source": "docs/rep-tracker-turnins.md#Skipped: Cenarion Circle Silithus field quests",
+      "date": "2026-12-26"
+    },
+    {
+      "id": 8805,
+      "verdict": "no count: skipped by RepTurnInSkip and hidden by Questie Forever",
+      "source": "docs/rep-tracker-turnins.md#Skipped: Cenarion Circle Silithus field quests",
+      "date": "2026-12-26"
+    },
+    {
+      "id": 8806,
+      "verdict": "no count: skipped by RepTurnInSkip and hidden by Questie Forever",
+      "source": "docs/rep-tracker-turnins.md#Skipped: Cenarion Circle Silithus field quests",
+      "date": "2026-12-26"
+    },
+    {
+      "id": 8807,
+      "verdict": "no count: skipped by RepTurnInSkip and hidden by Questie Forever",
+      "source": "docs/rep-tracker-turnins.md#Skipped: Cenarion Circle Silithus field quests",
+      "date": "2026-12-26"
+    },
+    {
+      "id": 8808,
+      "verdict": "no count: skipped by RepTurnInSkip and hidden by Questie Forever",
+      "source": "docs/rep-tracker-turnins.md#Skipped: Cenarion Circle Silithus field quests",
+      "date": "2026-12-26"
+    },
+    {
+      "id": 8809,
+      "verdict": "no count: skipped by RepTurnInSkip and hidden by Questie Forever",
+      "source": "docs/rep-tracker-turnins.md#Skipped: Cenarion Circle Silithus field quests",
+      "date": "2026-12-26"
+    },
+    {
+      "id": 8810,
+      "verdict": "no count: skipped by RepTurnInSkip and hidden by Questie Forever",
+      "source": "docs/rep-tracker-turnins.md#Skipped: Cenarion Circle Silithus field quests",
+      "date": "2026-12-26"
+    },
+    {
+      "id": 8829,
+      "verdict": "no count: skipped by RepTurnInSkip and hidden by Questie Forever",
+      "source": "docs/rep-tracker-turnins.md#Skipped: Cenarion Circle Silithus field quests",
+      "date": "2026-12-26"
+    },
+    {
+      "id": 9338,
+      "verdict": "no count: skipped by RepTurnInSkip and hidden by Questie Forever",
+      "source": "docs/rep-tracker-turnins.md#Skipped: Cenarion Circle Silithus field quests",
+      "date": "2026-12-26"
+    },
+    {
       "id": 96602,
       "verdict": "no count: sources disagree (Wowhead Forever 5, wowforever.be 10); learned in game",
       "source": "docs/rep-tracker-turnins.md#Left without counts in v1",
@@ -251,10 +539,22 @@
   ],
   "liveness": [
     {
+      "id": 708,
+      "verdict": "kept listed; Questie Forever hides it, dropped at run time",
+      "source": "docs/rep-finder-gates.md#QuestieDB 1.1.16 (2026-12-26)",
+      "date": "2026-12-26"
+    },
+    {
       "id": 787,
       "verdict": "kept listed; Questie Forever blacklists it, dropped at run time",
       "source": "docs/rep-finder-gates.md#Battleground factions: 509, 510, 729, 730, 889, 890",
       "date": "2026-12-21"
+    },
+    {
+      "id": 6846,
+      "verdict": "kept listed: no Forever removal source, condition (c) fails",
+      "source": "docs/rep-finder-gates.md#QuestieDB 1.1.16 (2026-12-26)",
+      "date": "2026-12-26"
     },
     {
       "id": 6847,
@@ -287,6 +587,36 @@
       "date": "2026-12-21"
     },
     {
+      "id": 7181,
+      "verdict": "kept listed: no Forever removal source, condition (c) fails",
+      "source": "docs/rep-finder-gates.md#QuestieDB 1.1.16 (2026-12-26)",
+      "date": "2026-12-26"
+    },
+    {
+      "id": 7202,
+      "verdict": "kept listed: no Forever removal source, condition (c) fails",
+      "source": "docs/rep-finder-gates.md#QuestieDB 1.1.16 (2026-12-26)",
+      "date": "2026-12-26"
+    },
+    {
+      "id": 7361,
+      "verdict": "kept listed: no Forever removal source, condition (c) fails",
+      "source": "docs/rep-finder-gates.md#QuestieDB 1.1.16 (2026-12-26)",
+      "date": "2026-12-26"
+    },
+    {
+      "id": 7362,
+      "verdict": "kept listed: no Forever removal source, condition (c) fails",
+      "source": "docs/rep-finder-gates.md#QuestieDB 1.1.16 (2026-12-26)",
+      "date": "2026-12-26"
+    },
+    {
+      "id": 7363,
+      "verdict": "kept listed: no Forever removal source, condition (c) fails",
+      "source": "docs/rep-finder-gates.md#QuestieDB 1.1.16 (2026-12-26)",
+      "date": "2026-12-26"
+    },
+    {
       "id": 7364,
       "verdict": "kept listed; Questie Forever blacklists it, dropped at run time",
       "source": "docs/rep-finder-gates.md#Battleground factions: 509, 510, 729, 730, 889, 890",
@@ -299,10 +629,34 @@
       "date": "2026-12-21"
     },
     {
+      "id": 7366,
+      "verdict": "kept listed: no Forever removal source, condition (c) fails",
+      "source": "docs/rep-finder-gates.md#QuestieDB 1.1.16 (2026-12-26)",
+      "date": "2026-12-26"
+    },
+    {
       "id": 7367,
       "verdict": "kept listed; Questie Forever blacklists it, dropped at run time",
       "source": "docs/rep-finder-gates.md#Battleground factions: 509, 510, 729, 730, 889, 890",
       "date": "2026-12-21"
+    },
+    {
+      "id": 7368,
+      "verdict": "kept listed; Questie Forever hides it, dropped at run time",
+      "source": "docs/rep-finder-gates.md#QuestieDB 1.1.16 (2026-12-26)",
+      "date": "2026-12-26"
+    },
+    {
+      "id": 7381,
+      "verdict": "kept listed: no Forever removal source, condition (c) fails",
+      "source": "docs/rep-finder-gates.md#QuestieDB 1.1.16 (2026-12-26)",
+      "date": "2026-12-26"
+    },
+    {
+      "id": 7382,
+      "verdict": "kept listed: no Forever removal source, condition (c) fails",
+      "source": "docs/rep-finder-gates.md#QuestieDB 1.1.16 (2026-12-26)",
+      "date": "2026-12-26"
     },
     {
       "id": 7401,
@@ -317,6 +671,30 @@
       "date": "2026-12-21"
     },
     {
+      "id": 7421,
+      "verdict": "kept listed; Questie Forever hides it, dropped at run time",
+      "source": "docs/rep-finder-gates.md#QuestieDB 1.1.16 (2026-12-26)",
+      "date": "2026-12-26"
+    },
+    {
+      "id": 7422,
+      "verdict": "kept listed; Questie Forever hides it, dropped at run time",
+      "source": "docs/rep-finder-gates.md#QuestieDB 1.1.16 (2026-12-26)",
+      "date": "2026-12-26"
+    },
+    {
+      "id": 7423,
+      "verdict": "kept listed; Questie Forever hides it, dropped at run time",
+      "source": "docs/rep-finder-gates.md#QuestieDB 1.1.16 (2026-12-26)",
+      "date": "2026-12-26"
+    },
+    {
+      "id": 7424,
+      "verdict": "kept listed: no Forever removal source, condition (c) fails",
+      "source": "docs/rep-finder-gates.md#QuestieDB 1.1.16 (2026-12-26)",
+      "date": "2026-12-26"
+    },
+    {
       "id": 7425,
       "verdict": "kept listed; Questie Forever blacklists it, dropped at run time",
       "source": "docs/rep-finder-gates.md#Battleground factions: 509, 510, 729, 730, 889, 890",
@@ -329,10 +707,40 @@
       "date": "2026-12-21"
     },
     {
+      "id": 7427,
+      "verdict": "kept listed; Questie Forever hides it, dropped at run time",
+      "source": "docs/rep-finder-gates.md#QuestieDB 1.1.16 (2026-12-26)",
+      "date": "2026-12-26"
+    },
+    {
       "id": 7428,
       "verdict": "kept listed; Questie Forever blacklists it, dropped at run time",
       "source": "docs/rep-finder-gates.md#Battleground factions: 509, 510, 729, 730, 889, 890",
       "date": "2026-12-21"
+    },
+    {
+      "id": 7649,
+      "verdict": "kept listed: no Forever removal source, condition (c) fails",
+      "source": "docs/rep-finder-gates.md#QuestieDB 1.1.16 (2026-12-26)",
+      "date": "2026-12-26"
+    },
+    {
+      "id": 7650,
+      "verdict": "kept listed: no Forever removal source, condition (c) fails",
+      "source": "docs/rep-finder-gates.md#QuestieDB 1.1.16 (2026-12-26)",
+      "date": "2026-12-26"
+    },
+    {
+      "id": 7651,
+      "verdict": "kept listed: no Forever removal source, condition (c) fails",
+      "source": "docs/rep-finder-gates.md#QuestieDB 1.1.16 (2026-12-26)",
+      "date": "2026-12-26"
+    },
+    {
+      "id": 7704,
+      "verdict": "kept listed; Questie Forever hides it, dropped at run time",
+      "source": "docs/rep-finder-gates.md#QuestieDB 1.1.16 (2026-12-26)",
+      "date": "2026-12-26"
     },
     {
       "id": 7788,
@@ -381,6 +789,24 @@
       "verdict": "kept listed; Questie Forever blacklists it, dropped at run time",
       "source": "docs/rep-finder-gates.md#Battleground factions: 509, 510, 729, 730, 889, 890",
       "date": "2026-12-21"
+    },
+    {
+      "id": 7886,
+      "verdict": "kept listed; Questie Forever hides it, dropped at run time",
+      "source": "docs/rep-finder-gates.md#QuestieDB 1.1.16 (2026-12-26)",
+      "date": "2026-12-26"
+    },
+    {
+      "id": 7887,
+      "verdict": "kept listed; Questie Forever hides it, dropped at run time",
+      "source": "docs/rep-finder-gates.md#QuestieDB 1.1.16 (2026-12-26)",
+      "date": "2026-12-26"
+    },
+    {
+      "id": 7888,
+      "verdict": "kept listed; Questie Forever hides it, dropped at run time",
+      "source": "docs/rep-finder-gates.md#QuestieDB 1.1.16 (2026-12-26)",
+      "date": "2026-12-26"
     },
     {
       "id": 7907,
@@ -557,6 +983,18 @@
       "date": "2026-12-21"
     },
     {
+      "id": 8286,
+      "verdict": "kept listed; Questie Forever hides it, dropped at run time",
+      "source": "docs/rep-finder-gates.md#QuestieDB 1.1.16 (2026-12-26)",
+      "date": "2026-12-26"
+    },
+    {
+      "id": 8288,
+      "verdict": "kept listed; Questie Forever hides it, dropped at run time",
+      "source": "docs/rep-finder-gates.md#QuestieDB 1.1.16 (2026-12-26)",
+      "date": "2026-12-26"
+    },
+    {
       "id": 8289,
       "verdict": "kept listed; Questie Forever blacklists it, dropped at run time",
       "source": "docs/rep-finder-gates.md#Battleground factions: 509, 510, 729, 730, 889, 890",
@@ -629,10 +1067,34 @@
       "date": "2026-12-21"
     },
     {
+      "id": 8301,
+      "verdict": "kept listed; Questie Forever hides it, dropped at run time",
+      "source": "docs/rep-finder-gates.md#QuestieDB 1.1.16 (2026-12-26)",
+      "date": "2026-12-26"
+    },
+    {
+      "id": 8302,
+      "verdict": "kept listed; Questie Forever hides it, dropped at run time",
+      "source": "docs/rep-finder-gates.md#QuestieDB 1.1.16 (2026-12-26)",
+      "date": "2026-12-26"
+    },
+    {
+      "id": 8303,
+      "verdict": "kept listed; Questie Forever hides it, dropped at run time",
+      "source": "docs/rep-finder-gates.md#QuestieDB 1.1.16 (2026-12-26)",
+      "date": "2026-12-26"
+    },
+    {
       "id": 78916,
       "verdict": "kept listed; Questie Forever blacklists it, dropped at run time",
       "source": "docs/rep-finder-gates.md#Battleground factions: 509, 510, 729, 730, 889, 890",
       "date": "2026-12-21"
+    },
+    {
+      "id": 78917,
+      "verdict": "kept listed; Questie Forever hides it, dropped at run time",
+      "source": "docs/rep-finder-gates.md#QuestieDB 1.1.16 (2026-12-26)",
+      "date": "2026-12-26"
     },
     {
       "id": 79090,
@@ -657,6 +1119,18 @@
       "verdict": "kept listed; Questie Forever blacklists it, dropped at run time",
       "source": "docs/rep-finder-gates.md#Battleground factions: 509, 510, 729, 730, 889, 890",
       "date": "2026-12-21"
+    },
+    {
+      "id": 84555,
+      "verdict": "kept listed; Questie Forever hides it, dropped at run time",
+      "source": "docs/rep-finder-gates.md#QuestieDB 1.1.16 (2026-12-26)",
+      "date": "2026-12-26"
+    },
+    {
+      "id": 94401,
+      "verdict": "live: Wowhead Forever comment describes it as repeatable at Honored",
+      "source": "docs/rep-finder-gates.md#QuestieDB 1.1.16 (2026-12-26)",
+      "date": "2026-12-26"
     },
     {
       "id": 98916,
