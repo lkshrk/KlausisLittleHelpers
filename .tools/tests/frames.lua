@@ -112,6 +112,7 @@ function Region:SetHeight(h) self.height = h end
 function Region:SetSize(w, h) self.width, self.height = w, h end
 function Region:GetWidth() return self.width or 0 end
 function Region:GetHeight() return self.height or 0 end
+function Region:GetTop() return self.top end
 function Region:GetSize() return self:GetWidth(), self:GetHeight() end
 function Region:SetScale(s) self.scale = s end
 function Region:GetScale() return self.scale or 1 end
@@ -234,10 +235,14 @@ function Frame:SetPropagateKeyboardInput(on)
 end
 function Frame:SetMovable(on) self.movable = on and true or false end
 function Frame:StartMoving() self.moving = true end
-function Frame:StopMovingOrSizing() self.moving = false end
+function Frame:StopMovingOrSizing() self.moving, self.sizing = false, nil end
+function Frame:StartSizing(point) self.sizing = point end
+function Frame:SetResizable(on) self.resizable = on end
+function Frame:SetResizeBounds(...) self.resizeBounds = { ... } end
 function Frame:RegisterForDrag(...) self.drag = { ... } end
 function Frame:SetClampedToScreen(on) self.clamped = on and true or false end
 function Frame:SetDontSavePosition(on) self.dontSavePosition = on and true or false end
+function Frame:Raise() self.raised = true end
 function Frame:SetToplevel(on) self.toplevel = on and true or false end
 function Frame:SetFrameStrata(s) self.strata = s end
 function Frame:GetFrameStrata()
@@ -309,6 +314,8 @@ local EditBox = Inherit(Frame)
 Mix(EditBox, Text)
 Mix(EditBox, Enable)
 function EditBox:SetAutoFocus(on) self.autoFocus = on and true or false end
+function EditBox:SetMultiLine(on) self.multiLine = on and true or false end
+function EditBox:IsMultiLine() return self.multiLine == true end
 function EditBox:SetFocus() self.focused = true end
 function EditBox:HasFocus() return self.focused == true end
 function EditBox:ClearFocus()
@@ -319,6 +326,11 @@ end
 function EditBox:SetMaxLetters(n) self.maxLetters = n end
 function EditBox:SetNumeric(on) self.numeric = on and true or false end
 function EditBox:HighlightText() self.highlights = (self.highlights or 0) + 1 end
+function EditBox:GetCursorPosition() return math.min(self.cursor or math.huge, #(self.text or "")) end
+function EditBox:Insert(text)
+    local all, at = self.text or "", self:GetCursorPosition()
+    self.text, self.cursor = all:sub(1, at) .. text .. all:sub(at + 1), at + #text
+end
 function EditBox:SetCursorPosition(n) self.cursor = n end
 function EditBox:SetTextInsets(...) self.insets = { ... } end
 
@@ -734,7 +746,10 @@ function F.Install()
     Set("CreateFrame", function(kind, name, parent, template)
         local o = New(kind, name, parent, template)
         if template and template:find("BackdropTemplate") then Mix(o, Backdrop) end
-        if template == "UIMenuButtonStretchTemplate" then o.Text = o:CreateFontString(nil, "OVERLAY") end
+        if template == "UIMenuButtonStretchTemplate" then
+            o.Text = o:CreateFontString(nil, "OVERLAY")
+            o.Text:SetPoint("CENTER", o, "CENTER", 0, -1)
+        end
         if template == "UIPanelButtonTemplate" then
             for _, k in ipairs({ "Left", "Middle", "Right" }) do o[k] = o:CreateTexture(nil, "BACKGROUND") end
             o.Text = o:CreateFontString(nil, "OVERLAY")

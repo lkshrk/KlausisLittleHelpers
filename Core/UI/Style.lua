@@ -17,6 +17,7 @@ local ROLES = {
     body = { "GameFontHighlight", "white", 12 },
     small = { "GameFontHighlightSmall", "white", 10 },
     count = { "NumberFontNormal", "white", 14 },
+    plain = { "GameFontHighlight", "white", 12, client = true },
 }
 S.ROLES = ROLES
 
@@ -77,7 +78,7 @@ local function SetFont(fs, spec, color)
     fs:SetTextColor(S.Color(color))
     WatchAccent(fs, color)
     fs:SetJustifyH("LEFT")
-    UI.SkinFont(fs)
+    if spec.client then fs:SetFont(UI.ClientFontPath(), spec[3], "") else UI.SkinFont(fs) end
     return fs
 end
 
@@ -86,6 +87,13 @@ function S.SetText(fs, role, color)
     assert(spec, "unknown text role " .. tostring(role))
     assert(color == nil or KnownColor(color), "unknown text colour " .. tostring(color))
     return SetFont(fs, spec, color or spec[2])
+end
+
+function S.SetSized(fs, role, size)
+    S.SetText(fs, role)
+    local path, _, flags = fs:GetFont()
+    fs:SetFont(path or UI.FontPath(), size, flags or "")
+    return fs
 end
 
 function S.SetColor(fs, color)

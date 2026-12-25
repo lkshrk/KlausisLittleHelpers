@@ -91,6 +91,7 @@ ns.FEATURE_CLIENTS = {
     CraftDemand = "forever",
     ConjuredTrade = "forever",
     MailKeep = "all",
+    BossNotes = "all",
 }
 
 ns.CLIENT_COMMANDS = {
@@ -295,6 +296,10 @@ local function ShowHubIntro()
     ns.Print("/klh and the minimap button now open " .. ns.LABEL .. "; /klh settings or the gear opens the settings.")
 end
 
+function ns.PrintOff(key)
+    ns.Print(ns.features[key].title .. " is off. Turn it on under /klh settings.")
+end
+
 local function OnSlash(msg)
     local name, rest = (msg or ""):match("^%s*(%S*)%s*(.-)%s*$")
     if not name or name == "" then
@@ -316,6 +321,8 @@ local function OnSlash(msg)
         ns.Print(owner.title .. ": " .. ns.RequiresText(missing, ns.AddonTitle))
     elseif ownerKey and not ns.ClientAllows(ownerKey, ns.IS_FOREVER) then
         ns.Print("Not available on this client.")
+    elseif owner and not ns.IsRunning(ownerKey) then
+        ns.PrintOff(ownerKey)
     else
         ns.Print("Unknown command " .. name .. ". Known: " .. table.concat(commandOrder, ", ") .. ". /klh alone opens " .. ns.LABEL .. ".")
     end

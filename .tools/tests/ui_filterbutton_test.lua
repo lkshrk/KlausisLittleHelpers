@@ -14,7 +14,7 @@ local CHOICES = {
     { key = "mine", text = "My professions", short = "Mine", disabled = true },
     { key = "all", text = "All professions", short = "All" },
     { divider = true },
-    { key = 165, text = "Leatherworking", button = "Leatherworking" },
+    { key = 165, text = "Leatherworking", button = "Leatherworking", right = "3 notes" },
 }
 local built = 0
 local b = UI.FilterButton(UIParent, { label = "Profession", arrow = true, choices = function() built = built + 1; return CHOICES end,
@@ -36,14 +36,14 @@ for _, spec in pairs(UI.Textures.NAMES) do
     if spec.atlas then env.atlases[spec.atlas] = { file = "atlasfile", leftTexCoord = 0, rightTexCoord = 1, topTexCoord = 0, bottomTexCoord = 1 } end
 end
 b:SetState("all")
-ok(b.arrow:IsShown(), "the fold arrow at the right"); eq(b.arrow:GetAlpha(), UI.IDLE_ALPHA); ok(b.arrow:GetWidth() <= 12)
+ok(b.arrow:IsShown(), "the arrow at the right"); eq(b.arrow.file or b.arrow.texture, "Interface\\ChatFrame\\ChatFrameExpandArrow"); ok(b.arrow.klhRotated, "pointing down, where the menu opens"); eq(b.arrow:GetAlpha(), UI.IDLE_ALPHA); ok(b.arrow:GetWidth() <= 12)
 ok(b.arrow:GetParent() == b.faceFrame, "on the button's face, so a restrip keeps it")
 
 env.Fire(b, "OnClick")
 local items = menus[1].items
 eq(menus[1].anchor, b); eq(#items, 4)
 eq(items[1].text, "My professions", "the menu shows the full text"); eq(items[1].disabled, true); eq(items[1].isActive, false)
-eq(items[2].isActive, true); eq(items[3].divider, true); eq(items[3].text, nil); eq(items[4].text, "Leatherworking")
+eq(items[2].isActive, true); eq(items[3].divider, true); eq(items[3].text, nil); eq(items[4].text, "Leatherworking"); eq(items[4].right, "3 notes", "with its right-hand text"); eq(items[1].right, nil)
 items[4].onClick()
 eq(picked[1], 165); eq(b.filterKey, "all", "the owner sets the state")
 

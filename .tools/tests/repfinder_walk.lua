@@ -64,6 +64,7 @@ local KINDS = {
     { "standingArrow", function(o) return o.tex and o.parent and o.parent.arrow == o end },
     { "railRunning", function(o) return o.SetEntry end },
     { "railMore", function(o) return o.isMore end },
+    { "textArea", function(o) return o.box and o.area and o.SetRowWidth end },
     { "iconButton", function(o) return o.SetIconSize end },
 }
 

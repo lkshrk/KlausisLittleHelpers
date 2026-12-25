@@ -133,6 +133,10 @@ function UI.PanelFill(parent, layer, fallback, alpha)
         if not r then r, g, b, a = c[1], c[2], c[3], c[4] end
         self:SetColorTexture(r, g, b, alpha or a or 1)
     end
+    function tex.SetFillAlpha(self, value)
+        alpha = value
+        self:OnLooksChanged()
+    end
     tex:OnLooksChanged()
     UI.OnLooksChanged(tex)
     return tex

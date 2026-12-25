@@ -106,6 +106,12 @@ local good, problem = pcall(function()
     ns.RunCommand("nope")
     eq(printed[#printed], "|cff0cd29dKLH:|r Unknown command nope. Known: settings. /klh alone opens Klausi's Little Helpers.")
     ns.Hub = nil
+    ns.FEATURE_CLIENTS.Off = "all"
+    ns.RegisterFeature({ key = "Off", title = "Off Feature", commands = { "off" }, enable = function() end })
+    ns.RunCommand("off")
+    eq(printed[#printed], "|cff0cd29dKLH:|r Off Feature is off. Turn it on under /klh settings.")
+    ns.features.Off, ns.FEATURE_CLIENTS.Off = nil, nil
+    for i, key in ipairs(ns.featureOrder) do if key == "Off" then table.remove(ns.featureOrder, i) break end end
     ns.RunCommand("")
     eq(opened, 2, "without the hub bare /klh opens the options")
 

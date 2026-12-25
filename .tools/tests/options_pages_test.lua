@@ -19,6 +19,12 @@ local good, problem = pcall(function()
                 if p.control.class == "action" then seen.strips = seen.strips + 1 end
                 if p.control.class == "field" or p.control.class == "input" then seen.values = seen.values + 1 end
             end
+            if entry.id == "BossNotes" then
+                local list = {}
+                for _, p in ipairs(Win.placed) do list[#list + 1] = p.cell.row .. ":" .. p.control.key end
+                eq(table.concat(list, " "), "1:help 2:enabled 3:autoOpen 3:follow 4:hideEmpty 4:combatLock 5:fight 6:lookHeader 7:font 8:fontSize 9:opacity",
+                    client .. ": Boss Notes: Enabled alone, behaviour, then the look under its header")
+            end
             if client == "forever" and entry.id == "qol" then
                 local soul, rows = {}, {}
                 for _, p in ipairs(Win.placed) do

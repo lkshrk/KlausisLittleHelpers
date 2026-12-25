@@ -3,7 +3,7 @@
 `/klh settings` opens KLH's settings, a page of the KLH window. Its left sidebar lists the pages, flat, with no category level:
 
 1. **General**: one group per shared choice: Waypoints ("Show waypoints with", "Route Waypoints"), Prices ("Take prices from", "TSM price source", "TSM usual price source") and Minimap Button ("Hide the minimap button"), then the summary of features whose addons are missing.
-2. **One page per tool**, in the hub's order: Route, Reputation, Rep Tracker, Library Books, Writ & Crate Planner, Crafting, Farm Tracker. A tool without options still has its page with its help text and its Requires and optional-addon lines.
+2. **One page per tool**, in the hub's order: Route, Reputation, Rep Tracker, Library Books, Writ & Crate Planner, Crafting, Farm Tracker, Mail, Boss Notes. A tool without options still has its page with its help text and its Requires and optional-addon lines.
 3. **QoL**: one page for the small helpers, each under a header line: Soulstone Reminder, Conjured Trade, Layer Change Prompt, Icon Search, TustUI Enhanced XP Bar, RestedXP Quest Sync. It is left out when the client has none.
 4. **Profiles**.
 5. **About**, last: what the addon is and the `/klh` help.

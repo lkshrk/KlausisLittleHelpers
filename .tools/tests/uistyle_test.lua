@@ -52,6 +52,17 @@ for role, want in pairs(EXPECT) do
     local fs = S.Text(UIParent, role)
     eq(fs.font[2], want[2], role .. " fallback size"); eq(fs.textColor[2], want[3], role .. " default colour")
 end
+do
+    local swapped, saved, locale = {}, _G.STANDARD_TEXT_FONT, _G.GetLocale
+    _G.STANDARD_TEXT_FONT = "Fonts\\Swapped.ttf"
+    local skinFont = ns.UI.SkinFont
+    ns.UI.SkinFont = function(fs) swapped[fs] = true end
+    local plain = S.Text(UIParent, "plain")
+    eq(plain.font[1], "Fonts\\FRIZQT__.TTF", "plain keeps the game's font when an addon replaces it"); eq(plain.font[2], 12); eq(swapped[plain], nil, "and is not skinned")
+    _G.GetLocale = function() return "ruRU" end
+    eq(S.Text(UIParent, "plain").font[1], "Fonts\\Swapped.ttf", "another script takes the client's choice")
+    ns.UI.SkinFont, _G.STANDARD_TEXT_FONT, _G.GetLocale = skinFont, saved, locale
+end
 local title = S.Text(UIParent, "title")
 eq(title.layer, "OVERLAY"); eq(title.justifyH, "LEFT")
 local body = S.Text(UIParent, "body", nil, "ARTWORK")
