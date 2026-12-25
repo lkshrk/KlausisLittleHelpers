@@ -182,10 +182,11 @@ function S.TurnedIn(store, rt, questID, factionID, baseRep, standing, now)
         local f = factionEntry(session, factionID)
         f.turnInGain = f.turnInGain + sum
     end
+    local bonus, known = ns.Reputation.BonusPercent()
     rt.pending = rt.pending or {}
     rt.pending[#rt.pending + 1] = {
         questID = questID, factionID = factionID, baseRep = baseRep, standing = standing, at = now, sum = sum,
-        bonus = ns.Reputation.BonusPercent(),
+        bonus = known and bonus or nil,
     }
 end
 

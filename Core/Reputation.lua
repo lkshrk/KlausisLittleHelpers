@@ -104,7 +104,7 @@ end
 local LEGACY_SYSTEM = 45
 local DIPLOMAT_SPELL = 1225485
 local PERCENT_PER_RANK, MAX_RANKS = 2, 5
-local percent, announced
+local percent, last, telling
 local watchers, frame = {}, nil
 
 local function NodeRank(api, config, node)
@@ -113,40 +113,59 @@ local function NodeRank(api, config, node)
         local entry = api.GetEntryInfo(config, entryID)
         local definition = entry and entry.definitionID and api.GetDefinitionInfo(entry.definitionID)
         if definition and ns.Plain.Number(definition.spellID) == DIPLOMAT_SPELL then
-            return ns.Plain.Number(info.currentRank)
+            return true, ns.Plain.Number(info.currentRank)
         end
     end
 end
 
 local function ReadRank()
     local api = _G.C_Traits
-    local config = api and api.GetConfigIDBySystemID and api.GetConfigIDBySystemID(LEGACY_SYSTEM)
+    if not (api and api.GetConfigIDBySystemID) then return 0 end
+    local config = api.GetConfigIDBySystemID(LEGACY_SYSTEM)
     local info = config and api.GetConfigInfo(config)
     if type(info) ~= "table" or type(info.treeIDs) ~= "table" then return nil end
+    local nodes = 0
     for _, tree in ipairs(info.treeIDs) do
         for _, node in ipairs(api.GetTreeNodes(tree) or {}) do
-            local rank = NodeRank(api, config, node)
-            if rank then return rank end
+            nodes = nodes + 1
+            local found, rank = NodeRank(api, config, node)
+            if found then return rank end
         end
     end
+    return nodes > 0 and 0 or nil
 end
 
+local function Tell()
+    if telling then return end
+    telling = true
+    _G.C_Timer.After(0, function()
+        telling = false
+        for _, watcher in ipairs(watchers) do watcher() end
+    end)
+end
+
+--- The second value is false while the talents cannot be read; the first is then the last one known.
 function Rep.BonusPercent()
-    if percent then return percent end
-    if not ns.IS_FOREVER then return 0 end
+    if percent then return percent, true end
+    if not ns.IS_FOREVER then return 0, true end
     local ok, rank = pcall(ReadRank)
     if not ok or not rank then
-        announced = announced or 0
-        return 0
+        last = last or 0
+        return last, false
     end
     percent = math.max(0, math.min(MAX_RANKS, rank)) * PERCENT_PER_RANK
-    announced = announced or percent
-    return percent
+    if last and last ~= percent then Tell() end
+    last = percent
+    return percent, true
 end
 
 function Rep.WithBonus(amount)
     if type(amount) ~= "number" or amount <= 0 then return amount end
     return math.floor(amount * (100 + Rep.BonusPercent()) / 100)
+end
+
+function Rep.WithoutBonus(amount)
+    return math.floor(amount * 100 / (100 + Rep.BonusPercent()) + 0.5)
 end
 
 function Rep.Rescale(amount, from)
@@ -164,9 +183,6 @@ function Rep.OnBonusChanged(fn)
     frame:RegisterEvent("TRAIT_CONFIG_LIST_UPDATED")
     frame:SetScript("OnEvent", function()
         percent = nil
-        local now = Rep.BonusPercent()
-        if now == (announced or 0) then return end
-        announced = now
-        for _, watcher in ipairs(watchers) do watcher() end
+        Rep.BonusPercent()
     end)
 end

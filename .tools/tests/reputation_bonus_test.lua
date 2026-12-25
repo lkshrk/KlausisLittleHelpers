@@ -18,6 +18,15 @@ _G.CreateFrame = function()
     frames[#frames + 1] = f
     return f
 end
+local timers = {}
+_G.C_Timer = { After = function(_, fn) timers[#timers + 1] = fn end }
+local function Flush()
+    local due = timers
+    timers = {}
+    for _, fn in ipairs(due) do fn() end
+end
+local function Fire(i) frames[i].fire(); Flush() end
+ns.Reputation = nil
 addon("Core/Reputation.lua")
 local Rep = ns.Reputation
 
@@ -31,29 +40,56 @@ Rep.OnBonusChanged(function() told = told + 1 end)
 Rep.OnBonusChanged(function() told = told + 1 end)
 eq(#frames, 1, "one frame for every watcher")
 ok(frames[1].events.TRAIT_CONFIG_UPDATED and frames[1].events.TRAIT_CONFIG_LIST_UPDATED, "talent changes are watched")
-frames[1].fire(); eq(told, 0, "another talent changed: nobody is told")
-rank = 5; frames[1].fire()
+Fire(1); eq(told, 0, "another talent changed: nobody is told")
+rank = 5; Fire(1)
 eq(told, 2, "each watcher is told once"); eq(Rep.WithBonus(250), 275, "five ranks give 10%")
 eq(Rep.Rescale(275, 10), 275, "learned at the same bonus: unchanged")
 eq(Rep.Rescale(250, 0), 275, "learned before the talent: raised"); eq(Rep.Rescale(110, nil), 110, "learned before KLH kept the bonus")
-rank = 0; frames[1].fire()
+rank = 0; Fire(1)
 eq(told, 4); eq(Rep.WithBonus(250), 250); eq(Rep.Rescale(275, 10), 250, "the talent was reset")
-rank = 99; frames[1].fire(); eq(Rep.BonusPercent(), 10, "never above five ranks")
+rank = 99; Fire(1); eq(Rep.BonusPercent(), 10, "never above five ranks")
 
 local hidden = {}
 rank = hidden; _G.issecretvalue = function(v) return v == hidden end
-frames[1].fire(); eq(Rep.BonusPercent(), 0, "a hidden rank reads as none")
+Fire(1)
+local value, known = Rep.BonusPercent()
+eq(value, 10, "a hidden rank keeps the last known bonus"); eq(known, false, "and says so")
 _G.issecretvalue = nil
+local infoOf = _G.C_Traits.GetConfigInfo
 _G.C_Traits.GetConfigInfo = function() error("boom") end
-frames[1].fire(); eq(Rep.BonusPercent(), 0, "a failing talent read is no bonus")
+Fire(1); eq(Rep.BonusPercent(), 10, "so does a failing talent read")
+_G.C_Traits.GetConfigInfo, rank, told = infoOf, 1, 0
+eq(Rep.BonusPercent(), 2); eq(told, 0, "not inside the read"); Flush()
+eq(told, 2, "a late successful read tells the watchers without another event")
+
+eq(Rep.WithoutBonus(178), 175)
+for _, percent in ipairs({ 0, 1, 2, 3, 4, 5 }) do
+    rank = percent; Fire(1)
+    for _, base in ipairs({ 50, 75, 175, 225, 300, 3000 }) do
+        eq(Rep.WithoutBonus(Rep.WithBonus(base)), base, base .. " at rank " .. percent .. " comes back")
+    end
+end
+
+local spell = _G.C_Traits.GetDefinitionInfo
+_G.C_Traits.GetDefinitionInfo = function() return { spellID = 5 } end
+Fire(1); reads = 0
+value, known = Rep.BonusPercent()
+eq(value, 0, "a tree without Diplomat gives nothing"); eq(known, true)
+Rep.WithBonus(5); eq(reads, 0, "and is not walked for every amount")
+_G.C_Traits.GetDefinitionInfo = spell
 
 ns.Reputation, config, rank = nil, nil, 5
-_G.C_Traits.GetConfigInfo = function() return { treeIDs = { 2 } } end
 addon("Core/Reputation.lua"); Rep = ns.Reputation
 told = 0; Rep.OnBonusChanged(function() told = told + 1 end)
-eq(Rep.BonusPercent(), 0, "talents not loaded yet")
-config = 7; frames[2].fire()
+value, known = Rep.BonusPercent()
+eq(value, 0, "talents not loaded yet"); eq(known, false)
+config = 7; Fire(2)
 eq(told, 1, "amounts read too early are corrected"); eq(Rep.BonusPercent(), 10)
+
+local traits = _G.C_Traits
+_G.C_Traits = nil; Fire(2); value, known = Rep.BonusPercent()
+eq(value, 0); eq(known, true, "a client without talent functions has no bonus")
+_G.C_Traits = traits
 
 ns.Reputation, ns.IS_FOREVER, reads = nil, false, 0
 addon("Core/Reputation.lua"); Rep = ns.Reputation
