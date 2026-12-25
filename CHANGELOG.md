@@ -11,3 +11,4 @@
 - The Dashboard is gone: /klh opens the page you used last, and Features comes first in the sidebar.
 - A cogwheel next to the X opens the settings of the page you are on. Rep Tracker and Farm Tracker now share one Tracking settings page.
 - Reputation from quests and hand-ins now counts your Diplomat legacy talent, on the Reputation page and in the Rep Tracker.
+- The Writ & Crate Planner also counts your Diplomat talent, so reaching a reputation target takes fewer writs.
