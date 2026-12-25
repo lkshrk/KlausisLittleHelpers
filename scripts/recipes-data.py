@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Writes Data/Recipes.lua from SkillLineAbility.csv, SpellReagents.csv, SpellEffect.csv, SpellName.csv,
+"""Writes Features/CraftDemand/Data/Recipes.lua from SkillLineAbility.csv, SpellReagents.csv, SpellEffect.csv, SpellName.csv,
 SpellCooldowns.csv, SpellCategories.csv, ItemEffect.csv, ItemXItemEffect.csv and ItemSparse.csv in <csv-dir>, the wago.tools exports of that build
 (https://wago.tools/db2/<Table>/csv?build=<build>).
 """
@@ -191,7 +191,7 @@ def main(argv):
         for item in sorted(({row[2] for row in rows} | used) - set(bound) - set(missing)):
             print(item)
         return 0
-    target = Path(__file__).resolve().parent.parent / "Data" / "Recipes.lua"
+    target = Path(__file__).resolve().parent.parent / "Features" / "CraftDemand" / "Data" / "Recipes.lua"
     farmed = {item for item in used if bound.get(item)}
     target.write_text(render(args.build, rows, farmed), encoding="ascii")
     unrated = sum(1 for row in rows if row[9] is None)

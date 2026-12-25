@@ -1,4 +1,4 @@
--- Test helper: { [id] = value } in the packed format of Data/Icon*.lua.
+-- Test helper: { [id] = value } in the packed format of Data/Icons/Icon*.lua.
 return function(rows)
     local ids = {}
     for id in pairs(rows) do ids[#ids + 1] = id end

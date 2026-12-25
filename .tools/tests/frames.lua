@@ -222,6 +222,7 @@ function Frame:CreateFontString(name, layer)
 end
 function Frame:RegisterEvent(event) self.events[event] = true end
 function Frame:UnregisterEvent(event) self.events[event] = nil end
+function Frame:UnregisterAllEvents() self.events = {} end
 function Frame:IsEventRegistered(event) return self.events[event] == true end
 function Frame:EnableMouse(on) self.mouse = on and true or false end
 function Frame:EnableMouseWheel(on) self.mouseWheel = on and true or false end

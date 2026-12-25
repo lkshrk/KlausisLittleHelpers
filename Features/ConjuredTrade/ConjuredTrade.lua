@@ -16,34 +16,8 @@ local function Amount(key, order, name, desc)
     }
 end
 
-local BINDING = "CLICK KLHConjuredTradeButton:LeftButton"
-
-local function OpenBindings()
-    ns.UI.Defer("KLH_OpenBindings", function()
-        _G.Settings.OpenToCategory(_G.Settings.KEYBINDINGS_CATEGORY_ID, _G.BINDING_HEADER_KLH)
-    end)
-end
-
 ns.RegisterFeature({
     key = KEY,
-    title = "Conjured Trade",
-    intro = {
-        text = "One key to trade water, food or healthstones.",
-        icon = "hubTrade",
-        available = function()
-            local class = ns.ConjuredTradeGame.Class()
-            return class == "MAGE" or class == "WARLOCK"
-        end,
-        setup = function()
-            if _G.GetBindingKey(BINDING) then return nil end
-            return "Set key", OpenBindings
-        end,
-        hint = { event = "TRADE_SHOW", text = "Conjured Trade can fill this trade with one key. Set the key:" },
-    },
-    page = "qol", pageOrder = 2,
-    description = "One key to conjure, trade and accept healthstones or mage water and food.",
-    help = "Bind \"Trade Conjured Items\" in the game's Key Bindings (or /click KLHConjuredTradeButton). Each press does the next step: conjure, open a trade with your mouseover or target (or click a player), fill it, accept.",
-    alwaysOn = true,
     defaults = ns.ConjuredTradeData.DEFAULTS,
     enable = function()
         ns.ConjuredTradeButton.Build()

@@ -1,8 +1,8 @@
 local Pack = setfenv(assert(loadfile(".tools/tests/icon_pack.lua")), getfenv(1))()
 ns.IS_FOREVER = false
-addon("Data/IconNames.lua")
-addon("Data/IconSearchLower.lua")
-addon("Data/IconVisualTags.lua")
+addon("Data/Icons/IconNames.lua")
+addon("Data/Icons/IconSearchLower.lua")
+addon("Data/Icons/IconVisualTags.lua")
 addon("Features/IconSearch/Data.lua")
 addon("Features/IconSearch/Index.lua")
 local S, D, P = ns.IconSearch, ns.IconData, ns.IconPacked
@@ -37,10 +37,10 @@ eq(named, 33316, "picker icon catalog")
 ok(D.Name(134400) ~= nil, "question mark named")
 local retailTags = D.Tags(135794)
 ns.IS_FOREVER = true
-addon("Data/IconVisualTags.lua")
+addon("Data/Icons/IconVisualTags.lua")
 ok(D.Tags(135794) ~= retailTags, "edition-specific visual tags")
 ns.IS_FOREVER = false
-addon("Data/IconVisualTags.lua")
+addon("Data/Icons/IconVisualTags.lua")
 eq(D.Tags(135794), retailTags)
 eq(S.Filter(provider, "purple mask", {})[1], 132089)
 eq(S.Filter(provider, "mask purple", {})[1], 132089)
@@ -55,9 +55,9 @@ local catalogProvider = {
 for _, forever in ipairs({ false, true }) do
     ns.IS_FOREVER = forever
     P.display = nil
-    addon("Data/IconDisplayNamesRetail.lua")
+    addon("Data/Icons/IconDisplayNamesRetail.lua")
     local retail = P.display
-    addon("Data/IconDisplayNamesForever.lua")
+    addon("Data/Icons/IconDisplayNamesForever.lua")
     if forever then ok(retail == nil and P.display ~= nil)
     else eq(P.display, retail) end
     ok(Rows(P.display) > (forever and 4000 or 25000))
@@ -67,7 +67,7 @@ for _, forever in ipairs({ false, true }) do
     eq(S.Filter(catalogProvider, "frostbolt", {})[1], 135846)
 end
 ns.IS_FOREVER = false
-addon("Data/IconVisualTags.lua")
+addon("Data/Icons/IconVisualTags.lua")
 local display = P.display
 P.display = Pack({ [132089] = "first\000second" })
 eq(#S.Filter(provider, "firstsecond", {}), 0)
@@ -183,9 +183,9 @@ do
         addon(file)
         return P.ids
     end
-    local forever = Load(true, "Data/IconIDsForever.lua")
-    local retail = Load(false, "Data/IconIDsRetail.lua")
-    eq(Load(false, "Data/IconIDsForever.lua"), nil, "each client loads only its own table")
+    local forever = Load(true, "Data/Icons/IconIDsForever.lua")
+    local retail = Load(false, "Data/Icons/IconIDsRetail.lua")
+    eq(Load(false, "Data/Icons/IconIDsForever.lua"), nil, "each client loads only its own table")
     local pattern = "^[%d,]*;?%d*$"
     for _, text in ipairs({ forever, retail }) do
         local rows, bad = 0, 0

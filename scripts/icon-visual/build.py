@@ -60,7 +60,7 @@ def add_extra(groups, by_id, extra):
 def main():
     from PIL import Image, ImageDraw, ImageFont
     (WORK / "sheets").mkdir(parents=True, exist_ok=True)
-    ids = ids_of("Data/IconNames.lua")
+    ids = ids_of("Data/Icons/IconNames.lua")
     for e in EDITIONS:
         extract(e, ids)
     files = [(e, i, CACHE / e / f"{i}.bin") for e in EDITIONS for i in ids]
@@ -77,8 +77,8 @@ def main():
     if "--extra" in sys.argv:
         add_extra(groups, by_id, json.loads(Path(sys.argv[sys.argv.index("--extra") + 1]).read_text()))
     conflicts = sorted(i for i, d in by_id.items() if len(set(d.values())) > 1)
-    tagged = set(ids_of("Data/IconVisualTags.lua"))
-    overridden = set(ids_of("Data/IconVisualTags.lua", "tagsForever"))
+    tagged = set(ids_of("Data/Icons/IconVisualTags.lua"))
+    overridden = set(ids_of("Data/Icons/IconVisualTags.lua", "tagsForever"))
     done = set()
     for i in tagged:
         if i in by_id and (i not in conflicts or i in overridden):

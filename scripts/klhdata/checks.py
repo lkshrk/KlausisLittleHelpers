@@ -41,12 +41,12 @@ def packed(path, key):
 
 
 COUNTERS = {
-    "recipes": lambda: count("Data/Recipes.lua", r"^        \{"),
-    "bop": lambda: count("Data/Recipes.lua", r"^        \{.*, bop = true \},$"),
-    "named": lambda: packed("Data/IconNames.lua", "names"),
-    "tagged": lambda: packed("Data/IconVisualTags.lua", "tags"),
-    "retail icons": lambda: packed("Data/IconDisplayNamesRetail.lua", "display"),
-    "forever icons": lambda: packed("Data/IconDisplayNamesForever.lua", "display"),
+    "recipes": lambda: count("Features/CraftDemand/Data/Recipes.lua", r"^        \{"),
+    "bop": lambda: count("Features/CraftDemand/Data/Recipes.lua", r"^        \{.*, bop = true \},$"),
+    "named": lambda: packed("Data/Icons/IconNames.lua", "names"),
+    "tagged": lambda: packed("Data/Icons/IconVisualTags.lua", "tags"),
+    "retail icons": lambda: packed("Data/Icons/IconDisplayNamesRetail.lua", "display"),
+    "forever icons": lambda: packed("Data/Icons/IconDisplayNamesForever.lua", "display"),
 }
 
 

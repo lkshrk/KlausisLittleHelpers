@@ -13,7 +13,7 @@ ok(not Reads('ns.Print("Scan the AH with Auctionator first.")'), "a text naming 
 ok(not Reads('requires = { "Auctionator" }'), "nor is an addon name in a list")
 ok(not Reads('add("Waiting for Auctionator...")'), "nor an ellipsis after the name")
 
-local toc = assert(io.open("KlausisLittleHelpers.toc")):read("*a")
+local toc = assert(assert(loadfile(".tools/tests/toc.lua"))().Open()):read("*a")
 local seen, used = 0, {}
 for line in toc:gmatch("[^\r\n]+") do
     local path = line:match("^(%S.-%.lua)") and line:match("^(%S.-%.lua)"):gsub("\\", "/")

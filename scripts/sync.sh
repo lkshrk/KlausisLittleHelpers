@@ -55,6 +55,11 @@ dev_version() {
 }
 version=$(dev_version)
 
+# "folder name" per load-on-demand addon the packager moves out of the main folder.
+mapfile -t modules < <(sed -nE 's#^  KlausisLittleHelpers/([^:]+): (KlausisLittleHelpers_[A-Za-z]+)$#\1 \2#p' .pkgmeta)
+(( ${#modules[@]} )) || { echo "no move-folders in .pkgmeta" >&2; exit 1; }
+for module in "${modules[@]}"; do excludes+=(--exclude="/${module% *}"); done
+
 for flavor in "${flavors[@]}"; do
     addons="$WOW_DIR/$flavor/Interface/AddOns"
     [[ -d "$addons" ]] || { echo "missing $addons" >&2; exit 1; }
@@ -63,6 +68,11 @@ for flavor in "${flavors[@]}"; do
 
     (( ${#dry[@]} )) || mkdir -p "$dest"
     rsync -a --delete --delete-excluded "${dry[@]}" --itemize-changes "${excludes[@]}" ./ "$dest/"
+    for module in "${modules[@]}"; do
+        target_dir="$addons/${module#* }"
+        rsync -a --delete "${dry[@]}" --itemize-changes "${module% *}/" "$target_dir/"
+        (( ${#dry[@]} )) || sed -i "s/@project-version@/$version/g" "$target_dir/${module#* }.toc"
+    done
 
     if (( ${#dry[@]} )); then
         echo "$flavor: dry run, nothing written (version would be $version)"

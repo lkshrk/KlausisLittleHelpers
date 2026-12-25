@@ -17,7 +17,7 @@ eq(Over("Features/WritCrate/Seed.lua", ("x\n"):rep(401)), true, "a 401-line file
 eq(Over("Features/WritCrate/Seed.lua", ("x\n"):rep(400)), false, "400 lines fit")
 
 local used = {}
-local toc = assert(io.open("KlausisLittleHelpers.toc", "r"))
+local toc = assert(assert(loadfile(".tools/tests/toc.lua"))().Open())
 for line in toc:lines() do
     local rel = line:match("^(Features\\WritCrate\\[%w_\\]+%.lua)%s*$") or line:match("^(Features\\WritCrate\\[%w_\\]+%.lua) %[AllowLoadGameType %a+%]%s*$")
     if rel then

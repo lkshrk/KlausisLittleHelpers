@@ -25,6 +25,7 @@ local cache = setmetatable({}, { __mode = "k" })
 P.searched = 0
 
 local function Terrain(instance)
+    if not ns.Terrain then ns.LoadModule("Maps") end
     for _, c in pairs(ns.Terrain or {}) do
         if type(c) == "table" and c.instance == instance then return c end
     end
@@ -288,6 +289,7 @@ local function Refine(points)
 end
 
 local function CityOf(a, b, instance)
+    if not ns.Terrain then ns.LoadModule("Maps") end
     local cities = ns.Data and ns.Data.Cities
     if not (cities and RC and a.zones and b.zones) then return nil end
     for _, z in ipairs(a.zones) do

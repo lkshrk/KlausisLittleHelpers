@@ -1,0 +1,31 @@
+## Interface: 16001
+## Title: Klausi's Little Helpers: Craft Demand
+## Notes: Loaded by Klausi's Little Helpers only when it is needed.
+## Author: lkshrk
+## Version: @project-version@
+## Group: KlausisLittleHelpers
+## Dependencies: KlausisLittleHelpers
+## LoadOnDemand: 1
+## AllowLoadGameType: camelot
+
+Module.lua
+Data\Recipes.lua
+DemandConfig.lua
+DemandStrings.lua
+DemandCooldown.lua
+DemandFormat.lua
+DemandRemaining.lua
+DemandMaterials.lua
+DemandLogic.lua
+DemandState.lua
+DemandTsm.lua
+DemandCatalog.lua
+DemandStore.lua
+DemandScan.lua
+DemandTooltip.lua
+DemandView.lua
+UI\TeachTool.lua
+UI\SearchHead.lua
+UI\RecipeList.lua
+UI\Page.lua
+CraftDemand.lua

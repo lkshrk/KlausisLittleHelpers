@@ -64,7 +64,7 @@ def packed_ids(name):
 
 
 def untagged():
-    return sorted(packed_ids("Data/IconNames.lua") - packed_ids("Data/IconVisualTags.lua"))
+    return sorted(packed_ids("Data/Icons/IconNames.lua") - packed_ids("Data/Icons/IconVisualTags.lua"))
 
 
 def held(path):

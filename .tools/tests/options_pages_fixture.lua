@@ -100,7 +100,7 @@ return function(opts)
             end,
             Data = {}, RoutePlanner = {}, WritState = {}, WritSearch = {}, WritPage = { HubSection = { id = "writs" } },
         }, { __index = ns })
-        local toc = assert(io.open("KlausisLittleHelpers.toc", "r"))
+        local toc = assert(assert(loadfile(".tools/tests/toc.lua"))().Open())
         for line in toc:lines() do
             local path = line:match("^(Features\\%S+%.lua)")
             if path then

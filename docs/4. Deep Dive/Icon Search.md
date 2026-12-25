@@ -12,7 +12,7 @@ Icon Search adds a search box to Blizzard's shared icon picker on retail and For
 - **`Features/IconSearch/EUIPicker.lua`**: `ns.IconSuitePicker`, the same search and hover tooltip in EllesmereUI's own icon picker (see EllesmereUI's picker).
 - **`Features/IconSearch/IconSearch.lua`**: registration, the search box and the picker hooks.
 - **`Core/UI/SearchBox.lua`**: `UI.SearchBox(parent, width, height, placeholder)`, the search field shared with the Rep Finder (`R.UI.SearchBox`) and the Crafting page's recipe search (`D.SearchHead`). It keeps the template's icons and takes the EUI button skin when EllesmereUI is loaded. It also holds `UI.SEARCH_DELAY` (0.15 seconds), the typing delay Icon Search and the recipe search share.
-- **`Data/IconNames.lua`**, **`Data/IconDisplayNamesRetail.lua`**, **`Data/IconDisplayNamesForever.lua`**, **`Data/IconIDsRetail.lua`**, **`Data/IconIDsForever.lua`**, **`Data/IconVisualTags.lua`**: generated packed strings on `ns.IconPacked`; **`Data/IconSearchLower.lua`**: a generated table. Described in [Data and Generators](<Data and Generators.md>) (Packed format).
+- **`Data/Icons/IconNames.lua`**, **`Data/Icons/IconDisplayNamesRetail.lua`**, **`Data/Icons/IconDisplayNamesForever.lua`**, **`Data/Icons/IconIDsRetail.lua`**, **`Data/Icons/IconIDsForever.lua`**, **`Data/Icons/IconVisualTags.lua`**: generated packed strings on `ns.IconPacked`; **`Data/Icons/IconSearchLower.lua`**: a generated table. Described in [Data and Generators](<Data and Generators.md>) (Packed format).
 - **`Features/IconSearch/UI/Page.lua`**, **`UI/Grid.lua`**: the hub's Icon Search page, described under The Icon Search page.
 - **`.tools/tests/icon_search_test.lua`**, **`.tools/tests/icon_picker_lifecycle_test.lua`**: matching and picker lifecycle tests; the page's tests are listed under Tests.
 
@@ -27,7 +27,7 @@ Offline on desktop Lua 5.1 with the real retail data: "sword" takes about 8 ms a
 
 ## Matching
 
-`S.Key(icon)` turns what the picker hands out (a file ID, or a texture path such as `INTERFACE\ICONS\ABILITY_AMBUSH`) into a file ID where the filename table knows it, else the lowercase filename. `S.Query(text)` lowercases and trims the typed text; `Data/IconSearchLower.lua` supplies the lowercase form of non-ASCII letters, which Lua's `string.lower` leaves alone.
+`S.Key(icon)` turns what the picker hands out (a file ID, or a texture path such as `INTERFACE\ICONS\ABILITY_AMBUSH`) into a file ID where the filename table knows it, else the lowercase filename. `S.Query(text)` lowercases and trims the typed text; `Data/Icons/IconSearchLower.lua` supplies the lowercase form of non-ASCII letters, which Lua's `string.lower` leaves alone.
 
 `S.Unique(provider)` walks a provider once and returns its icons and keys, each once, in the provider's order. `S.Filter(provider, query, names, unique)` keeps an icon of that list (built when `unique` is not given) when the query is found:
 

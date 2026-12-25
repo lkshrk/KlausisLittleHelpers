@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Where QuestieDB's quest starters and finishers stand on Data/Terrain.lua. Read only.
+"""Where QuestieDB's quest starters and finishers stand on Data/Maps/Terrain.lua. Read only.
 
 Usage: python3 -I scripts/terrain/audit.py <QuestieDB_Forever.toc> [--cities]
 

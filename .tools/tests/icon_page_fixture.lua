@@ -121,7 +121,7 @@ return function(opts)
     local spec
     local realRegister = ns.RegisterFeature
     ns.RegisterFeature = function(s) spec = s end
-    addon("Data/IconSearchLower.lua")
+    addon("Data/Icons/IconSearchLower.lua")
     for _, name in ipairs(FILES) do addon("Features/IconSearch/" .. name .. ".lua") end
     ns.RegisterFeature = realRegister
     fx.ns, fx.spec, fx.hubFx, fx.skinned, fx.IP = ns, spec, hubFx, opts.skinned == true, ns.IconPage

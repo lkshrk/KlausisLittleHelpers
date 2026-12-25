@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Usage: scripts/terrain/terrain.py [--report]
 
-Writes Data/Terrain.lua from the installed WoW Forever client (WOW_ROOT wins over WOW_DIR, which may be the root or a flavor folder; default as scripts/sync.sh):
+Writes Data/Maps/Terrain.lua from the installed WoW Forever client (WOW_ROOT wins over WOW_DIR, which may be the root or a flavor folder; default as scripts/sync.sh):
 walkable regions, portals, hand links and walking distances for Kalimdor and the Eastern Kingdoms.
 Tools, tiles and tables are cached under ~/.cache/klh/terrain/. --report also prints the comparison
 with Data/ZoneGates.lua as Markdown.
@@ -80,7 +80,7 @@ def main():
     lava = liquid.lava_types(tools.table(build, "LiquidType"))
     taxi = tools.table(build, "TaxiNodes")
     result = {ui: continent(build, cx, grid, zones, lava, taxi, ui, spec) for ui, spec in CONTINENTS.items()}
-    target = ROOT / "Data" / "Terrain.lua"
+    target = ROOT / "Data" / "Maps" / "Terrain.lua"
     size = output.write(target, build, result)
     print(f"{target}: {size / 1024:.0f} KiB", file=sys.stderr)
     if args:

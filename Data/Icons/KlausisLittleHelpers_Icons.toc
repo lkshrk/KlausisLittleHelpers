@@ -1,0 +1,17 @@
+## Interface: 120000, 120001, 120005, 120007, 120100, 120105, 16001
+## Title: Klausi's Little Helpers: Icon data
+## Notes: Loaded by Klausi's Little Helpers only when it is needed.
+## Author: lkshrk
+## Version: @project-version@
+## Group: KlausisLittleHelpers
+## Dependencies: KlausisLittleHelpers
+## LoadOnDemand: 1
+
+Module.lua
+IconNames.lua
+IconVisualTags.lua
+IconSearchLower.lua
+IconDisplayNamesRetail.lua [AllowLoadGameType standard]
+IconDisplayNamesForever.lua [AllowLoadGameType camelot]
+IconIDsRetail.lua [AllowLoadGameType standard]
+IconIDsForever.lua [AllowLoadGameType camelot]

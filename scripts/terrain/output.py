@@ -1,4 +1,4 @@
-"""Writes Data/Terrain.lua: per continent the coarse region grid, portals, links and distances."""
+"""Writes Data/Maps/Terrain.lua: per continent the coarse region grid, portals, links and distances."""
 import numpy as np
 
 import fine

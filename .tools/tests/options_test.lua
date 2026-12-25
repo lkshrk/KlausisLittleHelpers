@@ -145,13 +145,14 @@ eq(all.WritCratePlanner.commands[1], "writs")
 local SUPPORTED = { group = true, toggle = true, select = true, range = true, execute = true, input = true, list = true,
     description = true, header = true }
 local everySpec, everyKey = {}, {}
+_G.UnitClass = _G.UnitClass or function() return "Mage", "MAGE" end
 local everyStub = setmetatable({
     RegisterFeature = function(spec) everySpec[spec.key] = spec; everyKey[#everyKey + 1] = spec.key end,
 }, { __index = stub })
-local toc = assert(io.open("KlausisLittleHelpers.toc", "r"))
+local toc = assert(assert(loadfile(".tools/tests/toc.lua"))().Open())
 for line in toc:lines() do
     local path = line:match("^(Features\\%S+%.lua)")
-    if path then
+    if path and path ~= "Features\\Modules.lua" then
         local loaded, why = pcall(addonInto, (path:gsub("\\", "/")), everyStub)
         ok(loaded, path .. " loads: " .. tostring(why))
     end

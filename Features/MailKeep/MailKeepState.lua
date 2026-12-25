@@ -80,7 +80,9 @@ end
 
 function K.Add(kind, text)
     local spec, list = Kind(kind)
-    return L.Add(list, text, spec.exact)
+    local added = L.Add(list, text, spec.exact)
+    if added and K.Hook then K.Hook() end
+    return added
 end
 
 function K.Remove(kind, text)

@@ -109,7 +109,7 @@ RN.Begin()
 local swum = Yards(wet, 1, 5, 1, 13, 1)
 ok(swum > around + 5 and swum < around * RN.SWIM, "wet cells on the way are swum: " .. swum)
 
-addon("Data/Terrain.lua")
+addon("Data/Maps/Terrain.lua")
 for _, id in ipairs({ 1414, 1415 }) do
     local t = ns.Terrain[id]
     eq(t.fine.per, 4)

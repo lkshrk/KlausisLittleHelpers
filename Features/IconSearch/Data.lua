@@ -7,6 +7,7 @@ local EQUALS, NEWLINE, SEMICOLON = 61, 10, 59
 local overrideText, overrideIds
 
 local function Packed()
+    if not ns.IconPacked then ns.LoadModule("Icons") end
     local packed = ns.IconPacked or {}
     if not ns.IS_FOREVER then packed.tagsForever = nil end
     return packed

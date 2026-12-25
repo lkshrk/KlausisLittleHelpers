@@ -112,6 +112,7 @@ G.GroundEdges = function(vertices, ...)
     return GroundEdges(vertices, ...)
 end
 
+ns.GetSettings = ns.GetSettings or function() return {} end
 local function Plan(mapID, x, y)
     local stop = { mapID = mapID, x = x, y = y, zone = "Stop", quests = { "Book" }, questIds = { 1 } }
     return TV.Plan({ stop }, {})
@@ -236,7 +237,7 @@ eq(withHub[1], alone[1], "a free stop between Marshal's Refuge and the Needles i
 rects[9998] = nil
 
 do
-    addon("Data/Terrain.lua"); addon("Features/TurnInRoute/RouteTerrainGrid.lua")
+    addon("Data/Maps/Terrain.lua"); addon("Features/TurnInRoute/RouteTerrainGrid.lua")
     addon("Features/TurnInRoute/RouteTerrainField.lua"); addon("Features/TurnInRoute/RouteTerrainNear.lua"); addon("Features/TurnInRoute/RouteTerrain.lua")
     local settings = { terrainPaths = true }
     ns.GetSettings = function() return settings end
@@ -258,7 +259,7 @@ do
     eq(stop.regions, nil, "switched off: the gate model plans the same stop")
     eq(onGates.routed, 1)
     ok(onGates.total ~= onTerrain.total, "the two models cost the walk differently")
-    ns.Terrain, ns.GetSettings = nil, nil
+    ns.Terrain, ns.GetSettings = nil, function() return {} end
 end
 
 G.GroundEdges = GroundEdges

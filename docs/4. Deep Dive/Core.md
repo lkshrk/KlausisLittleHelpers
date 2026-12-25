@@ -114,6 +114,21 @@ The loader frame handles two events. On `ADDON_LOADED` for this addon it calls `
 
 `Profile()` creates the AceDB store lazily with `{ profile = { features = {} } }` as defaults. AceDB uses the shared `Default` profile for characters without an existing profile mapping; explicit mappings remain unchanged. The `profile` defaults hold only the empty `features` table. `RegisterFeature` builds a read-through metatable from `spec.defaults`, and `GetSettings` attaches it to the settings table, so a new default key reaches existing profiles on the next read.
 
+### Load-on-demand folders
+
+A feature that is off, missing its addon or meant for another class must cost nothing, and WoW only skips files that sit in another addon folder. So these ship as separate load-on-demand addons, each with its own TOC in its source folder: `BossNotes`, `Soulstone`, `QuestSync`, `TustUIXPBar`, `CraftDemand` (with its recipes), `ConjuredTrade` under `Features/`, `Data/Icons` and `Data/Maps`. `move-folders` in `.pkgmeta` names them; the packager and `scripts/sync.sh` turn each into `KlausisLittleHelpers_<Name>`.
+
+- `Features/Modules.lua` (last in the main TOC) registers one entry per feature: title, texts, page, `requires`, commands, `intro`, and `module = "<Name>"`. The feature's own `ns.RegisterFeature` holds only behaviour (`enable`, `disable`, `options`, `defaults`, `hub`) and completes that entry.
+- `ns.LoadModule(name)` (`Core/Modules.lua`) loads a folder once. Startup and `ns.ApplyFeature` call it when `ns.ShouldEnable` says the feature runs; `spec.available()` false (wrong class) keeps it unloaded and off the settings. The Crafting page loads its folder when opened without TradeSkillMaster, to show its info screen. The settings of an unloaded feature are its text and its switch.
+- `Module.lua`, first in each folder, points the folder's private table at `KLH`, so its files use `ns` as everywhere else.
+- Icon data loads with the first search, icon hover or Icon Search page; map data with the first route or travel time while `terrainPaths` is on.
+- WoW cannot unload code: a feature turned off stops all its work at once, and its memory is free after the next reload.
+- Mail Keep installs its hooks with the first list entry, and `ns.HubFeatures.WatchHints` listens only to events of hints still to come.
+
+Compiled size (Lua 5.1, KB), Forever / retail: main addon 3538 / 1099, Icons 3538 / 8360, Maps 1430 / -, CraftDemand 869 / -, BossNotes 147 / 141, Soulstone 81 / -, ConjuredTrade 45 / -, TustUIXPBar 29 / 29, QuestSync 18 / -.
+
+Tests: `modules_test.lua`; `.tools/tests/toc.lua` gives every TOC-reading test the main TOC plus the folders'; the runner completes a feature file loaded alone with its entry.
+
 ### Slash command
 
 `SLASH_KLH1 = "/klh"`, `SlashCmdList.KLH = OnSlash`. `OnSlash` splits the message into name and rest. No name opens the hub (`ns.Hub.Toggle()`; the options when the hub is missing); the first time per account (`global.hubIntroShown`) it opens the Features page. `settings` opens the options. The `KLH_TOGGLE_HUB` binding and the minimap button's left-click take the same path through `KLH.RunCommand("")`. A known name calls its function. An unknown name whose owner feature is missing addons prints "Title: Requires: ...". Otherwise it prints the list of known commands.
@@ -373,7 +388,7 @@ Page lifecycle:
 
 ### Features page (`Features.lua`, `FeatureHints.lua`, `ns.HubFeatures`)
 
-Section `features` (group `tools`, last before Settings, `/klh features`) lists every feature with an `intro` in its spec, one row and one action each. "Needs you" holds features that are off ("Turn on" switches a live feature on in place; one that needs a reload opens its settings) or not set up (`intro.setup()` returns a label and an optional function), then, greyed, those missing an addon. "Ready" holds the rest: `intro.open` (a section id or function), else the feature's own page, else its settings. `intro.available()` leaves a feature out, e.g. Conjured Trade for classes that cannot conjure. The shared choices on General have no `intro`.
+Section `features` (group `tools`, last before Settings, `/klh features`) lists every feature with an `intro` in its spec, one row and one action each. "Needs you" holds features that are off ("Turn on" switches a live feature on in place; one that needs a reload opens its settings) or not set up (`intro.setup()` returns a label and an optional function), then, greyed, those missing an addon. "Ready" holds the rest: `intro.open` (a section id or function), else the feature's own page, else its settings. A feature whose `spec.available()` is false is left out, e.g. Conjured Trade for classes that cannot conjure. The shared choices on General have no `intro`.
 
 - **First time**: the first bare `/klh` of an account (`global.hubIntroShown` unset) opens this page instead of the Dashboard.
 - **New**: `global.features.seen` holds the known features. A fresh install knows them all; an account from 0.8.0 knows all but Boss Notes; any feature added later is new. New ones carry "New" on the page and the rail until the page is hidden.

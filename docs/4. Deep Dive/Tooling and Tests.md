@@ -34,7 +34,7 @@ graph LR
 | `scripts/check.sh` | Full local check. Exit status is 1 if any step failed. |
 | `scripts/test.sh` | Runs every `.tools/tests/*_test.lua` through `lua5.1 .tools/tests/run.lua`, then the Python tests. |
 | `scripts/libs.sh`, `scripts/externals.sh` | Fetch the pinned `.pkgmeta` libraries into `Libs/`. |
-| `scripts/sync.sh` | Copies the addon into the live AddOns folders. |
+| `scripts/sync.sh` | Copies the addon and its load-on-demand folders into the live AddOns folders. |
 | `scripts/errors.sh` | Prints `!BugGrabber` errors. |
 | `scripts/ui-source.sh` | Clones and searches Blizzard's UI source, and fetches the WoW API annotations for the editor. |
 | `scripts/release.sh` | Tags and pushes a release. |

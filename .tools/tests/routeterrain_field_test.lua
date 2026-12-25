@@ -1,4 +1,4 @@
-addon("Data/Terrain.lua")
+addon("Data/Maps/Terrain.lua")
 addon("Features/TurnInRoute/RouteTerrainGrid.lua"); addon("Features/TurnInRoute/RouteTerrainField.lua"); addon("Features/TurnInRoute/RouteTerrainNear.lua")
 addon("Features/TurnInRoute/RouteTerrain.lua")
 local RT, RF = ns.RouteTerrain, ns.RouteTerrainField

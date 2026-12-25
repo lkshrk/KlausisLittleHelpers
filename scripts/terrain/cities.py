@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Data/Cities.lua: walking distances inside the three cities the terrain has no ground for.
+"""Data/Maps/Cities.lua: walking distances inside the three cities the terrain has no ground for.
 
 Usage: python3 -I scripts/terrain/cities.py <QuestieDB_Forever.toc> [--report]
 
@@ -353,7 +353,7 @@ def main():
         if "--report" in sys.argv:
             report(made[0], *made[1:])
         rows += lua(zones, city, made[0], made[1], made[2], made[4])
-    target = ROOT / "Data" / "Cities.lua"
+    target = ROOT / "Data" / "Maps" / "Cities.lua"
     target.write_text("\n".join(rows + ["}"]) + "\n", encoding="ascii")
     print(f"{target}: {len(CITIES)} cities", file=sys.stderr)
 

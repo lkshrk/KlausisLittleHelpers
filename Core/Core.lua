@@ -142,8 +142,17 @@ function ns.AddonTitle(name)
     return good and title or nil
 end
 
+function ns.Relevant(spec)
+    return spec.available == nil or spec.available() == true
+end
+
+--- Whether turning the feature on or off works without a reload.
+function ns.SwitchesLive(spec)
+    return spec.disable ~= nil or spec.live == true
+end
+
 function ns.ShouldEnable(spec, ctx)
-    if not ns.ClientAllows(spec.key, ctx.isForever) then return false end
+    if not ns.ClientAllows(spec.key, ctx.isForever) or not ns.Relevant(spec) then return false end
     if #ns.MissingAddons(spec, ctx.isLoaded) > 0 then return false end
     return spec.alwaysOn == true or ctx.enabled == true
 end
@@ -161,10 +170,29 @@ local function ReadThrough(defaults)
     end }
 end
 
+--- Fills the entry Features/Modules.lua registered with what the feature's own folder brings.
+local function Complete(entry, spec)
+    entry.loaded = true
+    if spec.hub and ns.HubContract then assert(ns.HubContract.Validate(spec.hub)) end
+    for field, value in pairs(spec) do
+        if field ~= "hub" then entry[field] = value end
+    end
+    for field, value in pairs(spec.hub or {}) do
+        if field == "section" then
+            for k, v in pairs(value) do entry.hub.section[k] = v end
+        else
+            entry.hub[field] = value
+        end
+    end
+    if spec.defaults then readThrough[spec.key] = ReadThrough(spec.defaults) end
+end
+
 function ns.RegisterFeature(spec)
     assert(type(spec) == "table" and type(spec.key) == "string", "feature needs a key")
-    assert(not ns.features[spec.key], "duplicate feature " .. spec.key)
-    assert(type(spec.enable) == "function", "feature needs enable()")
+    assert(type(spec.enable) == "function" or spec.module, "feature needs enable()")
+    local known = ns.features[spec.key]
+    if known and known.module and not known.loaded then return Complete(known, spec) end
+    assert(not known, "duplicate feature " .. spec.key)
     assert(spec.intro == nil or type(spec.intro.text) == "string", "feature " .. spec.key .. ": intro needs text")
     assert(spec.icon == nil or type(spec.icon) == "string", "feature " .. spec.key .. ": icon must be a UI.Textures name")
     if spec.launcher ~= nil then
@@ -234,28 +262,35 @@ local function AddonLoaded(name)
 end
 ns.AddonLoaded = AddonLoaded
 
+local function Enable(spec)
+    local key = spec.key
+    enabledAtLoad[key] = true
+    if spec.module and not spec.loaded and not (ns.LoadModule(spec.module) and spec.loaded) then
+        enableFailed[key] = true
+        return
+    end
+    enableFailed[key] = not xpcall(spec.enable, _G.geterrorhandler(), ns.GetSettings(key))
+end
+
 local function EnableFeatures()
     for _, key in ipairs(ns.featureOrder) do
         local spec = ns.features[key]
         local ctx = { isForever = ns.IS_FOREVER, isLoaded = AddonLoaded, enabled = ns.IsEnabled(key) }
-        if ns.ShouldEnable(spec, ctx) then
-            enabledAtLoad[key] = true
-            enableFailed[key] = not xpcall(spec.enable, _G.geterrorhandler(), ns.GetSettings(key))
-        end
+        if ns.ShouldEnable(spec, ctx) then Enable(spec) end
     end
+    if ns.HubFeatures then ns.HubFeatures.WatchHints() end
 end
 
 function ns.ApplyFeature(key)
     local spec = ns.features[key]
-    if not (spec and spec.disable) then return end
+    if not (spec and ns.SwitchesLive(spec)) then return end
     local ctx = { isForever = ns.IS_FOREVER, isLoaded = AddonLoaded, enabled = ns.IsEnabled(key) }
     local should = ns.ShouldEnable(spec, ctx)
     if should and not enabledAtLoad[key] then
-        enabledAtLoad[key] = true
-        enableFailed[key] = not xpcall(spec.enable, _G.geterrorhandler(), ns.GetSettings(key))
+        Enable(spec)
     elseif enabledAtLoad[key] and not should then
         enabledAtLoad[key] = nil
-        xpcall(spec.disable, _G.geterrorhandler(), ns.GetSettings(key))
+        if spec.disable then xpcall(spec.disable, _G.geterrorhandler(), ns.GetSettings(key)) end
     else
         return
     end

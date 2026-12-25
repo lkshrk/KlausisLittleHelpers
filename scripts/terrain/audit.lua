@@ -4,7 +4,7 @@ local function Load(path) assert(loadfile(root .. "/" .. path))("KLH", ns) end
 ns.IS_FOREVER = true
 ns.Data = {}
 Load("Data/ZoneGates.lua")
-Load("Data/Terrain.lua")
+Load("Data/Maps/Terrain.lua")
 Load("Features/TurnInRoute/RouteTerrainGrid.lua")
 Load("Features/TurnInRoute/RouteTerrainField.lua")
 Load("Features/TurnInRoute/RouteTerrainNear.lua")

@@ -3,7 +3,6 @@ local _, ns = ...
 local D = ns.CraftDemand
 local L = D.Logic
 
-local TITLE = "TradeSkillMaster Craft Demand"
 local USAGE = "/klh demand | high | regular | premium | summary | setup"
 local SETUP_DOC = "Their strings are in docs/4. Deep Dive/Craft Demand.md, section TSM setup."
 local PROFILE_VALUES, PROFILE_ORDER = {}, {}
@@ -78,15 +77,6 @@ end
 
 ns.RegisterFeature({
     key = D.KEY,
-    title = TITLE,
-    intro = { text = "Which recipes earn the most gold." },
-    pageTitle = "Crafting", pageOrder = 6,
-    icon = "hubCrafting",
-    description = "Ranks every profession recipe by expected gold a day, judged by custom sources you keep in TradeSkillMaster, on a Crafting page and on item tooltips.",
-    help = "Create the six TradeSkillMaster custom sources listed by /klh demand setup, then open Crafting in the KLH window or hover an item a profession makes. TradeSkillMaster holds every gate and formula; KLH shows whether a recipe passes, the gold a day and the gate it fails.",
-    requires = { "TradeSkillMaster" },
-    alwaysOn = true,
-    commands = { "demand" },
     defaults = D.DEFAULTS,
     enable = Enable,
     onReset = Changed,

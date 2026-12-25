@@ -41,7 +41,7 @@ eq(#seeded, 2, "the scan catches a raw progress pair and a raw count")
 eq(seeded[2].key, "seed.lua|tostring(total)")
 
 local used, files = {}, 0
-local toc = assert(io.open("KlausisLittleHelpers.toc", "r"))
+local toc = assert(assert(loadfile(".tools/tests/toc.lua"))().Open())
 for line in toc:lines() do
     local path = line:match("^(Core\\%S+%.lua)") or line:match("^(Features\\%S+%.lua)")
     if path and not path:find("\\Data\\") then

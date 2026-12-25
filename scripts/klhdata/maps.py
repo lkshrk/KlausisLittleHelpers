@@ -5,7 +5,7 @@ from . import builds, compare, fingerprint, paths, questions, settled
 from . import run as proc
 from .client import script
 
-FILES = ["Data/Terrain.lua", "Data/Cities.lua"]
+FILES = ["Data/Maps/Terrain.lua", "Data/Maps/Cities.lua"]
 SUBJECT = "Quest NPC off the walkable terrain"
 HINT = "docs/terrain-routing.md"
 UNREACHED = "unreached regions with spawns"
@@ -28,14 +28,14 @@ def inputs(step):
                       "Data/TaxiPaths.lua", "Data/Teleports.lua")
     elif step == "cities":
         files = _glob("scripts/terrain/*.py", "scripts/rep_quests_readers.py",
-                      "Data/ZoneGates.lua", "Data/Terrain.lua")
+                      "Data/ZoneGates.lua", "Data/Maps/Terrain.lua")
         files.append(paths.questie_toc())
     else:
         raise ValueError("unknown maps step %r" % (step,))
     return files, [forever]
 
 
-HEADERLESS = ("Data/TaxiPaths.lua", "Data/Terrain.lua")
+HEADERLESS = ("Data/TaxiPaths.lua", "Data/Maps/Terrain.lua")
 
 
 def unreached(text, known=frozenset()):

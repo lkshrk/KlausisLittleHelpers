@@ -1,0 +1,13 @@
+## Interface: 16001
+## Title: Klausi's Little Helpers: Map data
+## Notes: Loaded by Klausi's Little Helpers only when it is needed.
+## Author: lkshrk
+## Version: @project-version@
+## Group: KlausisLittleHelpers
+## Dependencies: KlausisLittleHelpers
+## LoadOnDemand: 1
+## AllowLoadGameType: camelot
+
+Module.lua
+Terrain.lua
+Cities.lua

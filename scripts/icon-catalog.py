@@ -17,7 +17,7 @@ parser = argparse.ArgumentParser(
 parser.add_argument('listfile', type=Path)
 parser.add_argument('--build', action='append', required=True,
                     help='a client build whose cached wago.tools tables list the picker icons; repeat per client')
-parser.add_argument('--output', type=Path, default=Path('Data/IconNames.lua'))
+parser.add_argument('--output', type=Path, default=Path('Data/Icons/IconNames.lua'))
 args = parser.parse_args()
 picker = {QUESTION_MARK}
 for build in args.build:

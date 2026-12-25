@@ -47,8 +47,8 @@ return function(opts)
             when = function() return ns.HubFeatures.InGroupInstance({ party = true, raid = true }) end } }, { disable = function() end }),
         Spec("Guide", "RestedXP Quest Sync", { text = "Tracks only the quests of your guide.", icon = "hubGuide" }),
         Spec("Trade", "Conjured Trade", { text = "One key to trade water, food or healthstones.", icon = "hubTrade",
-            available = function() return fx.class ~= "ROGUE" end, setup = Setup("Trade", "Set key"),
-            hint = { event = "TRADE_SHOW", text = "Trade hint:" } }),
+            setup = Setup("Trade", "Set key"), hint = { event = "TRADE_SHOW", text = "Trade hint:" } },
+            { available = function() return fx.class ~= "ROGUE" end }),
         Spec("Mail", "Mail Keep", { text = "Keeps chosen mail in your inbox.", icon = "hubMail", setup = Setup("Mail", "Set up") }),
     }
     ns.features, ns.featureOrder = {}, {}

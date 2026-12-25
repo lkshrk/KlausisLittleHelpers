@@ -96,7 +96,7 @@ ok(TocPath("Core\\Widgets.lua") and TocPath("Core\\OptionsWindow.lua") and TocPa
 eq(table.concat(Scan("rail:SetAlpha(0.4)"), "; "), "SetAlpha 0.4", "seeded: a Hub file with a literal alpha is flagged")
 eq(ALLOW.Match("Core/Hub/Seed.lua: SetAlpha 0.4"), false, "and no allowlist entry covers it")
 local paths = { "Core/UI.lua" }
-local toc = assert(io.open("KlausisLittleHelpers.toc", "r"))
+local toc = assert(assert(loadfile(".tools/tests/toc.lua"))().Open())
 for line in toc:lines() do
     local path = TocPath(line)
     if path then paths[#paths + 1] = (path:gsub("\\", "/")) end

@@ -9,9 +9,9 @@ RECIPES = ["SkillLineAbility", "SpellEffect", "SpellReagents", "SpellName", "Spe
 TAXI = ["TaxiNodes", "TaxiPath", "TaxiPathNode"]
 DISPLAY_FOREVER = ["Item", "ItemSparse", "SpellMisc", "SpellName"]
 DISPLAY_RETAIL = ["Item", "ItemSparse", "SpellMisc", "SpellName"]
-FILES = ["Data/Recipes.lua", "Data/TaxiPaths.lua", "Data/IconDisplayNamesForever.lua",
-         "Data/IconDisplayNamesRetail.lua", "Data/IconIDsForever.lua", "Data/IconIDsRetail.lua",
-         "Data/IconSearchLower.lua"]
+FILES = ["Features/CraftDemand/Data/Recipes.lua", "Data/TaxiPaths.lua", "Data/Icons/IconDisplayNamesForever.lua",
+         "Data/Icons/IconDisplayNamesRetail.lua", "Data/Icons/IconIDsForever.lua", "Data/Icons/IconIDsRetail.lua",
+         "Data/Icons/IconSearchLower.lua"]
 
 
 def number(build):

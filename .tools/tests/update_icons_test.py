@@ -70,10 +70,10 @@ class IconsTest(unittest.TestCase):
         return set(self.lists[build]), "ManifestInterfaceData"
 
     def names(self, ids):
-        iconpack.write(self.root / "Data" / "IconNames.lua", {"names": {i: "icon %d" % i for i in ids}})
+        iconpack.write(self.root / "Data" / "Icons" / "IconNames.lua", {"names": {i: "icon %d" % i for i in ids}})
 
     def tags(self, ids):
-        iconpack.write(self.root / "Data" / "IconVisualTags.lua", {"tags": {i: "tag" for i in ids}, "tagsForever": {}})
+        iconpack.write(self.root / "Data" / "Icons" / "IconVisualTags.lua", {"tags": {i: "tag" for i in ids}, "tagsForever": {}})
 
     def step(self, group, name, argv, **kw):
         self.calls.append((name, argv))
@@ -348,7 +348,7 @@ class IconsTest(unittest.TestCase):
         rep = report.Report(self.root / "report")
         g = rep.group("icons")
         g.check("icon catalog", True, "")
-        g.changed("Data/IconNames.lua", 1, 0, False)
+        g.changed("Data/Icons/IconNames.lua", 1, 0, False)
         g.changed(icons.TAGS, 9, 9, False)
         for item_id in ("icons-sheet-0001", "icons-sheet-0002", "icons-encrypted"):
             g.item(id=item_id, group="icons", kind="research", subject="s", ids=[],
@@ -364,7 +364,7 @@ class IconsTest(unittest.TestCase):
         self.assertEqual([i["id"] for i in g.items], ["icons-sheet-0002", "icons-encrypted"])
         self.assertEqual([c["name"] for c in g.checks], ["icon catalog", "icon tag merge"])
         self.assertEqual([(c["path"], c["added"]) for c in g.changes],
-                         [("Data/IconNames.lua", 1), (icons.TAGS, 2)])
+                         [("Data/Icons/IconNames.lua", 1), (icons.TAGS, 2)])
 
     def test_partly_bad_merge_fails_names_the_sheets_and_keeps_their_items(self):
         rep = report.Report(self.root / "report")

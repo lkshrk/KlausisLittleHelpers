@@ -1,0 +1,23 @@
+## Interface: 120000, 120001, 120005, 120007, 120100, 120105, 16001
+## Title: Klausi's Little Helpers: Boss Notes
+## Notes: Loaded by Klausi's Little Helpers only when it is needed.
+## Author: lkshrk
+## Version: @project-version@
+## Group: KlausisLittleHelpers
+## Dependencies: KlausisLittleHelpers
+## LoadOnDemand: 1
+
+Module.lua
+Data\Bosses.lua [AllowLoadGameType camelot]
+BossNotesLogic.lua
+BossNotesState.lua
+BossNotesSettings.lua
+BossNotesRaids.lua
+BossNotesRaid.lua
+BossNotesPreview.lua
+BossNotesText.lua
+BossNotesRefs.lua
+UI\NoteWindow.lua
+UI\InsertBar.lua
+UI\Page.lua
+BossNotes.lua

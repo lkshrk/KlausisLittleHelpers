@@ -1,5 +1,5 @@
 local files = {}
-local toc = assert(io.open("KlausisLittleHelpers.toc", "r"), "routefiles: KlausisLittleHelpers.toc not found")
+local toc = assert(assert(loadfile(".tools/tests/toc.lua"))().Open(), "routefiles: KlausisLittleHelpers.toc not found")
 for line in toc:lines() do
     local path = line:match("^(Features\\TurnInRoute\\%S+%.lua)") or line:match("^(Core\\Waypoints%.lua)")
         or line:match("^(Core\\Guidance\\%S+%.lua)")
