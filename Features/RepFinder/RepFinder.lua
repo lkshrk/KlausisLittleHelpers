@@ -115,33 +115,6 @@ local function HubState()
     if type(available) == "number" and available > 0 then return available .. " to pick up" end
 end
 
-function R.HubCell()
-    local cached = R.CurrentModel()
-    local model = R.RealModel(cached)
-    local available = model and ns.Plain.Number(model.available)
-    if not available then
-        if cached and cached.indexing then
-            return { title = "To pick up", value = "-", valueColor = "grey", detail = LOADING, section = "reputation" }
-        end
-        return { title = "To pick up", value = "-", valueColor = "grey", detail = "Open Reputation", detail2 = "to count them", section = "reputation" }
-    end
-    local factions, starred = 0, 0
-    for _, fm in ipairs(model.factions or {}) do
-        local n = ns.Plain.Number(fm.available)
-        if n and n > 0 then factions = factions + 1 end
-    end
-    for _, id in ipairs(R.Favourites()) do
-        if model.byId and model.byId[id] then starred = starred + 1 end
-    end
-    local format = ns.UI.FormatNumber
-    return {
-        title = "To pick up", section = "reputation",
-        value = available == 1 and "1 quest" or format(available) .. " quests",
-        detail = factions == 1 and "in 1 faction" or "in " .. format(factions) .. " factions",
-        detail2 = starred > 0 and starred .. " starred" or nil,
-    }
-end
-
 ns.RegisterFeature({
     key = KEY,
     title = "Rep Finder",
@@ -153,7 +126,7 @@ ns.RegisterFeature({
     optional = { "Questie", "BtWQuests" },
     optionalReason = { Questie = "the quest lists", BtWQuests = "quest chain names" },
     alwaysOn = true,
-    hub = { section = R.HubSection, progress = R.HubCell, helper = { state = HubState } },
+    hub = { section = R.HubSection, helper = { state = HubState } },
     defaults = { hideFinished = false, collapsed = { repeatable = true, later = true } },
     commands = { "rep" },
     enable = function()

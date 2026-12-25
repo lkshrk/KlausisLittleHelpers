@@ -44,24 +44,3 @@ function RP.Progress()
     if not (Hub and Hub.Memo) then return Compute() end
     return Hub.Memo("route.progress", function() return Compute() or false end) or nil
 end
-
-local NO_ROUTE = "Plan one on Route"
-
-function RP.HubCell()
-    local p = RP.Progress()
-    if not (p and p.current) then
-        local Mix = ns.RouteMix
-        return { title = "Route stop", value = "No route", valueColor = "grey", section = "route", detail2 = NO_ROUTE,
-            tip = Mix and Mix.LastMessage() }
-    end
-    local cell = { title = "Route stop", section = "route", cur = p.done, max = p.total }
-    cell.value = (p.index or p.done + 1) .. " of " .. p.total
-    if p.seconds then
-        cell.detail = ns.UI.Minutes(math.max(1, math.ceil(p.seconds / 60))) .. " left"
-    else
-        cell.detail = p.left == 1 and "1 stop left" or ns.UI.FormatNumber(p.left) .. " stops left"
-    end
-    local name = p.current.stop and Plain.Text(p.current.stop.name)
-    if name then cell.detail2 = "Next: " .. name end
-    return cell
-end

@@ -44,7 +44,7 @@ do
     eq(#env.tooltip.lines, 2)
     env.Fire(button, "OnLeave")
     P.RefreshMarket()
-    ok(P.MarketResult() ~= nil, "the market result is back")
+    ok(P.market ~= nil, "the market result is back")
     env.Fire(button, "OnEnter")
     eq(env.tooltip.lines[1].left, "Writ & Crate Planner", "with a market result the tooltip is the market lines")
     ok(#env.tooltip.lines > 2)

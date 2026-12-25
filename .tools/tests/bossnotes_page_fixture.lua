@@ -1,4 +1,4 @@
-local CORE = { "Palette", "Textures", "Style", "Button", "IconButton", "ScrollArea", "ZoneHeader", "GroupHeader", "TextArea", "EmptyState", "Window",
+local CORE = { "Palette", "Textures", "Style", "IconButton", "ScrollArea", "ZoneHeader", "TextArea", "EmptyState", "Window",
     "Grid", "TitleBand", "Panel", "TwoLineRow", "Menu", "FilterButton" }
 local FILES = { "BossNotesLogic", "BossNotesState", "BossNotesSettings", "BossNotesRaids", "BossNotesRaid", "BossNotesPreview", "BossNotesText", "BossNotesRefs", "UI/NoteWindow", "UI/InsertBar", "UI/Page", "BossNotes" }
 

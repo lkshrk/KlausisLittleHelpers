@@ -159,7 +159,7 @@ local theramore = FM(1, "Theramore Expeditionary Force", "classic")
 trow:Update(theramore, false); eq(trow.name.text, "Theramore Expeditionary Force")
 local nameRight = Anchor(trow.name, "LEFT")[4] + trow.name.width
 local standX = Anchor(trow.standing, "TOPLEFT")[4]
-ok(nameRight < standX, "the name ends before the standing block"); eq(trow.name.width, 146, "the name takes the 14 px the wider row freed"); eq(standX, 182); eq(Anchor(trow.bar, "BOTTOMLEFT")[4], standX)
+ok(nameRight < standX, "the name ends before the standing block"); ok(trow.name.width >= 175, "the longest faction name fits in the game font"); eq(standX, 210); eq(Anchor(trow.bar, "BOTTOMLEFT")[4], standX)
 ok(standX + trow.standing.width < slotX, "the standing block ends before the status slot")
 local big = FM(5, "D", "classic", { available = 12, repNow = 12345 })
 trow:Update(big, false)

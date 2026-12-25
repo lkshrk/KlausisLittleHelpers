@@ -5,7 +5,7 @@ _G.geterrorhandler = function() return function(e) errors[#errors + 1] = tostrin
 _G.UISpecialFrames = {}
 ns.LABEL = "Klausi's Little Helpers"
 addon("Core/UI.lua"); addon("Core/Skin.lua")
-for _, f in ipairs({ "Palette", "Textures", "Style", "Button", "IconButton", "ScrollArea", "ZoneHeader", "EmptyState", "Window", "Menu" }) do addon("Core/UI/" .. f .. ".lua") end
+for _, f in ipairs({ "Palette", "Textures", "Style", "IconButton", "ScrollArea", "ZoneHeader", "EmptyState", "Window", "Menu" }) do addon("Core/UI/" .. f .. ".lua") end
 local HF = setfenv(assert(loadfile(".tools/tests/hub_fixture.lua")), getfenv(1))()
 local fx = HF.Install()
 local Hub = ns.Hub

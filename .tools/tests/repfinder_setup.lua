@@ -36,14 +36,14 @@ return function()
 
     addon("Core/Reputation.lua"); addon("Core/Core.lua"); addon("Core/UI.lua"); addon("Core/Skin.lua")
     ns.IS_FOREVER = true
-    for _, f in ipairs({ "Palette", "Textures", "Style", "FilterButton", "SearchBox", "Menu", "Button", "IconButton", "ScrollArea", "ProgressBar", "ListRow", "GroupHeader", "ZoneHeader", "HideToggle", "EmptyState", "MarkButton",
+    for _, f in ipairs({ "Palette", "Textures", "Style", "FilterButton", "SearchBox", "Menu", "IconButton", "ScrollArea", "ProgressBar", "ZoneHeader", "HideToggle", "EmptyState", "MarkButton",
         "Section", "RequirementLine", "Window" }) do
         addon("Core/UI/" .. f .. ".lua")
     end
     local HF = setfenv(assert(loadfile(".tools/tests/hub_fixture.lua")), getfenv(1))().Install()
     addon("Core/Waypoints.lua"); addon("Core/Guidance/TomTom.lua"); addon("Core/QuestItemCounts.lua")
     for _, f in ipairs({ "Data/Factions", "Data/Currencies", "Data/QuestFixes", "Data/Hints", "Logic/Standing", "Logic/Requirements", "Logic/Chains",
-        "Logic/Grouping", "Logic/PostRace", "Givers", "IndexCache", "Questie", "Professions", "ChainNames", "RewardItems", "Currencies", "Model", "State", "Map", "RewardQuest", "Vendors", "MapMarks", "RouteGivers", "UI/Style", "UI/Crest", "UI/TopFrame", "UI/FactionRow", "UI/HubFactions", "UI/SearchBox", "UI/FilterButton", "UI/PageActions", "UI/WritLink", "UI/Overview", "UI/QuestRow", "UI/StepRow", "UI/QuestList",
+        "Logic/Grouping", "Logic/PostRace", "Givers", "IndexCache", "Questie", "Professions", "ChainNames", "RewardItems", "Currencies", "Model", "State", "Map", "RewardQuest", "Vendors", "MapMarks", "RouteGivers", "UI/Style", "UI/Crest", "UI/TopFrame", "UI/FactionRow", "UI/SearchBox", "UI/FilterButton", "UI/PageActions", "UI/WritLink", "UI/Overview", "UI/QuestRow", "UI/StepRow", "UI/QuestList",
         "UI/ItemEntry", "UI/DetailBody", "UI/DetailMapButton", "UI/DetailPage", "UI/VendorLine", "UI/RewardsPage", "UI/FactionPage", "UI/Page", "Events", "RepFinder" }) do
         addon("Features/RepFinder/" .. f .. ".lua")
     end

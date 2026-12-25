@@ -1,8 +1,8 @@
 local F = assert(loadfile(".tools/tests/frames.lua"))()
 local env = F.Install()
 addon("Core/UI.lua"); addon("Core/Skin.lua")
-for _, f in ipairs({ "Palette", "Textures", "Style", "Grid", "ScrollArea", "EmptyState", "Button", "IconButton",
-    "ZoneHeader", "ProgressBar", "StatCell", "ColumnHeader", "Panel" }) do addon("Core/UI/" .. f .. ".lua") end
+for _, f in ipairs({ "Palette", "Textures", "Style", "Grid", "ScrollArea", "EmptyState", "IconButton",
+    "ZoneHeader", "ProgressBar", "ColumnHeader", "Panel" }) do addon("Core/UI/" .. f .. ".lua") end
 local UI = ns.UI
 local L = UI.Layout
 
@@ -110,23 +110,6 @@ do
     flat2:Stack({ f2 })
     eq(f2:GetParent(), flat2.body); eq(f2.points[1][4], UI.Grid.INSET)
 
-    local prog = UI.Panel(page, { slot = { 0, 6, 4, 2 }, title = "Progress" })
-    local cells = {} for i = 1, 3 do cells[i] = UI.StatCell(page) end
-    prog:Cells(cells)
-    local w3 = math.floor((prog:BodyWidth() - 2 * UI.Grid.GUTTER) / 3)
-    for i, cell in ipairs(cells) do
-        eq(cell:GetParent(), prog:Body())
-        eq(cell:GetWidth(), w3); eq(cell:GetHeight(), prog:BodyHeight())
-        eq(cell.points[1][4], UI.Grid.INSET + (i - 1) * (w3 + UI.Grid.GUTTER)); eq(cell.points[1][5], 0)
-        eq(cell.rule:IsShown(), i ~= 1, "only the first cell has no rule")
-        eq(cell.label:GetWidth(), w3 - 2 * L.LABEL_X)
-        eq(cell.bar:GetWidth(), w3 - 2 * L.LABEL_X)
-    end
-    eq(w3, 118)
-    prog:Cells({ cells[2], cells[3] })
-    eq(cells[1]:IsShown(), false, "a dropped cell hides")
-    eq(cells[2].rule:IsShown(), false, "the new first cell drops its rule")
-    eq(cells[2]:GetWidth(), math.floor((370 - 8) / 2))
 end
 do
     local t = UI.Panel(page, { slot = { 0, 12, 0, 6 }, title = "Recipe", scroll = true })

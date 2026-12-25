@@ -44,7 +44,7 @@ end
 ok(sum > distinct, "a quest of several factions is listed by each")
 eq(win.model.available, distinct, "the total counts each quest once")
 eq(R.HubCount(), tostring(distinct))
-eq(R.HubCell().value, distinct .. " quests")
+eq(R.CurrentModel().available, distinct)
 
 R.OpenFaction(IF); R.Render()
 fm = win.model.byId[IF]

@@ -267,7 +267,7 @@ ns.RegisterFeature({
     key = KEY,
     title = "Rep Tracker",
     intro = { text = "Rep per hour and time to the next standing.", open = "helpers" },
-    icon = "hubReputation",
+    icon = "hubTracking",
     page = "tracking", pageOrder = 1,
     description = "Tracks a reputation farm: rep per hour, turn-in items and time to the next standing.",
     help = "Start it on the Tracking page or with /klh repfarm; it follows the first faction a kill gives reputation with."

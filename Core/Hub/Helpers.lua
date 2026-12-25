@@ -250,7 +250,7 @@ local function Build(host, width, height)
 end
 
 Helpers.SECTION = {
-    id = "helpers", group = "quests", order = 40, title = "Tracking", icon = "hubReputation", settingsPage = "tracking",
+    id = "helpers", group = "quests", order = 40, title = "Tracking", icon = "hubTracking", settingsPage = "tracking",
     build = Build,
     show = Draw,
     refresh = Draw,

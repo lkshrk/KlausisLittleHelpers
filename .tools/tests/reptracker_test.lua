@@ -691,7 +691,7 @@ do
     eq(text, "Tracking"); eq(color, "green"); eq(hub.helper.running(), true)
     local entry = hub.running()
     eq(entry.text, "Argent Dawn"); eq(entry.section, "reputation"); eq(entry.target.faction, 529)
-    eq(entry.icon, "hubReputation"); eq(entry.detail, ns.Reputation.Standing(ns.RepTrackerEvents.FactionData(529), nil).label, "the standing, no rate yet")
+    eq(entry.icon, "hubTracking"); eq(entry.detail, ns.Reputation.Standing(ns.RepTrackerEvents.FactionData(529), nil).label, "the standing, no rate yet")
     local live = RT.Current()
     live.samples[529] = { { 3500, 10 } }
     live.seconds, live.segmentStart = 3600, nil
@@ -722,7 +722,7 @@ do
     text, color = hub.helper.state()
     eq(text, "Paused"); eq(color, "grey")
     entry = hub.running()
-    eq(entry.text, "Argent Dawn"); eq(entry.detail, "Paused"); eq(entry.icon, "hubReputation")
+    eq(entry.text, "Argent Dawn"); eq(entry.detail, "Paused"); eq(entry.icon, "hubTracking")
     ok(refreshed >= 1, "pausing refreshes the hub")
     RT.TogglePause()
 
@@ -742,7 +742,7 @@ do
     RT.Current().faction = nil
     entry = hub.running()
     eq(entry.text, "Rep tracking"); eq(entry.section, "helpers"); eq(entry.target, nil, "no faction yet")
-    eq(entry.detail, "Waiting for a kill"); eq(entry.icon, "hubReputation")
+    eq(entry.detail, "Waiting for a kill"); eq(entry.icon, "hubTracking")
     RT.Stop()
     refreshed = 0
     RT.Start(529)

@@ -103,21 +103,6 @@ local function BandProblems(page, ctx, L, UI)
         Want(rp and rp[4], prev and -8 or 0, "band action gap")
         prev = f
     end
-    local x
-    local progress = page.panels[2]
-    local n = #page.cells
-    local w = math.floor((progress:BodyWidth() - (n - 1) * G_.GUTTER) / n)
-    for i, cell in ipairs(page.cells) do
-        local cp = Point(cell, "TOPLEFT")
-        Want(cell:GetWidth(), w, "cell " .. i .. " width")
-        Want(cell:GetHeight(), progress:BodyHeight(), "cell " .. i .. " height")
-        if x and cp then Want(cp[4] - x - w, G_.GUTTER, "cell " .. i .. " gap") end
-        Want(cp and cp[2], progress:Body(), "cell " .. i .. " anchor")
-        Want(cp and cp[4], G_.INSET + (w + G_.GUTTER) * (i - 1), "cell " .. i .. " x")
-        Want(cp and cp[5], 0, "cell " .. i .. " y")
-        Want(cell.rule:IsShown(), i ~= 1, "cell " .. i .. " rule")
-        x = cp and cp[4]
-    end
     return bad
 end
 

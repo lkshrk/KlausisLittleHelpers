@@ -24,7 +24,8 @@ end
 for _, file in ipairs({ "Data/Bosses", "BossNotesLogic", "BossNotesState", "BossNotesSettings", "BossNotesRaids", "BossNotesRaid", "BossNotesPreview", "BossNotesText", "BossNotesRefs", "UI/NoteWindow", "BossNotes" }) do
     addonInto("Features/BossNotes/" .. file .. ".lua", addonNS)
 end
-addonNS.Hub = { Open = function(id, target) opened = { id, target } end }
+local hub
+addonNS.Hub = { Open = function(id, target) opened = { id, target } end, Frame = function() return hub end }
 local BN = addonNS.BossNotes
 local W = BN.Window
 
@@ -294,4 +295,46 @@ do
         eq(settings.BossNotes.windowSize, nil, "a click on the grip without a drag saves no size"); eq(f:GetHeight(), fitted)
     end
     Enter(0)
+end
+
+do
+    local left, top = 1040, 680
+    f.GetLeft, f.GetTop = function() return left end, function() return top end
+    local setPoint, screenW, screenH = f.SetPoint, _G.UIParent.GetWidth, _G.UIParent.GetHeight
+    f.SetPoint = function(self, point, rel, relPoint, x, y)
+        setPoint(self, point, rel, relPoint, x, y)
+        if relPoint == "BOTTOMLEFT" then left, top = x, y end
+    end
+    local function Place(screen, box, shownHub)
+        _G.UIParent.GetWidth, _G.UIParent.GetHeight = function() return screen[1] end, function() return screen[2] end
+        hub = _G.CreateFrame("Frame")
+        hub.left, hub.right, hub.top, hub.bottom = box[1], box[2], box[3], box[4]
+        hub:SetShown(shownHub ~= false)
+        BN.StopPreview()
+        settings.BossNotes = { hideEmpty = false }
+        spec.onReset()
+        left, top = 1040, 680
+        BN.StartPreview()
+        return settings.BossNotes.windowPoint and Anchor()
+    end
+    local h
+    eq(Place({ 1600, 900 }, { 325, 1275, 698, 202 }), "TOPLEFT BOTTOMLEFT 1283 698", "right of the main window")
+    h = f:GetHeight()
+    eq(Place({ 1600, 900 }, { 400, 1350, 698, 202 }), "TOPLEFT BOTTOMLEFT 92 698", "left when the right side is too narrow")
+    eq(Place({ 1365, 768 }, { 207, 1157, 700, 204 }), "TOPLEFT BOTTOMLEFT 857 196", "below when neither side fits")
+    eq(Place({ 1365, 768 }, { 207, 1157, 650, 54 }), "TOPLEFT BOTTOMLEFT 857 " .. 658 + h, "above when only that fits")
+    eq(Place({ 1000, 520 }, { 25, 1100, 508, 12 }), nil, "no room at all: the usual place")
+    eq(Place({ 1600, 900 }, { 25, 975, 698, 202 }), nil, "already beside it")
+    eq(Place({ 1600, 900 }, { 325, 1275, 698, 202 }, false), nil, "a closed main window is not in the way")
+    Place({ 1600, 900 }, { 325, 1275, 698, 202 })
+    left, top = 1040, 680
+    W.Reset()
+    eq(Anchor(), "TOPLEFT BOTTOMLEFT 1283 698", "a reset during the preview keeps clear of it too")
+    BN.StopPreview()
+    settings.BossNotes.windowPoint = { "TOPLEFT", "BOTTOMLEFT", 1000, 600 }
+    left, top = 1000, 600
+    BN.StartPreview()
+    eq(table.concat(settings.BossNotes.windowPoint, " "), "TOPLEFT BOTTOMLEFT 1000 600", "a place the user chose stays")
+    BN.StopPreview()
+    f.SetPoint, _G.UIParent.GetWidth, _G.UIParent.GetHeight, hub = nil, screenW, screenH, nil
 end

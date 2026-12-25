@@ -18,7 +18,6 @@ local function Join(...) return HUB.Join(...) end
 
 local OWN_CONTROLS = {
     { "twoLineRow", "two-line row, 36 or 26 px" },
-    { "statCell", "progress cell, the panel body high" },
     { "zoneHeader", "group header in a panel body, HEADER_H" },
 }
 
@@ -26,7 +25,6 @@ local OWN_PLAIN = {
     { "summaryHit", "title band summary cut, shown in full" },
     { "titleHit", "panel title cut, shown in full" },
     { "rows[]", "a fact line's cut label or value, shown in full" },
-    { "cells[]", "a cell without a section, cut text shown in full" },
 }
 
 function G.Lists(W)
@@ -71,10 +69,8 @@ local function DesignSeeds(fx, ctx, lists)
     local row = UI.TwoLineRow(seed, { height = 36 })
     row:SetSize(300, 30)
     seed.rows[1] = row
-    seed.cell = UI.StatCell(seed, { width = 118, height = 100 })
     local found = table.concat(Controls(seed, W.Allow(OWN_CONTROLS), L), "; ")
     ok(found:find("twoLineRow at 300x30", 1, true), "seeded: a 30 px two-line row is flagged: " .. found)
-    ok(found:find("statCell at 118x100", 1, true), "seeded: a 100 px stat cell is flagged: " .. found)
     ok(table.concat(Controls(seed, W.Allow({}), L), "; "):find("unlisted control", 1, true), "seeded: unlisted board parts are flagged")
 
     local washed = CreateFrame("Frame", nil, UIParent)
@@ -104,7 +100,7 @@ function G.Design(ctx)
         for _, state in ipairs(STATES) do
             fx.SetState(state)
             local seen = Counts(fx.hub, W)
-            ok((seen.titleBand or 0) == 1 and (seen.statCell or 0) == 3 and (seen.panel or 0) >= 3, run.name .. ", " .. state .. ": the walk reaches the band, panels and cells")
+            ok((seen.titleBand or 0) == 1 and (seen.panel or 0) >= 3, run.name .. ", " .. state .. ": the walk reaches the band, panels and cells")
             if state == "full" then
                 ok((seen.twoLineRow or 0) >= 27 and (seen.factLine or 0) >= 3, run.name .. ", full: the walk reaches the rows and fact lines: " .. tostring(seen.twoLineRow))
             end
@@ -117,7 +113,7 @@ function G.Design(ctx)
     end
 end
 
-local PART_KINDS = { "twoLineRow", "statCell", "factLine", "panelTool", "summaryHit", "titleHit" }
+local PART_KINDS = { "twoLineRow", "factLine", "panelTool", "summaryHit", "titleHit" }
 
 local function Classify(W, owner)
     local kind = W.Kind(owner)

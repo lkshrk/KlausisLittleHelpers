@@ -76,7 +76,7 @@ return function(opts)
 
         addon("Core/Core.lua"); addon("Core/UI.lua"); addon("Core/Skin.lua")
         if register then register(Facade({})) end
-        for _, f in ipairs({ "Palette", "Textures", "Style", "Button", "IconButton", "Menu", "ScrollArea", "Confirm" }) do
+        for _, f in ipairs({ "Palette", "Textures", "Style", "IconButton", "Menu", "ScrollArea", "Confirm" }) do
             addon("Core/UI/" .. f .. ".lua")
         end
         for _, f in ipairs({ "Widgets", "Widgets/Checkbox", "Widgets/Dropdown", "Widgets/Slider", "Widgets/Action", "Widgets/Input", "Widgets/List" }) do

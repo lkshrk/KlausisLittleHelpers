@@ -139,20 +139,20 @@ local MP = P
 w.AHClose()
 w.AHShow()
 w.Tick()
-local firstMarket = MP.MarketResult()
+local firstMarket = MP.market
 ok(firstMarket ~= nil and firstMarket.rep ~= nil and firstMarket.favor ~= nil, "the market index is computed when the AH opens")
 local watcher = w.Watcher()
 ok(watcher ~= nil, "the AH watches Auctionator's scan state")
 local scanRef = _G.Auctionator.State.IncrementalScanFrameRef
 scanRef.doingFullScan = true
 watcher.scripts.OnUpdate(watcher, 1)
-eq(MP.MarketResult(), firstMarket, "nothing is recomputed while Auctionator scans")
+eq(MP.market, firstMarket, "nothing is recomputed while Auctionator scans")
 scanRef.doingFullScan = false
 watcher.scripts.OnUpdate(watcher, 1)
-ok(MP.MarketResult() ~= firstMarket, "and it is computed again when the scan finishes")
-local second = MP.MarketResult()
+ok(MP.market ~= firstMarket, "and it is computed again when the scan finishes")
+local second = MP.market
 watcher.scripts.OnUpdate(watcher, 1)
-eq(MP.MarketResult(), second, "no recompute without a new scan")
+eq(MP.market, second, "no recompute without a new scan")
 w.AHClose()
 eq(watcher.scripts.OnUpdate, nil, "the watcher stops when the AH closes")
 fx.Done()

@@ -338,7 +338,7 @@ for _, run in ipairs(RUNS) do
     local idleBad, idleSeen = IdleDisabled(fx.hub, UI)
     Check(idleBad, "idle and disabled rendering")
     ok(idleSeen.icon >= 4, run.name .. ": the walk reached the icon buttons: " .. idleSeen.icon)
-    eq(idleSeen.face, 2, run.name .. ": the mark control and the eye toggle carry a face")
+    eq(idleSeen.face, 3, run.name .. ": the mark control, the eye toggle and the filter carry a face")
     fx.win.page.detail:Update(fx.fm.recs[103], fx.fm, { selected = { [576] = 103 } })
     Check(Meanings(fx.hub, MEANING, T), "blocked quest detail: done or lock art used for another meaning")
     fx.win.page:SetView("rewards")

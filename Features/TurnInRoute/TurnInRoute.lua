@@ -188,7 +188,6 @@ ns.RegisterFeature({
     launcher = { text = "Turn-in Route", onClick = PlanAll },
     hub = {
         section = ns.RoutePage.HubSection,
-        progress = RP.HubCell,
         helper = {
             state = Stops,
             running = function() return RP.Active() end,

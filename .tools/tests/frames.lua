@@ -113,6 +113,9 @@ function Region:SetSize(w, h) self.width, self.height = w, h end
 function Region:GetWidth() return self.width or 0 end
 function Region:GetHeight() return self.height or 0 end
 function Region:GetTop() return self.top end
+function Region:GetLeft() return self.left end
+function Region:GetRight() return self.right end
+function Region:GetBottom() return self.bottom end
 function Region:GetSize() return self:GetWidth(), self:GetHeight() end
 function Region:SetScale(s) self.scale = s end
 function Region:GetScale() return self.scale or 1 end

@@ -30,7 +30,7 @@ for key, entry in pairs(T.NAMES) do
     end
 end
 
-local ICONS = { hubBooks = "hub-books", hubSettings = "hub-settings", hubActions = "hub-actions", hubFeatures = "hub-features", hubRoute = "hub-route", hubCrafting = "hub-crafting", hubReputation = "hub-reputation", hubWrits = "hub-writs",
+local ICONS = { hubBooks = "hub-books", hubSettings = "hub-settings", hubActions = "hub-actions", hubFeatures = "hub-features", hubRoute = "hub-route", hubCrafting = "hub-crafting", hubReputation = "hub-reputation", hubTracking = "hub-tracking", hubWrits = "hub-writs",
     add = "add", refresh = "refresh", skip = "skip", reset = "reset", toggleOn = "toggle-on", toggleOff = "toggle-off", stopSquare = "stop-square",
     noteWindow = "note-window", player = "player", raidGroup = "raid-group" }
 for name, file in pairs(ICONS) do

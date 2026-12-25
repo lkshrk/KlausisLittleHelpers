@@ -1,4 +1,4 @@
-local CORE = { "Palette", "Textures", "Style", "Button", "IconButton", "ScrollArea", "ZoneHeader", "HideToggle", "EmptyState", "Window",
+local CORE = { "Palette", "Textures", "Style", "IconButton", "ScrollArea", "ZoneHeader", "HideToggle", "EmptyState", "Window",
     "ProgressBar", "Grid", "TitleBand", "Panel", "ScrollBar", "ScrollList", "TwoLineRow", "TableRow", "FilterButton", "Menu", "SearchBox" }
 local FILES = { "DemandConfig", "DemandStrings", "DemandCooldown", "DemandFormat", "DemandRemaining", "DemandMaterials", "DemandLogic", "DemandState", "DemandTsm", "DemandCatalog", "DemandStore", "DemandScan", "DemandTooltip",
     "DemandView", "UI/TeachTool", "UI/SearchHead", "UI/RecipeList", "UI/Page", "CraftDemand" }

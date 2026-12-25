@@ -35,7 +35,7 @@ end
 function RT.HubRunning()
     local session = RT.Current()
     if not session then return end
-    local entry = { icon = "hubReputation", detail = Detail(session) }
+    local entry = { icon = "hubTracking", detail = Detail(session) }
     if not session.faction then
         entry.text, entry.section = "Rep tracking", "helpers"
     else

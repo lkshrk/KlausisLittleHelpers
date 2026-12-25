@@ -314,7 +314,7 @@ The game provider waits one frame on a `USER_WAYPOINT_UPDATED` that leaves no us
 
 Features is the first page; the hub reopens the page used last. The rail lists Features, then Route, Reputation, Books and Tracking, then Crafting, Boss Notes and Icon Search, with Settings at the bottom (`hub_order_test.lua`). Settings is a section of the same window: `Settings.lua` registers `settings` in the hidden `settings` group, with `build` and `show` = `ns.OptionsWindow.Build` and `Show`; `ns.OpenOptions(pageId, featureKey)` is `ns.Hub.Open("settings", { page, feature })`. Reputation, Books, Route and Crafting own their sections; the Writ & Crate Planner opens a separate window.
 
-The hard rule: provider functions called by the hub (counts, running entries, helper state, progress cells) read cached values only. They never start a Questie scan or build the Rep Finder index. `hub_cheap_test.lua` walks every hub function with both poisoned (seeded violation).
+The hard rule: provider functions called by the hub (counts, running entries, helper state) read cached values only. They never start a Questie scan or build the Rep Finder index. `hub_cheap_test.lua` walks every hub function with both poisoned (seeded violation).
 
 ### Contract (`Contract.lua`, `ns.HubContract`)
 
@@ -384,23 +384,10 @@ Section `features` (group `start`, first in the rail, `/klh features`) lists eve
 
 Tests: `features_page_test.lua` on `features_page_fixture.lua`, guards in `features_page_guards.lua`, `hub_entry_test.lua` (first open).
 
-### Progress providers
-
-A feature's `hub.progress()` returns one cell (cleaned by `Contract.Cell`) from cached values only. The registered providers are `RP.HubCell`, `R.HubCell` and `B.HubCell`; no hub page draws them at present.
-
-- `RP.Progress()` (`Features/TurnInRoute/RouteProgress.lua`, after `RoutePlanner.lua`): nil without legs, else `{ done, total, left, seconds, flights, boats, current }`. `seconds` sums `leg.time` over legs not done (nil when one lacks it); `flights` and `boats` count steps of that kind not `passed` in legs not done; `current` is `W.ArrowLeg()` when it is a leg not done, else the first leg not done.
-- `RP.HubCell()`, the "Route stop" cell: "<index> of <total>" (`p.index` = the current leg's number; restored legs keep their old numbers), bar done/total, "<m> min left", "<h>h <mm>m left" or "<left> stops left", "Next: <NPC>". Without a route: "No route" in grey, line 2 "Plan one on Route", and `RouteMix.LastMessage()` as the `tip`.
-- `R.HubCell()`, "To pick up": "<n> quests", "in <k> factions", "<s> starred". It reads "-" with "Open Reputation" unless `R.RealModel(R.CurrentModel())`, the shared predicate in `RouteGivers.lua` (loaded, no `questsUnavailable`, no `R.notice`). Starred counts only ids in the model.
-- `B.HubCell()`, "Books": "<handed> / <total>", a bar with milestone ticks, "<n> to next reward", "Reward: level <n>", "Reward ready" or "Rewards complete", "<n> found", `tip` "Next reward: <name>". Every line fits a 118 px cell at real widths.
-- `R.HubFactions(limit)` (`Features/RepFinder/UI/HubFactions.lua`): nil without a real model, else `{ starred, others, closest }`. `others` are unstarred factions with quests to pick up, most first then by name, at most `limit`. `closest`, only when `others` is empty, holds six discovered, not Exalted, not capped, non-currency factions with the highest `standing.cur / standing.max`. `R.UI.FillHubFactions(panel)` fills a panel from `R.HubFactions(12)`: starred rows, the star hint, "Most to pick up" and its rows, then "Closest to the next standing:" and as many candidates (not starred, not shown) as fit the visible body (`R.UI.FACTION_ROW_H`, `ROW_GAP`); without a model, `SetEmpty`. `FactionRow:SetRowWidth(w)` (at least 344; wider lays out as 384; `Update` re-shows the tooltip while hovered) narrows the name column and moves the standing, bar, status slot, count and dash left. The Reputation overview keeps 384.
-- `repfinder_window_fixture` takes `extraFactions = n` (n discovered `classic` factions, ids 9001 and up) and `realWidths`.
-
-Tests: `hub_progress_test.lua` (the three cells through a real 118 px `UI.StatCell`), `hub_factions_test.lua`.
-
 ### Hub tests
 
 - Contract, rail and window: `hub_contract_test.lua`, `hub_contract_clean_test.lua`, `hub_count_test.lua`, `hub_rail_test.lua`, `hub_rail_running_test.lua`, `hub_window_test.lua`.
-- Pages and providers: `hub_order_test.lua` (the rail order per client), `hub_helpers_test.lua`, `hub_empty_test.lua`, `hub_entries_test.lua` (what each feature reports), `hub_entry_test.lua`, `repfinder_hub_test.lua`, `hub_cheap_test.lua`.
+- Pages and providers: `hub_providers_test.lua` (one call per draw, a failing provider), `hub_order_test.lua` (the rail order per client), `hub_helpers_test.lua`, `hub_empty_test.lua`, `hub_entries_test.lua` (what each feature reports), `hub_entry_test.lua`, `repfinder_hub_test.lua`, `hub_cheap_test.lua`.
 - Fixtures: `hub_fixture.lua` (`Install` opt `noHelpers`), `hub_pages_fixture.lua` (the Tracking page). `repfinder_setup.lua` is the setup `repfinder_test.lua` and `repfinder_hub_test.lua` share.
 - Guards: `hub_pages_guards.lua` runs the design, tooltip and layout guards over the Tracking page. The walk allowlists live in `hub_walk_lists.lua`.
 

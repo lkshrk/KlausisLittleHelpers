@@ -58,11 +58,6 @@ local function Scan(text)
 end
 
 local ALLOW = W.Allow({
-    { "Core/UI/Button.lua: SetColorTexture alpha 0.16", "the primary button variant's fill, not used by the Rep Finder" },
-    { "Core/UI/Button.lua: SetColor alpha 0.6", "the primary button variant's border, not used by the Rep Finder" },
-    { "Core/UI/ListRow.lua: local SEL_BORDER_ALPHA = 0.6", "the list window's selected border, outside the Rep Finder" },
-    { "Core/UI/GroupHeader.lua: SetColor alpha 0.6", "the list window's group header border, outside the Rep Finder" },
-    { "Core/UI/GroupHeader.lua: UI.Border alpha 0.6", "the list window's group header border, outside the Rep Finder" },
     { "Core/UI/Window.lua: UI.Border alpha 0.15", "the shared window's faint frame border" },
     { "Core/UI/Menu.lua: UI.Border alpha 0.25", "the unskinned menu's fallback border" },
 })
@@ -118,7 +113,7 @@ ok(repTrackerPaths >= 7, "the scan covers the Rep Tracker: " .. repTrackerPaths)
 
 local inPaths = {}
 for _, path in ipairs(paths) do inPaths[path] = true end
-for _, name in ipairs({ "Grid", "TitleBand", "Panel", "ColumnHeader", "TwoLineRow", "TableRow", "FilterButton", "StatCell", "FactLine" }) do
+for _, name in ipairs({ "Grid", "TitleBand", "Panel", "ColumnHeader", "TwoLineRow", "TableRow", "FilterButton", "FactLine" }) do
     ok(inPaths["Core/UI/" .. name .. ".lua"], "the scan covers Core/UI/" .. name .. ".lua")
 end
 

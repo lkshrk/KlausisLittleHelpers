@@ -68,9 +68,9 @@ Bad("toggle without running", function(h) h.helper = { toggle = function() end }
 Bad("running", function(h) h.running = "x" end, "hub.running")
 Bad("hub.sectoin", function(h) h.sectoin = {} end, "hub.sectoin")
 Bad("section.icon", function(h) h.section.icon = 4 end, "hub.section.icon")
-Bad("progress", function(h) h.progress = 1 end, "hub.progress")
+
 Bad("helper.hint", function(h) h.helper.hint = 2 end, "hub.helper.hint")
-local richer = Good(); richer.progress = function() end; richer.section.icon = "hubFeatures"; richer.helper.hint = "Starts when you fish."
+local richer = Good(); richer.section.icon = "hubFeatures"; richer.helper.hint = "Starts when you fish."
 eq(C.Validate(richer), true)
 Bad("section.listMissing", function(h) h.section.listMissing = "yes" end, "hub.section.listMissing must be a")
 local listing = Good(); listing.section.listMissing = true

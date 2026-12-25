@@ -6,9 +6,9 @@ ns.RepFinder = R
 R.UI = R.UI or {}
 
 local WIDTH, HEIGHT, MIN_WIDTH = 384, 26, 344
-local ICON, ICON_X, NAME_X, NAME_W = 20, 4, 30, 146
-local STAND_X, STAND_W, BAR_H = 182, 60, 6
-local SLOT_X, SLOT, COUNT_X, RIGHT_X = 254, 14, 271, -26
+local ICON, ICON_X, NAME_X, NAME_W = 20, 4, 30, 176
+local STAND_X, STAND_W, BAR_H = 210, 56, 6
+local SLOT_X, SLOT, COUNT_X, RIGHT_X = 270, 14, 287, -26
 local STAR_RIGHT, MARKER = -4, 12
 local ICONS = { available = "questAvailable", repeatable = "questRepeatableNow", progress = "questInProgress", locked = "lockQuest" }
 

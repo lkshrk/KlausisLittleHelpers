@@ -38,16 +38,12 @@ Core\UI\Textures.lua
 Core\UI\Style.lua
 Core\UI\SearchBox.lua
 Core\UI\Menu.lua
-Core\UI\Button.lua
 Core\UI\IconButton.lua
-Core\UI\WindowButton.lua
 Core\UI\ScrollArea.lua
 Core\UI\ScrollBar.lua
 Core\UI\TextArea.lua
 Core\UI\ScrollList.lua
 Core\UI\ProgressBar.lua
-Core\UI\ListRow.lua
-Core\UI\GroupHeader.lua
 Core\UI\ZoneHeader.lua
 Core\UI\HideToggle.lua
 Core\UI\FilterButton.lua
@@ -61,7 +57,6 @@ Core\UI\ColumnHeader.lua
 Core\UI\Panel.lua
 Core\UI\TwoLineRow.lua
 Core\UI\TableRow.lua
-Core\UI\StatCell.lua
 Core\UI\FactLine.lua
 Core\UI\Confirm.lua
 Core\UI\CopyText.lua
@@ -175,7 +170,6 @@ Features\RepFinder\UI\Style.lua [AllowLoadGameType camelot]
 Features\RepFinder\UI\Crest.lua [AllowLoadGameType camelot]
 Features\RepFinder\UI\TopFrame.lua [AllowLoadGameType camelot]
 Features\RepFinder\UI\FactionRow.lua [AllowLoadGameType camelot]
-Features\RepFinder\UI\HubFactions.lua [AllowLoadGameType camelot]
 Features\RepFinder\UI\SearchBox.lua [AllowLoadGameType camelot]
 Features\RepFinder\UI\FilterButton.lua [AllowLoadGameType camelot]
 Features\RepFinder\UI\PageActions.lua [AllowLoadGameType camelot]

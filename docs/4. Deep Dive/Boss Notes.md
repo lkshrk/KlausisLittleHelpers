@@ -90,6 +90,7 @@ The icons at the bottom left of the text box (`UI/InsertBar.lua`) insert markers
 
 The window icon at the bottom right of the text box, or `/klh notes show` outside a raid, shows the real window with the note of the boss selected on the page, so it can be read and moved. The command uses the last selected boss, else the first one. There is no copy of the window: a drag saves `windowPoint` as in a raid.
 
+- While no place is saved, a preview that would cover the main window starts beside it (right, left, below, above; `ClearOfHub`), and that place is saved, so the raid window opens there too.
 - The icon is lit while the preview is on and its tooltip says how to move and resize the window; the window itself has no mark.
 - It follows typing and the dropdowns. The window's arrows change the previewed boss, and the page follows them; the raid visit is not touched. A boss without a note shows an example text.
 - The X, the icon, entering a raid the addon knows, or any pull ends it. The X then leaves the visit's closed state alone. Closing the hub does not end it; a reload does, since nothing but the position and the selected boss is saved.

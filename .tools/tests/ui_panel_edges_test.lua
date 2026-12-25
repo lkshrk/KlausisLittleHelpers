@@ -3,8 +3,8 @@ local env = F.Install()
 local register
 _G.EllesmereUI = { RegisterSkin = function(_, fn) register = fn end }
 addon("Core/UI.lua"); addon("Core/Skin.lua")
-for _, f in ipairs({ "Palette", "Textures", "Style", "Grid", "ScrollArea", "EmptyState", "Button", "IconButton",
-    "ZoneHeader", "ProgressBar", "StatCell", "TwoLineRow", "ColumnHeader", "Panel" }) do addon("Core/UI/" .. f .. ".lua") end
+for _, f in ipairs({ "Palette", "Textures", "Style", "Grid", "ScrollArea", "EmptyState", "IconButton",
+    "ZoneHeader", "ProgressBar", "TwoLineRow", "ColumnHeader", "Panel" }) do addon("Core/UI/" .. f .. ".lua") end
 local UI = ns.UI
 local L = UI.Layout
 
@@ -176,9 +176,5 @@ do
     eq(#moved.points, 1, "and keeps its anchor")
     panel:Stack({}); other:Stack({}); other:Stack({ moved }); panel:Stack({ moved }); other:Stack({})
     eq(#moved.points, 1, "the other order keeps it too"); eq(moved:GetParent(), panel:Body())
-    local cell = UI.StatCell(panel:Body()); panel:Cells({ cell }); other:Cells({ cell }); panel:Cells({})
-    ok(cell:IsShown(), "a cell another panel took stays shown"); eq(#cell.points, 1, "and keeps its anchor")
-    other:Cells({ cell }); panel:Cells({ cell }); other:Cells({})
-    eq(#cell.points, 1, "the other order keeps it too"); ok(cell:IsShown())
 end
 env.Restore()

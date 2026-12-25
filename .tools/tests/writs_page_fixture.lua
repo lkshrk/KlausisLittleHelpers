@@ -1,4 +1,4 @@
-local CORE = { "Palette", "Textures", "Style", "Button", "IconButton", "Menu", "ScrollArea", "ZoneHeader", "EmptyState", "Window" }
+local CORE = { "Palette", "Textures", "Style", "IconButton", "Menu", "ScrollArea", "ZoneHeader", "EmptyState", "Window" }
 local PLAN = { "WritPlanCore", "WritPlanOptions", "WritPlanPrice", "WritPlanRows", "WritPlanText", "WritPlanRun", "WritPlanDepth",
     "WritPlanList", "WritPlanEvents" }
 local PAGE = { "AHHost", "AHButton", "Layout", "OptionRow", "LineRow", "Controls", "PlanPane", "Page" }

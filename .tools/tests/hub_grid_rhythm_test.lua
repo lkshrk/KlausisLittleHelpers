@@ -8,7 +8,7 @@ local ctx = { Point = function(o, name)
     end
 end }
 local function Move(f, dx, dy) local p = f.points[1]; f:ClearAllPoints(); f:SetPoint(p[1], p[2], p[3], p[4] + dx, p[5] - dy) end
-local function Allow() return W.Allow({ { "progress: no gaps", "the fixture's three stat cells sit side by side" } }) end
+local function Allow() return W.Allow({ { "progress: no gaps", "the fixture's three cells sit side by side" } }) end
 local fx = Build({ atlases = "all", state = "typical" })
 local UI, page = fx.ns.UI, fx.page
 local allow = Allow()

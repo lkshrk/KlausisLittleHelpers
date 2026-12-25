@@ -17,7 +17,7 @@ local pre = R.model
 ok(pre and pre.loading == false and pre.byId[576], "once Questie is ready the model is built in the background")
 eq(builds, 1, "once")
 eq(R.CurrentModel(), pre, "hub readers see it before the page opens")
-ok(R.HubCell().value ~= "-", "the hub cell counts quests without an open")
+
 
 Hub.Open("reputation")
 h.Flush()

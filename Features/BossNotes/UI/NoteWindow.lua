@@ -8,6 +8,7 @@ BN.Window = W
 local WIDTH, TITLE_H, TOOL, GAP, PAD = 300, 26, 16, 4, 8
 local MAX_NOTE_H = 240
 local GRIP, EDGE = 16, 2
+local BESIDE = 8
 local MIN_W, MIN_H, MAX_W, MAX_H = 200, 80, 900, 800
 
 local frame, shown, sizing, moving, combat
@@ -25,7 +26,7 @@ local function Close()
 end
 
 local function Tool(icon, tooltip, onClick)
-    return UI.IconButton(frame.titleBar, { icon = icon, size = TOOL, tooltip = tooltip, onClick = onClick })
+    return UI.IconButton(frame.titleBar, { icon = icon, size = TOOL, iconSize = TOOL - 4, tooltip = tooltip, onClick = onClick })
 end
 
 local HIDDEN = {
@@ -33,6 +34,30 @@ local HIDDEN = {
     empty = "This boss has no note yet.",
     fight = "Your settings hide it during a boss fight.",
 }
+
+--- Without a place of its own the preview starts beside the main window, and the raid window then opens there too.
+local function ClearOfHub()
+    local hub = ns.Hub.Frame()
+    if ns.GetSettings("BossNotes").windowPoint or not (hub and hub:IsShown()) then return end
+    local left, right, top, bottom = hub:GetLeft(), hub:GetRight(), hub:GetTop(), hub:GetBottom()
+    local w, h = frame:GetSize()
+    local x, y = frame:GetLeft(), frame:GetTop()
+    if not (left and x) or x >= right or x + w <= left or y <= bottom or y - h >= top then return end
+    if right + BESIDE + w <= UIParent:GetWidth() then
+        x, y = right + BESIDE, top
+    elseif left - BESIDE - w >= 0 then
+        x, y = left - BESIDE - w, top
+    elseif bottom - BESIDE - h >= 0 then
+        x, y = right - w, bottom - BESIDE
+    elseif top + BESIDE + h <= UIParent:GetHeight() then
+        x, y = right - w, top + BESIDE + h
+    else
+        return
+    end
+    frame:ClearAllPoints()
+    frame:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", x, y)
+    frame:FinishDrag()
+end
 
 local function Hidden()
     if BN.Preview() then return nil end
@@ -211,7 +236,9 @@ end
 W.Locked = Locked
 
 function W.Raise()
-    if frame then frame:Raise() end
+    if not frame then return end
+    ClearOfHub()
+    frame:Raise()
 end
 
 function W.Update()
@@ -242,6 +269,7 @@ function W.Reset()
     local settings = ns.GetSettings("BossNotes")
     settings.windowPoint, settings.windowSize = nil, nil
     W.Restore()
+    if frame and BN.Preview() then ClearOfHub() end
 end
 
 function BN.ShowWindow()

@@ -90,8 +90,13 @@ eq(R.GiverOf({ Starts = { NPC = { 278025 } } }, function() return { name = "Jere
 ns.Data.RepHints = nil
 _G.C_Map = savedMap
 
+local savedQuestie = _G.Questie
+_G.Questie = nil
+eq(R.Connect(nil), "Rep Finder: install Questie to see which quests give reputation.", "without Questie")
+_G.Questie = savedQuestie or {}
 eq(R.Connect(nil), "Rep Finder: can't read Questie. Update Questie or KLH.")
 eq(R.Connect({}), "Rep Finder: can't read Questie. Update Questie or KLH.")
+_G.Questie = savedQuestie
 eq(R.Connect(_G.QuestieLoader), nil)
 ns.Data.RepQuestFixes = {}
 local finished = 0
