@@ -44,7 +44,7 @@ R.BuildModel = function() counts.build = counts.build + 1; return { loading = fa
 addon("Features/Books/Logic.lua"); addon("Features/Books/Route.lua"); addon("Features/Books/UI/Page.lua"); addon("Features/Books/Books.lua")
 addon("Features/TurnInRoute/RouteSources.lua"); addon("Features/TurnInRoute/RouteMix.lua"); addon("Features/TurnInRoute/RouteProgress.lua"); addon("Features/TurnInRoute/RoutePage.lua"); addon("Features/TurnInRoute/TurnInRouteSources.lua"); addon("Features/TurnInRoute/TurnInRoute.lua")
 addon("Core/UI/WatcherParts.lua"); addon("Core/UI/Watcher.lua"); addon("Core/GlobalPatterns.lua")
-for _, f in ipairs({ "FarmTrackerLogic", "FarmTrackerLoot", "FarmTracker", "FarmTrackerHub" }) do addon("Features/FarmTracker/" .. f .. ".lua") end
+for _, f in ipairs({ "FarmTrackerLogic", "FarmTrackerLoot", "FarmTrackerFishing", "FarmTrackerSales", "FarmTrackerOptions", "FarmTracker", "FarmTrackerHub" }) do addon("Features/FarmTracker/" .. f .. ".lua") end
 addon("Features/RepFinder/RepQuests.lua")
 for _, f in ipairs({ "Data/TurnInCounts", "RepTrackerLogic", "RepTrackerTurnIns", "RepTrackerState", "RepTrackerLines", "RepTrackerEvents", "RepTrackerItems", "RepTrackerRoute", "RepTracker", "RepTrackerHub" }) do
     addon("Features/RepTracker/" .. f .. ".lua")

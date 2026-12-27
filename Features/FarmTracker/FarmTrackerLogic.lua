@@ -5,7 +5,7 @@ ns.FarmLogic = L
 
 function L.NewSession(kind, areaKey, now)
     return { kind = kind, areaKey = areaKey, started = now, lastCast = now, attempts = 0, gold = 0, items = {},
-        seen = {} }
+        seen = {}, areas = { [areaKey or ""] = true } }
 end
 
 local function record(target, loot, sign)
@@ -49,6 +49,24 @@ end
 
 function L.ItemTotal(session)
     return totalItems(session.items)
+end
+
+--- The history of every area a session visited, as one.
+function L.Combine(keys, areas)
+    local only = next(keys)
+    if next(keys, only) == nil then return areas[only] or {} end
+    local out = { seconds = 0, attempts = 0, gold = 0, failed = 0, items = {} }
+    for key in pairs(keys) do
+        local area = areas[key] or {}
+        for _, field in ipairs({ "seconds", "attempts", "gold", "failed" }) do out[field] = out[field] + (area[field] or 0) end
+        for id, item in pairs(area.items or {}) do
+            local sum = out.items[id] or { count = 0, drops = 0 }
+            out.items[id] = sum
+            sum.count, sum.drops = sum.count + (item.count or 0), sum.drops + (item.drops or 0)
+            sum.name, sum.quality = item.name or sum.name, item.quality or sum.quality
+        end
+    end
+    return out
 end
 
 local function percent(value, total)

@@ -88,7 +88,8 @@ local FILES = {
     "Features/RepTracker/RepTrackerTurnIns.lua", "Features/RepTracker/RepTrackerState.lua",
     "Features/RepTracker/RepTrackerLines.lua", "Features/RepTracker/RepTrackerEvents.lua", "Features/RepTracker/RepTrackerItems.lua",
     "Features/RepTracker/RepTrackerRoute.lua", "Features/RepTracker/RepTracker.lua", "Features/RepTracker/RepTrackerHub.lua",
-    "Features/FarmTracker/FarmTrackerLogic.lua", "Features/FarmTracker/FarmTrackerLoot.lua", "Features/FarmTracker/FarmTracker.lua",
+    "Features/FarmTracker/FarmTrackerLogic.lua", "Features/FarmTracker/FarmTrackerLoot.lua",
+    "Features/FarmTracker/FarmTrackerFishing.lua", "Features/FarmTracker/FarmTrackerSales.lua", "Features/FarmTracker/FarmTrackerOptions.lua", "Features/FarmTracker/FarmTracker.lua",
 }
 
 local function Boot()

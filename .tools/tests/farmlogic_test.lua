@@ -108,3 +108,15 @@ local deDE = { GOLD_AMOUNT = "%d Gold", SILVER_AMOUNT = "%d Silber", COPPER_AMOU
     YOU_LOOT_MONEY = "Ihr pl\195\188ndert %s", LOOT_MONEY = "%1$s pl\195\188ndert %2$s." }
 eq(L.LootMoney("Ihr pl\195\188ndert 1.050 Gold 3 Kupfer", deDE), 10500003)
 eq(L.LootMoney("Hans pl\195\188ndert 3 Kupfer.", deDE), nil, "positional arguments")
+
+local visited = {
+    a = { seconds = 10, attempts = 2, gold = 5, failed = 1, items = { [1] = { name = "Ore", quality = 1, count = 3, drops = 2 } } },
+    b = { seconds = 5, attempts = 1, gold = 7, failed = 0, items = {
+        [1] = { count = 4, drops = 1 }, [2] = { name = "Herb", quality = 2, count = 1, drops = 1 } } },
+}
+eq(L.Combine({ a = true }, visited), visited.a, "one area is read as it is")
+eq(next(L.Combine({ gone = true }, visited)), nil, "an area without history")
+local both = L.Combine({ a = true, b = true, gone = true }, visited)
+eq(both.seconds, 15); eq(both.attempts, 3); eq(both.gold, 12); eq(both.failed, 1)
+eq(both.items[1].count, 7); eq(both.items[1].drops, 3); eq(both.items[1].name, "Ore"); eq(both.items[2].count, 1)
+eq(visited.a.items[1].count, 3, "the stored history is not touched")

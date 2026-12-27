@@ -2,7 +2,8 @@ local names = { "CreateFrame", "UIParent", "GetBuildInfo", "C_AddOns", "geterror
     "SLASH_KLH1", "C_Timer", "GetTime", "GetProfessions", "GetProfessionInfo", "C_SpellBook", "Enum", "IsFishingLoot", "GetNumLootItems",
     "GetLootSlotInfo", "GetLootSlotLink", "GetLootSlotType", "GetLootSourceInfo", "GetRealZoneText", "GetSubZoneText",
     "GetMoney", "print", "issecretvalue", "GOLD_AMOUNT", "SILVER_AMOUNT", "COPPER_AMOUNT", "YOU_LOOT_MONEY",
-    "ERR_FISH_ESCAPED", "ERR_FISH_NOT_HOOKED", "LOOT_MONEY_SPLIT", "YOU_LOOT_MONEY_GUILD", "LOOT_MONEY_SPLIT_GUILD", "LOOT_MONEY" }
+    "ERR_FISH_ESCAPED", "ERR_FISH_NOT_HOOKED", "LOOT_MONEY_SPLIT", "YOU_LOOT_MONEY_GUILD", "LOOT_MONEY_SPLIT_GUILD", "LOOT_MONEY",
+    "C_DateAndTime", "C_Map" }
 local saved = {}
 for _, k in ipairs(names) do saved[k] = rawget(_G, k) end
 
@@ -52,7 +53,8 @@ local printed
 _G.print = function(msg) printed = msg end
 local fakeDB = { char = {}, global = {}, profile = { features = {} } }
 _G.LibStub = function(name) if name == "AceDB-3.0" then return { New = function() return fakeDB end } end end
-_G.C_Timer = { NewTicker = function(_, fn)
+local timers = {}
+_G.C_Timer = { After = function(_, fn) timers[#timers + 1] = { fn = fn } end, NewTicker = function(_, fn)
     local t = { fn = fn }
     t.Cancel = function(self) self.cancelled = true end
     tickers[#tickers + 1] = t
@@ -92,6 +94,10 @@ _G.YOU_LOOT_MONEY, _G.LOOT_MONEY_SPLIT = "You loot %s", "Your share of the loot 
 _G.YOU_LOOT_MONEY_GUILD = "You loot %s (%s deposited to guild bank)"
 _G.LOOT_MONEY_SPLIT_GUILD = "Your share of the loot is %s. (%s deposited to guild bank)"
 _G.LOOT_MONEY = "%s loots %s."
+local hooks, repairCost, buyback = {}, 0, {}
+_G.hooksecurefunc = function(name, fn) hooks[name] = fn end
+_G.GetRepairAllCost = function() return repairCost, repairCost > 0 end
+_G.GetBuybackItemInfo = function(i) return "Item", 1, buyback[i] end
 local panelFills, borders, washes, tip = {}, {}, {}, nil
 local colours = { gold = { 1, 0.82, 0 }, white = { 1, 1, 1 }, green = { 0.1, 1, 0.1 }, grey = { 0.5, 0.5, 0.5 } }
 
@@ -144,6 +150,9 @@ local good, problem = pcall(function()
     addon("Core/GlobalPatterns.lua")
     addon("Features/FarmTracker/FarmTrackerLogic.lua")
     addon("Features/FarmTracker/FarmTrackerLoot.lua")
+    addon("Features/FarmTracker/FarmTrackerFishing.lua")
+    addon("Features/FarmTracker/FarmTrackerSales.lua")
+    addon("Features/FarmTracker/FarmTrackerOptions.lua")
     addon("Features/FarmTracker/FarmTracker.lua")
     addon("Features/FarmTracker/FarmTrackerHub.lua")
     local spec = ns.features.FarmTracker
@@ -679,6 +688,213 @@ local good, problem = pcall(function()
     eq(areas[fishSession.areaKey].failed, 2, "area failures accumulated")
     FT.Stop()
 
+    do
+        FT.ResetAllAreas()
+        loot.fishing = false
+        SlashCmdList.KLH("farm")
+        local s = FT.Current()
+        local function Window(guid, slots, cleared, late)
+            loot.slots = slots
+            _G.GetLootSourceInfo = function(i) return guid, slots[i].qty or 1 end
+            fire("LOOT_READY")
+            if late then fire("LOOT_CLOSED") end
+            for i = 1, cleared or #slots do fire("LOOT_SLOT_CLEARED", i) end
+            if not late then fire("LOOT_CLOSED") end
+        end
+        local function Ore(n) return { id = 10620, name = "Thorium Ore", quality = 1, qty = n } end
+        Window("GameObject-Vein", { Ore(2) })
+        eq(s.items[10620].count, 2)
+        Window("GameObject-Vein", { Ore(2), { id = 12363, name = "Arcane Crystal", quality = 2, qty = 1 } })
+        eq(s.items[10620].count, 4, "a second hit on the same vein counts")
+        eq(s.items[12363].count, 1, "and what only it gave")
+        eq(s.attempts, 1, "one vein is one source")
+        eq(s.items[10620].drops, 1, "that dropped ore once"); eq(s.items[12363].drops, 1)
+        Window("GameObject-Vein", { Ore(3) }, 0)
+        eq(s.items[10620].count, 7)
+        Window("GameObject-Vein", { Ore(3) })
+        eq(s.items[10620].count, 7, "ore left behind with full bags is not counted twice")
+        Window("GameObject-Vein", { Ore(1) }, nil, true)
+        Window("GameObject-Vein", { Ore(1) })
+        eq(s.items[10620].count, 9, "a slot cleared just after the window closed was taken")
+
+        Window("Creature-Beast", { { id = 2589, name = "Linen Cloth", quality = 1, qty = 1 } })
+        Window("Creature-Beast", { { id = 8170, name = "Rugged Leather", quality = 1, qty = 2 } })
+        eq(s.items[8170].count, 2, "skinning a looted corpse counts"); eq(s.attempts, 2)
+        Window("GameObject-Herb", { { id = 13464, name = "Golden Sansam", quality = 1, qty = 3 } })
+        eq(s.items[13464].count, 3, "a herb counts"); eq(s.attempts, 3)
+        eq(areas[s.areaKey].items[10620].count, 9, "the area history agrees")
+    end
+
+    do
+        local s = FT.Current()
+        local function Pay(copper) money = money + copper; fire("PLAYER_MONEY") end
+        local function Visit(fn) fire("MERCHANT_SHOW"); fn(); fire("MERCHANT_CLOSED"); now = now + 2; for _, t in ipairs(timers) do t.fn() end; timers = {} end
+        s.gold = 0
+        Visit(function() Pay(300); Pay(200) end)
+        eq(s.gold, 500, "sales count"); eq(areas[s.areaKey].gold, 500)
+        eq(events.events.PLAYER_MONEY, nil, "money is only watched at a merchant")
+        Visit(function() Pay(-400) end)
+        eq(s.gold, 500, "a purchase takes nothing away")
+        repairCost = 100
+        Visit(function() hooks.RepairAllItems(false); Pay(250); Pay(-100) end)
+        eq(s.gold, 750, "a repair billed on its own")
+        Visit(function() hooks.RepairAllItems(false); Pay(150) end)
+        eq(s.gold, 1000, "a repair hidden in the same change as a sale")
+        Visit(function() hooks.RepairAllItems(false); Pay(-60) end)
+        eq(s.gold, 1040, "also when the repair was the larger part")
+        Visit(function() hooks.RepairAllItems(false); Pay(-100) end)
+        eq(s.gold, 1040, "a repair alone")
+        Visit(function() hooks.RepairAllItems(true); Pay(20) end)
+        eq(s.gold, 1060, "a guild repair hides nothing")
+        buyback[1] = 30
+        Visit(function() Pay(30); hooks.BuybackItem(1); Pay(-30) end)
+        eq(s.gold, 1060, "an item bought back was not sold")
+        Visit(function() hooks.BuybackItem(1); Pay(-30) end)
+        eq(s.gold, 1060, "one sold on an earlier visit changes nothing")
+        Visit(function() fire("CHAT_MSG_MONEY", "Your share of the loot is 7 Copper."); Pay(7) end)
+        eq(s.gold, 1067, "a loot share at the merchant counts once")
+        s.gold = 1000
+        Visit(function() hooks.RepairAllItems(false); Pay(-130); Pay(20) end)
+        eq(s.gold, 1020, "a repair billed together with a purchase is not added to a later sale")
+        Visit(function() Pay(30); hooks.BuybackItem(1); Pay(-50) end)
+        eq(s.gold, 1020, "nor does a purchase hide an item bought back")
+        s.gold = 1067
+        FT.TogglePause()
+        Visit(function() Pay(500) end)
+        FT.TogglePause()
+        Visit(function() Pay(5) end)
+        eq(s.gold, 1072, "nothing while paused, and it is not caught up later")
+        FT.Stop()
+        Visit(function() Pay(500) end)
+        eq(FT.Current(), nil, "a sale starts no session")
+    end
+
+    do
+        FT.ResetAllAreas()
+        ok(args.keepZones and args.keepZones.type == "toggle", "zone option")
+        eq(args.keepZones.get(), false, "off by default")
+        args.keepZones.set(nil, true)
+        eq(args.keepZones.get(), true)
+        zone, subzone = "Azshara", "Shore"
+        SlashCmdList.KLH("farm")
+        local s = FT.Current()
+        local function Take(guid, n)
+            loot.slots = { { id = 14047, name = "Runecloth", quality = 1, qty = n } }
+            _G.GetLootSourceInfo = function() return guid, n end
+            fire("LOOT_READY"); fire("LOOT_SLOT_CLEARED", 1); fire("LOOT_CLOSED")
+        end
+        Take("Creature-Z1", 2)
+        now = now + 10
+        zone = ""
+        fire("ZONE_CHANGED_NEW_AREA")
+        eq(s.areaKey, "farm:Azshara", "no zone name yet while loading")
+        zone = "Winterspring"
+        fire("ZONE_CHANGED_NEW_AREA")
+        eq(FT.Current(), s, "the session goes on in another zone")
+        eq(s.items[14047].count, 2, "and keeps its loot")
+        ok(shownText():find("Farming - Winterspring", 1, true), "the title follows")
+        ok(shownText():find("Runecloth", 1, true), "rows stay on screen")
+        Take("Creature-Z2", 3)
+        now = now + 5
+        eq(rowText("Runecloth"), "|cffffffffRunecloth|r(5 : 100.0%, 5 : 100.0%)", "all-time covers the zones visited")
+        eq(areas["farm:Azshara"].items[14047].count, 2, "each zone keeps its own history")
+        eq(areas["farm:Winterspring"].items[14047].count, 3)
+        FT.TogglePause()
+        zone = "Felwood"
+        fire("ZONE_CHANGED_NEW_AREA")
+        eq(FT.Current(), s, "a paused session survives too")
+        now = now + 50
+        FT.TogglePause()
+        now = now + 1
+        FT.Stop()
+        eq(areas["farm:Azshara"].seconds, 10); eq(areas["farm:Winterspring"].seconds, 5); eq(areas["farm:Felwood"].seconds, 1)
+
+        fire("UNIT_SPELLCAST_CHANNEL_START", "player", "cast", 7620)
+        local f = FT.Current()
+        subzone = "Far Shore"
+        fire("ZONE_CHANGED")
+        tickers[#tickers].fn()
+        eq(FT.Current(), f, "fishing goes on at another shore")
+        subzone = "Third Shore"
+        fire("UNIT_SPELLCAST_CHANNEL_START", "player", "cast", 7620)
+        eq(FT.Current(), f, "also when the cast comes before the zone event"); eq(f.areaKey, "fish:Felwood:Third Shore")
+        now = now + 3600
+        tickers[#tickers].fn()
+        eq(FT.Current(), nil, "idle still ends it")
+        args.keepZones.set(nil, false)
+        FT.ResetAllAreas()
+        _G.GetLootSourceInfo, subzone = nil, "Auberdine"
+    end
+
+    do
+        local EVENT = "fish:Stranglethorn Vale:Fishing Extravaganza"
+        local clock, map = { weekday = 1, hour = 13, minute = 59 }, 1434
+        _G.C_DateAndTime = { GetCurrentCalendarTime = function() return clock end }
+        _G.C_Map = { GetBestMapForUnit = function() return map end }
+        local function Cast(id) fire("UNIT_SPELLCAST_CHANNEL_START", "player", "cast", id or 18248) end
+        local function Tick() tickers[#tickers].fn() end
+        zone, subzone = "Stranglethorn Vale", "The Savage Coast"
+        Cast()
+        eq(FT.Current().areaKey, "fish:Stranglethorn Vale:The Savage Coast", "before the start it is ordinary fishing")
+        clock.hour = 14
+        Tick()
+        eq(FT.Current(), nil, "the start closes the ordinary session")
+        SlashCmdList.KLH("farm")
+        local farming = FT.Current()
+        Cast(133)
+        eq(FT.Current(), farming, "another spell leaves farming alone")
+        Cast()
+        local s = FT.Current()
+        eq(s.kind, "fish", "a cast at the event takes over from farming"); eq(s.areaKey, EVENT)
+        ok(shownText():find("Fishing Extravaganza", 1, true), "the title names the event")
+        subzone = "Southern Savage Coast"
+        fire("ZONE_CHANGED")
+        now = now + 3000
+        Tick()
+        eq(FT.Current(), s, "neither the next shore nor a long walk ends it")
+        FT.TogglePause()
+        Cast()
+        eq(FT.Current(), s, "a pause is kept"); eq(s.paused, true)
+        FT.TogglePause()
+        clock.hour = 16
+        Tick()
+        eq(FT.Current(), nil, "it ends with the event")
+        ok(areas[EVENT].seconds >= 3000, "with a history of its own")
+        clock.hour = 15
+        Cast()
+        eq(FT.Current().areaKey, EVENT)
+        zone, map = "Duskwood", 1431
+        fire("ZONE_CHANGED_NEW_AREA")
+        eq(FT.Current(), nil, "leaving the zone ends it")
+        zone, map = "Northern Stranglethorn", 50
+        Cast(131474)
+        s = FT.Current()
+        eq(s.areaKey, EVENT, "retail has the contest too")
+        zone, map = "The Cape of Stranglethorn", 210
+        fire("ZONE_CHANGED_NEW_AREA")
+        Tick()
+        eq(FT.Current(), s, "one session for both halves of the coast")
+        FT.Stop()
+        zone, map, clock.weekday = "Stranglethorn Vale", 1434, 2
+        Cast()
+        eq(FT.Current().areaKey, "fish:Stranglethorn Vale:Southern Savage Coast", "not on a Monday")
+        FT.Stop()
+        clock.weekday = 1
+        args.keepZones.set(nil, true)
+        Cast()
+        s = FT.Current()
+        clock.hour = 16
+        now = now + 60
+        Tick()
+        eq(FT.Current(), s, "kept going, the idle limit counts again")
+        now = now + 3600
+        Tick()
+        eq(FT.Current(), nil)
+        args.keepZones.set(nil, false)
+        FT.ResetAllAreas()
+        _G.C_DateAndTime, _G.C_Map, zone, subzone = nil, nil, "Felwood", "Auberdine"
+    end
+
     local W = ns.UI.Watcher
     local rep = { label = "Reputation", pauseDetail = "", stopDetail = "", on = true }
     function rep.title() return "Reputation" end
@@ -744,7 +960,7 @@ local good, problem = pcall(function()
     local entry = hub.running()
     eq(entry.text, "Farming"); eq(entry.section, "helpers"); eq(entry.icon, "hubFarming")
     eq(entry.detail, "0 items", "hub: nothing looted yet")
-    eq(spec.hub.helper.hint, "Starts when you fish or gather.")
+    eq(spec.hub.helper.hint, "Starts when you fish. Press Start to farm.")
     loot.fishing, loot.slots = false, { { id = 2589, name = "Linen Cloth", quality = 1, qty = 1 } }
     Changes(function() fire("LOOT_READY"); fire("LOOT_CLOSED") end, "hub: refreshed when a loot window counts")
     eq(hub.running().detail, "1 item", "hub: the count in the session, singular")

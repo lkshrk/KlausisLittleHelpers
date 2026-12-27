@@ -1,13 +1,14 @@
 local _, ns = ...
 
 local KEY = "FarmTracker"
-local FISHING_SPELLS = { [7620] = true, [131474] = true, [131476] = true, [131490] = true }
 
 local L = ns.FarmLogic
 local FT = {}
 ns.FarmTracker = FT
 
-local current, loot, events, bookFishingID
+local LATE_CLEAR = 2
+
+local current, loot, closed, events
 
 local function Settings()
     return ns.GetSettings(KEY)
@@ -32,38 +33,11 @@ end
 
 local function AreaKey(kind)
     local zone = _G.GetRealZoneText() or ""
-    if kind == "fish" then return "fish:" .. zone .. ":" .. (_G.GetSubZoneText() or "") end
-    return "farm:" .. zone
-end
-
-local function FishingProfession()
-    if not (_G.GetProfessions and _G.GetProfessionInfo) then return end
-    local index = select(4, _G.GetProfessions())
-    if not index then return end
-    return _G.GetProfessionInfo(index)
-end
-
-local function BookFishingID()
-    if bookFishingID then return bookFishingID end
-    local book = _G.C_SpellBook
-    local bank = _G.Enum and _G.Enum.SpellBookSpellBank and _G.Enum.SpellBookSpellBank.Player
-    if type(book) ~= "table" or type(book.GetSpellBookItemName) ~= "function"
-        or type(book.GetSpellBookItemType) ~= "function" or bank == nil then return end
-    local name, _, _, _, numSpells, offset = FishingProfession()
-    if type(name) ~= "string" or type(numSpells) ~= "number" or type(offset) ~= "number" then return end
-    for i = 1, numSpells do
-        if book.GetSpellBookItemName(offset + i, bank) == name then
-            local _, _, spellID = book.GetSpellBookItemType(offset + i, bank)
-            if type(spellID) == "number" then
-                bookFishingID = spellID
-                return spellID
-            end
-        end
+    if kind == "fish" then
+        if ns.FarmFishing.Extravaganza() then return ns.FarmFishing.EXTRAVAGANZA_KEY end
+        return "fish:" .. zone .. ":" .. (_G.GetSubZoneText() or "")
     end
-end
-
-local function IsFishingSpell(spellID)
-    return FISHING_SPELLS[spellID] == true or spellID == BookFishingID()
+    return "farm:" .. zone
 end
 
 function FT.Current()
@@ -81,9 +55,16 @@ local function MergeSeconds(session, now)
     session.mergedAt = now
 end
 
+local function MoveTo(key)
+    MergeSeconds(current, Now())
+    current.areaKey = key
+    current.areas[key] = true
+    Area(key)
+end
+
 local function View(session, now)
     if session.paused then now = session.pausedAt end
-    local area = Area(session.areaKey)
+    local area = L.Combine(session.areas, Areas())
     local rows = L.Rows(session, area)
     local view = { kind = session.kind, rows = rows, sSeconds = now - session.started,
         aSeconds = (area.seconds or 0) + now - session.mergedAt, sGold = session.gold or 0, aGold = area.gold or 0 }
@@ -92,7 +73,7 @@ local function View(session, now)
         for _, row in ipairs(rows) do sTotal, aTotal = sTotal + row.sCount, aTotal + row.aCount end
         view.sTotal, view.aTotal = sTotal, aTotal
         view.sFailed, view.aFailed = session.failed or 0, area.failed or 0
-        local _, _, rank, _, _, _, _, modifier = FishingProfession()
+        local _, _, rank, _, _, _, _, modifier = ns.FarmFishing.Profession()
         if rank then view.skill = { rank = rank, modifier = modifier or 0 } end
     else
         view.sTotal, view.aTotal = session.attempts or 0, area.attempts or 0
@@ -101,6 +82,7 @@ local function View(session, now)
 end
 
 local function Title()
+    if current.kind == "fish" and ns.FarmFishing.Extravaganza() then return ns.FarmFishing.EXTRAVAGANZA end
     local location = current.kind == "fish" and _G.GetSubZoneText() or _G.GetRealZoneText()
     if not location or location == "" then location = _G.GetRealZoneText() or "" end
     return (current.kind == "fish" and "Fishing" or "Farming") .. (location ~= "" and " - " .. location or "")
@@ -198,33 +180,59 @@ function FT.ResetAllAreas()
         Refresh()
     end
 end
+
 local function FishingHere()
-    if current and current.kind == "fish" and current.areaKey == AreaKey("fish") then return current end
+    if not (current and current.kind == "fish") then return end
+    local key = AreaKey("fish")
+    if current.areaKey ~= key and Settings().keepZones then MoveTo(key) end
+    if current.areaKey == key then return current end
 end
 
 local function Tick()
-    if current and not current.paused and current.kind == "fish"
-        and L.FishingEnds(current, Now(), AreaKey("fish"), Settings().fishIdleMinutes or 10) then
-        FT.Stop()
-    end
+    if not current or current.paused or current.kind ~= "fish" then return end
+    local idle = ns.FarmFishing.Extravaganza() and math.huge or Settings().fishIdleMinutes or 10
+    if L.FishingEnds(current, Now(), Settings().keepZones and current.areaKey or AreaKey("fish"), idle) then FT.Stop() end
 end
 
 local function OnChannel(unit, spellID)
     if unit ~= "player" or not spellID then return end
     if ns.Plain.IsSecret(spellID) then return end
-    if (current and (current.kind == "farm" or current.paused)) or not IsFishingSpell(spellID) then return end
+    if not ns.FarmFishing.IsSpell(spellID) then return end
+    local farming = current and current.kind == "farm"
+    if farming and not ns.FarmFishing.Extravaganza() or current and current.paused and not farming then return end
     local fish = FishingHere()
     if fish then fish.lastCast = Now() else fish = Start("fish") end
     fish.castPending, fish.castStopped = true, nil
 end
 
 local function OnZone()
-    if not current or current.areaKey == AreaKey(current.kind) then return end
+    local key = current and AreaKey(current.kind)
+    if not current or current.areaKey == key then return end
+    if Settings().keepZones then
+        if (_G.GetRealZoneText() or "") == "" then return end
+        MoveTo(key)
+        Redraw()
+        return
+    end
     if current.paused then FT.Stop(); return end
     if current.kind == "farm" then Start("farm", nil, true) else FT.Stop() end
 end
 
+local function AddSales(copper)
+    if copper == 0 or not current or current.paused or current.kind ~= "farm" then return end
+    L.AddGold(current, Area(current.areaKey), copper)
+    Redraw()
+end
+
+local function OnMerchantClosed()
+    ns.FarmSales.Close(function(copper)
+        events:UnregisterEvent("PLAYER_MONEY")
+        AddSales(copper)
+    end)
+end
+
 local function OnMoney(text)
+    if ns.FarmSales.Watching() then return end
     if not (current and not current.paused and current.kind == "farm") or (loot and (loot.fromItem or loot.fishing)) then return end
     if ns.Plain.IsSecret(text) then return end
     local copper = L.LootMoney(text, _G)
@@ -252,10 +260,9 @@ local function OnLootReady()
     end
     local session = farm or FishingHere() or Start("fish")
     if fishing then session.lastCast = Now(); session.castPending = nil end
-    for _, guid in ipairs(farm and data.guids or {}) do farm.seen[guid] = true end
+    if farm then ns.FarmLoot.Remember(farm.seen, data) end
     L.Record(session, Area(session.areaKey), data)
     loot.session, loot.areaKey, loot.data = session, session.areaKey, data
-    loot.farm = farm
     RedrawCounts()
 end
 
@@ -264,15 +271,20 @@ local function OnLootOpened(isFromItem)
     local data = loot and loot.data
     if data then
         L.Unrecord(loot.session, Area(loot.areaKey), data)
-        if loot.farm then
-            for _, guid in ipairs(data.guids) do loot.farm.seen[guid] = nil end
-        end
+        ns.FarmLoot.Forget(data)
     end
     loot = { fromItem = true }
     if data then RedrawCounts() end
 end
 
+local function OnSlotCleared(slot)
+    local data = loot and loot.data
+    if not loot and closed and Now() - closed.at <= LATE_CLEAR then data = closed.data end
+    if data then ns.FarmLoot.Cleared(data, slot) end
+end
+
 local function OnLootClosed()
+    closed = loot and loot.data and { data = loot.data, at = Now() } or nil
     loot = nil
     Redraw()
 end
@@ -304,10 +316,19 @@ local function OnEvent(_, event, ...)
         OnLootOpened(isFromItem)
     elseif event == "CHAT_MSG_MONEY" then
         OnMoney((...))
+    elseif event == "LOOT_SLOT_CLEARED" then
+        OnSlotCleared((...))
+    elseif event == "MERCHANT_SHOW" then
+        ns.FarmSales.Open()
+        events:RegisterEvent("PLAYER_MONEY")
+    elseif event == "PLAYER_MONEY" then
+        AddSales(ns.FarmSales.Change())
+    elseif event == "MERCHANT_CLOSED" then
+        OnMerchantClosed()
     elseif event == "LOOT_CLOSED" then
         OnLootClosed()
     elseif event == "SPELLS_CHANGED" or event == "SKILL_LINES_CHANGED" then
-        bookFishingID = nil
+        ns.FarmFishing.Reset()
     elseif event == "PLAYER_LOGOUT" then
         if current then MergeSeconds(current, Now()) end
     elseif ZONE_EVENTS[event] then
@@ -340,17 +361,17 @@ ns.RegisterFeature({
     page = "tracking", pageOrder = 2,
     description = "A small text watcher for fishing and farming: clocks, totals and what each spot yields.",
     help = "Casting Fishing starts a session by itself; start farming on the Tracking page or with /klh farm."
-        .. " Fishing ends on a subzone change or when idle, farming with the stop button on the watcher.",
+        .. " Fishing ends on a subzone change (unless sessions keep going in other zones) or when idle, farming with the stop button on the watcher.",
     commands = { "farm" },
     alwaysOn = true,
-    defaults = { fishIdleMinutes = 10 },
+    defaults = { fishIdleMinutes = 10, keepZones = false },
     launcher = { text = "Toggle farming", onClick = function() FT.ToggleFarming() end },
     hub = {
         helper = {
             state = function() return FT.HubState() end,
             running = function() return FT.Current() ~= nil end,
             toggle = function() FT.HubToggle() end,
-            hint = "Starts when you fish or gather.",
+            hint = "Starts when you fish. Press Start to farm.",
         },
         running = function() return FT.HubRunning() end,
     },
@@ -361,36 +382,15 @@ ns.RegisterFeature({
         events = _G.CreateFrame("Frame")
         events:RegisterUnitEvent("UNIT_SPELLCAST_CHANNEL_START", "player")
         events:RegisterUnitEvent("UNIT_SPELLCAST_CHANNEL_STOP", "player")
-        for _, event in ipairs({ "LOOT_READY", "LOOT_OPENED", "LOOT_CLOSED", "CHAT_MSG_MONEY", "PLAYER_LOGOUT",
+        for _, event in ipairs({ "LOOT_READY", "LOOT_OPENED", "LOOT_SLOT_CLEARED", "LOOT_CLOSED", "CHAT_MSG_MONEY", "PLAYER_LOGOUT",
+            "MERCHANT_SHOW", "MERCHANT_CLOSED",
             "SPELLS_CHANGED", "SKILL_LINES_CHANGED", "UI_INFO_MESSAGE", "UI_ERROR_MESSAGE" }) do
             events:RegisterEvent(event)
         end
         for event in pairs(ZONE_EVENTS) do events:RegisterEvent(event) end
         events:SetScript("OnEvent", OnEvent)
     end,
-    options = function()
-        return {
-            fishIdleMinutes = {
-                type = "range", order = 1, min = 1, max = 60, step = 1, name = "Fishing idle minutes",
-                desc = "End a fishing session after this many minutes without a cast.",
-                get = function() return Settings().fishIdleMinutes end,
-                set = function(_, v) Settings().fishIdleMinutes = v end,
-            },
-            resetArea = {
-                type = "execute", order = 2, name = "Reset this area",
-                desc = "Clear the history of the area the running session records into, and restart the session.",
-                confirm = true, confirmText = "Clear this area's farming history?",
-                disabled = function() return FT.Current() == nil end,
-                func = function() FT.ResetArea() end,
-            },
-            resetAllAreas = {
-                type = "execute", order = 3, name = "Reset all areas",
-                desc = "Clear all characters' area history and restart the running session, if any.",
-                confirm = true, confirmText = "Clear farming history for all areas and characters?",
-                func = function() FT.ResetAllAreas() end,
-            },
-        }
-    end,
+    options = function() return ns.FarmOptions(FT) end,
     onReset = function()
         ns.UI.Watcher.Place()
     end,
