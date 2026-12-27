@@ -31,7 +31,7 @@ end
 local carl = { guid = "Player-1-0000000C", name = "Carl", class = "WARLOCK", level = 60 }
 local function NewClient(guid, name)
     return { guid = guid, name = name, frames = {}, timers = {}, sent = {}, addon = {}, store = {}, sounds = 0,
-             me = { guid = guid, name = name, class = "PRIEST", level = 60 } }
+             me = { guid = guid, name = name, class = "PALADIN", level = 60 } }
 end
 local alice = NewClient("Player-1-0000000A", "Alice")
 local bob = NewClient("Player-1-0000000B", "Bob")
@@ -153,6 +153,7 @@ local good, problem = pcall(function()
         end)
         ok(c.frames[1].events.CHAT_MSG_ADDON, c.name .. " listens for addon messages")
     end
+    for _, c in ipairs(clients) do c.char.soulstone.cooldowns[carl.guid] = -5000 end
     eq(registered[1], "KLH"); eq(registered[2], "KLH")
 
     FireAll("GROUP_ROSTER_UPDATE")

@@ -5,6 +5,8 @@ local EVENTS = { "GROUP_ROSTER_UPDATE", "UNIT_AURA", "PLAYER_ENTERING_WORLD", "Z
     "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED", "READY_CHECK", "BAG_UPDATE_COOLDOWN", "UNIT_SPELLCAST_SUCCEEDED", "PLAYER_ROLES_ASSIGNED" }
 local RETRY_DELAY = 1
 local UNSURE_DELAY = 5
+-- Item cooldowns read 0 for about a second after a loading screen.
+local ZONE_SETTLE = 3
 local TEST_SECONDS = 30
 local PREFIX = "KLH"
 local HELLO = "SSR1:HELLO"
@@ -25,7 +27,7 @@ local tracker, throttle, eventFrame
 local running, prefixRegistered = false, false
 local dismissed = false
 local queued, heldTrigger, retrying = false, nil, false
-local triggerCount = 0
+local triggerCount, enteredAt = 0, nil
 local testing, testToken = false, 0
 
 local function SetTesting(value)
@@ -169,6 +171,11 @@ Refresh = function()
         return
     end
     local now = Now()
+    local settling = ns.IS_FOREVER and enteredAt and enteredAt + ZONE_SETTLE - now or 0
+    if settling > 0 then
+        ScheduleRetry(settling)
+        return
+    end
     if WantsComms() then
         if helloWanted and (not lastHello or now - lastHello >= HELLO_GAP) then
             helloWanted = false
@@ -240,20 +247,6 @@ local function ToggleTest()
     end
 end
 
-local function MemberLine(m, snap)
-    local level = m.level and (" " .. m.level) or ""
-    local state
-    if m.class == "WARLOCK" then
-        local ready = m.guid == snap.player and m.ownReady or (m.guid ~= snap.player and tracker:Ready(m.guid, snap.now))
-        state = ready and "soulstone ready" or "soulstone on cooldown or not in bags"
-    else
-        state = (m.visible == false and "too far away" or "in range") .. ", " .. (m.hasStone and "has a soulstone" or "no soulstone")
-    end
-    if m.elsewhere then state = "outside the instance (" .. m.zone .. "), not counted" end
-    if m.connected == false then state = "offline" end
-    return ("  %s (%s%s): %s"):format(m.name, m.class:lower(), level, state)
-end
-
 local function Explain()
     if not running then
         ns.Print("Soulstone Reminder is off.")
@@ -269,7 +262,7 @@ local function Explain()
     for _, m in ipairs(snap.members) do
         local listed = m.isHealer
         if ns.IS_FOREVER then listed = ns.Soulstone.REZ_LEVEL[m.class] or m.class == "WARLOCK" end
-        if listed then ns.Print(MemberLine(m, snap)) end
+        if listed then ns.Print(ns.Soulstone.MemberLine(m, snap)) end
     end
 end
 
@@ -329,6 +322,7 @@ local function OnEvent(_, event, unit, arg2, spellId, sender)
         if not InCombat() then QueueRefresh() end
     else
         if event == "GROUP_ROSTER_UPDATE" then stoneSeen = {} end
+        if event == "PLAYER_ENTERING_WORLD" then enteredAt = Now() end
         if event ~= "BAG_UPDATE_COOLDOWN" then helloWanted = true end
         QueueRefresh()
     end

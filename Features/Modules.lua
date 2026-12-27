@@ -63,7 +63,7 @@ ns.RegisterFeature({
     },
     page = "qol", pageOrder = 1,
     description = ns.IS_FOREVER and "Reminds the group when a soulstone is ready and no healer has one." or "Reminds the raid when no healer has a soulstone.",
-    help = (ns.IS_FOREVER and "Warns in dungeons and raids when a warlock's soulstone is ready and no healer has one."
+    help = (ns.IS_FOREVER and "Warns in dungeons and raids when a warlock's soulstone is ready and no healer has one. Never suggests a priest: Spirit of Redemption is bugged with soulstones."
         or "Warns in raids when no healer has a soulstone, your protection against a wipe.") .. " /klh soulstone explains why it shows or not right now.",
     commands = { "soulstone" },
     live = true,

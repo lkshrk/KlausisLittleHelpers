@@ -77,8 +77,8 @@ local roster = {}
 local function Party()
     raid = false
     roster = {
-        player = { guid = "me", name = "Anduin", class = "PRIEST", level = 60 },
-        party1 = { guid = "w1", name = "Gul'dan", realm = "Draenor", class = "WARLOCK", level = 60 },
+        player = { guid = "me", name = "Anduin", class = "PALADIN", level = 60 },
+        party1 = { guid = "w1", name = "Gul'dan", surname = "Draenor", class = "WARLOCK", level = 60 },
     }
 end
 Party()
@@ -97,7 +97,7 @@ _G.IsInRaid = function() return raid end
 _G.GetNumGroupMembers = function() return Count() end
 _G.UnitExists = function(u) return roster[u] ~= nil end
 _G.UnitGUID = function(u) return roster[u] and roster[u].guid end
-_G.UnitName = function(u) return roster[u] and roster[u].name, roster[u] and roster[u].realm end
+_G.UnitName = function(u) return roster[u] and roster[u].name, roster[u] and roster[u].surname end
 _G.UnitClass = function(u) return roster[u] and roster[u].class, roster[u] and roster[u].class end
 _G.UnitLevel = function(u) return roster[u] and roster[u].level end
 _G.UnitIsConnected = function(u) return roster[u] ~= nil and roster[u].offline ~= true end
@@ -200,6 +200,7 @@ local good, problem = pcall(function()
     local store = fakeDB.profile.features.SoulstoneReminder
 
     store.announce, store.whisper, store.sound = true, true, true
+    fakeDB.char.soulstone.cooldowns.w1 = 1
     Fire("READY_CHECK")
     Settle()
     local banner = Banner()
@@ -208,7 +209,7 @@ local good, problem = pcall(function()
     local rows = ShownRows(banner)
     eq(#rows, 2, "headline plus one Ready row")
     eq(rows[1], "No Soulstone on healer")
-    eq(rows[2], "Ready: Gul'dan", "rows drop the realm")
+    eq(rows[2], "Ready: Gul'dan", "rows show the first name only")
     eq(banner.rows[1].fontFlags, "OUTLINE", "outlined text")
     ok(banner.rows[1].shadow ~= nil, "shadowed text")
     ok(banner.icon ~= nil and banner.icon.width == 40, "40 px icon row")
@@ -227,8 +228,8 @@ local good, problem = pcall(function()
     ok(lastY < 0.01, "a full 1 s cycle ends back at rest, no jump")
     eq(#sent, 2, "announce and whisper")
     eq(sent[1].kind, "PARTY", "announce uses party chat in a party")
-    eq(sent[1].text, "Soulstone ready (Gul'dan-Draenor), no healer has one.")
-    eq(sent[2].kind, "WHISPER"); eq(sent[2].target, "Gul'dan-Draenor")
+    eq(sent[1].text, "Soulstone ready (Gul'dan Draenor), no healer has one.")
+    eq(sent[2].kind, "WHISPER"); eq(sent[2].target, "Gul'dan Draenor", "whispers go to name and surname, as the client addresses them")
     eq(sounds, 1)
 
     Fire("READY_CHECK")
@@ -313,7 +314,7 @@ local good, problem = pcall(function()
     roster.player.level = 9
     Fire("GROUP_ROSTER_UPDATE")
     Settle()
-    eq(banner.shown, false, "priest under 10 does not count")
+    eq(banner.shown, false, "paladin under 12 does not count")
     roster.player.level = 60
 
     roster.party1.offline = true
@@ -325,6 +326,21 @@ local good, problem = pcall(function()
     Fire("GROUP_ROSTER_UPDATE")
     Settle()
     eq(banner.shown, false, "unseen rez member: unknown, show nothing")
+    store.whisper = true
+    local held = #sent
+    Fire("READY_CHECK")
+    Settle(61)
+    eq(#sent, held, "too far away: the whisper waits")
+    roster.party2.far = nil
+    Settle(5)
+    ok(banner.shown, "in sight again: shown without another event")
+    eq(#sent, held + 1, "and the held whisper goes out"); eq(sent[#sent].kind, "WHISPER")
+    Settle(5)
+    eq(#sent, held + 1, "once")
+    store.whisper = false
+    roster.party2.far = true
+    Fire("GROUP_ROSTER_UPDATE")
+    Settle()
     roster.party2.zone = "Orgrimmar"
     Fire("GROUP_ROSTER_UPDATE")
     Settle()
@@ -355,10 +371,10 @@ local good, problem = pcall(function()
 
     raid = true
     roster = {
-        raid1 = { guid = "me", name = "Anduin", class = "PRIEST", level = 60 },
+        raid1 = { guid = "me", name = "Anduin", class = "PALADIN", level = 60 },
         raid2 = { guid = "w1", name = "Gul'dan", class = "WARLOCK", level = 60 },
         raid3 = { guid = "x", name = "Garrosh", class = "WARRIOR", level = 60, combat = true },
-        player = { guid = "me", name = "Anduin", class = "PRIEST", level = 60, combat = true },
+        player = { guid = "me", name = "Anduin", class = "PALADIN", level = 60, combat = true },
     }
     instance = "raid"
     Fire("PLAYER_REGEN_DISABLED")
@@ -398,6 +414,19 @@ local good, problem = pcall(function()
     Fire("BAG_UPDATE_COOLDOWN")
     Settle()
     eq(banner.shown, false, "real item cooldown is not ready")
+    local running = bags[16896]
+    bags[16896] = { start = 0, duration = 0 }
+    Fire("PLAYER_ENTERING_WORLD")
+    Settle()
+    eq(banner.shown, false, "right after a zone change the empty cooldown is not trusted")
+    bags[16896] = running
+    Settle(3)
+    eq(banner.shown, false, "the real cooldown is read once it is back")
+    bags[16896] = { start = 0, duration = 0 }
+    Fire("PLAYER_ENTERING_WORLD")
+    Settle()
+    Settle(3)
+    ok(banner.shown, "a stone that is really ready shows after the wait")
     bags[16896] = nil
 
     instance = "none"
@@ -539,9 +568,9 @@ local good, problem = pcall(function()
     _G.IsInGroup, _G.LE_PARTY_CATEGORY_INSTANCE = inGroup, nil
     raid = true
     roster = {
-        raid1 = { guid = "me", name = "Anduin", class = "PRIEST", level = 60 },
+        raid1 = { guid = "me", name = "Anduin", class = "PALADIN", level = 60 },
         raid2 = { guid = "w1", name = "Gul'dan", class = "WARLOCK", level = 60 },
-        player = { guid = "me", name = "Anduin", class = "PRIEST", level = 60 },
+        player = { guid = "me", name = "Anduin", class = "PALADIN", level = 60 },
     }
     auras.player, auras.raid1 = nil, nil
     Fire("GROUP_ROSTER_UPDATE")

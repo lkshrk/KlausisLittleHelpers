@@ -41,7 +41,7 @@ function ns.SoulstoneOptions(a)
         },
         banner = Toggle(a, "banner", 2, "Show banner", "Show the reminder banner."),
         announce = Toggle(a, "announce", 4, "Announce to group", "Post one line in group chat after combat and on a ready check."),
-        whisper = Toggle(a, "whisper", 5, "Whisper warlock", "Whisper each warlock whose stone is ready; never yourself."),
+        whisper = Toggle(a, "whisper", 5, "Whisper warlock", "Whisper each warlock whose stone is or may be ready, after combat and on a ready check; never yourself."),
         sound = {
             type = "toggle", order = 3, name = "Play a sound", desc = "Play the raid warning sound with the reminder.",
             get = function() return Settings().sound end,

@@ -67,10 +67,11 @@ end
 
 local function FullName(unit)
     if not _G.UnitName then return nil end
-    local name, realm = _G.UnitName(unit)
-    name, realm = Plain(name, "string"), Plain(realm, "string")
+    -- Forever returns the surname where retail returns the realm.
+    local name, second = _G.UnitName(unit)
+    name, second = Plain(name, "string"), Plain(second, "string")
     if not name or name == "" then return nil end
-    if realm and realm ~= "" then return name .. "-" .. realm end
+    if second and second ~= "" then return name .. (ns.IS_FOREVER and " " or "-") .. second end
     return name
 end
 
