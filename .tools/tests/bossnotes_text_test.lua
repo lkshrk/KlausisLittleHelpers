@@ -54,6 +54,23 @@ roster = { { SECRET, 0, SECRET, 60, "x", SECRET } }; fx.env.FireEvent("GROUP_ROS
 eq(R("@Bert"), "|cffffff00Bert|r", "hidden names keep the last roster")
 roster, raid = kept, false; fx.env.FireEvent("GROUP_ROSTER_UPDATE")
 eq(#BN.Roster(), 2, "outside a raid: you and your party"); eq(R("@Carl"), "|cff0000ffCarl|r"); eq(R("@Bert"), "|cffffffffBert|r", "a stranger is white")
+
+do
+    local realms, names, forever = _G.UnitFullName, roster, fx.ns.IS_FOREVER
+    fx.ns.IS_FOREVER = true
+    _G.UnitFullName = function(unit) if unit == "player" then return "Klausi", "Helper" end return "Carl", "Stone" end
+    fx.env.FireEvent("GROUP_ROSTER_UPDATE")
+    eq(R("@Klausi"), "|cff1aff1aKlausi|r"); eq(R("@Carl"), "|cff0000ffCarl|r", "a party member by first name")
+    eq(R("@Carl-Stone"), "|cff0000ffCarl|r", "and by full name")
+    raid = true
+    roster = { { "Klausi Helper", 0, 2, 60, "Mage", "MAGE" }, { "Bert Stone", 0, 1, 60, "Rogue", "ROGUE" }, { "Bert Moss", 0, 1, 60, "Mage", "MAGE" } }
+    fx.env.FireEvent("GROUP_ROSTER_UPDATE")
+    eq(R("@Klausi"), "|cff1aff1aKlausi|r", "you are found in the raid list by name and surname")
+    eq(R("@group2"), "|cff1aff1aGroup 2|r")
+    eq(R("@Bert"), "|cffffff00Bert|r", "a raid member by first name")
+    eq(R("@Bert-Moss"), "|cff0000ffBert|r", "the surname tells two apart")
+    _G.UnitFullName, roster, fx.ns.IS_FOREVER = realms, names, forever
+end
 raid = true; fx.env.FireEvent("GROUP_ROSTER_UPDATE")
 
 fx.Type("{spell:21} {item:22}")

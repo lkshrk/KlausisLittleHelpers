@@ -32,6 +32,7 @@ end
 local function Member(list, name, group, class)
     name, class = P.Text(name), P.Text(class)
     if not name or name == "" then return end
+    name = name:gsub(" ", "-")
     local member = { name = name:match("^[^%-]+") or name, full = name, group = P.Number(group), class = class }
     list[#list + 1] = member
     return member
@@ -39,9 +40,10 @@ end
 
 local function UnitMember(list, unit)
     if not (_G.UnitExists and P.Flag(_G.UnitExists(unit)) and _G.UnitFullName) then return end
-    local name, realm = _G.UnitFullName(unit)
-    name, realm = P.Text(name), P.Text(realm)
-    if name and unit ~= "player" and realm and realm ~= "" then name = name .. "-" .. realm end
+    -- Forever returns the surname where retail returns the realm.
+    local name, second = _G.UnitFullName(unit)
+    name, second = P.Text(name), P.Text(second)
+    if name and (ns.IS_FOREVER or unit ~= "player") and second and second ~= "" then name = name .. "-" .. second end
     return Member(list, name, nil, _G.UnitClass and select(2, _G.UnitClass(unit)))
 end
 

@@ -79,7 +79,7 @@ A note is stored as typed; the window shows these codes drawn (`BossNotesText.lu
 | `{star}` `{circle}` `{diamond}` `{triangle}` `{moon}` `{square}` `{cross}` or `{x}` `{skull}`, `{rt1}` to `{rt8}` | the raid marker |
 | `{spell:17}` | the ability's icon and name |
 | `{item:19019}` | the item's icon and name in its quality colour |
-| `@Name`, `@Name-Realm` | the player in their class colour; you in green; grey when not in the raid, white outside one |
+| `@Name`, `@Name-Realm` (on Forever `@Name-Surname`) | the player in their class colour; you in green; grey when not in the raid, white outside one |
 | `@group1` or `@g1`, to 8 | "Group 1" in gold; your own group in green |
 
 Anything else stays as typed. The marker and spell codes are those of Method Raid Tools. A name still loading reads "Spell 17" and is asked for once per session. The roster is read again after `GROUP_ROSTER_UPDATE`; unreadable names keep the last one.
