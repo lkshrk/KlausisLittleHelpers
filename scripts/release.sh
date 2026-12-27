@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# release.sh - tag a new KlausisLittleHelpers release and push branch+tag for CI-gated release.
+# release.sh - tag a new KlausisLittleHelpers release and push its tag once CI has passed the branch.
 # Usage: ./scripts/release.sh major|minor|patch|v1.2.3
-# The release workflow publishes the pushed tag only after CI passes its commit.
+# The branch goes first: when CI fails there is no tag, so the version can be used again.
 set -euo pipefail
 
 usage() {
@@ -66,6 +66,29 @@ commit_remaining_changes() {
   esac
 }
 
+wait_for_ci() {
+  local sha run="" conclusion="" id="" waited=0 poll="${KLH_CI_POLL:-20}"
+  sha="$1"
+  echo "Waiting for CI on ${sha:0:8}."
+  while [[ "$waited" -le 1800 ]]; do
+    run=$(gh run list --workflow check.yml --event push --commit "$sha" --limit 1 \
+      --json status,conclusion,databaseId --jq '.[] | "\(.status) \(.conclusion) \(.databaseId)"' 2>/dev/null || true)
+    if [[ "$run" == completed* ]]; then
+      read -r _ conclusion id <<< "$run"
+      [[ "$conclusion" == success ]] && return 0
+      echo "Error: CI ended with ${conclusion}; nothing was tagged." >&2
+      echo "See gh run view ${id} --log-failed. Fix it, or run gh run rerun ${id} --failed, then run this script again." >&2
+      return 1
+    fi
+    sleep "$poll"
+    waited=$((waited + (poll > 0 ? poll : 1)))
+  done
+  echo "Error: CI did not finish within 30 minutes; nothing was tagged. Run this script again once it has passed." >&2
+  return 1
+}
+
+command -v gh >/dev/null || { echo "Error: gh is needed to wait for CI." >&2; exit 1; }
+
 ensure_release_branch_current
 commit_remaining_changes
 
@@ -109,17 +132,20 @@ echo "New tag     : ${VERSION}"
 echo "Branch      : ${BRANCH}"
 echo
 
-read -r -p "Tag ${BRANCH} at ${VERSION} and push branch+tag? [y/N] " CONFIRM
+read -r -p "Push ${BRANCH} and tag it ${VERSION} once CI passes? [y/N] " CONFIRM
 case "${CONFIRM}" in
   [Yy]|[Yy][Ee][Ss]) ;;
   *) echo "Aborted."; exit 0 ;;
 esac
 
-git tag -a "${VERSION}" -m "Release ${VERSION}"
-git push origin "${BRANCH}" "${VERSION}"
+RELEASE_SHA=$(git rev-parse HEAD)
+git push origin "${BRANCH}"
+wait_for_ci "$RELEASE_SHA"
+git tag -a "${VERSION}" -m "Release ${VERSION}" "$RELEASE_SHA"
+git push origin "refs/tags/${VERSION}"
 
 REPO=$(git remote get-url origin | sed -E 's#.*github\.com[:/](.*)$#\1#; s#\.git$##')
 echo
 echo "OK: pushed ${VERSION}."
-echo "  The release workflow will publish it automatically once CI passes on this tagged commit."
+echo "  The release workflow will publish it now: CI has passed this commit."
 echo "  https://github.com/${REPO}/actions"

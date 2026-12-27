@@ -37,7 +37,7 @@ graph LR
 | `scripts/sync.sh` | Copies the addon and its load-on-demand folders into the live AddOns folders. |
 | `scripts/errors.sh` | Prints `!BugGrabber` errors. |
 | `scripts/ui-source.sh` | Clones and searches Blizzard's UI source, and fetches the WoW API annotations for the editor. |
-| `scripts/release.sh` | Tags and pushes a release. |
+| `scripts/release.sh` | Pushes the branch, waits for CI, then tags the release. |
 | `scripts/release-squash.py`, `scripts/klhrelease/` | Squashes the commits since the last tag into one commit per topic from a plan (see Preparing a release). |
 | `scripts/release-notes.py` | Writes `CHANGELOG.md` from the release commits; `--check` exits 1 when it is stale. |
 | `scripts/taxi-data.py`, `scripts/writ-data.py` | Data generators (see [Data and Generators](<Data and Generators.md>)). |
@@ -113,6 +113,8 @@ Runs KLH in [wow-ui-sim](https://github.com/Osso/wow-ui-sim), a simulated client
 
 - **Stand-in addons**: `.tools/ui-sim/addons/` holds tiny Questie, TradeSkillMaster and Auctionator folders with made-up quests and prices. The second Forever run loads them with `tests/pages.lua`, `tests/sweeps.lua` and everything in `.tools/ui-sim/tests-addons/`, so Route, Crafting, quest details and the Writ Planner are tested without the real addons. A test that needs one of these addons goes in `tests-addons/`. The two runs go side by side, in CI one after the other. `kit.lua` also stands in for the icon list the simulator lacks (four icons).
 
+Each simulator run has a time limit of 90 seconds, 240 in CI (`KLH_UI_SIM_LIMIT` overrides it). A run that hits it is reported as "stopped after ... s" and the coverage check is skipped, since code the run never reached would count as untested. Test: `ui_sim_limit_test.py`.
+
 Page names: a hub section id, `bossnotes-window` or `settings-<page id>`. `.tools/ui-sim/kit.lua` holds the helpers and loads first: time stands still until `KLHSim.Pump(seconds)`. Write tests with `K.Test`, `K.True` and `K.Equal`, whose last argument names the case; the simulator's own `assert*` functions drop such a message. `K.HoverAll(root, what)` hovers everything shown under a frame. `K.Stub(owner, key, value)` replaces what the simulator cannot supply (the instance map id, roles, loot, auras of others) until the test ends; `K.Later(fn)` cleans up, also after a failure. So these tests prove how KLH reacts, not what the real game reports. `A_Admin.SetPartySize(10)` makes a raid group.
 
 The simulator's own GitHub Action is not used: it runs a retail-only image with one addon folder, and KLH needs Forever and its load-on-demand folders.
@@ -128,8 +130,8 @@ Limits: the Route page needs Questie; the icon list is empty, so Icon Search sho
 1. Must be on a branch. Pulls fast-forward only when the tree is clean, else checks that the branch is not behind `origin`.
 2. Offers to commit remaining changes as a release prep commit (default message "chore: prepare release").
 3. Re-checks `origin` and computes the next version from the latest `X.Y.Z` tag (SemVer without a `v` prefix, starting at `0.0.0`; a `v` given on the command line is dropped). Refuses an existing local or remote tag.
-4. Asks for confirmation, creates an annotated tag, and pushes the branch and the tag.
-5. It prints the Actions URL. The workflow publishes later.
+4. Asks for confirmation, pushes the branch, and waits up to 30 minutes for the `check` workflow on that commit (needs `gh`).
+5. When CI passes, creates an annotated tag on the commit, pushes it and prints the Actions URL; the tag push starts the release workflow. When CI fails, nothing is tagged: fix it, or rerun the job, and run the script again with the same version. Test: `release_script_test.py`.
 
 ### Preparing a release
 

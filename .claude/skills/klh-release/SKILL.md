@@ -70,7 +70,7 @@ Show, in one message:
 - the plan as a table (subject, player or not, short shas, mixed commits noted);
 - the changelog as it will read (render it with `notes.render` from `scripts/klhrelease/notes.py`);
 - the version: `minor` when any player topic adds a feature, `patch` for fixes only, never `major` unless the user asks; name the resulting X.Y.Z (the base tag with that bump);
-- what happens on approval: the check squash, the real squash with its backup branch, docs, screenshots and changelog, `scripts/check.sh`, tag X.Y.Z and push `main` and the tag, wait for CI and the release, delete the backup branch; and that each squash run asks for one signature per topic (two runs).
+- what happens on approval: the check squash, the real squash with its backup branch, docs, screenshots and changelog, `scripts/check.sh`, push `main`, wait for CI, tag X.Y.Z and push the tag, wait for the release, delete the backup branch; and that each squash run asks for one signature per topic (two runs).
 
 End with one question asking to approve the plan and release X.Y.Z. On any change the user asks for (a regrouping, a wording, the other bump), update the plan file and show it all again. That approval covers steps 5 to 8; do not ask again unless something below stops the run.
 
@@ -105,16 +105,16 @@ python3 -I scripts/release-squash.py <plan> --apply
 - Commit `CHANGELOG.md`, the doc edits and changed screenshots, staged by path, with a message file (in the mktemp folder) holding exactly: subject `Prepare release X.Y.Z`, a blank line, one body sentence, a blank line, `Release-Notes: skip`. Then `python3 -I scripts/release-notes.py --check` (exit 1: stale, 2: git error; `scripts/test.sh` does not run it).
 - `scripts/check.sh` must pass on the final tree, never `--no-verify`. A failure caused by the step-6 edits is fixed and amended into the `Prepare release` commit (`git commit --amend --no-edit`). Any other failure existed at the original HEAD: stop and report it; nothing is pushed.
 
-## 7. Tag, push and wait
+## 7. Push, wait and tag
 
 ```sh
 git fetch origin
 printf 'y\n' | scripts/release.sh <bump>
 ```
 
-- It re-checks `origin`, runs the pre-push hook (the full check), tags `X.Y.Z` and pushes `main` and the tag. Run it with a long timeout. A non-zero exit or no `OK: pushed X.Y.Z.` line: stop and report its last lines; never retry with `--no-verify` or push by hand.
-- Wait for the `check` run on the tagged commit (`gh run list --limit 4`), then for the `release` run it triggers, polling every 20 to 30 s for up to about 10 minutes.
-- When CI fails on the tagged commit, the release workflow skips and nothing is published. Stop and report the failing step (`gh run view <id> --log-failed`); do not move or delete the tag without the user.
+- It re-checks `origin`, runs the pre-push hook (the full check), pushes `main`, waits up to 30 minutes for the `check` run on that commit, and only when it passes tags `X.Y.Z` and pushes the tag. Run it in the background. A non-zero exit or no `OK: pushed X.Y.Z.` line: stop and report its last lines; never retry with `--no-verify` or push or tag by hand.
+- When CI fails, `main` is pushed but nothing is tagged or published. Stop and report the failing step (`gh run view <id> --log-failed`). After a rerun or a fix the user agrees to, run the same command again: the version is still free.
+- After the tag, wait for the `release` run it triggers (`gh run list --limit 4`), polling every 20 to 30 s for up to about 10 minutes.
 - Confirm the release with `gh release view X.Y.Z --json tagName,publishedAt,assets` (the zip `KlausisLittleHelpers-X.Y.Z.zip`).
 
 ## 8. Clean up and report

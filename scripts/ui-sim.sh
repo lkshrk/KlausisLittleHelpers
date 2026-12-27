@@ -13,7 +13,7 @@ WOW_DIR="${WOW_ROOT:-/mnt/stuff/Games/World of Warcraft}"
 OUT="$ROOT/out"
 STAGE="$ROOT/stage"
 ADDED="$STAGE/with-addons"
-LIMIT=90
+LIMIT="${KLH_UI_SIM_LIMIT:-$([[ -n "${CI:-}" ]] && echo 240 || echo 90)}"
 KIT=(.tools/ui-sim/{kit,items,samples,store}.lua)
 
 usage() { sed -n '2,4s/^# //p' "$0" >&2; exit 1; }
@@ -134,6 +134,13 @@ stage() {
     fi
 }
 
+# finish <pid> <log>: sets failed, and unfinished when the time limit stopped the run.
+finish() {
+    wait "$1" && return
+    [[ "$?" != 124 ]] || { echo "$(basename "$2" .log): stopped after $LIMIT s, before the tests were done"; unfinished=1; }
+    failed=1
+}
+
 ready() { [[ -x "$ROOT/$(asset "$1")/wow-sim" && -f "$(interface "$1")/.wow-ui-sim-blizzard-ui-complete" ]]; }
 
 # Copies the store pictures that changed to docs/screenshots, numbered in upload order.
@@ -198,11 +205,12 @@ case "$command" in
             export THROWAWAY=1
             sim "$client" no no run-tests KlausisLittleHelpers > "${logs[0]}" 2>&1 & pids=($!)
             # A plain run (CI) has no throwaway layer, so its two runs take turns.
-            [[ -z "${CI:-}" ]] || wait "${pids[0]}" || failed=1
+            [[ -z "${CI:-}" ]] || wait "${pids[0]}" || true
             if [[ -n "${logs[1]:-}" ]]; then
                 STAGE="$ADDED" sim "$client" no no run-tests KlausisLittleHelpers > "${logs[1]}" 2>&1 & pids+=($!)
             fi
-            for pid in "${pids[@]}"; do wait "$pid" || failed=1; done
+            unfinished=0
+            for i in "${!pids[@]}"; do finish "${pids[$i]}" "${logs[$i]}"; done
             for log in "${logs[@]}"; do
                 echo "== $(basename "$log" .log)"
                 sed -n '/^Running .* test file/,$p' "$log" | sed '/^KLHRAN/d'
@@ -210,7 +218,11 @@ case "$command" in
                 # Errors in timers and while a file loads never reach the error handler, only the log.
                 if grep -E '^(Lua error: )?[^[:space:]]*(Helpers[A-Za-z_]*|Libs|[A-Za-z]+-3\.0)/[^[:space:]]+\.lua:([0-9]+:)? ' "$log" | grep -v 'Helpers/tests/'; then failed=1; fi
             done
-            python3 -I scripts/ui-sim-coverage.py "$client" "${logs[@]}" || failed=1
+            if [[ "$unfinished" == 1 ]]; then
+                echo "ui coverage: not checked, a run did not finish"
+            else
+                python3 -I scripts/ui-sim-coverage.py "$client" "${logs[@]}" || failed=1
+            fi
         done
         exit "$failed"
         ;;
